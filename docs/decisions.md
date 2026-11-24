@@ -46,6 +46,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ## 2026-11-24 — Codis d'Amazon i cosmètics mal classificats
 
+- **Fase 0 complerta.** Les migracions `202611220001_account_deletion.sql` i `202611220002_usage_counters.sql` estan aplicades a Supabase (comprovat amb una consulta al SQL Editor: taula, funció i les tres claus foranes amb `on delete set null`). El bloc «Ara» del roadmap queda buit. **(comprovat per en Nils)**
 - **Pendents de decidir per en Nils:**
   - **Quota de Gemini.** El 23 i 24-11-2026 es va exhaurir (429). Mentre passa, fallen la cerca web de productes i enllaços, les fotos i les marques; la lectura de codis no en depèn. Decidir facturació o un altre pla.
   - **Marca 100 % vegana.** Proposta: si la comprovació de la marca troba (amb fonts) que tota la gamma és vegana, un producte sense ingredients passa de «Desconegut» a «Probablement vegà», amb una frase fixa. Mai «Vegà». No implementat.
