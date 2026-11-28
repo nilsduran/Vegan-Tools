@@ -10,6 +10,16 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-11-28 — Escenaris exploratoris amb una persona al circuit
+
+- **Què.** `npm run explore` executa escenaris en un navegador visible i lent, amb criteris de codi i de persona, un exploratori final i un informe (`docs/exploratory.md`). Es diuen «exploratoris» tot i que, estrictament, tenen guió. **(Nils, també la terminologia)**
+- **No són al CI ni a `npm run check`**: depenen d'una persona i s'executen a petició, només els de la zona que es treballa (`--area`). **(Nils)**
+- **Mida i forma uniformes**: viatges d'una persona que travessen diverses funcionalitats, 6–8 passos, ~10 minuts, la mateixa plantilla, més quatre criteris transversals automàtics. Previstos: A (fet), B carta pròpia i publicar-la, C escàner, D sortir a menjar i apuntar-ho, E aportar un restaurant, F primera visita i compte, G teclat i lector de pantalla. **(Nils va demanar més escenaris i interacció entre funcionalitats; la llista és deduïda)**
+- **Res no es desa**: API en memòria que mai es reutilitza, perfil de navegador net i guarda que bloqueja qualsevol altra escriptura. **(Nils)**
+- **Primeres troballes de l'escenari A** (dades de prova, escriptori i mòbil), encara sense corregir: un error de JavaScript `getZoom` de `null` en obrir una carta des del mapa (el pont MapLibre–Leaflet, a la part que `guardBridgeTransitions` no cobreix); i el botó Enrere del navegador no tanca la carta, perquè la vista de carta no és una entrada de l'historial i Enrere només treu el filtre. **(deduït)**
+
+---
+
 ## 2026-11-24 — Codis d'Amazon i cosmètics mal classificats
 
 - **Pendents de decidir per en Nils:**
