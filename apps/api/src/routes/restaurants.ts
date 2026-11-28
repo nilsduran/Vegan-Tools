@@ -166,20 +166,24 @@ export function inferTagsAndVegan(input: {
     return nameLower.includes(crName) || crName.includes(nameLower);
   });
 
+  // "100% vegan / vegetarian" claims are ethical claims, and the menu analyser turns every dish
+  // into "vegan" (or "vegetarian") when they are set. In OSM only "only" means the whole place:
+  // "diet:vegan=yes" and "diet:vegetarian=yes" mean "has options", which is a Veg-friendly tag.
   const isVegan =
     curatedMatch?.isVegan ??
-    (veganLower === "yes" ||
-      veganLower === "only" ||
+    (veganLower === "only" ||
       cuisineLower === "vegan" ||
       cuisineLower.includes("vegan"));
 
   const isVegetarian =
     curatedMatch?.isVegetarian ??
     (isVegan ||
-      vegetarianLower === "yes" ||
       vegetarianLower === "only" ||
       cuisineLower === "vegetarian" ||
       cuisineLower.includes("vegetarian"));
+
+  const hasVeganOptions =
+    !isVegan && (veganLower === "yes" || veganLower === "limited" || vegetarianLower === "yes");
 
   if (curatedMatch?.tags) {
     for (const t of curatedMatch.tags) tags.add(t);
@@ -187,6 +191,7 @@ export function inferTagsAndVegan(input: {
 
   if (isVegan) tags.add("vegan");
   if (isVegetarian) tags.add("vegetarian");
+  if (hasVeganOptions) tags.add("vegan_options");
 
   if (
     typeLower === "restaurant" ||
