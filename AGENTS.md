@@ -71,6 +71,7 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
    - **Tests Unitaris vs Tests d'Integració Real**:
      - `npm test`: Suite unitària ràpida amb repositoris en memòria per validar la lògica interna del codi sense consumir quota externa.
      - `npm run test:e2e`: proves de navegador (Playwright) en un perfil d'escriptori i un de mòbil, amb l'escàner a través d'una càmera simulada i els pressupostos de velocitat. Necessita el build (`npm run build`) i, la primera vegada, `npx playwright install chromium`.
+     - `npm run explore`: escenaris exploratoris amb una persona al circuit (navegador visible i lent, criteris de codi i de persona, informe). No és al CI ni a `npm run check`; s'executa a petició d'en Nils i només els de la zona que s'està tocant (`--area`). Res no es desa fora d'una sandbox en memòria. Vegeu [`docs/exploratory.md`](./docs/exploratory.md).
      - `npm run smoke:api`: comprovació real de l'API desplegada i dels proveïdors abans de desplegar.
    - **Estàndard de qualitat i velocitat**: [`docs/architecture.md` §8](./docs/architecture.md). Qualsevol funcionalitat que faci servir la càmera, la geolocalització o fitxers necessita una prova E2E als dos perfils; simular el component dins d'una prova de pàgina no compta. Si un canvi fa passar una ruta del seu pressupost de JavaScript, s'apuja el pressupost al mateix canvi i se n'explica el motiu.
    - **Abans de finalitzar la sessió o concloure una fase sencera**, executar la suite completa:

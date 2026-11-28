@@ -1,0 +1,57 @@
+# Escenaris exploratoris
+
+Proves **amb una persona al circuit**: un navegador visible i lent que et guia pas a pas, comprova el que pot un programa i et demana que jutgis el que no. No són al CI ni a `npm run check`; s'executen quan tu ho demanes, normalment només els de la zona del producte que estàs tocant.
+
+## Quan fer-los servir
+
+| Si toques… | Executa |
+|---|---|
+| cerca, mapa, filtres, fitxa, carta d'un local | `npm run explore -- --area search` |
+| lectura de cartes | `npm run explore -- --area menus` |
+| qualsevol cosa gran, abans d'una beta | `npm run explore` (tots, escriptori i mòbil) |
+
+Escenaris existents: **A. Descobrir i decidir** (`discover-and-decide`: cerca, mapa, filtres, fitxa i carta). Previstos: carta pròpia i publicar-la, escàner, sortir a menjar i apuntar-ho, aportar un restaurant, primera visita i compte, teclat i lector de pantalla.
+
+## Com s'executen
+
+Primer `npm run build` (com a l'E2E). Després:
+
+```powershell
+npm run explore -- --list                  # escenaris i àrees
+npm run explore -- --area menus            # només els d'una àrea
+npm run explore -- discover                # només els que contenen aquest nom
+npm run explore -- --pace slow --step      # més lent, o avança amb el botó «Següent»
+npm run explore -- --mobile                # un sol perfil (per defecte, tots dos)
+npm run explore -- --live                  # proveïdors reals (Gemini, Geoapify…): gasta quota
+npm run explore -- --unattended            # sense persona: comprova que els escenaris funcionen
+```
+
+Cada pas surt en una barra a baix amb què passa i què hauries de veure, i s'espera uns segons (`--pace`). **Pausa** atura el compte enrere i **Salta** passa al següent. Quan toca jutjar, la barra et demana per a cada criteri: **Compleix**, **No compleix** o **Dubte** (amb comentari opcional). El darrer pas és un **exploratori de 3 minuts**: fes el que vulguis i apunta què t'ha sorprès.
+
+L'informe queda a `exploratory/reports/` (fora de git): criteris amb qui els ha jutjat, passos amb temps i captures, plats que el sistema ha donat com a vegans, escriptures bloquejades i les teves notes.
+
+## Criteris
+
+- **De codi** (`C1`…): els comprova el programa i mostren el valor mesurat (temps, nombre de resultats…).
+- **De persona** (`C3`…): els jutges tu. Són els que un programa no pot decidir: si una etiqueta s'entén, si un plat dubtós s'ha classificat bé.
+- **Transversals** (`T1`–`T4`), a tots els escenaris, automàtics: cap error de JavaScript, cap crida a l'API amb error de servidor, cap escriptura fora de la sandbox, terminologia del projecte («Carta», «No vegà», «Indicacions»).
+- Si un pas no es pot fer, surt com a criteri `P<n>` fallit amb la captura de com estava la pantalla.
+
+## Res no es desa
+
+- L'API s'aixeca **amb magatzems en memòria** (sense Supabase, vagi el que vagi a `.env`) i **mai es reutilitza** una API que ja estigui en marxa.
+- El navegador comença cada execució amb un perfil net.
+- Qualsevol crida `/v1/` es redirigeix a la sandbox, encara que la build tingui una altra adreça. Qualsevol altra escriptura (inici de sessió de Supabase, per exemple) es **bloqueja** i surt a l'informe (`T3`); també durant l'exploratori.
+- `--live` fa servir Gemini i Geoapify de debò (gasta quota), però tampoc desa res.
+
+## Escriure un escenari nou
+
+Un fitxer `exploratory/<nom>.scenario.ts` amb `scenario({...}, async (s) => {...})`. La capçalera diu objectiu, persona, àrees, precondicions i criteris; el cos són els passos. Mida i forma comunes a tots: **6–8 passos, ~10 minuts, 4–6 criteris** (com a mínim un de procés per pas clau, dos de finals, un d'ètic o de precaució i un de temps) i exploratori final. Un escenari ha de ser un viatge d'una persona que travessa diverses funcionalitats, no una funcionalitat sola. Mira `discover-and-decide.scenario.ts`.
+
+- `s.step(títol, { shows, criteria }, async () => {...})`: un pas, anunciat i mantingut a pantalla.
+- `s.check("C1", async () => {...})`: criteri automàtic; llança un error per suspendre'l o retorna una nota.
+- `s.judge(["C3"], evidència?)`: demana a la persona que valori.
+- `s.mock(patró, dades)`: respon amb dades de prova (no fa res amb `--live`).
+- `s.explore(3)`: exploració lliure.
+
+Les dades de prova viuen a `exploratory/fixtures/` i són inventades (res d'imatges d'explotació animal).
