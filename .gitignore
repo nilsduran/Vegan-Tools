@@ -24,3 +24,6 @@ brain-screenshots/
 eval/photos/*
 !eval/photos/manifest.example.json
 eval/results/
+
+# Exploratory runs: reports are for whoever ran them.
+exploratory/reports/

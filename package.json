@@ -23,6 +23,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "explore": "node scripts/explore.mjs",
     "eval:scan": "tsx scripts/eval-scan.ts",
     "eval:menus": "tsx scripts/eval-menu-links.ts",
     "try:product": "tsx scripts/try-product.ts",
