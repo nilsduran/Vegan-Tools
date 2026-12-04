@@ -916,6 +916,7 @@ export const caPhrases = {
   "Tokyo": "Tòquio",
   "Toronto": "Toronto",
   "Beijing": "Pequín",
+  "Copenhagen": "Copenhaguen",
   // Settings & Theme & Lifestyle
   "Settings": "Configuració",
   "Customize your Vegan Tools experience": "Personalitza la teva experiència a Vegan Tools",

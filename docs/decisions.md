@@ -10,6 +10,12 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-04 — Hub curat de Copenhaguen
+
+- **Què.** Nou hub `copenhagen` amb 16 locals 100 % vegans (10 destacats). Excepció a «no s'afegeixen hubs fora de Catalunya», perquè en Nils hi viatja i ho ha demanat. **(Nils)**
+- **Els locals no vegans amb bones opcions veganes no entren al hub**: els destacats continuen sent 100 % vegans per contracte. **(Nils)**
+- **Dades contrastades amb dues fonts** (Spinach Guide i HappyCow, consultades el 2026-12-04) i coordenades comprovades amb Photon. Horari només quan les dues fonts coincideixen; si no, el camp es deixa buit (Bistro Lupa, Beyla, Madenitaly, Moo Moo, Thunberg's, Coccoline). La valoració és la de Spinach. Urten, Greenburger, Plant Power Food i Café Ñ no surten a cap llistat actual, i per això no s'hi han posat. **(deduït)**
+
 ## 2026-11-28 — Escenaris exploratoris amb una persona al circuit
 
 - **Què.** `npm run explore` executa escenaris en un navegador visible i lent, amb criteris de codi i de persona, un exploratori final i un informe (`docs/exploratory.md`). Es diuen «exploratoris» tot i que, estrictament, tenen guió. **(Nils, també la terminologia)**
