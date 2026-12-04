@@ -26,6 +26,7 @@ import losAngelesData from "./data/featured/losangeles.json" with { type: "json"
 import tokyoData from "./data/featured/tokyo.json" with { type: "json" };
 import torontoData from "./data/featured/toronto.json" with { type: "json" };
 import beijingData from "./data/featured/beijing.json" with { type: "json" };
+import copenhagenData from "./data/featured/copenhagen.json" with { type: "json" };
 
 export const FEATURED_RESTAURANTS_BARCELONA = barcelonaData as RestaurantCandidate[];
 export const FEATURED_RESTAURANTS_GIRONA = gironaData as RestaurantCandidate[];
@@ -48,6 +49,7 @@ export const FEATURED_RESTAURANTS_LOSANGELES = losAngelesData as RestaurantCandi
 export const FEATURED_RESTAURANTS_TOKYO = tokyoData as RestaurantCandidate[];
 export const FEATURED_RESTAURANTS_TORONTO = torontoData as RestaurantCandidate[];
 export const FEATURED_RESTAURANTS_BEIJING = beijingData as RestaurantCandidate[];
+export const FEATURED_RESTAURANTS_COPENHAGEN = copenhagenData as RestaurantCandidate[];
 
 export const FEATURED_RESTAURANTS: RestaurantCandidate[] = [
   ...FEATURED_RESTAURANTS_BARCELONA,
@@ -71,6 +73,7 @@ export const FEATURED_RESTAURANTS: RestaurantCandidate[] = [
   ...FEATURED_RESTAURANTS_TOKYO,
   ...FEATURED_RESTAURANTS_TORONTO,
   ...FEATURED_RESTAURANTS_BEIJING,
+  ...FEATURED_RESTAURANTS_COPENHAGEN,
 ];
 
 export interface FeaturedCityHub {
@@ -228,6 +231,13 @@ export const FEATURED_CITY_HUBS: FeaturedCityHub[] = [
     latitude: 39.9042,
     longitude: 116.4074,
     restaurants: FEATURED_RESTAURANTS_BEIJING,
+  },
+  {
+    id: "copenhagen",
+    name: "Copenhagen",
+    latitude: 55.6761,
+    longitude: 12.5683,
+    restaurants: FEATURED_RESTAURANTS_COPENHAGEN,
   },
 ];
 

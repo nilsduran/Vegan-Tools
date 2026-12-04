@@ -81,7 +81,7 @@ Sense data. No és una prohibició: es puja a «Després» quan tingui sentit.
 
 **Mapa i restaurants**
 - 🟡 Filtre «plats adaptables» a la cerca (necessita cobertura de cartes significativa).
-- 🔵 Hubs curats fora de Catalunya: es mantenen els existents, no se n'afegeixen.
+- 🔵 Hubs curats fora de Catalunya: es mantenen els existents i només se n'afegeixen a petició d'en Nils (Copenhaguen, 2026-12-04).
 - 🔵 Horaris en segon pla per reactivar «Obert ara» (cobertura > 90 %).
 - 🔵 Sincronització opcional amb OpenStreetMap (OAuth 2.0).
 - 🔵 Capa d'esdeveniments i jornades a santuaris.
