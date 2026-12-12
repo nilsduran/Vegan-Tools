@@ -6,8 +6,8 @@ const elsewhere = { id: "osm-n-2", name: "Botànic", latitude: 55.6761, longitud
 
 describe("attachExternalRatings", () => {
   it("rates a restaurant, a list and the results of a search", () => {
-    const single = attachExternalRatings(botanic) as { externalRating?: { source: string } };
-    expect(single.externalRating?.source).toBe("bveg");
+    const single = attachExternalRatings(botanic) as { externalRating?: { sources: Array<{ source: string }> } };
+    expect(single.externalRating?.sources[0]?.source).toBe("bveg");
 
     const list = attachExternalRatings([botanic, elsewhere]) as Array<{ externalRating?: unknown }>;
     expect(list[0]?.externalRating).toBeDefined();

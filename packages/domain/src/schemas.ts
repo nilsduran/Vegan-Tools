@@ -278,15 +278,28 @@ export const restaurantNotesRequestSchema = z.object({
 });
 export type RestaurantNotesRequest = z.infer<typeof restaurantNotesRequestSchema>;
 
-export const externalRatingSchema = z.object({
+/** One source's rating of a venue. */
+export const externalRatingSourceSchema = z.object({
   source: z.string(),
   sourceName: z.string(),
   sourceUrl: z.string().url(),
-  /** Rescaled to 1–5 so it can be blended with our own reviews. */
+  /** Set when the source's licence asks for a link to it (CC BY). */
+  licenseUrl: z.string().url().optional(),
+  /** Converted to 1–5 so it can be blended with our own reviews. */
   rating: z.number(),
+  /** The average on the source's own scale. */
   rawAverage: z.number(),
   votes: z.number(),
   capturedAt: z.string(),
+});
+export type ExternalRatingSource = z.infer<typeof externalRatingSourceSchema>;
+
+/** Every source's rating of a venue, merged into one. */
+export const externalRatingSchema = z.object({
+  /** Vote-weighted mean of the sources' ratings, 1–5. */
+  rating: z.number(),
+  votes: z.number(),
+  sources: z.array(externalRatingSourceSchema).min(1),
 });
 export type ExternalRating = z.infer<typeof externalRatingSchema>;
 

@@ -16,7 +16,9 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Reescalat**: les mitjanes de BVEG van de 4,45 a 5,0. Es mapen linealment a 4,0–5,0 per distingir els locals. A la interfície sempre s'arrodoneix a un decimal. **(Nils)**
 - **Coincidència**: per nom i posició, no per id, perquè cada proveïdor té ids diferents. Nom semblant a menys de 150 m, o nom idèntic a menys de 10 km (cadenes amb diverses botigues, com Vrutal o Desoriente). **(deduït)**
 - **Tancats**: els 16 locals que BVEG marca com a tancats, i el Quinoa Bar (segons la seva pàgina «In Memoriam»), no hi entren. Els noms genèrics (Tulsi, Equilibrium…) només compten com a tancats a prop de la seva adreça antiga. **(deduït)**
-- **Per què no Google, Yelp ni Tripadvisor**: les seves condicions prohibeixen guardar o barrejar valoracions. Mangrove Reviews (CC BY 4.0) és legal però encara té molt poques ressenyes. **(deduït)**
+- **Diverses fonts**: si més d'una font valora el mateix local, les seves valoracions es fusionen en una sola, amb la mitjana ponderada pels vots de cada font. La fusió compta com tantes ressenyes com vots tingui, fins a un màxim de 5: una sola ressenya externa pesa com una de pròpia. **(Nils demana fusionar; ponderació deduïda)**
+- **Mangrove Reviews** (CC BY 4.0, cal atribució): s'importen les ressenyes de locals marcats `diet:vegan=only` a OpenStreetMap. N'hi ha 88 a tot el món, gairebé totes amb un sol vot. L'escala de 0 a 100 passa a 1–5 (0 = 1 estrella, 100 = 5). Les ressenyes de Mangrove sense identificador d'OSM (unes 15.000, de llocs de tota mena) no s'han creuat. **(deduït)**
+- **Fonts descartades sense permís**: Spinach Guide i Your Vegan Passport prohibeixen reutilitzar-ne el contingut o accedir-hi de manera automatitzada. HappyCow tampoc ho permet. Google, Yelp i Tripadvisor prohibeixen guardar o barrejar valoracions. Qualsevol font nova necessita permís escrit o una llicència oberta. **(deduït)**
 
 ## 2026-12-04 — Hub curat de Copenhaguen
 

@@ -4,7 +4,7 @@ import type {
   RestaurantReview,
   RestaurantReviewStats,
 } from "@vegan-tools/domain";
-import { blendRatings, isProvisionalRating } from "@vegan-tools/domain";
+import { blendRatings, externalRatingWeight, isProvisionalRating } from "@vegan-tools/domain";
 import {
   Check,
   Edit2,
@@ -80,8 +80,9 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
   };
 
   const external = restaurant.externalRating;
-  const shownRating = blendRatings(external?.rating, stats.averageLeaves, stats.totalReviews) ?? 0;
-  const provisional = Boolean(external) && isProvisionalRating(stats.totalReviews);
+  const externalWeight = externalRatingWeight(external);
+  const shownRating = blendRatings(external?.rating, stats.averageLeaves, stats.totalReviews, externalWeight) ?? 0;
+  const provisional = Boolean(external) && isProvisionalRating(stats.totalReviews, externalWeight);
 
   return (
     <section className="restaurant-reviews-widget">
@@ -111,10 +112,21 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
             {provisional && external ? (
               <span className="reviews-provisional-label" style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
                 {tx("Provisional rating")} ·{" "}
-                <a href={external.sourceUrl} target="_blank" rel="noreferrer">
-                  {external.sourceName}
-                </a>{" "}
-                ({external.votes} {tx("votes")})
+                {external.sources.map((source, index) => (
+                  <span key={source.source}>
+                    {index > 0 ? ", " : null}
+                    <a href={source.sourceUrl} target="_blank" rel="noreferrer">
+                      {source.sourceName}
+                    </a>
+                    {source.licenseUrl ? (
+                      <>
+                        {" "}
+                        (<a href={source.licenseUrl} target="_blank" rel="noreferrer license">CC BY</a>)
+                      </>
+                    ) : null}
+                  </span>
+                ))}{" "}
+                · {external.votes} {external.votes === 1 ? tx("vote") : tx("votes")}
               </span>
             ) : null}
           </div>

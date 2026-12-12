@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   EXTERNAL_RATING_PRIOR_WEIGHT,
   blendRatings,
+  externalRatingWeight,
   findExternalRating,
   isProvisionalRating,
+  mangroveToStars,
+  mergeExternalRatings,
   rescaleBvegAverage,
   venueNamesMatch,
 } from "./external-ratings.js";
+import type { ExternalRatingSource } from "./schemas.js";
 import { FEATURED_RESTAURANTS_BARCELONA, FEATURED_RESTAURANTS_COPENHAGEN } from "./featured-restaurants.js";
 import { isPermanentlyClosedVenue } from "./closed-venues.js";
 import bveg from "./data/external-ratings/bveg-barcelona.json" with { type: "json" };
@@ -47,13 +51,13 @@ describe("venueNamesMatch", () => {
 describe("findExternalRating", () => {
   it("finds the rating of a nearby venue with a matching name", () => {
     const rating = findExternalRating({ name: "botànic", latitude: 41.40327, longitude: 2.15911 });
-    expect(rating?.source).toBe("bveg");
+    expect(rating?.sources[0]?.source).toBe("bveg");
     expect(rating?.votes).toBeGreaterThan(0);
     expect(rating?.rating).toBeGreaterThanOrEqual(4);
   });
 
   it("applies to another branch with the same name in the same city", () => {
-    expect(findExternalRating({ name: "Vrutal", latitude: 41.38569, longitude: 2.16102 })?.source).toBe("bveg");
+    expect(findExternalRating({ name: "Vrutal", latitude: 41.38569, longitude: 2.16102 })?.sources[0]?.source).toBe("bveg");
     expect(findExternalRating({ name: "Vrutal Burgers", latitude: 41.38569, longitude: 2.16102 })).toBeUndefined();
   });
 
@@ -65,7 +69,10 @@ describe("findExternalRating", () => {
   it("covers every curated Barcelona venue and none outside Barcelona", () => {
     const missing = FEATURED_RESTAURANTS_BARCELONA.filter((r) => !findExternalRating(r)).map((r) => r.name);
     expect(missing).toEqual([]);
-    expect(FEATURED_RESTAURANTS_COPENHAGEN.some((r) => findExternalRating(r))).toBe(false);
+    const bvegInCopenhagen = FEATURED_RESTAURANTS_COPENHAGEN.some((r) =>
+      findExternalRating(r)?.sources.some((source) => source.source === "bveg"),
+    );
+    expect(bvegInCopenhagen).toBe(false);
   });
 
   it("only holds venues that are open", () => {
@@ -101,5 +108,46 @@ describe("closed venues near their old address", () => {
   it("blocks a common closed name only near where it was", () => {
     expect(isPermanentlyClosedVenue({ name: "Tulsi", latitude: 41.382011, longitude: 2.168789 })).toBe(true);
     expect(isPermanentlyClosedVenue({ name: "Tulsi", latitude: 51.5074, longitude: -0.1278 })).toBe(false);
+  });
+});
+
+describe("mangroveToStars", () => {
+  it("maps 0–100 to 1–5 stars", () => {
+    expect(mangroveToStars(0)).toBe(1);
+    expect(mangroveToStars(75)).toBe(4);
+    expect(mangroveToStars(100)).toBe(5);
+    expect(mangroveToStars(140)).toBe(5);
+  });
+});
+
+describe("merging sources", () => {
+  const source = (name: string, rating: number, votes: number): ExternalRatingSource => ({
+    source: name,
+    sourceName: name,
+    sourceUrl: "https://example.com",
+    rating,
+    rawAverage: rating,
+    votes,
+    capturedAt: "2026-12-12",
+  });
+
+  it("weights each source by its votes", () => {
+    const merged = mergeExternalRatings([source("a", 5, 3), source("b", 3, 1)]);
+    expect(merged?.rating).toBe(4.5);
+    expect(merged?.votes).toBe(4);
+    expect(merged?.sources).toHaveLength(2);
+    expect(mergeExternalRatings([])).toBeUndefined();
+  });
+
+  it("finds Mangrove reviews of vegan venues outside Barcelona", () => {
+    const kaf = findExternalRating({ name: "Kaf", latitude: 55.690757, longitude: 12.557929 });
+    expect(kaf?.sources.map((s) => s.source)).toEqual(["mangrove"]);
+    expect(kaf?.sources[0]?.licenseUrl).toContain("creativecommons.org");
+  });
+
+  it("lets a rating with few votes weigh as few reviews", () => {
+    expect(externalRatingWeight({ votes: 1 })).toBe(1);
+    expect(externalRatingWeight({ votes: 300 })).toBe(EXTERNAL_RATING_PRIOR_WEIGHT);
+    expect(externalRatingWeight(undefined)).toBe(0);
   });
 });

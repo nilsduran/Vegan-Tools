@@ -395,6 +395,7 @@ export const caPhrases = {
   "1 community review": "1 valoració de la comunitat",
   "community reviews": "valoracions de la comunitat",
   "Provisional rating": "Valoració provisional",
+  vote: "vot",
   votes: "vots",
   "Rate with leaves": "Valorar amb fulles",
   "Edit my review": "Editar la meva valoració",

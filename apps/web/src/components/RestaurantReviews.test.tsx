@@ -145,4 +145,44 @@ describe("RestaurantReviews Component", () => {
     expect(screen.getByRole("dialog", { name: "Sign in to rate" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeDefined();
   });
+
+  it("blends the provisional external rating with community reviews and credits its sources", async () => {
+    vi.spyOn(api, "getRestaurantReviews").mockResolvedValue({
+      reviews: [],
+      stats: {
+        averageLeaves: 3,
+        totalReviews: 1,
+        distribution: { 1: 0, 2: 0, 3: 1, 4: 0, 5: 0 },
+      },
+    });
+    const rated: RestaurantCandidate = {
+      ...mockRestaurant,
+      externalRating: {
+        rating: 4.6,
+        votes: 120,
+        sources: [
+          {
+            source: "bveg",
+            sourceName: "Barcelona Veg Friendly",
+            sourceUrl: "https://barcelona-veg-friendly.com/",
+            rating: 4.6,
+            rawAverage: 4.78,
+            votes: 120,
+            capturedAt: "2026-12-11",
+          },
+        ],
+      },
+    };
+
+    render(
+      <AuthProvider>
+        <RestaurantReviews restaurant={rated} />
+      </AuthProvider>
+    );
+
+    // (5 × 4.6 + 3) / 6 = 4.33…, shown with one decimal.
+    await waitFor(() => expect(screen.getByText("4.3")).toBeDefined());
+    expect(screen.getByText(/Valoració provisional/)).toBeDefined();
+    expect(screen.getByRole("link", { name: "Barcelona Veg Friendly" })).toBeDefined();
+  });
 });
