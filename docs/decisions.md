@@ -10,6 +10,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-12 — Valoracions provisionals de Barcelona Veg Friendly
+- **Decisió**: mentre un local tingui menys de 5 ressenyes pròpies, la seva valoració ve de Barcelona Veg Friendly (punts totals ÷ votants), amb l'etiqueta «Valoració provisional» i un enllaç a la font. El David, responsable de BVEG, hi ha donat permís. **(Nils)**
+- **Barreja**: valoració = (5 · externa + Σ pròpies) / (5 + n). La font perd pes a mesura que arriben ressenyes pròpies, com una imputació que s'esvaeix. **(Nils, pes 5 deduït)**
+- **Reescalat**: les mitjanes de BVEG van de 4,45 a 5,0. Es mapen linealment a 4,0–5,0 per distingir els locals. A la interfície sempre s'arrodoneix a un decimal. **(Nils)**
+- **Coincidència**: per nom i posició, no per id, perquè cada proveïdor té ids diferents. Nom semblant a menys de 150 m, o nom idèntic a menys de 10 km (cadenes amb diverses botigues, com Vrutal o Desoriente). **(deduït)**
+- **Tancats**: els 16 locals que BVEG marca com a tancats, i el Quinoa Bar (segons la seva pàgina «In Memoriam»), no hi entren. Els noms genèrics (Tulsi, Equilibrium…) només compten com a tancats a prop de la seva adreça antiga. **(deduït)**
+- **Per què no Google, Yelp ni Tripadvisor**: les seves condicions prohibeixen guardar o barrejar valoracions. Mangrove Reviews (CC BY 4.0) és legal però encara té molt poques ressenyes. **(deduït)**
+
 ## 2026-12-04 — Hub curat de Copenhaguen
 
 - **Què.** Nou hub `copenhagen` amb 16 locals 100 % vegans (10 destacats). Excepció a «no s'afegeixen hubs fora de Catalunya», perquè en Nils hi viatja i ho ha demanat. **(Nils)**

@@ -278,6 +278,18 @@ export const restaurantNotesRequestSchema = z.object({
 });
 export type RestaurantNotesRequest = z.infer<typeof restaurantNotesRequestSchema>;
 
+export const externalRatingSchema = z.object({
+  source: z.string(),
+  sourceName: z.string(),
+  sourceUrl: z.string().url(),
+  /** Rescaled to 1–5 so it can be blended with our own reviews. */
+  rating: z.number(),
+  rawAverage: z.number(),
+  votes: z.number(),
+  capturedAt: z.string(),
+});
+export type ExternalRating = z.infer<typeof externalRatingSchema>;
+
 export const restaurantCandidateSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -296,6 +308,7 @@ export const restaurantCandidateSchema = z.object({
   isFeatured: z.boolean().optional(),
   isOpenNow: z.boolean().optional(),
   rating: z.number().optional(),
+  externalRating: externalRatingSchema.optional(),
   imageUrl: z.string().url().optional(),
   placeType: z.enum(["restaurant", "city", "locality"]).default("restaurant").optional(),
 });

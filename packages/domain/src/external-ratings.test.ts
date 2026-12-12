@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import {
+  EXTERNAL_RATING_PRIOR_WEIGHT,
+  blendRatings,
+  findExternalRating,
+  isProvisionalRating,
+  rescaleBvegAverage,
+  venueNamesMatch,
+} from "./external-ratings.js";
+import { FEATURED_RESTAURANTS_BARCELONA, FEATURED_RESTAURANTS_COPENHAGEN } from "./featured-restaurants.js";
+import { isPermanentlyClosedVenue } from "./closed-venues.js";
+import bveg from "./data/external-ratings/bveg-barcelona.json" with { type: "json" };
+
+describe("rescaleBvegAverage", () => {
+  it("spreads the compressed 4.45–5.0 range over 4.0–5.0 and clamps outside it", () => {
+    expect(rescaleBvegAverage(5)).toBe(5);
+    expect(rescaleBvegAverage(4.45)).toBe(4);
+    expect(rescaleBvegAverage(4.725)).toBe(4.5);
+    expect(rescaleBvegAverage(3.9)).toBe(4);
+    expect(rescaleBvegAverage(5.2)).toBe(5);
+  });
+});
+
+describe("venueNamesMatch", () => {
+  it.each([
+    ["Pötstot", "Potstotbcn"],
+    ["Debby's", "Debbys"],
+    ["Alive - Cafe and Vegetarian Restaurant", "Alive"],
+    ["Mad Mad Vegan - Barcelona", "Mad Mad Vegan Barcelona"],
+    ["Macrobiotic-Zen", "Restaurant Macrobiòtic Zen"],
+    ["Good Shit, Vegan Kebabs", "Good Shit"],
+  ])("matches %s and %s", (a, b) => {
+    expect(venueNamesMatch(a, b)).toBe(true);
+  });
+
+  it.each([
+    ["Cactus Bar", "Cat Bar"],
+    ["Dunne's Irish Bar & Restaurant", "Cat Bar"],
+    ["Vital", "Vrutal"],
+    ["Blue Bar Beach", "Blu Bar"],
+    ["Restaurant", "Restaurant Macrobiòtic Zen"],
+  ])("does not match %s and %s", (a, b) => {
+    expect(venueNamesMatch(a, b)).toBe(false);
+  });
+});
+
+describe("findExternalRating", () => {
+  it("finds the rating of a nearby venue with a matching name", () => {
+    const rating = findExternalRating({ name: "botànic", latitude: 41.40327, longitude: 2.15911 });
+    expect(rating?.source).toBe("bveg");
+    expect(rating?.votes).toBeGreaterThan(0);
+    expect(rating?.rating).toBeGreaterThanOrEqual(4);
+  });
+
+  it("applies to another branch with the same name in the same city", () => {
+    expect(findExternalRating({ name: "Vrutal", latitude: 41.38569, longitude: 2.16102 })?.source).toBe("bveg");
+    expect(findExternalRating({ name: "Vrutal Burgers", latitude: 41.38569, longitude: 2.16102 })).toBeUndefined();
+  });
+
+  it("ignores a matching name far away and a different name nearby", () => {
+    expect(findExternalRating({ name: "Botànic", latitude: 48.8566, longitude: 2.3522 })).toBeUndefined();
+    expect(findExternalRating({ name: "Bar Pepe", latitude: 41.40327, longitude: 2.15911 })).toBeUndefined();
+  });
+
+  it("covers every curated Barcelona venue and none outside Barcelona", () => {
+    const missing = FEATURED_RESTAURANTS_BARCELONA.filter((r) => !findExternalRating(r)).map((r) => r.name);
+    expect(missing).toEqual([]);
+    expect(FEATURED_RESTAURANTS_COPENHAGEN.some((r) => findExternalRating(r))).toBe(false);
+  });
+
+  it("only holds venues that are open", () => {
+    for (const venue of bveg.venues) {
+      expect(isPermanentlyClosedVenue(venue), venue.name).toBe(false);
+    }
+  });
+});
+
+describe("blendRatings", () => {
+  it("uses the external rating alone until there are own reviews", () => {
+    expect(blendRatings(4.5, 0, 0)).toBe(4.5);
+  });
+
+  it("counts the external rating as EXTERNAL_RATING_PRIOR_WEIGHT reviews", () => {
+    expect(EXTERNAL_RATING_PRIOR_WEIGHT).toBe(5);
+    expect(blendRatings(5, 3, 5)).toBe(4);
+    expect(blendRatings(5, 3, 20)).toBeCloseTo(3.4);
+  });
+
+  it("falls back to own reviews when there is no external rating", () => {
+    expect(blendRatings(undefined, 3.5, 2)).toBe(3.5);
+    expect(blendRatings(undefined, 0, 0)).toBeUndefined();
+  });
+
+  it("stays provisional while own reviews weigh less than the external rating", () => {
+    expect(isProvisionalRating(4)).toBe(true);
+    expect(isProvisionalRating(5)).toBe(false);
+  });
+});
+
+describe("closed venues near their old address", () => {
+  it("blocks a common closed name only near where it was", () => {
+    expect(isPermanentlyClosedVenue({ name: "Tulsi", latitude: 41.382011, longitude: 2.168789 })).toBe(true);
+    expect(isPermanentlyClosedVenue({ name: "Tulsi", latitude: 51.5074, longitude: -0.1278 })).toBe(false);
+  });
+});

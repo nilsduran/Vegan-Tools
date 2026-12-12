@@ -394,6 +394,8 @@ export const caPhrases = {
   "No ratings yet": "Sense valoracions encara",
   "1 community review": "1 valoració de la comunitat",
   "community reviews": "valoracions de la comunitat",
+  "Provisional rating": "Valoració provisional",
+  votes: "vots",
   "Rate with leaves": "Valorar amb fulles",
   "Edit my review": "Editar la meva valoració",
   "Rate the vegan experience": "Valora l'experiència vegana",

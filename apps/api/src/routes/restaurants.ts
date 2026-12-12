@@ -10,6 +10,7 @@ import {
   restaurantCandidateSchema,
   type RestaurantCandidate,
   isPermanentlyClosedVenue,
+  withExternalRating,
 } from "@vegan-tools/domain";
 import { getVenueStore } from "../venue-store.js";
 import { CURATED_RESTAURANTS } from "../curated-restaurants.js";
@@ -506,12 +507,41 @@ export interface RestaurantRoutesOptions {
   verifyToken?: TokenVerifier;
 }
 
+function isRestaurantLike(value: unknown): value is RestaurantCandidate {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<RestaurantCandidate>;
+  return typeof candidate.name === "string" && typeof candidate.latitude === "number" && typeof candidate.longitude === "number";
+}
+
+/** Adds external ratings to a restaurant, a list of them, or the `results` / `restaurants` list of a response. */
+export function attachExternalRatings(payload: unknown): unknown {
+  if (Array.isArray(payload)) {
+    return payload.map((item) => (isRestaurantLike(item) ? withExternalRating(item) : item));
+  }
+  if (!payload || typeof payload !== "object") return payload;
+  if (isRestaurantLike(payload)) return withExternalRating(payload);
+  const record = payload as Record<string, unknown>;
+  let changed: Record<string, unknown> | undefined;
+  for (const key of ["results", "restaurants"]) {
+    if (Array.isArray(record[key])) {
+      changed ??= { ...record };
+      changed[key] = attachExternalRatings(record[key]);
+    }
+  }
+  return changed ?? payload;
+}
+
 export async function restaurantRoutes(
   app: FastifyInstance,
   options: RestaurantRoutesOptions,
 ) {
   const { restaurantWebsiteFinder, restaurantMenuCache } = options;
   const verifyToken = options.verifyToken ?? createTokenVerifier();
+
+  // Every restaurant these routes return gets its external rating, whatever provider found it.
+  app.addHook("preSerialization", async (request, _reply, payload) =>
+    request.url.startsWith("/v1/restaurants") ? attachExternalRatings(payload) : payload,
+  );
 
   // Restaurant menu endpoint
   app.get<{ Params: { id: string } }>("/v1/restaurants/:id/menu", async (request, reply) => {

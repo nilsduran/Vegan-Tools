@@ -4,6 +4,7 @@ import type {
   RestaurantReview,
   RestaurantReviewStats,
 } from "@vegan-tools/domain";
+import { blendRatings, isProvisionalRating } from "@vegan-tools/domain";
 import {
   Check,
   Edit2,
@@ -78,22 +79,26 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
     }
   };
 
+  const external = restaurant.externalRating;
+  const shownRating = blendRatings(external?.rating, stats.averageLeaves, stats.totalReviews) ?? 0;
+  const provisional = Boolean(external) && isProvisionalRating(stats.totalReviews);
+
   return (
     <section className="restaurant-reviews-widget">
       <header className="restaurant-reviews-header">
         <div className="reviews-summary-left">
           <div className="reviews-leaves-large">
             <span className="leaves-score-number" style={{ fontSize: "1.75rem", fontWeight: 800 }}>
-              {stats.averageLeaves > 0 ? stats.averageLeaves.toFixed(1) : "—"}
+              {shownRating > 0 ? shownRating.toFixed(1) : "—"}
             </span>
             <span className="leaves-score-max" style={{ fontSize: "0.95rem", color: "var(--text-secondary)" }}>
               / 5.0
             </span>
           </div>
           <div className="reviews-meta-info" style={{ display: "flex", flexDirection: "column" }}>
-            {stats.averageLeaves > 0 ? (
+            {shownRating > 0 ? (
               <span className="reviews-display-leaves">
-                <LeafRating value={stats.averageLeaves} size={18} />
+                <LeafRating value={shownRating} size={18} />
               </span>
             ) : null}
             <span className="reviews-count-label" style={{ fontSize: "0.82rem", color: "var(--text-secondary)", fontWeight: 600 }}>
@@ -103,6 +108,15 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
                 ? tx("1 community review")
                 : `${stats.totalReviews} ${tx("community reviews")}`}
             </span>
+            {provisional && external ? (
+              <span className="reviews-provisional-label" style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+                {tx("Provisional rating")} ·{" "}
+                <a href={external.sourceUrl} target="_blank" rel="noreferrer">
+                  {external.sourceName}
+                </a>{" "}
+                ({external.votes} {tx("votes")})
+              </span>
+            ) : null}
           </div>
         </div>
       </header>

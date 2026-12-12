@@ -1,0 +1,377 @@
+{
+  "source": "bveg",
+  "sourceName": "Barcelona Veg Friendly",
+  "sourceUrl": "https://barcelona-veg-friendly.com/ca/millors-restaurants-vegans-barcelona/",
+  "capturedAt": "2026-12-11",
+  "license": "Permís del responsable de BVEG (2026-12-11)",
+  "venues": [
+    {
+      "name": "Botànic",
+      "latitude": 41.403251,
+      "longitude": 2.159088,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/botanic/",
+      "points": 3047,
+      "voters": 611
+    },
+    {
+      "name": "Veganashi",
+      "latitude": 41.372488,
+      "longitude": 2.155634,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/veganashi-restaurant/",
+      "points": 1619,
+      "voters": 345
+    },
+    {
+      "name": "Desoriente",
+      "latitude": 41.400682,
+      "longitude": 2.203759,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/desoriente-barcelona/",
+      "points": 2930,
+      "voters": 588
+    },
+    {
+      "name": "Fervor",
+      "latitude": 41.376902,
+      "longitude": 2.189961,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/grasa/",
+      "points": 2853,
+      "voters": 571
+    },
+    {
+      "name": "Umami Plant Based",
+      "latitude": 41.399868,
+      "longitude": 2.160671,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/umami-plant-based/",
+      "points": 2763,
+      "voters": 554
+    },
+    {
+      "name": "Fronda Pasaje BCN",
+      "latitude": 41.384023,
+      "longitude": 2.181554,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/fronda-pasaje-barcelona/",
+      "points": 2814,
+      "voters": 568
+    },
+    {
+      "name": "Mundo Vegan",
+      "latitude": 41.388858,
+      "longitude": 2.1569,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/mundo-vegan/",
+      "points": 2411,
+      "voters": 483
+    },
+    {
+      "name": "Potstotbcn",
+      "latitude": 41.388693,
+      "longitude": 2.158241,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/potstot/",
+      "points": 2359,
+      "voters": 477
+    },
+    {
+      "name": "Vrutal",
+      "latitude": 41.398376,
+      "longitude": 2.205054,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/vrutal/",
+      "points": 2238,
+      "voters": 474
+    },
+    {
+      "name": "Blu Bar",
+      "latitude": 41.398387,
+      "longitude": 2.204556,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/blu-blar/",
+      "points": 1893,
+      "voters": 417
+    },
+    {
+      "name": "Plant Shack Barcelona",
+      "latitude": 41.397113,
+      "longitude": 2.167302,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/millors-restaurants-vegans-barcelona/",
+      "points": 1707,
+      "voters": 363
+    },
+    {
+      "name": "Morgentau",
+      "latitude": 41.403824,
+      "longitude": 2.195583,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/morgentau/",
+      "points": 1673,
+      "voters": 356
+    },
+    {
+      "name": "Cat Bar",
+      "latitude": 41.381043,
+      "longitude": 2.180881,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/cat-bar/",
+      "points": 1636,
+      "voters": 353
+    },
+    {
+      "name": "Bebo Coldpress",
+      "latitude": 41.394803,
+      "longitude": 2.126852,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/bebo-cold-press/",
+      "points": 1491,
+      "voters": 331
+    },
+    {
+      "name": "Debbys",
+      "latitude": 41.407543,
+      "longitude": 2.193709,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/debbys-good-veggie-food/",
+      "points": 1443,
+      "voters": 301
+    },
+    {
+      "name": "Falafel Pedralbes",
+      "latitude": 41.387296,
+      "longitude": 2.113409,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/millors-restaurants-vegans-barcelona/",
+      "points": 1408,
+      "voters": 298
+    },
+    {
+      "name": "La perra verde",
+      "latitude": 41.398745,
+      "longitude": 2.161136,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/la-perra-verde/",
+      "points": 1333,
+      "voters": 286
+    },
+    {
+      "name": "Alive",
+      "latitude": 41.382485,
+      "longitude": 2.128826,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/alive/",
+      "points": 1284,
+      "voters": 268
+    },
+    {
+      "name": "Ingrediente Secreto",
+      "latitude": 41.44786,
+      "longitude": 2.24989,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/ingrediente-secreto/",
+      "points": 1233,
+      "voters": 272
+    },
+    {
+      "name": "Maoz",
+      "latitude": 41.380859,
+      "longitude": 2.174678,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/maoz/",
+      "points": 1230,
+      "voters": 256
+    },
+    {
+      "name": "Natury Cakes",
+      "latitude": 41.408527,
+      "longitude": 2.188362,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/natury-cakes/",
+      "points": 1227,
+      "voters": 268
+    },
+    {
+      "name": "Asante",
+      "latitude": 41.37394,
+      "longitude": 2.16023,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/asante-cafe/",
+      "points": 1217,
+      "voters": 265
+    },
+    {
+      "name": "Good Shit",
+      "latitude": 41.402842,
+      "longitude": 2.156467,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/good-shit-vegan/",
+      "points": 1212,
+      "voters": 249
+    },
+    {
+      "name": "The Vegan Corner",
+      "latitude": 41.381411,
+      "longitude": 2.178448,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/the-vegan-corner/",
+      "points": 1205,
+      "voters": 246
+    },
+    {
+      "name": "Gallo Santo",
+      "latitude": 41.400378,
+      "longitude": 2.159549,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/gallo-santo/",
+      "points": 1187,
+      "voters": 246
+    },
+    {
+      "name": "26Kg",
+      "latitude": 41.403956,
+      "longitude": 2.196785,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/26-kg-pasta-fresca-vegan/",
+      "points": 1175,
+      "voters": 260
+    },
+    {
+      "name": "Gat Bar",
+      "latitude": 41.47032,
+      "longitude": 2.278156,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/gat-bar-mongat/",
+      "points": 1166,
+      "voters": 247
+    },
+    {
+      "name": "Mad Mad Vegan Barcelona",
+      "latitude": 41.38863,
+      "longitude": 2.158666,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/madmad-vegan-barcelona/",
+      "points": 1137,
+      "voters": 231
+    },
+    {
+      "name": "Velada",
+      "latitude": 41.381289,
+      "longitude": 2.175257,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/velada/",
+      "points": 1127,
+      "voters": 246
+    },
+    {
+      "name": "La teca",
+      "latitude": 41.545885,
+      "longitude": 2.105458,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/la-teca/",
+      "points": 1023,
+      "voters": 212
+    },
+    {
+      "name": "Santa Vegana",
+      "latitude": 41.380516,
+      "longitude": 2.177288,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/santa-vegana/",
+      "points": 900,
+      "voters": 189
+    },
+    {
+      "name": "Vida Café",
+      "latitude": 41.432867,
+      "longitude": 2.160818,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/vida-cafe/",
+      "points": 866,
+      "voters": 178
+    },
+    {
+      "name": "Restaurant Macrobiòtic Zen",
+      "latitude": 41.384401,
+      "longitude": 2.162602,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/millors-restaurants-vegans-barcelona/",
+      "points": 791,
+      "voters": 163
+    },
+    {
+      "name": "Modoki Funky Roll",
+      "latitude": 41.387928,
+      "longitude": 2.151827,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/modoki-funky-roll/",
+      "points": 744,
+      "voters": 164
+    },
+    {
+      "name": "Vegan Food Heaven Restaurant",
+      "latitude": 41.392221,
+      "longitude": 2.198601,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/vegan-food-heaven/",
+      "points": 669,
+      "voters": 137
+    },
+    {
+      "name": "Vegan Vegetal Perejil",
+      "latitude": 41.374543,
+      "longitude": 2.162389,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/millors-restaurants-vegans-barcelona/",
+      "points": 642,
+      "voters": 133
+    },
+    {
+      "name": "Gocce di latte",
+      "latitude": 41.383251,
+      "longitude": 2.182718,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/gocce-di-latte/",
+      "points": 613,
+      "voters": 128
+    },
+    {
+      "name": "La Raposa",
+      "latitude": 41.372495,
+      "longitude": 2.164038,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/la-raposa-bar-vega-llibreria-feminista/",
+      "points": 604,
+      "voters": 129
+    },
+    {
+      "name": "Madonna Vegan",
+      "latitude": 41.38112,
+      "longitude": 2.16703,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/madonna-vegan/",
+      "points": 572,
+      "voters": 117
+    },
+    {
+      "name": "La Petita Vegana",
+      "latitude": 41.421327,
+      "longitude": 2.177372,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/la-petita-vegana/",
+      "points": 553,
+      "voters": 113
+    },
+    {
+      "name": "Amma gelato",
+      "latitude": 41.405075,
+      "longitude": 2.157434,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/amma-gelato/",
+      "points": 508,
+      "voters": 103
+    },
+    {
+      "name": "Cajú",
+      "latitude": 41.38382,
+      "longitude": 2.183742,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/caju-gelato/",
+      "points": 459,
+      "voters": 98
+    },
+    {
+      "name": "Vegan Mount",
+      "latitude": 41.404883,
+      "longitude": 2.179832,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/vegan-mount/",
+      "points": 380,
+      "voters": 83
+    },
+    {
+      "name": "Tonka Pastisseria Vegana",
+      "latitude": 41.403674,
+      "longitude": 2.15732,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/millors-restaurants-vegans-barcelona/",
+      "points": 330,
+      "voters": 70
+    },
+    {
+      "name": "Hanai",
+      "latitude": 41.386745,
+      "longitude": 2.180345,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/hanai-vegana/",
+      "points": 325,
+      "voters": 73
+    },
+    {
+      "name": "Bubita Sangria Bar",
+      "latitude": 41.385706,
+      "longitude": 2.181648,
+      "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/bubita-sangria-bar/",
+      "points": 277,
+      "voters": 59
+    }
+  ]
+}
