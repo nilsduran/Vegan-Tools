@@ -13,13 +13,18 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { installGuard } from "./guard.ts";
-import { Overlay } from "./overlay.ts";
+import { Overlay, type CheckShown, type ExploreGuide } from "./overlay.ts";
 import { overallVerdict, renderReport, type CriterionResult, type Report, type StepLog, type Verdict } from "./report.ts";
 import { API_ORIGIN, WEB_ORIGIN, mode } from "./sandbox.ts";
 
 export interface CriterionDef {
   kind: "auto" | "human";
+  /** The statement that must hold; it is what the report shows. */
   text: string;
+  /** Human criteria: a yes/no question where "Sí" means `text` holds. Defaults to `text`. */
+  question?: string;
+  /** Human criteria: what to look at and what counts as yes or no, shown on demand. */
+  help?: string;
 }
 
 export interface ScenarioDef {
@@ -46,8 +51,8 @@ export interface Session {
   check(id: string, action: () => Promise<string | void>): Promise<void>;
   /** Asks the person to judge criteria. `detail` is evidence shown with the question. */
   judge(ids: string[], detail?: string): Promise<void>;
-  /** Free exploration; the sandbox rules still apply. */
-  explore(minutes?: number): Promise<void>;
+  /** Free exploration with a stated goal and things to try; the sandbox rules still apply. */
+  explore(minutes?: number, guide?: ExploreGuide): Promise<void>;
   /** Answers an API call with fixture data. Does nothing in live mode, where the real answer is the point. */
   mock(pattern: RegExp, body: unknown, status?: number): Promise<void>;
   /** The dishes the system has shown as vegan so far (from the API answers), for the person to check. */
@@ -76,6 +81,7 @@ export function scenario(def: ScenarioDef, body: (session: Session) => Promise<v
     const forbidden = new Set<string>();
     const vegan = new Set<string>();
     let exploratoryNotes = "";
+    let stepChecks: CheckShown[] = [];
 
     await installGuard(context, { web: WEB_ORIGIN, api: API_ORIGIN }, (reason) => blockedWrites.push(reason));
     const overlay = new Overlay(page, { paceMs: mode.paceMs, stepMode: mode.stepMode, unattended: mode.unattended });
@@ -110,6 +116,7 @@ export function scenario(def: ScenarioDef, body: (session: Session) => Promise<v
 
       async step(title, options, action) {
         const n = steps.length + 1;
+        stepChecks = [];
         const criteria = (options.criteria ?? []).map((id) => ({ id, text: def.criteria[id]?.text ?? id }));
         await overlay.announceStep(n, title, options.shows, criteria);
         const began = Date.now();
@@ -132,29 +139,39 @@ export function scenario(def: ScenarioDef, body: (session: Session) => Promise<v
         const hit = text.match(FORBIDDEN_TERMS);
         if (hit) forbidden.add(`«${hit[0]}» al pas ${n}`);
         steps.push({ n, title, shows: options.shows, ms, screenshot });
-        await overlay.hold();
+        // The program's own results go on screen while the step is held, so they can be read and doubted.
+        await overlay.showChecks(stepChecks);
+        // A step that ends in a question for the person needs no timer: the question is the pause.
+        const asksPerson = (options.criteria ?? []).some((id) => def.criteria[id]?.kind === "human");
+        if (!asksPerson || mode.stepMode) await overlay.hold();
       },
 
       async check(id, action) {
         if (def.criteria[id]?.kind !== "auto") throw new Error(`${id} is not an automatic criterion.`);
+        let verdict: Verdict = "pass";
+        let note: string | undefined;
         try {
-          set(id, "pass", (await action()) || undefined);
+          note = (await action()) || undefined;
         } catch (error) {
+          verdict = "fail";
           // eslint-disable-next-line no-control-regex
-          set(id, "fail", String((error as Error).message).replace(/\u001b\[[0-9;]*m/g, "").split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 3).join(" · "));
+          note = String((error as Error).message).replace(/\u001b\[[0-9;]*m/g, "").split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 3).join(" · ");
         }
+        set(id, verdict, note);
+        stepChecks.push({ id, verdict, note: note ?? "" });
       },
 
       async judge(ids, detail = "") {
         const items = ids.map((id) => {
           if (def.criteria[id]?.kind !== "human") throw new Error(`${id} is not a human criterion.`);
-          return { id, text: def.criteria[id]!.text };
+          const { text, question, help } = def.criteria[id]!;
+          return { id, text, question, help };
         });
-        for (const answer of await overlay.judge("Valora el que acabes de veure", items, detail)) set(answer.id, answer.verdict, answer.note);
+        for (const answer of await overlay.judge("Respon amb el que veus a la pantalla", items, detail)) set(answer.id, answer.verdict, answer.note);
       },
 
-      async explore(minutes = 3) {
-        exploratoryNotes = await overlay.explore(minutes);
+      async explore(minutes = 3, guide) {
+        exploratoryNotes = await overlay.explore(minutes, guide);
       },
 
       async mock(pattern, bodyJson, status = 200) {

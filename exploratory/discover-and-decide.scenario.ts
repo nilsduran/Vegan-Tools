@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { BRASERIA, CANTINA_MIXTA, GREEN_BOWL, MENUS, SEARCH_RESULTS } from "./fixtures/discover.ts";
+import { GREEN_BOWL, MENUS, SEARCH_RESULTS } from "./fixtures/discover.ts";
 import { scenario } from "./support/scenario.ts";
 
 /**
@@ -21,12 +21,42 @@ scenario(
     criteria: {
       C1: { kind: "auto", text: "El mapa es mostra en menys de 5 s." },
       C2: { kind: "auto", text: "La cerca dona almenys un resultat en menys de 5 s." },
-      C3: { kind: "human", text: "Es veu de seguida quins locals són 100 % vegans i quins només tenen opcions («Veg-friendly»)." },
-      C4: { kind: "auto", text: "El filtre «Vegà» treu els locals que no són 100 % vegans." },
-      C5: { kind: "auto", text: "La carta s'obre i mostra plats." },
-      C6: { kind: "auto", text: "La carta indica d'on ve la informació (font o data)." },
-      C7: { kind: "human", text: "Cap plat dubtós es mostra com a «Vegà»: el que no se sap diu «Desconegut» o «Vegetarià»." },
-      C8: { kind: "human", text: "En tornar al mapa des de la carta, la cerca i els filtres continuen al mapa." },
+      C3: {
+        kind: "human",
+        text: "Es veu de seguida quins locals són 100 % vegans i quins només tenen opcions («Veg-friendly»).",
+        question: "Mirant la llista, pots saber de seguida quins locals són 100 % vegans i quins només tenen opcions?",
+        help: "Mira cada local de la llista: ha de tenir una etiqueta clara («100 % vegà» o «Veg-friendly»). Sí = no has hagut de pensar ni obrir la fitxa per saber-ho. No = alguna etiqueta falta, confon o sembla contradictòria (digues quina als comentaris).",
+      },
+      C4: {
+        kind: "human",
+        text: "El filtre «Vegà» treu els locals que no són 100 % vegans.",
+        question: "Ara la llista només té locals 100 % vegans?",
+        help: "Mira cada local que queda a la llista: tots han de tenir l'etiqueta «100 % vegà». Si en veus algun de «Veg-friendly» o sense etiqueta, respon No i digues quin. El programa dona el nombre de locals d'abans i d'ara com a ajuda.",
+      },
+      C5: {
+        kind: "human",
+        text: "La carta s'obre i mostra plats.",
+        question: "S'ha obert la carta del local i hi veus plats (noms, no una pantalla buida o un error)?",
+        help: "Sí = veus una llista de plats amb el nom de cadascun. No = pantalla buida, error, un spinner que no acaba o res que s'assembli a una carta.",
+      },
+      C6: {
+        kind: "human",
+        text: "La carta indica d'on ve la informació (font o data).",
+        question: "La carta diu d'on ha tret la informació o de quan és (la font o una data)?",
+        help: "Mira dalt i baix de la carta. Sí = hi ha escrit d'on ve (per exemple «web del restaurant», una foto de la carta) o quan es va extreure. Un enllaç genèric al web del restaurant sense dir que és la font NO compta: respon No.",
+      },
+      C7: {
+        kind: "human",
+        text: "Cap plat dubtós es mostra com a «Vegà»: el que no se sap diu «Desconegut» o «Vegetarià».",
+        question: "Els plats marcats com a «Vegà» són tots realment vegans (cap sembla portar llet, ou, mel, carn o peix)?",
+        help: "Llegeix el nom i la descripció de cada plat marcat «Vegà». Sí = tots són plausiblement vegans. No = n'hi ha algun que podria no ser-ho i igualment diu «Vegà» (digues quin als comentaris). Que un plat dubtós digui «Desconegut» o «Vegetarià» és correcte: compta com a Sí.",
+      },
+      C8: {
+        kind: "human",
+        text: "En tornar al mapa des de la carta, la cerca i els filtres continuen al mapa.",
+        question: "En tornar al mapa, la cerca i el filtre «Vegà» continuen tal com els havies deixat?",
+        help: "Comprova tres coses: el cercador encara conté el que has escrit, el filtre «Vegà» continua activat i els resultats són els mateixos d'abans d'obrir la carta. Si una sola ha canviat, respon No i digues quina.",
+      },
       C9: { kind: "auto", text: "El botó Enrere del navegador porta de la carta al mapa." },
     },
   },
@@ -62,34 +92,25 @@ scenario(
     });
     await s.judge(["C3"]);
 
+    let filterEvidence = "";
     await s.step("Filtro per «Vegà»", { shows: "Només queden els locals 100 % vegans.", criteria: ["C4"] }, async () => {
       const before = await page.locator(".restaurant-results li").count();
       await page.locator(".filter-pill.pill-vegan").first().click();
-      await s.check("C4", async () => {
-        const after = await page.locator(".restaurant-results li").count();
-        if (!s.live) {
-          await expect(page.locator(".restaurant-results li", { hasText: BRASERIA.name })).toHaveCount(0);
-          await expect(page.locator(".restaurant-results li", { hasText: CANTINA_MIXTA.name })).toHaveCount(0);
-          await expect(page.locator(".restaurant-results li", { hasText: GREEN_BOWL.name })).toHaveCount(1);
-        }
-        expect(after, "el filtre no ha de mostrar més locals").toBeLessThanOrEqual(before);
-        return `${before} → ${after} resultats`;
-      });
+      await page.waitForTimeout(500);
+      const after = await page.locator(".restaurant-results li").count();
+      filterEvidence = `El programa ha comptat ${before} locals abans del filtre i ${after} ara.`;
     });
+    await s.judge(["C4"], filterEvidence);
 
     await s.step("Obro la carta d'un local", { shows: "La carta amb els plats i el veredicte de cada un.", criteria: ["C5", "C6"] }, async () => {
       // With fixtures the result order depends on distance, so pick the local whose menu we know.
       const result = s.live ? page.locator(".restaurant-results li").first() : page.locator(".restaurant-results li", { hasText: GREEN_BOWL.name });
       await result.getByRole("button", { name: /^(Carta|Menu)$/ }).click();
-      await s.check("C5", async () => {
-        if (!s.live) await expect(page.getByText("Bol de quinoa i cigrons")).toBeVisible({ timeout: 15_000 });
-        else await expect.poll(async () => s.veganDishes().length + (await page.locator("li, article").count()), { timeout: 30_000 }).toBeGreaterThan(0);
-      });
-      await s.check("C6", async () => {
-        const text = (await page.locator("body").innerText()).toLowerCase();
-        expect(/font|source|actualitzat|updated|web del restaurant|restaurant website/.test(text), "no es veu cap referència a la font").toBe(true);
-      });
+      // Waiting for the dishes is part of the step: if they never come, the step itself fails (P5).
+      if (!s.live) await expect(page.getByText("Bol de quinoa i cigrons")).toBeVisible({ timeout: 15_000 });
+      else await expect.poll(async () => s.veganDishes().length + (await page.locator("li, article").count()), { timeout: 30_000 }).toBeGreaterThan(0);
     });
+    await s.judge(["C5", "C6"]);
 
     await s.step("Reviso els plats que surten com a vegans", { shows: "Els plats, un per un, amb la seva etiqueta.", criteria: ["C7"] }, async () => {
       await page.mouse.wheel(0, 300);
@@ -108,6 +129,14 @@ scenario(
     });
     await s.judge(["C8"]);
 
-    await s.explore(3);
+    await s.explore(3, {
+      goal: "Decideix on dinaries tu, com ho faries un dia normal, i digues si te'n refiaries.",
+      tries: [
+        "Cerca un altre local (o una zona) i mira si t'és fàcil triar-ne un.",
+        "Canvia o treu el filtre i mira si el que passa és el que esperaves.",
+        "Obre la carta d'un altre local i busca un plat que podries demanar.",
+        "Pregunta't: m'he fiat del que posa «Vegà»? Què m'hauria fet dubtar?",
+      ],
+    });
   },
 );
