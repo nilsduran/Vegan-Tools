@@ -25,7 +25,7 @@ export function LanguageSwitcher() {
           title={label}
           lang={value}
         >
-          <Flag className="flag-icon" />
+          <Flag />
           <span className="sr-only">{label}</span>
         </button>
       ))}
