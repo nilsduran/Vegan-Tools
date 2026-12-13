@@ -127,7 +127,8 @@ export function MenuReaderPage() {
   const [sheetSnapPoint, setSheetSnapPoint] = useState<SnapPoint>(() =>
     searchParams.get("place") ? "expanded" : "collapsed",
   );
-  const previousPlaceIdRef = useRef<string | null>(searchParams.get("place"));
+  // Starts empty so a link that opens the map on a place (?place=…) resolves it on the first render.
+  const previousPlaceIdRef = useRef<string | null>(null);
 
   const handleSelectRestaurant = (restaurant?: RestaurantCandidate) => {
     if (restaurant?.placeType === "city") {
