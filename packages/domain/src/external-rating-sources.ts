@@ -10,6 +10,7 @@ import { mangroveToStars, mergeExternalRatings, nameTokens, rescaleBvegAverage, 
 import bvegBarcelona from "./data/external-ratings/bveg-barcelona.json" with { type: "json" };
 import mangroveVegan from "./data/external-ratings/mangrove-vegan.json" with { type: "json" };
 import spinachFullyVegan from "./data/external-ratings/spinach-fully-vegan.json" with { type: "json" };
+import plantspackFullyVegan from "./data/external-ratings/plantspack-fully-vegan.json" with { type: "json" };
 
 /** Maximum distance between our venue and the source's venue for a match on a similar name. */
 const MATCH_RADIUS_METERS = 150;
@@ -69,7 +70,7 @@ function loadSource(file: SourceFile, toStars: (rawAverage: number) => number): 
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-/** Spinach publishes its own 1–5 score, already penalised when it rests on few reviews. */
+/** Spinach publishes its own 1–5 score, already penalised when it rests on few reviews; PlantsPack, the plain 1–5 average of its reviews. */
 const asIs = (rawAverage: number) => round2(rawAverage);
 
 /** To add a source: its data file, with permission or an open licence, and how its scale becomes 1–5. */
@@ -77,6 +78,7 @@ const EXTERNAL_SOURCES: readonly (readonly ExternalVenue[])[] = [
   loadSource(bvegBarcelona as SourceFile, rescaleBvegAverage),
   loadSource(mangroveVegan as SourceFile, mangroveToStars),
   loadSource(spinachFullyVegan as SourceFile, asIs),
+  loadSource(plantspackFullyVegan as SourceFile, asIs),
 ];
 
 function distanceMeters(latA: number, lonA: number, latB: number, lonB: number): number {
