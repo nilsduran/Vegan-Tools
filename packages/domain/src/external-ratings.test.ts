@@ -121,13 +121,13 @@ describe("mangroveToStars", () => {
 });
 
 describe("merging sources", () => {
-  const source = (name: string, rating: number, votes: number): ExternalRatingSource => ({
+  const source = (name: string, rating: number, votes?: number): ExternalRatingSource => ({
     source: name,
     sourceName: name,
     sourceUrl: "https://example.com",
     rating,
     rawAverage: rating,
-    votes,
+    ...(votes === undefined ? {} : { votes }),
     capturedAt: "2026-12-12",
   });
 
@@ -135,6 +135,7 @@ describe("merging sources", () => {
     const merged = mergeExternalRatings([source("a", 5, 3), source("b", 3, 1)]);
     expect(merged?.rating).toBe(4.5);
     expect(merged?.votes).toBe(4);
+    expect(merged?.weight).toBe(4);
     expect(merged?.sources).toHaveLength(2);
     expect(mergeExternalRatings([])).toBeUndefined();
   });
@@ -145,9 +146,13 @@ describe("merging sources", () => {
     expect(kaf?.sources[0]?.licenseUrl).toContain("creativecommons.org");
   });
 
-  it("lets a rating with few votes weigh as few reviews", () => {
-    expect(externalRatingWeight({ votes: 1 })).toBe(1);
-    expect(externalRatingWeight({ votes: 300 })).toBe(EXTERNAL_RATING_PRIOR_WEIGHT);
+  it("caps each source and the merge at the prior weight, and gives score-only sources the maximum", () => {
+    const merged = mergeExternalRatings([source("bveg", 4.8, 300), source("spinach", 4.2), source("mangrove", 1, 1)]);
+    // Weights 5, 5 and 1.
+    expect(merged?.rating).toBeCloseTo((4.8 * 5 + 4.2 * 5 + 1) / 11, 2);
+    expect(merged?.weight).toBe(EXTERNAL_RATING_PRIOR_WEIGHT);
+    expect(merged?.votes).toBe(301);
+    expect(externalRatingWeight(mergeExternalRatings([source("mangrove", 5, 1)]))).toBe(1);
     expect(externalRatingWeight(undefined)).toBe(0);
   });
 });

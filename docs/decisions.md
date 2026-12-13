@@ -10,15 +10,18 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
-## 2026-12-12 — Valoracions provisionals de Barcelona Veg Friendly
+## 2026-12-12 — Valoracions provisionals de fonts externes
 - **Decisió**: mentre un local tingui menys de 5 ressenyes pròpies, la seva valoració ve de Barcelona Veg Friendly (punts totals ÷ votants), amb l'etiqueta «Valoració provisional» i un enllaç a la font. El David, responsable de BVEG, hi ha donat permís. **(Nils)**
 - **Barreja**: valoració = (5 · externa + Σ pròpies) / (5 + n). La font perd pes a mesura que arriben ressenyes pròpies, com una imputació que s'esvaeix. **(Nils, pes 5 deduït)**
 - **Reescalat**: les mitjanes de BVEG van de 4,45 a 5,0. Es mapen linealment a 4,0–5,0 per distingir els locals. A la interfície sempre s'arrodoneix a un decimal. **(Nils)**
 - **Coincidència**: per nom i posició, no per id, perquè cada proveïdor té ids diferents. Nom semblant a menys de 150 m, o nom idèntic a menys de 10 km (cadenes amb diverses botigues, com Vrutal o Desoriente). **(deduït)**
 - **Tancats**: els 16 locals que BVEG marca com a tancats, i el Quinoa Bar (segons la seva pàgina «In Memoriam»), no hi entren. Els noms genèrics (Tulsi, Equilibrium…) només compten com a tancats a prop de la seva adreça antiga. **(deduït)**
-- **Diverses fonts**: si més d'una font valora el mateix local, les seves valoracions es fusionen en una sola, amb la mitjana ponderada pels vots de cada font. La fusió compta com tantes ressenyes com vots tingui, fins a un màxim de 5: una sola ressenya externa pesa com una de pròpia. **(Nils demana fusionar; ponderació deduïda)**
+- **Diverses fonts**: si més d'una font valora el mateix local, les seves valoracions es fusionen en una sola, ponderada. Cada font pesa tantes ressenyes com vots tingui, fins a un màxim de 5. Una font que publica una puntuació sense vots, com Spinach, pesa el màxim. La fusió també pesa com a molt 5 ressenyes pròpies. **(Nils demana fusionar; ponderació deduïda)**
 - **Mangrove Reviews** (CC BY 4.0, cal atribució): s'importen les ressenyes de locals marcats `diet:vegan=only` a OpenStreetMap. N'hi ha 88 a tot el món, gairebé totes amb un sol vot. L'escala de 0 a 100 passa a 1–5 (0 = 1 estrella, 100 = 5). Les ressenyes de Mangrove sense identificador d'OSM (unes 15.000, de llocs de tota mena) no s'han creuat. **(deduït)**
-- **Fonts descartades sense permís**: Spinach Guide i Your Vegan Passport prohibeixen reutilitzar-ne el contingut o accedir-hi de manera automatitzada. HappyCow tampoc ho permet. Google, Yelp i Tripadvisor prohibeixen guardar o barrejar valoracions. Qualsevol font nova necessita permís escrit o una llicència oberta. **(deduït)**
+- **Spinach Guide**: en Nils n'ha obtingut el permís (2026-12-13). S'importa la puntuació pròpia de Spinach dels locals 100 % vegans de les 158 ciutats amb guia, sense rescalar, perquè ja penalitza les que es basen en poques ressenyes. Les fitxes de Spinach també mostren la valoració de Google Maps, però aquesta no s'importa: el permís de Spinach no cobreix les dades de Google. Només s'inclouen els locals 100 % vegans que surten a la llista de cada ciutat (els 400 millors). **(Nils, abast deduït)**
+- **Your Vegan Passport**: també hi ha permís, però el seu directori (471 locals, 403 100 % vegans) no té cap ressenya. No aporta valoracions. **(deduït)**
+- **abillion**: també hi ha permís, però la plataforma va tancar el 23 de març de 2026 i el web ja no té dades. Caldria que n'enviessin una exportació. **(deduït)**
+- **Fonts descartades**: HappyCow no permet reutilitzar les seves dades. Google, Yelp i Tripadvisor prohibeixen guardar o barrejar valoracions. Qualsevol font nova necessita permís escrit o una llicència oberta. **(deduït)**
 
 ## 2026-12-04 — Hub curat de Copenhaguen
 

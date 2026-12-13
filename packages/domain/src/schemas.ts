@@ -289,15 +289,19 @@ export const externalRatingSourceSchema = z.object({
   rating: z.number(),
   /** The average on the source's own scale. */
   rawAverage: z.number(),
-  votes: z.number(),
+  /** Missing when the source publishes a score but not how many reviews it comes from (Spinach Guide). */
+  votes: z.number().optional(),
   capturedAt: z.string(),
 });
 export type ExternalRatingSource = z.infer<typeof externalRatingSourceSchema>;
 
 /** Every source's rating of a venue, merged into one. */
 export const externalRatingSchema = z.object({
-  /** Vote-weighted mean of the sources' ratings, 1–5. */
+  /** Weighted mean of the sources' ratings, 1–5. */
   rating: z.number(),
+  /** How many own reviews it is worth when blending, at most EXTERNAL_RATING_PRIOR_WEIGHT. */
+  weight: z.number(),
+  /** Votes of the sources that publish them. */
   votes: z.number(),
   sources: z.array(externalRatingSourceSchema).min(1),
 });

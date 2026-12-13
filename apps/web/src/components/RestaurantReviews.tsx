@@ -125,8 +125,8 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
                       </>
                     ) : null}
                   </span>
-                ))}{" "}
-                · {external.votes} {external.votes === 1 ? tx("vote") : tx("votes")}
+                ))}
+                {external.votes > 0 ? ` · ${external.votes} ${external.votes === 1 ? tx("vote") : tx("votes")}` : null}
               </span>
             ) : null}
           </div>

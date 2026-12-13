@@ -159,6 +159,7 @@ describe("RestaurantReviews Component", () => {
       ...mockRestaurant,
       externalRating: {
         rating: 4.6,
+        weight: 5,
         votes: 120,
         sources: [
           {

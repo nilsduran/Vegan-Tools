@@ -1,14 +1,16 @@
 /**
  * @file external-ratings.ts
  * @description Provisional ratings from external sources, used while Vegan Tools has few reviews of its own.
- * When several sources rate the same venue, their ratings are merged into one, weighted by votes.
- * The merged rating counts as at most EXTERNAL_RATING_PRIOR_WEIGHT reviews: the more own reviews a venue has,
- * the less it weighs.
+ * Each source's rating weighs as many reviews as it has votes, up to EXTERNAL_RATING_PRIOR_WEIGHT; a source that
+ * publishes a score without votes weighs the maximum. When several sources rate the same venue, their ratings are
+ * merged into one weighted that way, and the merge weighs at most EXTERNAL_RATING_PRIOR_WEIGHT reviews too: the
+ * more own reviews a venue has, the less it weighs.
  */
 
 import type { ExternalRating, ExternalRatingSource } from "./schemas.js";
 import bvegBarcelona from "./data/external-ratings/bveg-barcelona.json" with { type: "json" };
 import mangroveVegan from "./data/external-ratings/mangrove-vegan.json" with { type: "json" };
+import spinachFullyVegan from "./data/external-ratings/spinach-fully-vegan.json" with { type: "json" };
 
 /** How many own reviews an external rating is worth at most when blending. */
 export const EXTERNAL_RATING_PRIOR_WEIGHT = 5;
@@ -44,13 +46,19 @@ export function mangroveToStars(rawAverage: number): number {
   return round2(1 + Math.min(100, Math.max(0, rawAverage)) / 25);
 }
 
+/** A venue as a source file lists it: either a score, or the sum of its votes and how many there are. */
+type SourceVenue = { name: string; latitude: number; longitude: number; sourceUrl?: string } & (
+  | { points: number; voters: number }
+  | { score: number }
+);
+
 interface SourceFile {
   source: string;
   sourceName: string;
   sourceUrl: string;
   capturedAt: string;
   licenseUrl?: string;
-  venues: Array<{ name: string; latitude: number; longitude: number; sourceUrl?: string; points: number; voters: number }>;
+  venues: SourceVenue[];
 }
 
 interface ExternalVenue {
@@ -61,11 +69,12 @@ interface ExternalVenue {
 }
 
 function loadSource(file: SourceFile, toStars: (rawAverage: number) => number): ExternalVenue[] {
-  return file.venues
-    .filter((venue) => venue.voters > 0)
-    .map((venue) => {
-      const rawAverage = venue.points / venue.voters;
-      return {
+  return file.venues.flatMap((venue) => {
+    const counted = "voters" in venue;
+    if (counted && venue.voters <= 0) return [];
+    const rawAverage = counted ? venue.points / venue.voters : venue.score;
+    return [
+      {
         name: venue.name,
         latitude: venue.latitude,
         longitude: venue.longitude,
@@ -76,17 +85,22 @@ function loadSource(file: SourceFile, toStars: (rawAverage: number) => number): 
           ...(file.licenseUrl ? { licenseUrl: file.licenseUrl } : {}),
           rating: toStars(rawAverage),
           rawAverage: Math.round(rawAverage * 1000) / 1000,
-          votes: venue.voters,
+          ...(counted ? { votes: venue.voters } : {}),
           capturedAt: file.capturedAt,
         },
-      };
-    });
+      },
+    ];
+  });
 }
+
+/** Spinach publishes its own 1–5 score, already penalised when it rests on few reviews. */
+const asIs = (rawAverage: number) => round2(rawAverage);
 
 /** To add a source: its data file, with permission or an open licence, and how its scale becomes 1–5. */
 const EXTERNAL_SOURCES: readonly (readonly ExternalVenue[])[] = [
-  loadSource(bvegBarcelona, rescaleBvegAverage),
-  loadSource(mangroveVegan, mangroveToStars),
+  loadSource(bvegBarcelona as SourceFile, rescaleBvegAverage),
+  loadSource(mangroveVegan as SourceFile, mangroveToStars),
+  loadSource(spinachFullyVegan as SourceFile, asIs),
 ];
 
 const NAME_STOPWORDS = new Set([
@@ -159,17 +173,27 @@ export function findExternalRating(venue: { name?: string; latitude?: number; lo
   return mergeExternalRatings(sources);
 }
 
-/** One rating from several sources: the mean of their ratings, weighted by each source's votes. */
-export function mergeExternalRatings(sources: ExternalRatingSource[]): ExternalRating | undefined {
-  const votes = sources.reduce((sum, source) => sum + source.votes, 0);
-  if (sources.length === 0 || votes <= 0) return undefined;
-  const rating = sources.reduce((sum, source) => sum + source.rating * source.votes, 0) / votes;
-  return { rating: round2(rating), votes, sources };
+/** How many own reviews one source's rating is worth: its votes, or the maximum when it publishes none. */
+function sourceWeight(source: ExternalRatingSource): number {
+  return Math.min(EXTERNAL_RATING_PRIOR_WEIGHT, source.votes ?? EXTERNAL_RATING_PRIOR_WEIGHT);
 }
 
-/** How many own reviews an external rating is worth: its votes, up to EXTERNAL_RATING_PRIOR_WEIGHT. */
-export function externalRatingWeight(external: Pick<ExternalRating, "votes"> | undefined): number {
-  return external ? Math.min(EXTERNAL_RATING_PRIOR_WEIGHT, external.votes) : 0;
+/** One rating from several sources: the mean of their ratings, each weighted as sourceWeight says. */
+export function mergeExternalRatings(sources: ExternalRatingSource[]): ExternalRating | undefined {
+  const totalWeight = sources.reduce((sum, source) => sum + sourceWeight(source), 0);
+  if (sources.length === 0 || totalWeight <= 0) return undefined;
+  const rating = sources.reduce((sum, source) => sum + source.rating * sourceWeight(source), 0) / totalWeight;
+  return {
+    rating: round2(rating),
+    weight: Math.min(EXTERNAL_RATING_PRIOR_WEIGHT, totalWeight),
+    votes: sources.reduce((sum, source) => sum + (source.votes ?? 0), 0),
+    sources,
+  };
+}
+
+/** How many own reviews an external rating is worth when blending. */
+export function externalRatingWeight(external: Pick<ExternalRating, "weight"> | undefined): number {
+  return external?.weight ?? 0;
 }
 
 /**
