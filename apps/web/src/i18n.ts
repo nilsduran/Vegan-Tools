@@ -766,6 +766,8 @@ export const caPhrases = {
   "Recipes": "Receptes",
   "Inspired by": "Inspirat en",
   "Write review or log visit": "Escriure ressenya o apuntar visita",
+  "Rate or log a visit": "Valora o apunta una visita",
+  "No community ratings yet": "Encara sense valoracions de la comunitat",
   "Ordered dishes (optional)": "Plats demanats (opcional)",
   "Venue filters / tags": "Filtres o categories del restaurant",
   "What dishes did you try?": "Quins plats vas demanar?",

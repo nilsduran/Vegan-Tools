@@ -68,7 +68,7 @@ describe("RestaurantDetailPage", () => {
     expect(await screen.findByText("El Cafè de la Terra")).toBeDefined();
     expect(screen.getByText("Carrer de Gràcia, 45, Barcelona")).toBeDefined();
     expect(screen.getByText("Brunch")).toBeDefined();
-    expect(screen.getByText("Mo-Fr 09:00-19:00")).toBeDefined();
+    expect(screen.getByText("Mon–Fri: 09:00–19:00")).toBeDefined();
   });
 
   it("displays logged visits in the diary section when user is logged in", async () => {

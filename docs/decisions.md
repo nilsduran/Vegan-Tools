@@ -10,6 +10,24 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-13 — Repàs d'UX en mòbil: primer el que la persona ha vingut a fer
+
+- **Encàrrec.** Arreglar fricció fàcil de la interfície, sobretot en mòbil, pensant en els objectius de qui fa servir l'app. **(Nils)**
+- **Panell del restaurant al mapa**: adreça, horari i botons (Carta, Web, Indicacions, Fitxa) van primer; M'agrada/Vull anar-hi i les valoracions, després. Abans calia passar tot el bloc de valoracions per arribar a la Carta. **(deduït)**
+- **Valoracions**: un sol botó «Valora o apunta una visita». N'hi havia dos que feien el mateix, i al mapa el segon no feia res. Sense valoracions ja no es mostra «—/ 5.0», i el text diu «de la comunitat» perquè no contradigui la nota (★) que es veu als destacats. **(deduït)**
+- **Horaris** en text llegible («Cada dia: 12:30–16:30») en lloc del format d'OpenStreetMap; el que no s'entén es mostra tal com ve. **(deduït)**
+- **Perfil sense sessió**: el botó d'iniciar sessió va abans de les targetes de funcionalitats; abans quedava fora de la pantalla. **(deduït)**
+- **`/map?place=…`** («Veure al mapa») obria el panell buit: l'enllaç no es resolia mai en carregar la pàgina. Corregit. **(deduït)**
+
+---
+
+## 2026-12-13 — Benvinguda: el primer pas segueix l'idioma de l'app
+
+- **Què.** El primer pas de la finestra de benvinguda (triar idioma) ja no surt sempre en anglès amb «English» marcat: mostra l'idioma actual de l'app, i el text es tradueix. **(Nils)**
+- **Substitueix** un comentari antic al codi («In English by default as requested») sense entrada al registre; aquella opció deixava el pas a mig traduir (títol en anglès, botons en català) i marcava l'idioma equivocat.
+
+---
+
 ## 2026-12-04 — Hub curat de Copenhaguen
 
 - **Què.** Nou hub `copenhagen` amb 16 locals 100 % vegans (10 destacats). Excepció a «no s'afegeixen hubs fora de Catalunya», perquè en Nils hi viatja i ho ha demanat. **(Nils)**

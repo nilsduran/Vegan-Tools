@@ -209,7 +209,7 @@ export function ProfilePage() {
           <p
             style={{
               maxWidth: "540px",
-              margin: "0 auto 2rem",
+              margin: "0 auto 1.5rem",
               color: "var(--color-muted, #64748b)",
               lineHeight: 1.5,
               fontSize: "0.95rem",
@@ -218,6 +218,35 @@ export function ProfilePage() {
             {tx("Sign in or create an account to start your dining diary, Top 4 favorites, and restaurant reviews.")}
           </p>
 
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => setShowAuthModal(true)}
+            style={{
+              padding: "0.85rem 1.75rem",
+              fontSize: "1rem",
+              borderRadius: "10px",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+            }}
+          >
+            <LogIn size={18} aria-hidden="true" />
+            <span>{tx("Sign in / Create account")}</span>
+          </button>
+
+          {/* Language and theme work without an account. */}
+          <div style={{ marginTop: "1.25rem" }}>
+            <Link
+              to="/settings"
+              className="secondary-button profile-auth-btn"
+              style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
+            >
+              <Settings size={16} aria-hidden="true" />
+              <span>{tx("Settings")}</span>
+            </Link>
+          </div>
+
           <div
             style={{
               display: "grid",
@@ -225,7 +254,7 @@ export function ProfilePage() {
               gap: "1.2rem",
               textAlign: "left",
               maxWidth: "720px",
-              margin: "0 auto 2.2rem",
+              margin: "2rem auto 0",
             }}
           >
             <div
@@ -295,35 +324,6 @@ export function ProfilePage() {
                 {tx("Choose how you identify to personalize your experience.")}
               </span>
             </div>
-          </div>
-
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => setShowAuthModal(true)}
-            style={{
-              padding: "0.85rem 1.75rem",
-              fontSize: "1rem",
-              borderRadius: "10px",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.5rem",
-            }}
-          >
-            <LogIn size={18} aria-hidden="true" />
-            <span>{tx("Sign in / Create account")}</span>
-          </button>
-
-          {/* Language and theme work without an account. */}
-          <div style={{ marginTop: "1.25rem" }}>
-            <Link
-              to="/settings"
-              className="secondary-button profile-auth-btn"
-              style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
-            >
-              <Settings size={16} aria-hidden="true" />
-              <span>{tx("Settings")}</span>
-            </Link>
           </div>
         </section>
       ) : (
