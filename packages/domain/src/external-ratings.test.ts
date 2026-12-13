@@ -3,15 +3,19 @@ import {
   EXTERNAL_RATING_PRIOR_WEIGHT,
   blendRatings,
   externalRatingWeight,
-  findExternalRating,
   isProvisionalRating,
   mangroveToStars,
   mergeExternalRatings,
   rescaleBvegAverage,
   venueNamesMatch,
 } from "./external-ratings.js";
+import { findExternalRating } from "./external-rating-sources.js";
 import type { ExternalRatingSource } from "./schemas.js";
-import { FEATURED_RESTAURANTS_BARCELONA, FEATURED_RESTAURANTS_COPENHAGEN } from "./featured-restaurants.js";
+import {
+  FEATURED_RESTAURANTS,
+  FEATURED_RESTAURANTS_BARCELONA,
+  FEATURED_RESTAURANTS_COPENHAGEN,
+} from "./featured-restaurants.js";
 import { isPermanentlyClosedVenue } from "./closed-venues.js";
 import bveg from "./data/external-ratings/bveg-barcelona.json" with { type: "json" };
 
@@ -73,6 +77,14 @@ describe("findExternalRating", () => {
       findExternalRating(r)?.sources.some((source) => source.source === "bveg"),
     );
     expect(bvegInCopenhagen).toBe(false);
+  });
+
+  it("has the curated venues' ratings up to date (npm run ratings:curated)", () => {
+    for (const venue of FEATURED_RESTAURANTS) {
+      const { externalRating, rating, ...raw } = venue;
+      expect(externalRating, venue.name).toEqual(findExternalRating(raw));
+      if (externalRating) expect(rating).toBe(externalRating.rating);
+    }
   });
 
   it("only holds venues that are open", () => {
@@ -142,8 +154,19 @@ describe("merging sources", () => {
 
   it("finds Mangrove reviews of vegan venues outside Barcelona", () => {
     const kaf = findExternalRating({ name: "Kaf", latitude: 55.690757, longitude: 12.557929 });
-    expect(kaf?.sources.map((s) => s.source)).toEqual(["mangrove"]);
-    expect(kaf?.sources[0]?.licenseUrl).toContain("creativecommons.org");
+    const mangrove = kaf?.sources.find((s) => s.source === "mangrove");
+    expect(mangrove?.licenseUrl).toContain("creativecommons.org");
+  });
+
+  it("merges BVEG and Spinach Guide when both rate the same venue", () => {
+    const vrutal = findExternalRating({ name: "Vrutal", latitude: 41.38569, longitude: 2.16102 });
+    expect(vrutal?.sources.map((s) => s.source).sort()).toEqual(["bveg", "spinach"]);
+    expect(vrutal?.sources.find((s) => s.source === "spinach")?.sourceUrl).toContain("spinach.guide/venues/");
+  });
+
+  it("finds Spinach Guide scores far from Barcelona", () => {
+    const saido = findExternalRating({ name: "Saido (菜道)", latitude: 35.6083, longitude: 139.6675 });
+    expect(saido?.sources.map((s) => s.source)).toEqual(["spinach"]);
   });
 
   it("caps each source and the merge at the prior weight, and gives score-only sources the maximum", () => {

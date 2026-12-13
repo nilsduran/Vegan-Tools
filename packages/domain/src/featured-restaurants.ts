@@ -4,8 +4,8 @@
  * Provides instant offline and low-latency access to verified vegan venues.
  */
 
-import type { RestaurantCandidate } from "./schemas.js";
-import { withExternalRating } from "./external-ratings.js";
+import type { ExternalRating, RestaurantCandidate } from "./schemas.js";
+import curatedRatings from "./data/external-ratings/curated.json" with { type: "json" };
 import barcelonaData from "./data/featured/barcelona.json" with { type: "json" };
 import gironaData from "./data/featured/girona.json" with { type: "json" };
 import tarragonaData from "./data/featured/tarragona.json" with { type: "json" };
@@ -29,9 +29,15 @@ import torontoData from "./data/featured/toronto.json" with { type: "json" };
 import beijingData from "./data/featured/beijing.json" with { type: "json" };
 import copenhagenData from "./data/featured/copenhagen.json" with { type: "json" };
 
+/** External ratings of the curated venues, by id: written by scripts/build-curated-ratings.mjs. */
+const CURATED_RATINGS = curatedRatings as Record<string, ExternalRating>;
+
 /** Curated venues, with any external rating attached (see external-ratings.ts). */
 function curated(data: unknown): RestaurantCandidate[] {
-  return (data as RestaurantCandidate[]).map(withExternalRating);
+  return (data as RestaurantCandidate[]).map((venue) => {
+    const externalRating = CURATED_RATINGS[venue.id];
+    return externalRating ? { ...venue, rating: externalRating.rating, externalRating } : venue;
+  });
 }
 
 export const FEATURED_RESTAURANTS_BARCELONA = curated(barcelonaData);

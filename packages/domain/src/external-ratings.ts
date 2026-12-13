@@ -5,24 +5,15 @@
  * publishes a score without votes weighs the maximum. When several sources rate the same venue, their ratings are
  * merged into one weighted that way, and the merge weighs at most EXTERNAL_RATING_PRIOR_WEIGHT reviews too: the
  * more own reviews a venue has, the less it weighs.
+ *
+ * This module holds no source data, so the web app can use it without bundling the data files: matching a venue
+ * against the sources lives in external-rating-sources.ts.
  */
 
 import type { ExternalRating, ExternalRatingSource } from "./schemas.js";
-import bvegBarcelona from "./data/external-ratings/bveg-barcelona.json" with { type: "json" };
-import mangroveVegan from "./data/external-ratings/mangrove-vegan.json" with { type: "json" };
-import spinachFullyVegan from "./data/external-ratings/spinach-fully-vegan.json" with { type: "json" };
 
 /** How many own reviews an external rating is worth at most when blending. */
 export const EXTERNAL_RATING_PRIOR_WEIGHT = 5;
-
-/** Maximum distance between our venue and the source's venue for a match on a similar name. */
-const MATCH_RADIUS_METERS = 150;
-
-/**
- * Another branch of the same venue (Vrutal and Desoriente have one in the Eixample and one in Poblenou):
- * an identical name within the same city counts too.
- */
-const SAME_BRAND_RADIUS_METERS = 10_000;
 
 /**
  * BVEG votes are 1–5, but almost every venue averages between 4.45 and 5.0, because voting is open and mostly
@@ -45,63 +36,6 @@ export function rescaleBvegAverage(rawAverage: number): number {
 export function mangroveToStars(rawAverage: number): number {
   return round2(1 + Math.min(100, Math.max(0, rawAverage)) / 25);
 }
-
-/** A venue as a source file lists it: either a score, or the sum of its votes and how many there are. */
-type SourceVenue = { name: string; latitude: number; longitude: number; sourceUrl?: string } & (
-  | { points: number; voters: number }
-  | { score: number }
-);
-
-interface SourceFile {
-  source: string;
-  sourceName: string;
-  sourceUrl: string;
-  capturedAt: string;
-  licenseUrl?: string;
-  venues: SourceVenue[];
-}
-
-interface ExternalVenue {
-  name: string;
-  latitude: number;
-  longitude: number;
-  rating: ExternalRatingSource;
-}
-
-function loadSource(file: SourceFile, toStars: (rawAverage: number) => number): ExternalVenue[] {
-  return file.venues.flatMap((venue) => {
-    const counted = "voters" in venue;
-    if (counted && venue.voters <= 0) return [];
-    const rawAverage = counted ? venue.points / venue.voters : venue.score;
-    return [
-      {
-        name: venue.name,
-        latitude: venue.latitude,
-        longitude: venue.longitude,
-        rating: {
-          source: file.source,
-          sourceName: file.sourceName,
-          sourceUrl: venue.sourceUrl ?? file.sourceUrl,
-          ...(file.licenseUrl ? { licenseUrl: file.licenseUrl } : {}),
-          rating: toStars(rawAverage),
-          rawAverage: Math.round(rawAverage * 1000) / 1000,
-          ...(counted ? { votes: venue.voters } : {}),
-          capturedAt: file.capturedAt,
-        },
-      },
-    ];
-  });
-}
-
-/** Spinach publishes its own 1–5 score, already penalised when it rests on few reviews. */
-const asIs = (rawAverage: number) => round2(rawAverage);
-
-/** To add a source: its data file, with permission or an open licence, and how its scale becomes 1–5. */
-const EXTERNAL_SOURCES: readonly (readonly ExternalVenue[])[] = [
-  loadSource(bvegBarcelona as SourceFile, rescaleBvegAverage),
-  loadSource(mangroveVegan as SourceFile, mangroveToStars),
-  loadSource(spinachFullyVegan as SourceFile, asIs),
-];
 
 const NAME_STOPWORDS = new Set([
   "restaurant", "restaurante", "bar", "cafe", "vegan", "vegano", "vegana", "vega", "vegetaria", "vegetariano",
@@ -138,39 +72,6 @@ export function venueNamesMatch(a: string, b: string): boolean {
   const compactB = tokensB.join("");
   const [shorter, longer] = compactA.length <= compactB.length ? [compactA, compactB] : [compactB, compactA];
   return shorter.length >= 5 && longer.startsWith(shorter);
-}
-
-function distanceMeters(latA: number, lonA: number, latB: number, lonB: number): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(latB - latA);
-  const dLon = toRad(lonB - lonA);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(latA)) * Math.cos(toRad(latB)) * Math.sin(dLon / 2) ** 2;
-  return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-}
-
-/**
- * Each source's rating of the venue, from its closest venue whose name matches (a similar name within
- * MATCH_RADIUS_METERS, or the same name within SAME_BRAND_RADIUS_METERS), merged into one weighted by votes.
- */
-export function findExternalRating(venue: { name?: string; latitude?: number; longitude?: number }): ExternalRating | undefined {
-  const { name, latitude, longitude } = venue;
-  if (!name || typeof latitude !== "number" || typeof longitude !== "number") return undefined;
-  const compactName = nameTokens(name).join(" ");
-
-  const sources: ExternalRatingSource[] = [];
-  for (const sourceVenues of EXTERNAL_SOURCES) {
-    let best: { rating: ExternalRatingSource; distance: number } | undefined;
-    for (const candidate of sourceVenues) {
-      const distance = distanceMeters(latitude, longitude, candidate.latitude, candidate.longitude);
-      const sameBrand =
-        distance <= SAME_BRAND_RADIUS_METERS && compactName !== "" && compactName === nameTokens(candidate.name).join(" ");
-      const nearbyMatch = distance <= MATCH_RADIUS_METERS && venueNamesMatch(name, candidate.name);
-      if (!sameBrand && !nearbyMatch) continue;
-      if (!best || distance < best.distance) best = { rating: candidate.rating, distance };
-    }
-    if (best) sources.push(best.rating);
-  }
-  return mergeExternalRatings(sources);
 }
 
 /** How many own reviews one source's rating is worth: its votes, or the maximum when it publishes none. */
@@ -217,13 +118,4 @@ export function blendRatings(
 /** A rating stays "provisional" while own reviews weigh less than the external rating. */
 export function isProvisionalRating(ownCount: number, priorWeight: number = EXTERNAL_RATING_PRIOR_WEIGHT): boolean {
   return ownCount < priorWeight;
-}
-
-/** The venue with its external rating attached, and `rating` set from it. Unchanged when there is none. */
-export function withExternalRating<
-  T extends { name?: string; latitude?: number; longitude?: number; rating?: number; externalRating?: ExternalRating },
->(venue: T): T {
-  const externalRating = findExternalRating(venue);
-  if (!externalRating) return venue;
-  return { ...venue, rating: externalRating.rating, externalRating };
 }

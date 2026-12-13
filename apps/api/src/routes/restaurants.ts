@@ -10,8 +10,8 @@ import {
   restaurantCandidateSchema,
   type RestaurantCandidate,
   isPermanentlyClosedVenue,
-  withExternalRating,
 } from "@vegan-tools/domain";
+import { withExternalRating } from "@vegan-tools/domain/external-rating-sources";
 import { getVenueStore } from "../venue-store.js";
 import { CURATED_RESTAURANTS } from "../curated-restaurants.js";
 import { evaluateOpeningHours } from "../opening-hours.js";
