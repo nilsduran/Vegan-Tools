@@ -31,7 +31,15 @@ Backlog viu en tres blocs: **Ara** (màxim 5 ítems), **Després** (ordenat) i *
 ## ⏭️ Després
 
 ### Fase 1 — Beta Barcelona
-1. 🟢 **Dues troballes de l'escenari exploratori A** (`npm run explore -- --area search`): (a) error `getZoom` de `null` en obrir una carta des del mapa (pont MapLibre–Leaflet); (b) el botó Enrere del navegador no tanca la carta. A més, mirar a mà al mòbil si la carta es veu tallada pel costat esquerre (captura del pas 5). Vegeu [`decisions.md`](./decisions.md) (28-11-2026).
+1. 🟢 **Troballes de l'escenari exploratori A** (`npm run explore -- --area search`; vegeu [`decisions.md`](./decisions.md), 28-11-2026 i 13-12-2026):
+   - 🟢 La llista de resultats no deixa veure a primera vista quin local és 100 % vegà i quin Veg-friendly (criteri C3, «No» a dues execucions; al mapa sí, pels pins de colors). Cal una etiqueta clara a cada resultat de la llista.
+   - 🟢 Error `getZoom` de `null` en obrir una carta des del mapa (pont MapLibre–Leaflet).
+   - 🟢 El botó Enrere del navegador no tanca la carta (C9).
+   - 🟢 La carta no diu quan es va extreure; només deixa obrir el web original (C6). I el text «afegeix notes del restaurant» resulta estrany (C6).
+   - 🟡 La creu del cercador hauria de desaparèixer quan no hi ha text per esborrar.
+   - 🟡 «Escriure ressenya o apuntar visita» i «apunta una visita» semblen redundants.
+   - 🟡 Mirar a mà al mòbil si la carta es veu tallada pel costat esquerre (captura del pas 5).
+   - 🟠 En un restaurant confirmat 100 % vegà, un plat sense ingredients (el «pastís de la casa») potser es podria inferir vegà en lloc de «Desconegut»; i els usuaris registrats haurien de poder corregir una carta desactualitzada. Va contra el principi de màxima precaució: cal decidir-ho abans (vegeu `decisions.md`).
 2. 🟠 **Escenaris exploratoris B–G** (carta pròpia i publicar-la, escàner, sortir a menjar i apuntar-ho, aportar un restaurant, primera visita i compte, teclat i lector de pantalla), un per un i només quan es toqui la seva zona.
 3. 🟠 **Validar el classificador d'ingredients amb productes reals** (`packages/domain`)
    - El conjunt daurat ja dona 0 falsos vegans i bloqueja la CI, però són 182 etiquetes netes. Des del 22-11-2026, `npm run eval:scan` també prova 21 productes reals d'Open Food Facts (19/21, 0 falsos vegans). Falta ampliar-lo amb sortida d'OCR (errors de lectura, paraules partides) i fotos pròpies a `eval/photos`.
