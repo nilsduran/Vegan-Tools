@@ -1099,6 +1099,9 @@ export const caPhrases = {
   "An account with this email already exists.": "Ja existeix un compte amb aquest correu electrònic.",
   "This username is already taken.": "Aquest nom d'usuari ja està ocupat.",
   // Onboarding
+  "Step 1 of 3": "Pas 1 de 3",
+  "Choose your preferred language": "Tria el teu idioma",
+  "Select your language for restaurant menus, ingredient scans, and community reviews.": "Tria l'idioma per a les cartes dels restaurants, l'anàlisi d'ingredients i les ressenyes de la comunitat.",
   "Step 2 of 3": "Pas 2 de 3",
   "Step 3 of 3": "Pas 3 de 3",
   "Choose your username": "Tria el teu nom d'usuari",
