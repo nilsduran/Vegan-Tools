@@ -499,6 +499,8 @@ export const caPhrases = {
   "What do you want to eat today in": "Què vols menjar avui a",
   "Scan product": "Escanejar producte",
   "Find restaurants": "Trobar restaurants",
+  "Page not found": "No hem trobat aquesta pàgina",
+  "This address does not exist, or it has moved.": "Aquesta adreça no existeix o ha canviat de lloc.",
   "Scan label or barcode": "Escanejar etiqueta o codi de barres",
   "Explore restaurants on map": "Explorar restaurants al mapa",
   "Featured 100% vegan places": "Destacats 100% vegans propers",
