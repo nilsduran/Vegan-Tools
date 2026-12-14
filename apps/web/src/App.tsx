@@ -16,6 +16,22 @@ import { OnboardingModal } from "./components/OnboardingModal";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { RECIPES_ENABLED } from "./features";
 
+/** An address that matches no page used to show an empty screen. */
+function NotFoundPage() {
+  return (
+    <div className="page" style={{ textAlign: "center", padding: "4rem 1.5rem" }}>
+      <h1 style={{ marginBottom: "0.5rem", fontSize: "1.6rem" }}>{tx("Page not found")}</h1>
+      <p style={{ color: "var(--muted)", marginBottom: "1.5rem" }}>
+        {tx("This address does not exist, or it has moved.")}
+      </p>
+      <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
+        <NavLink to="/" className="primary-button">{tx("Back to Home")}</NavLink>
+        <NavLink to="/map" className="secondary-button">{tx("Find restaurants")}</NavLink>
+      </div>
+    </div>
+  );
+}
+
 const HomePage = lazy(() => import("./pages/HomePage").then((m) => ({ default: m.HomePage })));
 const MenuReaderPage = lazy(() => import("./pages/MenuReaderPage").then((m) => ({ default: m.MenuReaderPage })));
 const ProductScannerPage = lazy(() => import("./pages/ProductScannerPage").then((m) => ({ default: m.ProductScannerPage })));
@@ -88,8 +104,20 @@ function OnboardingGate() {
   );
 }
 
+/** Pages that belong to a section of the navigation without sharing its path. */
+function navSectionFor(pathname: string): string | undefined {
+  if (pathname.startsWith("/product/")) return "/scanner";
+  if (pathname.startsWith("/restaurant/") || pathname.startsWith("/menu/")) return "/map";
+  if (pathname === "/settings" || pathname === "/configuracio") return "/profile";
+  return undefined;
+}
+
 export function App() {
   const native = Capacitor.isNativePlatform();
+  const { pathname } = useLocation();
+  const section = navSectionFor(pathname);
+  const navClass = (to: string) => ({ isActive }: { isActive: boolean }) =>
+    isActive || section === to ? "active" : "";
   const links = [
     { to: "/", label: t("home"), icon: Home },
     { to: "/scanner", label: t("scanner"), icon: ScanBarcode },
@@ -109,11 +137,11 @@ export function App() {
           </NavLink>
           {!native && (
             <nav className="desktop-nav" aria-label={tx("Primary navigation")}>
-              <NavLink to="/scanner">{t("scanner")}</NavLink>
-              <NavLink to="/map">{t("map")}</NavLink>
+              <NavLink to="/scanner" className={navClass("/scanner")}>{t("scanner")}</NavLink>
+              <NavLink to="/map" className={navClass("/map")}>{t("map")}</NavLink>
               {RECIPES_ENABLED && <NavLink to="/recipes">{t("recipes")}</NavLink>}
               <NavLink to="/resources">{tx("Resources")}</NavLink>
-              <NavLink to="/profile">{tx("Profile")}</NavLink>
+              <NavLink to="/profile" className={navClass("/profile")}>{tx("Profile")}</NavLink>
             </nav>
           )}
           <LanguageSwitcher />
@@ -145,6 +173,7 @@ export function App() {
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/condicions" element={<TermsPage />} />
               <Route path="/m/:slug" element={<PublicMenuPage />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </main>
@@ -156,6 +185,7 @@ export function App() {
               key={to}
               to={to}
               end={to === "/"}
+              className={navClass(to)}
               aria-label={label}
               title={label}
             >

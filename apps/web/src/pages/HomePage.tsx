@@ -47,10 +47,10 @@ export function extractNeighborhood(address?: string): string {
 
   const parts = address.split(",").map((s) => s.trim()).filter(Boolean);
   for (let i = 1; i < parts.length; i++) {
-    const part = parts[i];
+    // "08511 Tavertet" names the town: drop the postcode, keep the town.
+    const part = parts[i]?.replace(/^\d{4,5}\s*/, "");
     if (!part) continue;
     if (/^\d+$/.test(part)) continue;
-    if (/^\d{4,5}/.test(part)) continue;
     const lower = part.toLowerCase();
     if (
       lower.includes("barcelona") ||
@@ -93,6 +93,9 @@ export function HomePage() {
   // Location detection: starts with Barcelona default hub, snaps to nearest city hub
   const [userCity, setUserCity] = useState<string>("Barcelona");
   const [isCityPickerOpen, setIsCityPickerOpen] = useState(false);
+  // Set only when the person picks a city, so the map opens there too.
+  const [pickedCity, setPickedCity] = useState<SelectedCity>();
+  const mapLink = pickedCity ? `/map?near=${pickedCity.latitude},${pickedCity.longitude}` : "/map";
   const [featuredPlaces, setFeaturedPlaces] = useState<RestaurantCandidate[]>(
     FEATURED_RESTAURANTS_BARCELONA.slice(0, 8),
   );
@@ -100,6 +103,7 @@ export function HomePage() {
 
   const handleSelectCity = (city: SelectedCity) => {
     setUserCity(city.name);
+    setPickedCity(city);
     const hub = FEATURED_CITY_HUBS.find(
       (h) => h.id === city.hubId || h.name.toLowerCase() === city.name.toLowerCase(),
     );
@@ -218,7 +222,7 @@ export function HomePage() {
           </Link>
 
           {/* Map Touch-First Button */}
-          <Link to="/map" className="home-hero-btn home-hero-btn-map">
+          <Link to={mapLink} className="home-hero-btn home-hero-btn-map">
             <div className="home-hero-btn-content">
               <span className="home-hero-btn-label">
                 <span className="mobile-only">{tx("Find restaurants")}</span>
@@ -241,7 +245,7 @@ export function HomePage() {
                 {tx("Featured")}
               </h2>
             </div>
-            <Link to="/map" className="home-section-link">
+            <Link to={mapLink} className="home-section-link">
               <span>{tx("See all on map")}</span>
               <ArrowRight size={15} aria-hidden="true" />
             </Link>

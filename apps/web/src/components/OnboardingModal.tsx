@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, User, X } from "lucide-react";
-import { setLanguage, tx, useLanguage, type Language } from "../i18n";
+import { setLanguage, tx, useLanguage } from "../i18n";
 import { useLifestyle, type LifestyleIdentity } from "../lifestyle";
 import { useAuth, type AuthUser } from "../auth";
 import { FlagCatalonia, FlagUK } from "./FlagIcons";
@@ -30,7 +30,6 @@ export function OnboardingModal({
   const { lifestyle, setLifestyle } = useLifestyle();
 
   const [step, setStep] = useState<1 | 2 | 3>(initialStep);
-  const [selectedLanguage, setSelectedLanguage] = useState<Language>("en");
   const [chosenUsername, setChosenUsername] = useState(
     user.username && !user.username.startsWith("vegi_") ? user.username : ""
   );
@@ -110,7 +109,7 @@ export function OnboardingModal({
           </div>
           <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--muted, #64748b)" }}>
             {step === 1
-              ? "Step 1 of 3"
+              ? tx("Step 1 of 3")
               : step === 2
               ? tx("Step 2 of 3")
               : tx("Step 3 of 3")}
@@ -123,16 +122,16 @@ export function OnboardingModal({
           </div>
         )}
 
-        {/* Step 1: Language (In English by default as requested) */}
+        {/* Step 1: Language */}
         {step === 1 && (
           <div>
             <header className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
               <div style={{ fontSize: "1.8rem", marginBottom: "0.3rem" }}>🌍</div>
               <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "1.3rem" }}>
-                Choose your preferred language
+                {tx("Choose your preferred language")}
               </h2>
               <p style={{ margin: 0, color: "var(--muted, #64748b)", fontSize: "0.88rem", lineHeight: 1.45 }}>
-                Select your language for restaurant menus, ingredient scans, and community reviews.
+                {tx("Select your language for restaurant menus, ingredient scans, and community reviews.")}
               </p>
             </header>
 
@@ -140,7 +139,6 @@ export function OnboardingModal({
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedLanguage("en");
                   setLanguage("en");
                 }}
                 style={{
@@ -149,10 +147,10 @@ export function OnboardingModal({
                   justifyContent: "space-between",
                   padding: "0.85rem 1rem",
                   borderRadius: "12px",
-                  border: selectedLanguage === "en" ? "2px solid var(--green, #059669)" : "1px solid var(--line, #e2e8f0)",
-                  background: selectedLanguage === "en" ? "var(--green-light, rgba(5, 150, 105, 0.08))" : "var(--bg-subtle, #f8fafc)",
-                  color: selectedLanguage === "en" ? "var(--green-dark, #065f46)" : "var(--text-primary, #0f172a)",
-                  fontWeight: selectedLanguage === "en" ? 700 : 500,
+                  border: language === "en" ? "2px solid var(--green, #059669)" : "1px solid var(--line, #e2e8f0)",
+                  background: language === "en" ? "var(--green-light, rgba(5, 150, 105, 0.08))" : "var(--bg-subtle, #f8fafc)",
+                  color: language === "en" ? "var(--green-dark, #065f46)" : "var(--text-primary, #0f172a)",
+                  fontWeight: language === "en" ? 700 : 500,
                   fontSize: "0.95rem",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
@@ -162,13 +160,12 @@ export function OnboardingModal({
                   <FlagUK width={24} height={16} />
                   <span>English</span>
                 </div>
-                {selectedLanguage === "en" && <Check size={18} style={{ color: "var(--green, #059669)" }} />}
+                {language === "en" && <Check size={18} style={{ color: "var(--green, #059669)" }} />}
               </button>
 
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedLanguage("ca");
                   setLanguage("ca");
                 }}
                 style={{
@@ -177,10 +174,10 @@ export function OnboardingModal({
                   justifyContent: "space-between",
                   padding: "0.85rem 1rem",
                   borderRadius: "12px",
-                  border: selectedLanguage === "ca" ? "2px solid var(--green, #059669)" : "1px solid var(--line, #e2e8f0)",
-                  background: selectedLanguage === "ca" ? "var(--green-light, rgba(5, 150, 105, 0.08))" : "var(--bg-subtle, #f8fafc)",
-                  color: selectedLanguage === "ca" ? "var(--green-dark, #065f46)" : "var(--text-primary, #0f172a)",
-                  fontWeight: selectedLanguage === "ca" ? 700 : 500,
+                  border: language === "ca" ? "2px solid var(--green, #059669)" : "1px solid var(--line, #e2e8f0)",
+                  background: language === "ca" ? "var(--green-light, rgba(5, 150, 105, 0.08))" : "var(--bg-subtle, #f8fafc)",
+                  color: language === "ca" ? "var(--green-dark, #065f46)" : "var(--text-primary, #0f172a)",
+                  fontWeight: language === "ca" ? 700 : 500,
                   fontSize: "0.95rem",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
@@ -190,7 +187,7 @@ export function OnboardingModal({
                   <FlagCatalonia width={24} height={16} />
                   <span>Català</span>
                 </div>
-                {selectedLanguage === "ca" && <Check size={18} style={{ color: "var(--green, #059669)" }} />}
+                {language === "ca" && <Check size={18} style={{ color: "var(--green, #059669)" }} />}
               </button>
             </div>
 
@@ -200,7 +197,7 @@ export function OnboardingModal({
               onClick={() => setStep(2)}
               style={{ width: "100%", justifyContent: "center", padding: "0.75rem", fontSize: "0.95rem" }}
             >
-              <span>{language === "ca" ? "Continua" : "Continue"}</span>
+              <span>{tx("Continue")}</span>
               <ArrowRight size={18} />
             </button>
           </div>

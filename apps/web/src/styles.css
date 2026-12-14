@@ -64,7 +64,7 @@ button, input, textarea, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 a { color: inherit; }
-svg:not(.leaf-rating-svg):not(.rating-leaf-icon):not([data-static-leaf]) { width: 1.2em; height: 1.2em; }
+svg:not(.leaf-rating-svg):not(.rating-leaf-icon):not([data-static-leaf]):not(.flag-icon) { width: 1.2em; height: 1.2em; }
 .leaf-rating-container svg,
 .leaf-slot svg,
 .leaf-rating-svg {
@@ -118,10 +118,11 @@ svg:not(.leaf-rating-svg):not(.rating-leaf-icon):not([data-static-leaf]) { width
   background: var(--bg-subtle);
   transform: translateY(-1px);
 }
-.language-switcher { display: inline-flex; align-items: center; gap: .35rem; padding: .15rem .25rem; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-card); transition: all 0.2s ease; }
-.language-switcher button { display: inline-flex; align-items: stretch; justify-content: stretch; width: 28px; height: 20px; padding: 0; border: 2px solid transparent; border-radius: 4px; background: transparent; cursor: pointer; transition: all .15s ease; opacity: .45; filter: grayscale(20%); overflow: hidden; box-sizing: border-box; }
+.language-switcher { display: inline-flex; align-items: center; gap: 6px; padding: 4.5px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-card); transition: all 0.2s ease; }
+.language-switcher button { display: inline-flex; align-items: stretch; justify-content: stretch; width: 24px; height: 16px; padding: 0; border: 0; border-radius: 2px; outline: 2px solid transparent; outline-offset: 0; background: transparent; cursor: pointer; transition: all .15s ease; opacity: .35; filter: grayscale(60%); overflow: hidden; box-sizing: border-box; }
 .language-switcher button:hover { opacity: .85; filter: none; }
-.language-switcher button.active { opacity: 1; filter: none; border-color: var(--green); box-shadow: 0 1px 4px rgba(15, 92, 69, 0.25); }
+.language-switcher button.active { opacity: 1; filter: none; outline-color: var(--green); }
+.language-switcher button:focus-visible { opacity: 1; outline-color: var(--green-dark, var(--green)); }
 .language-switcher .flag-icon { display: block; width: 100%; height: 100%; flex: 1 1 auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
@@ -218,6 +219,16 @@ svg:not(.leaf-rating-svg):not(.rating-leaf-icon):not([data-static-leaf]) { width
     margin: 0 !important;
     padding: 0 !important;
     height: calc(100dvh - 64px - 58px - env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* The map fills the screen: a footer below it made the whole page scroll,
+     and focusing the search box pushed the map up and showed the footer. */
+  body:has(.fullscreen-map-page) .site-footer {
+    display: none;
+  }
+  /* The map's height already leaves room for the bottom bar. */
+  body:has(.fullscreen-map-page) {
+    padding-bottom: 0;
   }
 }
 
@@ -589,7 +600,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .menu-cache-bar span, .menu-cache-bar button { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; }
 .menu-cache-bar span { color: var(--muted); font-weight: 650; }
 
-.review-shell { width: min(1500px, 94vw); margin: 0 auto; padding: 3rem 0 6rem; }
+.review-shell { width: min(1500px, 94vw, 100%); margin: 0 auto; padding: 3rem 0 6rem; }
 .review-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .review-header h1 { max-width: 760px; margin-bottom: 0; font-size: clamp(2rem, 5vw, 3.4rem); }
 .review-actions { display: flex; gap: .6rem; }
@@ -2496,6 +2507,26 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   align-items: center;
   gap: 0.4rem;
   text-decoration: none;
+}
+
+/* On a phone two buttons rarely fit on one line, so they stacked one per line.
+   The menu stays full width; the rest go two by two. */
+@media (max-width: 640px) {
+  .restaurant-action-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .restaurant-action-buttons .detail-action-btn {
+    justify-content: center;
+    padding-inline: 0.5rem;
+    min-width: 0;
+    white-space: nowrap;
+    font-size: 0.9rem;
+  }
+  .restaurant-action-buttons .detail-action-btn:first-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .restaurant-hours-section,

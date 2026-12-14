@@ -395,11 +395,18 @@ export function MenuView({
             <Icon aria-hidden="true" />
             <span>{label}</span>
             <strong
-              title={adaptableCounts[value] > 0
-                ? `${nativeCounts[value]} as listed; ${
-                  nativeCounts[value] + adaptableCounts[value]
-                } including practical adaptations`
-                : `${nativeCounts[value]} as listed`}
+              title={(() => {
+                const listed = nativeCounts[value];
+                const withAdaptations = listed + adaptableCounts[value];
+                if (language === "ca") {
+                  return adaptableCounts[value] > 0
+                    ? `${listed} tal com surten a la carta; ${withAdaptations} comptant les adaptacions`
+                    : `${listed} tal com surten a la carta`;
+                }
+                return adaptableCounts[value] > 0
+                  ? `${listed} as listed; ${withAdaptations} including practical adaptations`
+                  : `${listed} as listed`;
+              })()}
             >
               {nativeCounts[value]}
               {adaptableCounts[value] > 0 &&
