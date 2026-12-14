@@ -23,8 +23,7 @@ Backlog viu en tres blocs: **Ara** (màxim 5 ítems), **Després** (ordenat) i *
 
 ## ▶️ Ara (Fase 0)
 
-1. 🟢 **Posar en producció la feina del 22-11-2026**
-   - Aplicar a Supabase les migracions `202611220001_account_deletion.sql` (esborrat de compte) i `202611220002_usage_counters.sql` (comptadors), i després fusionar la PR. Sense la primera, l'esborrat de compte falla si l'usuari té referències antigues; sense la segona, els comptadors no es desen (l'API continua funcionant).
+*Buit des del 24-11-2026: la fase 0 està complerta. El següent és la fase 1 (bloc «Després»).*
 
 ---
 
