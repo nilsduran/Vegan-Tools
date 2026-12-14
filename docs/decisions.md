@@ -28,6 +28,16 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-13 — L'exploratori es fa a mida de qui el prova (i què en va sortir)
+
+- **Criteris manuals per a tot el que cal veure amb els ulls.** Els automàtics passaven en mil·lisegons i no deixaven comprovar res: només queden automàtics els que es poden mesurar (temps, navegació, errors), i el seu resultat surt a la barra mentre el pas es manté. Filtre, carta i font (C4, C5, C6) són preguntes sí/no. **(Nils)**
+- **Preguntes de sí/no amb «Explica-m'ho»**; «Sí» vol dir que es compleix. Abans eren afirmacions amb «Compleix / No compleix» i no es veia què es valorava. **(Nils)**
+- **Ritme**: els passos que només comprova el programa avancen sols (5 s); els que acaben en una pregunta no tenen temporitzador, la pregunta és la pausa. Provat primer «tot amb Següent», però no calia input en les comprovacions automàtiques. **(Nils)**
+- **L'exploratori final té objectiu i punts per provar**, definits per l'escenari, perquè no derivi cap a caçar errors de tota l'aplicació; i té **Pausa**, perquè el temps s'acabava. Les notes ja no es perden si la pàgina es recarrega. **(Nils)**
+- **Obert, sense decidir**: en un restaurant confirmat 100 % vegà, es podria inferir que un plat sense ingredients («el pastís de la casa») és vegà, i els usuaris registrats haurien de poder corregir les dades. Xoca amb el principi de màxima precaució (`docs/architecture.md`): el que no se sap, es mostra com a «Desconegut». **(observació d'en Nils; la tensió és deduïda)**
+
+---
+
 ## 2026-12-04 — Hub curat de Copenhaguen
 
 - **Què.** Nou hub `copenhagen` amb 16 locals 100 % vegans (10 destacats). Excepció a «no s'afegeixen hubs fora de Catalunya», perquè en Nils hi viatja i ho ha demanat. **(Nils)**

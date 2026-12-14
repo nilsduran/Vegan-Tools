@@ -13,12 +13,30 @@ import type { Verdict } from "./report.ts";
 export interface Criterion {
   id: string;
   text: string;
+  /** Yes/no question shown when a person judges it; "Sí" always means the criterion is met. */
+  question?: string;
+  /** What to look at and what counts as yes or no; shown on demand. */
+  help?: string;
+}
+
+/** What the program checked by itself in a step, shown on the bar so a person can see it. */
+export interface CheckShown {
+  id: string;
+  verdict: string;
+  note: string;
+}
+
+export interface ExploreGuide {
+  /** What this free exploration is for, in one sentence. */
+  goal: string;
+  /** Concrete things to try, so the time goes to the point of the scenario and not to random bug hunting. */
+  tries?: string[];
 }
 
 type OverlayState =
-  | { kind: "step"; n: number; title: string; shows: string; criteria: Criterion[]; progress: number; stepMode: boolean }
+  | { kind: "step"; n: number; title: string; shows: string; criteria: Criterion[]; progress: number; stepMode: boolean; checks?: CheckShown[] }
   | { kind: "judge"; title: string; items: Criterion[]; detail: string }
-  | { kind: "explore"; minutes: number; endsAt: number }
+  | { kind: "explore"; minutes: number; endsAt: number; goal?: string; tries?: string[]; frozen?: number; notes?: string }
   | { kind: "done"; text: string };
 
 /** Runs in the page. Plain JavaScript on purpose: it is serialised and injected. */
@@ -46,6 +64,8 @@ const BROWSER_SCRIPT = `(() => {
     button.primary { background: #6fcf97; color: #0d1a12; font-weight: 700; } button.on { outline: 2px solid #fff; }
     button.pass.on { background: #2e9d5b; } button.fail.on { background: #c0392b; } button.doubt.on { background: #d4a017; color: #111; }
     .crit { margin: 8px 0; padding: 8px; background: #1d3328; border-radius: 6px; } .crit .btns { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .q { font-weight: 700; font-size: 15px; } .help { background: #14231b; border-radius: 6px; padding: 6px 8px; margin: 6px 0 0; } .help[hidden] { display: none; }
+    button.link { background: none; padding: 2px 0 0; color: #6fcf97; text-decoration: underline; display: block; }
     textarea { width: 100%; box-sizing: border-box; margin-top: 6px; font: inherit; border-radius: 6px; border: 0; padding: 6px; min-height: 52px; }
     .right { margin-left: auto; display: flex; gap: 6px; }
     @media (max-width: 600px) { .bar { font-size: 13px; padding: 8px 10px 10px; } }
@@ -78,19 +98,27 @@ const BROWSER_SCRIPT = `(() => {
       top.append(right);
       bar.append(top, el("p", {}, el("b", { text: "Hauries de veure: " }), document.createTextNode(state.shows)));
       if (state.criteria.length) bar.append(el("ul", {}, ...state.criteria.map((c) => el("li", { text: c.id + " — " + c.text }))));
+      if (state.checks && state.checks.length) bar.append(el("p", {}, el("b", { text: "Comprovat pel programa: " }), document.createTextNode(state.checks.map((c) => (c.verdict === "pass" ? "✔ " : "✘ ") + c.id + (c.note ? " (" + c.note + ")" : "")).join("  ·  "))));
       const fill = el("i", {}); fill.style.width = Math.round(state.progress * 100) + "%";
       if (!state.stepMode) bar.append(el("div", { class: "progress" }, fill));
     } else if (state.kind === "judge") {
-      bar.append(el("div", { class: "row" }, el("span", { class: "tag", text: "Valora" }), el("h1", { text: state.title })));
+      bar.append(el("div", { class: "row" }, el("span", { class: "tag", text: "Pregunta" }), el("h1", { text: state.title })));
       if (state.detail) bar.append(el("p", { text: state.detail }));
       const answers = {};
       const send = el("button", { class: "primary", text: "Envia i continua" });
       send.disabled = true;
       for (const item of state.items) {
-        const note = el("textarea", { placeholder: "Comentari (opcional)" });
-        const block = el("div", { class: "crit" }, el("div", {}, el("b", { text: item.id + " — " }), document.createTextNode(item.text)));
+        const note = el("textarea", { placeholder: "Vols afegir-hi res? Què has vist? (opcional)" });
+        const block = el("div", { class: "crit" }, el("div", { class: "q" }, document.createTextNode(item.question || item.text)));
+        if (item.help) {
+          const help = el("p", { class: "help", text: item.help });
+          help.hidden = true;
+          const more = el("button", { class: "link", text: "Explica-m'ho" });
+          more.onclick = () => { help.hidden = !help.hidden; more.textContent = help.hidden ? "Explica-m'ho" : "Amaga l'ajuda"; };
+          block.append(more, help);
+        }
         const buttons = el("div", { class: "btns" });
-        for (const [verdict, label] of [["pass", "Compleix"], ["fail", "No compleix"], ["doubt", "Dubte"]]) {
+        for (const [verdict, label] of [["pass", "Sí"], ["fail", "No"], ["doubt", "No ho sé"]]) {
           const b = el("button", { class: verdict, text: label });
           b.onclick = () => { answers[item.id] = verdict; buttons.querySelectorAll("button").forEach((x) => x.classList.remove("on")); b.classList.add("on"); send.disabled = state.items.some((i) => !answers[i.id]); };
           buttons.append(b);
@@ -104,11 +132,24 @@ const BROWSER_SCRIPT = `(() => {
     } else if (state.kind === "explore") {
       const clock = el("span", { class: "tag", text: "" });
       const notes = el("textarea", { placeholder: "Què has provat? Què t'ha sorprès? (es desa a l'informe)" });
-      notes.oninput = () => emit({ type: "notes", text: notes.value });
+      notes.value = state.notes || "";
+      notes.oninput = () => { state.notes = notes.value; try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} emit({ type: "notes", text: notes.value }); };
       const end = el("button", { class: "primary", text: "Acabar" });
       end.onclick = () => emit({ type: "end" });
-      bar.append(el("div", { class: "row" }, el("span", { class: "tag", text: "Exploratori" }), el("h1", { text: "Fes el que vulguis, com un usuari normal. Res es desa fora de la sandbox." }), clock, el("div", { class: "right" }, end)), notes);
-      const tick = () => { const left = Math.max(0, state.endsAt - Date.now()); clock.textContent = Math.floor(left / 60000) + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0"); };
+      let frozen = typeof state.frozen === "number" ? state.frozen : null;
+      const pause = el("button", { text: frozen !== null ? "Continua" : "Pausa" });
+      if (frozen !== null) pause.classList.add("on");
+      pause.onclick = () => {
+        const on = pause.classList.toggle("on");
+        pause.textContent = on ? "Continua" : "Pausa";
+        if (on) frozen = Math.max(0, state.endsAt - Date.now()); else { state.endsAt = Date.now() + frozen; frozen = null; }
+        try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
+        emit({ type: "pause", paused: on });
+      };
+      bar.append(el("div", { class: "row" }, el("span", { class: "tag", text: "Exploratori" }), el("h1", { text: state.goal || "Fes el que vulguis, com un usuari normal." }), clock, el("div", { class: "right" }, pause, end)));
+      if (state.tries && state.tries.length) bar.append(el("p", { text: "Prova, per exemple:" }), el("ul", {}, ...state.tries.map((t) => el("li", { text: t }))));
+      bar.append(el("p", { text: "Centra't en això. Si veus un error d'una altra zona, apunta'l només si és greu. Res es desa fora de la sandbox." }), notes);
+      const tick = () => { const left = frozen !== null ? frozen : Math.max(0, state.endsAt - Date.now()); clock.textContent = Math.floor(left / 60000) + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0"); };
       tick(); timer = setInterval(tick, 500);
     } else if (state.kind === "done") {
       bar.append(el("div", { class: "row" }, el("span", { class: "tag", text: "Fet" }), el("h1", { text: state.text })));
@@ -155,7 +196,9 @@ export class Overlay {
   private async draw() {
     if (this.options.unattended) return;
     try {
-      await this.page.evaluate(`window.__explore && window.__explore.render(${JSON.stringify(this.last ?? null)})`);
+      // The notes typed so far go along, so a page reload during the exploration does not empty the box.
+      const state = this.last?.kind === "explore" ? { ...this.last, notes: this.notes } : this.last;
+      await this.page.evaluate(`window.__explore && window.__explore.render(${JSON.stringify(state ?? null)})`);
     } catch {
       // The page is navigating: the init script redraws from sessionStorage on arrival.
     }
@@ -174,6 +217,11 @@ export class Overlay {
   async announceStep(n: number, title: string, shows: string, criteria: Criterion[]) {
     this.skip = false;
     await this.show({ kind: "step", n, title, shows, criteria, progress: 0, stepMode: this.options.stepMode });
+  }
+
+  /** Adds the program's own results to the step on screen, before the hold, so they can be read. */
+  async showChecks(checks: CheckShown[]) {
+    if (this.last?.kind === "step") await this.show({ ...this.last, checks });
   }
 
   /** The pause after a step's action: a fixed time, or until "Següent" in step mode. */
@@ -206,10 +254,33 @@ export class Overlay {
   }
 
   /** Free exploration for a few minutes. Returns the notes the person wrote. */
-  async explore(minutes: number): Promise<string> {
+  async explore(minutes: number, guide?: ExploreGuide): Promise<string> {
     if (this.options.unattended) return "";
-    await this.show({ kind: "explore", minutes, endsAt: Date.now() + minutes * 60_000 });
-    await Promise.race([this.waitFor("end"), new Promise((done) => setTimeout(done, minutes * 60_000))]);
+    this.paused = false;
+    this.notes = "";
+    let remaining = minutes * 60_000;
+    let ended = false;
+    const onEnd = () => {
+      ended = true;
+    };
+    this.events.once("end", onEnd);
+    // Keeps the state a page reload would restore in step with the clock and the pause button.
+    const onPause = (event: { paused?: boolean }) => {
+      if (this.last?.kind === "explore") {
+        this.last = { ...this.last, endsAt: Date.now() + remaining, frozen: event.paused ? remaining : undefined };
+      }
+    };
+    this.events.on("pause", onPause);
+    await this.show({ kind: "explore", minutes, endsAt: Date.now() + remaining, goal: guide?.goal, tries: guide?.tries });
+    let before = Date.now();
+    while (!ended && remaining > 0) {
+      await this.page.waitForTimeout(250);
+      const now = Date.now();
+      if (!this.paused) remaining -= now - before;
+      before = now;
+    }
+    this.events.off("pause", onPause);
+    this.events.off("end", onEnd);
     await this.show(undefined);
     return this.notes;
   }
