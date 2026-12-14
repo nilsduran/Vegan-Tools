@@ -10,6 +10,16 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-14 — Segona ronda d'UX (mòbil i escriptori)
+
+- **Encàrrec.** Una segona passada per trobar errors petits des del punt de vista de la persona, en mòbil i en escriptori. **(Nils)**
+- **Enllaç a un restaurant que no existeix**: abans mostrava el primer resultat d'una cerca de text (un restaurant de Bali). Ara només s'accepta un resultat amb el mateix identificador; si no n'hi ha cap, surt «Restaurant no trobat». **(deduït)**
+- **Adreces desconegudes**: abans mostraven una pantalla en blanc; ara hi ha una pàgina «No hem trobat aquesta pàgina». **(deduït)**
+- **Ciutat triada a l'inici**: el mapa ara s'obre en aquesta ciutat amb `/map?near=lat,lng`, en lloc de la ubicació aproximada. Els destacats mostren el poble, no el carrer, quan l'adreça porta codi postal. **(deduït)**
+- **Mapa en mòbil**: ja no es pot desplaçar la pàgina sota el mapa ni hi surt el peu. Navegació: a la fitxa d'un producte, restaurant o carta queda marcada la secció d'on ve. Carta en escriptori: ja no surt del marge, i el text redundant «Carta compartida desada» s'ha tret perquè «Carta analitzada fa…» ja ho diu. **(deduït)**
+
+---
+
 ## 2026-12-13 — Repàs d'UX en mòbil: primer el que la persona ha vingut a fer
 
 - **Encàrrec.** Arreglar fricció fàcil de la interfície, sobretot en mòbil, pensant en els objectius de qui fa servir l'app. **(Nils)**
