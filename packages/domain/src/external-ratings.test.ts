@@ -169,6 +169,13 @@ describe("merging sources", () => {
     expect(saido?.sources.map((s) => s.source)).toEqual(["spinach"]);
   });
 
+  it("finds PlantsPack ratings, weighted by their few votes", () => {
+    const mallow = findExternalRating({ name: "Mallow", latitude: 51.50624, longitude: -0.09038 });
+    expect(mallow?.sources.map((s) => s.source)).toEqual(["plantspack"]);
+    expect(mallow?.sources[0]?.sourceUrl).toContain("plantspack.com/place/");
+    expect(externalRatingWeight(mallow)).toBe(1);
+  });
+
   it("caps each source and the merge at the prior weight, and gives score-only sources the maximum", () => {
     const merged = mergeExternalRatings([source("bveg", 4.8, 300), source("spinach", 4.2), source("mangrove", 1, 1)]);
     // Weights 5, 5 and 1.

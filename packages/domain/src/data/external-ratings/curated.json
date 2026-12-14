@@ -39,6 +39,22 @@
       }
     ]
   },
+  "ber-1990": {
+    "rating": 4,
+    "weight": 1,
+    "votes": 1,
+    "sources": [
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/1990-vegan-living-berlin",
+        "rating": 4,
+        "rawAverage": 4,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
+      }
+    ]
+  },
   "ber-brammibals": {
     "rating": 4.9,
     "weight": 5,
@@ -120,7 +136,7 @@
   "cph-ark": {
     "rating": 5,
     "weight": 5,
-    "votes": 0,
+    "votes": 1,
     "sources": [
       {
         "source": "spinach",
@@ -129,6 +145,15 @@
         "rating": 5,
         "rawAverage": 5,
         "capturedAt": "2026-12-13"
+      },
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/ark-copenhagen",
+        "rating": 5,
+        "rawAverage": 5,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
       }
     ]
   },
@@ -263,9 +288,9 @@
     ]
   },
   "cph-pontes": {
-    "rating": 4.7,
+    "rating": 4.75,
     "weight": 5,
-    "votes": 0,
+    "votes": 1,
     "sources": [
       {
         "source": "spinach",
@@ -274,6 +299,15 @@
         "rating": 4.7,
         "rawAverage": 4.7,
         "capturedAt": "2026-12-13"
+      },
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/pontes-roastery-and-coffee-bar",
+        "rating": 5,
+        "rawAverage": 5,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
       }
     ]
   },
@@ -533,9 +567,9 @@
     ]
   },
   "lon-gauthier": {
-    "rating": 5,
+    "rating": 4.5,
     "weight": 5,
-    "votes": 0,
+    "votes": 1,
     "sources": [
       {
         "source": "spinach",
@@ -544,6 +578,31 @@
         "rating": 5,
         "rawAverage": 5,
         "capturedAt": "2026-12-13"
+      },
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/gauthier-soho-london",
+        "rating": 2,
+        "rawAverage": 2,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
+      }
+    ]
+  },
+  "lon-mallow": {
+    "rating": 4,
+    "weight": 1,
+    "votes": 1,
+    "sources": [
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/mallow-london",
+        "rating": 4,
+        "rawAverage": 4,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
       }
     ]
   },
@@ -604,9 +663,9 @@
     ]
   },
   "morgentau-bcn": {
-    "rating": 4.58,
+    "rating": 4.61,
     "weight": 5,
-    "votes": 356,
+    "votes": 357,
     "sources": [
       {
         "source": "bveg",
@@ -624,6 +683,15 @@
         "rating": 4.7,
         "rawAverage": 4.7,
         "capturedAt": "2026-12-13"
+      },
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/morgentau-barcelona",
+        "rating": 5,
+        "rawAverage": 5,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
       }
     ]
   },
@@ -952,9 +1020,9 @@
     ]
   },
   "vegancorner-bcn": {
-    "rating": 4.81,
+    "rating": 4.74,
     "weight": 5,
-    "votes": 246,
+    "votes": 247,
     "sources": [
       {
         "source": "bveg",
@@ -972,6 +1040,15 @@
         "rating": 4.8,
         "rawAverage": 4.8,
         "capturedAt": "2026-12-13"
+      },
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/the-vegan-corner-barcelona",
+        "rating": 4,
+        "rawAverage": 4,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
       }
     ]
   },
