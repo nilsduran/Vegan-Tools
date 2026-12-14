@@ -179,9 +179,16 @@ export function MenuReaderPage() {
   // Fetch approximate location and preload curated nearby pins strictly for the map canvas
   useEffect(() => {
     let cancelled = false;
+    // A city chosen on the home page arrives as ?near=lat,lng and wins over the IP guess.
+    const [nearLat, nearLng] = (searchParams.get("near") ?? "").split(",").map(Number);
+    const near =
+      Number.isFinite(nearLat) && Number.isFinite(nearLng) && (nearLat !== 0 || nearLng !== 0)
+        ? { latitude: nearLat!, longitude: nearLng! }
+        : null;
     const loadCuratedPins = async () => {
       try {
-        const loc = await getApproximateLocation().catch(() => null);
+        if (near) setMapCenterTarget({ lat: near.latitude, lng: near.longitude, zoom: 13 });
+        const loc = near ?? (await getApproximateLocation().catch(() => null));
         if (cancelled) return;
         if (loc) {
           setApproximateLocation(loc);
