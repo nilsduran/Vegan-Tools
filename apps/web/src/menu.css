@@ -1861,7 +1861,8 @@
 /* Action Buttons Grid */
 .detail-actions-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  /* Two per row: three did not fit on a phone and cut the labels. */
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 0.5rem;
   margin-top: 0.25rem;
 }
@@ -1874,6 +1875,7 @@
   gap: 0.35rem;
   padding: 0.6rem 0.75rem;
   border-radius: 0.65rem;
+  white-space: nowrap;
   font-size: 0.82rem;
   font-weight: 700;
   text-decoration: none;

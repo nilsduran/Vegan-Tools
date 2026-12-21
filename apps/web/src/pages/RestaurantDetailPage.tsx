@@ -59,6 +59,7 @@ import {
   type RestaurantVisitLog,
 } from "../utils/diary";
 import { tx, useLanguage } from "../i18n";
+import { formatOpeningHours } from "../utils/openingHours";
 import { useDocumentHead } from "../utils/seo";
 
 export function RestaurantDetailPage() {
@@ -134,8 +135,11 @@ export function RestaurantDetailPage() {
           return searchRestaurants(id);
         })
         .then((searchResults) => {
-          if (searchResults && searchResults.length > 0) {
-            const best = searchResults[0]!;
+          // Only the same place: the first hit of a text search for an unknown id was
+          // a random restaurant (a broken link showed a place in Bali).
+          const sameId = id.replace(/^featured-/, "");
+          const best = searchResults?.find((r) => r.id.replace(/^featured-/, "") === sameId);
+          if (best) {
             setRestaurant(best);
             saveCachedRestaurant(best);
           }
@@ -454,7 +458,11 @@ export function RestaurantDetailPage() {
             <Clock size={16} aria-hidden="true" />
             <span>{tx("Opening hours")}</span>
           </h3>
-          <p className="restaurant-hours-text">{restaurant.openingHours}</p>
+          <p className="restaurant-hours-text">
+            {formatOpeningHours(restaurant.openingHours, language).map((line) => (
+              <span key={line} style={{ display: "block" }}>{line}</span>
+            ))}
+          </p>
         </section>
       )}
 

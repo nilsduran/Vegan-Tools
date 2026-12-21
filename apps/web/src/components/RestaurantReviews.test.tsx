@@ -45,14 +45,14 @@ describe("RestaurantReviews Component", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Sense valoracions encara|No ratings yet/i)
+        screen.getByText(/Encara sense valoracions de la comunitat|No community ratings yet/i)
       ).toBeDefined();
     });
 
     expect(
       screen.getByText(/Aquest restaurant encara no té valoracions|This restaurant does not have community reviews/i)
     ).toBeDefined();
-    expect(screen.getByRole("button", { name: /Valorar amb fulles|Rate with leaves/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /Valora o apunta una visita|Rate or log a visit/i })).toBeDefined();
   });
 
   it("displays community reviews and leaves score badge", async () => {
@@ -106,10 +106,10 @@ describe("RestaurantReviews Component", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Valorar amb fulles/i })).toBeDefined();
+      expect(screen.getByRole("button", { name: /Valora o apunta una visita/i })).toBeDefined();
     });
 
-    const triggerBtn = screen.getByRole("button", { name: /Valorar amb fulles/i });
+    const triggerBtn = screen.getByRole("button", { name: /Valora o apunta una visita/i });
     fireEvent.click(triggerBtn);
 
     // Modal should now be open in Catalan
@@ -135,13 +135,13 @@ describe("RestaurantReviews Component", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("No ratings yet")).toBeDefined();
+      expect(screen.getByText("No community ratings yet")).toBeDefined();
       expect(screen.getByText("This place has no community reviews yet.")).toBeDefined();
-      expect(screen.getByRole("button", { name: "Rate with leaves" })).toBeDefined();
+      expect(screen.getByRole("button", { name: "Rate or log a visit" })).toBeDefined();
     });
 
     // Open modal in English
-    fireEvent.click(screen.getByRole("button", { name: "Rate with leaves" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rate or log a visit" }));
     expect(screen.getByRole("dialog", { name: "Sign in to rate" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeDefined();
   });

@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MenuDraft } from "@vegan-tools/domain";
-import { Clock3, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { MenuView } from "./MenuView";
 import { resolveApiUrl, sourcePdfPageUrl } from "../api";
 import { tx } from "../i18n";
@@ -16,7 +16,6 @@ import { isPresentableMenuSource } from "../menu-source";
 export function MenuEditor({
   initialMenu,
   sourceFiles = [],
-  cached = false,
   onRefresh,
   onUpdateMenu,
   onEditSources,
@@ -60,9 +59,8 @@ export function MenuEditor({
   return (
     <div className="review-shell">
       <div className="menu-cache-bar">
-        <span>
-          {cached && <><Clock3 /> {tx("Shared saved menu")}</>}
-        </span>
+        {/* "Analysed N months ago" below already says the menu comes from the shared cache. */}
+        <span />
         {onRefresh && (
           <button type="button" className="text-button" onClick={onRefresh}>
             <RefreshCw /> {tx("Update menu")}

@@ -30,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { t, tx, useLanguage } from "../i18n";
+import { formatOpeningHours } from "../utils/openingHours";
 import { evaluateOpeningHours } from "@vegan-tools/domain";
 import { getDirectionsUrl } from "../utils/navigation";
 import { getTransitEstimate, type TransitEstimate } from "../utils/transit";
@@ -475,6 +476,111 @@ export function RestaurantDetailPane({
       </header>
 
       <div className="detail-pane-body">
+        {/* Transit estimate badge if GPS is enabled */}
+        {transit && (
+          <div className={`detail-transit-banner ${transit.mode}`}>
+            <span className="transit-mode-icon">
+              {transit.mode === "walking" ? "🚶" : "🚗"}
+            </span>
+            <div className="transit-info">
+              <strong>{transit.formattedDuration}</strong>
+              <span>({transit.formattedDistance} {transit.mode === "walking" ? tx("a peu") : tx("en cotxe")})</span>
+            </div>
+          </div>
+        )}
+
+        {/* Address with click-to-copy */}
+        {restaurant.address && (
+          <div
+            className="detail-info-row clickable-address-row"
+            onClick={handleCopyAddress}
+            style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: "0.5rem" }}
+            title={tx("Copy address")}
+          >
+            <MapPin aria-hidden="true" style={{ flexShrink: 0 }} />
+            <span style={{ flex: 1 }}>{formatDisplayAddress(restaurant.address)}</span>
+            <span style={{ fontSize: "0.76rem", color: copiedAddress ? "var(--green)" : "var(--muted)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+              {copiedAddress ? (
+                <>
+                  <Check size={13} strokeWidth={3} />
+                  <span>{tx("Address copied!")}</span>
+                </>
+              ) : (
+                <Copy size={13} />
+              )}
+            </span>
+          </div>
+        )}
+
+        {/* Opening Hours */}
+        {restaurant.openingHours && (
+          <div className="detail-info-row detail-hours-row">
+            <Clock aria-hidden="true" />
+            <span>
+              {formatOpeningHours(restaurant.openingHours, language).map((line) => (
+                <span key={line} style={{ display: "block" }}>{line}</span>
+              ))}
+            </span>
+          </div>
+        )}
+
+        {/* Action Buttons Row with Direct Maps selector */}
+        <div className="detail-actions-grid">
+          <button
+            type="button"
+            className="primary-button action-btn-menu"
+            disabled={loadingMenu}
+            onClick={async () => {
+              setLoadingMenu(true);
+              try {
+                await onOpenMenu(restaurant);
+              } finally {
+                setLoadingMenu(false);
+              }
+            }}
+          >
+            {loadingMenu ? <LoaderCircle className="spin" /> : <Utensils aria-hidden="true" />}
+            <span>{tx("Menu")}</span>
+          </button>
+
+          {restaurant.websiteUrl && (
+            <a
+              href={restaurant.websiteUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="secondary-button action-btn-web"
+            >
+              <Globe aria-hidden="true" />
+              <span>
+                {/instagram\.com/i.test(restaurant.websiteUrl)
+                  ? tx("Instagram")
+                  : /facebook\.com/i.test(restaurant.websiteUrl)
+                    ? tx("Facebook")
+                    : tx("Website")}
+              </span>
+            </a>
+          )}
+
+          <a
+            href={directionsUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="secondary-button action-btn-map"
+          >
+            <Navigation aria-hidden="true" />
+            <span>{tx("Directions")}</span>
+          </a>
+
+          <Link
+            to={`/restaurant/${encodeURIComponent(restaurant.id)}`}
+            className="secondary-button action-btn-page"
+            title={tx("View full details")}
+          >
+            <Info aria-hidden="true" />
+            <span>{tx("Full details")}</span>
+          </Link>
+        </div>
+
         {/* Letterboxd Action Bar: Liked (💖) + Want to go (🔖) + Lists (📁) + Share */}
         <div className="detail-letterboxd-bar" style={{ display: "flex", gap: "0.5rem", padding: "0.2rem 0", width: "100%" }}>
           <button
@@ -574,109 +680,8 @@ export function RestaurantDetailPane({
           </button>
         </div>
 
-        {/* Transit estimate badge if GPS is enabled */}
-        {transit && (
-          <div className={`detail-transit-banner ${transit.mode}`}>
-            <span className="transit-mode-icon">
-              {transit.mode === "walking" ? "🚶" : "🚗"}
-            </span>
-            <div className="transit-info">
-              <strong>{transit.formattedDuration}</strong>
-              <span>({transit.formattedDistance} {transit.mode === "walking" ? tx("a peu") : tx("en cotxe")})</span>
-            </div>
-          </div>
-        )}
-
         {/* Community Reviews & Leaf Ratings Section */}
         <RestaurantReviews restaurant={restaurant} />
-
-        {/* Address with click-to-copy */}
-        {restaurant.address && (
-          <div
-            className="detail-info-row clickable-address-row"
-            onClick={handleCopyAddress}
-            style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: "0.5rem" }}
-            title={tx("Copy address")}
-          >
-            <MapPin aria-hidden="true" style={{ flexShrink: 0 }} />
-            <span style={{ flex: 1 }}>{formatDisplayAddress(restaurant.address)}</span>
-            <span style={{ fontSize: "0.76rem", color: copiedAddress ? "var(--green)" : "var(--muted)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-              {copiedAddress ? (
-                <>
-                  <Check size={13} strokeWidth={3} />
-                  <span>{tx("Address copied!")}</span>
-                </>
-              ) : (
-                <Copy size={13} />
-              )}
-            </span>
-          </div>
-        )}
-
-        {/* Opening Hours */}
-        {restaurant.openingHours && (
-          <div className="detail-info-row detail-hours-row">
-            <Clock aria-hidden="true" />
-            <span>{restaurant.openingHours}</span>
-          </div>
-        )}
-
-        {/* Action Buttons Row with Direct Maps selector */}
-        <div className="detail-actions-grid">
-          <button
-            type="button"
-            className="primary-button action-btn-menu"
-            disabled={loadingMenu}
-            onClick={async () => {
-              setLoadingMenu(true);
-              try {
-                await onOpenMenu(restaurant);
-              } finally {
-                setLoadingMenu(false);
-              }
-            }}
-          >
-            {loadingMenu ? <LoaderCircle className="spin" /> : <Utensils aria-hidden="true" />}
-            <span>{tx("Menu")}</span>
-          </button>
-
-          {restaurant.websiteUrl && (
-            <a
-              href={restaurant.websiteUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="secondary-button action-btn-web"
-            >
-              <Globe aria-hidden="true" />
-              <span>
-                {/instagram\.com/i.test(restaurant.websiteUrl)
-                  ? tx("Instagram")
-                  : /facebook\.com/i.test(restaurant.websiteUrl)
-                    ? tx("Facebook")
-                    : tx("Website")}
-              </span>
-            </a>
-          )}
-
-          <a
-            href={directionsUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="secondary-button action-btn-map"
-          >
-            <Navigation aria-hidden="true" />
-            <span>{tx("Directions")}</span>
-          </a>
-
-          <Link
-            to={`/restaurant/${encodeURIComponent(restaurant.id)}`}
-            className="secondary-button action-btn-page"
-            title={tx("View full details")}
-          >
-            <Info aria-hidden="true" />
-            <span>{tx("Full details")}</span>
-          </Link>
-        </div>
 
         {/* Custom Lists Selection Modal */}
         <ListSelectModal

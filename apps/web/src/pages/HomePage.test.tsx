@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { HomePage } from "./HomePage";
+import { HomePage, extractNeighborhood } from "./HomePage";
 import { setLanguage } from "../i18n";
 
 describe("HomePage Spotlight Cards", () => {
@@ -44,5 +44,15 @@ describe("HomePage Spotlight Cards", () => {
 
     expect(screen.queryByText(/RECURSOS & APRENENTATGE/i)).toBeNull();
     expect(screen.queryByText(/Explora recursos/i)).toBeNull();
+  });
+});
+
+describe("extractNeighborhood", () => {
+  it("names the town, not the street, when the town comes with its postcode", () => {
+    expect(extractNeighborhood("Carrer Major, 3, 08511 Tavertet")).toBe("Tavertet");
+  });
+
+  it("keeps the neighbourhood of a Barcelona address", () => {
+    expect(extractNeighborhood("Carrer de València, 204, Eixample, 08011 Barcelona")).toBe("Eixample");
   });
 });
