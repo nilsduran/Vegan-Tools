@@ -690,6 +690,12 @@ export function RestaurantDetailPane({
 
         <AuthDialog
           isOpen={showAuthModal}
+          title={pendingAuthAction === "edit" ? tx("Sign in to edit this place") : tx("Sign in to save this place")}
+          subtitle={
+            pendingAuthAction === "edit"
+              ? tx("Your corrections help the whole community.")
+              : tx("Keep your places in lists and find them again.")
+          }
           onClose={() => {
             setShowAuthModal(false);
             setPendingAuthAction(null);

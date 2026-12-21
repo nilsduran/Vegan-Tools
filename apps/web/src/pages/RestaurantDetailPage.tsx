@@ -585,7 +585,8 @@ export function RestaurantDetailPage() {
       {showAuthModal && (
         <AuthDialog
           isOpen={showAuthModal}
-          title={pendingAuthAction === "log" ? tx("Sign in / Create account") : undefined}
+          title={pendingAuthAction === "edit" ? tx("Sign in to edit this place") : tx("Sign in to log your visit")}
+          subtitle={pendingAuthAction === "edit" ? tx("Your corrections help the whole community.") : undefined}
           onClose={() => {
             setShowAuthModal(false);
             setPendingAuthAction(null);

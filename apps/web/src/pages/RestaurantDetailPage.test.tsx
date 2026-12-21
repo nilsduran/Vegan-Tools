@@ -176,7 +176,7 @@ describe("RestaurantDetailPage", () => {
 
     // Should render AuthDialog modal
     expect(screen.getByRole("dialog")).toBeDefined();
-    expect(screen.getByText(/Sign in \/ Create account/i)).toBeDefined();
+    expect(screen.getByText(/Sign in to log your visit/i)).toBeDefined();
   });
 
   it("says the restaurant was not found instead of showing whichever place a search returns", async () => {
