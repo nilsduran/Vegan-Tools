@@ -52,6 +52,7 @@ import { EditRestaurantModal } from "./EditRestaurantModal";
 import { AuthDialog } from "./AuthDialog";
 import { useAuth } from "../auth";
 import { VeganBadgeIcon, VegetarianBadgeIcon, VeganOptionsBadgeIcon } from "./DietIcons";
+import { getRestaurantDiet } from "../utils/diet";
 
 export function getDietBadge(restaurant: RestaurantCandidate): {
   type: "all_vegan" | "vegetarian" | "vegan_options";
@@ -59,58 +60,24 @@ export function getDietBadge(restaurant: RestaurantCandidate): {
   icon: ReactNode;
   className: string;
 } | undefined {
-  const tags = (restaurant.tags ?? []).map((t) => t.toLowerCase());
-  const cuisine = (restaurant.cuisine ?? "").toLowerCase();
-  const name = (restaurant.name ?? "").toLowerCase();
-
-  const isAllVegan =
-    Boolean(restaurant.isVegan) ||
-    tags.includes("vegan") ||
-    tags.includes("diet:vegan=only") ||
-    cuisine === "vegan" ||
-    name.includes("vegan") ||
-    name.includes("vegà") ||
-    name.includes("vegano") ||
-    name.includes("vegana") ||
-    name.includes("plant-based") ||
-    name.includes("plant based") ||
-    name.includes("100% vegetal");
-
-  if (isAllVegan) {
+  const diet = getRestaurantDiet(restaurant);
+  if (diet === "all_vegan") {
     return {
       type: "all_vegan",
-      label: tx("100% Vegà"),
+      label: tx("100% Vegan"),
       icon: <VeganBadgeIcon size={16} />,
       className: "badge-all-vegan",
     };
   }
-
-  const isVegetarian =
-    Boolean(restaurant.isVegetarian) ||
-    tags.includes("vegetarian") ||
-    tags.includes("diet:vegetarian=only") ||
-    tags.includes("diet:vegetarian=yes") ||
-    cuisine === "vegetarian" ||
-    name.includes("vegetarian") ||
-    name.includes("vegetarià") ||
-    name.includes("vegetariano");
-
-  if (isVegetarian) {
+  if (diet === "vegetarian") {
     return {
       type: "vegetarian",
-      label: tx("Vegetarià"),
+      label: tx("Vegetarian"),
       icon: <VegetarianBadgeIcon size={16} />,
       className: "badge-vegetarian",
     };
   }
-
-  // Only show Veg-friendly badge if verified by explicit OSM tags or catalog evidence
-  const isVegFriendly =
-    tags.includes("vegan_options") ||
-    tags.includes("diet:vegan=yes") ||
-    tags.some((t) => t.includes("vegan"));
-
-  if (isVegFriendly) {
+  if (diet === "vegan_options") {
     return {
       type: "vegan_options",
       label: tx("Veg-friendly"),
@@ -118,7 +85,6 @@ export function getDietBadge(restaurant: RestaurantCandidate): {
       className: "badge-vegan-options",
     };
   }
-
   return undefined;
 }
 
@@ -307,14 +273,9 @@ export function RestaurantDetailPane({
   const language = useLanguage();
   const { user } = useAuth();
   const [transit, setTransit] = useState<TransitEstimate>();
-  const [showRatingInfo, setShowRatingInfo] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [pendingAuthAction, setPendingAuthAction] = useState<"liked" | "want_to_go" | "lists" | "edit" | null>(null);
-
-  // Approximate leaf score (e.g. 4.8 for vegan places, 4.2 for veg-friendly places)
-  const isVeganPlace = getDietBadge(restaurant)?.type === "all_vegan";
-  const leafScore = isVeganPlace ? 4.8 : 4.2;
 
   useEffect(() => {
     if (!hasRealGps || !userCoords || !restaurant.latitude || !restaurant.longitude) {
@@ -693,14 +654,14 @@ export function RestaurantDetailPane({
 
         {/* Add / Upload menu option */}
         <div className="detail-upload-card">
-          <p>{tx("Vols afegir o actualitzar la carta d'aquest restaurant?")}</p>
+          <p>{tx("Want to add or update this restaurant's menu?")}</p>
           <button
             type="button"
             className="secondary-button compact-upload-btn"
             onClick={() => onUploadMenu(restaurant)}
           >
             <Upload aria-hidden="true" />
-            <span>{tx("Puja la carta (fotos o PDF)")}</span>
+            <span>{tx("Upload the menu (photos or PDF)")}</span>
           </button>
         </div>
 

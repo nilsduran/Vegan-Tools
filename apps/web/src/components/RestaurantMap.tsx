@@ -29,6 +29,8 @@ function distanceInMeters(left: L.LatLng, right: L.LatLng): number {
   return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+import { getRestaurantDiet } from "../utils/diet";
+
 export { getCuisineIcon, getCuisineIcons } from "../utils/cuisine-icon";
 
 // Custom modern gastronomic marker: circular dome + sleek needle tip + top centered rating badge
@@ -41,11 +43,13 @@ function createRestaurantIcon(
   const isFeatured = Boolean(restaurant.isFeatured);
 
   // Palette: Gold (Featured) / Forest Green (100% Vegan) / Amber (Vegetarian) / Metallic Slate (Veg-friendly)
+  // Same reading as the list label and the detail badge, so pin and label never disagree.
+  const diet = getRestaurantDiet(restaurant);
   const pinColor = isFeatured
     ? "#ca8a04" // Gold for Top Picks
-    : restaurant.isVegan
+    : diet === "all_vegan"
       ? "#047857" // Forest emerald for 100% Vegan
-      : restaurant.isVegetarian
+      : diet === "vegetarian"
         ? "#d97706" // Amber for Vegetarian
         : "#64748b"; // Metallic slate for Veg-friendly
 
