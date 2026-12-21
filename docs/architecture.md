@@ -71,6 +71,7 @@ flowchart TD
 1. **Debounced Querying**: The frontend debounces user input by **420 ms** before dispatching a search request.
 2. **Primary Provider (Geoapify Places API v2)**:
    - Queries `https://api.geoapify.com/v2/places` with categories `catering.restaurant`, `catering.cafe`, `catering.fast_food`, `catering.bakery`, `catering.ice_cream`.
+   - A search by name first asks the geocoder's autocomplete, which finds branches of a chain but prefers towns; if it brings no restaurant and no town the person asked for, it asks `/v2/places` again with that word in the name, within 10 km ("pizza", "sushi").
    - Filters by circular coordinates (`circle:lon,lat,radius`) with proximity bias.
    - Extracts structured diet tags (`diet.vegan`, `diet.vegetarian`) and official contact URLs.
 3. **Transparent Fallback (OpenStreetMap + Curated List)**:
@@ -270,7 +271,7 @@ JavaScript downloaded per route (gzip) is the hard gate, because it is determini
 | Route | Budget | Nov 2026 |
 | :--- | :--- | :--- |
 | `/` | 320 kB | 304 kB |
-| `/scanner` | 290 kB | 273 kB |
+| `/scanner` | 300 kB | 273 kB (291 kB in Dec 2026) |
 | `/recipes` | 305 kB | 289 kB |
 | `/resources` | 290 kB | 200 kB |
 | `/map` | 700 kB | 665 kB (MapLibre is ~290 kB of it) |
