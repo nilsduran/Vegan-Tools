@@ -10,6 +10,24 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-13 — Repàs d'UX en mòbil: primer el que la persona ha vingut a fer
+
+- **Encàrrec.** Arreglar fricció fàcil de la interfície, sobretot en mòbil, pensant en els objectius de qui fa servir l'app. **(Nils)**
+- **Panell del restaurant al mapa**: adreça, horari i botons (Carta, Web, Indicacions, Fitxa) van primer; M'agrada/Vull anar-hi i les valoracions, després. Abans calia passar tot el bloc de valoracions per arribar a la Carta. **(deduït)**
+- **Valoracions**: un sol botó «Valora o apunta una visita». N'hi havia dos que feien el mateix, i al mapa el segon no feia res. Sense valoracions ja no es mostra «—/ 5.0», i el text diu «de la comunitat» perquè no contradigui la nota (★) que es veu als destacats. **(deduït)**
+- **Horaris** en text llegible («Cada dia: 12:30–16:30») en lloc del format d'OpenStreetMap; el que no s'entén es mostra tal com ve. **(deduït)**
+- **Perfil sense sessió**: el botó d'iniciar sessió va abans de les targetes de funcionalitats; abans quedava fora de la pantalla. **(deduït)**
+- **`/map?place=…`** («Veure al mapa») obria el panell buit: l'enllaç no es resolia mai en carregar la pàgina. Corregit. **(deduït)**
+
+---
+
+## 2026-12-13 — Benvinguda: el primer pas segueix l'idioma de l'app
+
+- **Què.** El primer pas de la finestra de benvinguda (triar idioma) ja no surt sempre en anglès amb «English» marcat: mostra l'idioma actual de l'app, i el text es tradueix. **(Nils)**
+- **Substitueix** un comentari antic al codi («In English by default as requested») sense entrada al registre; aquella opció deixava el pas a mig traduir (títol en anglès, botons en català) i marcava l'idioma equivocat.
+
+---
+
 ## 2026-12-13 — L'exploratori es fa a mida de qui el prova (i què en va sortir)
 
 - **Criteris manuals per a tot el que cal veure amb els ulls.** Els automàtics passaven en mil·lisegons i no deixaven comprovar res: només queden automàtics els que es poden mesurar (temps, navegació, errors), i el seu resultat surt a la barra mentre el pas es manté. Filtre, carta i font (C4, C5, C6) són preguntes sí/no. **(Nils)**
@@ -38,6 +56,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ## 2026-11-24 — Codis d'Amazon i cosmètics mal classificats
 
+- **Fase 0 complerta.** Les migracions `202611220001_account_deletion.sql` i `202611220002_usage_counters.sql` estan aplicades a Supabase (comprovat amb una consulta al SQL Editor: taula, funció i les tres claus foranes amb `on delete set null`). El bloc «Ara» del roadmap queda buit. **(comprovat per en Nils)**
 - **Pendents de decidir per en Nils:**
   - **Quota de Gemini.** El 23 i 24-11-2026 es va exhaurir (429). Mentre passa, fallen la cerca web de productes i enllaços, les fotos i les marques; la lectura de codis no en depèn. Decidir facturació o un altre pla.
   - **Marca 100 % vegana.** Proposta: si la comprovació de la marca troba (amb fonts) que tota la gamma és vegana, un producte sense ingredients passa de «Desconegut» a «Probablement vegà», amb una frase fixa. Mai «Vegà». No implementat.

@@ -59,6 +59,7 @@ import {
   type RestaurantVisitLog,
 } from "../utils/diary";
 import { tx, useLanguage } from "../i18n";
+import { formatOpeningHours } from "../utils/openingHours";
 import { useDocumentHead } from "../utils/seo";
 
 export function RestaurantDetailPage() {
@@ -454,7 +455,11 @@ export function RestaurantDetailPage() {
             <Clock size={16} aria-hidden="true" />
             <span>{tx("Opening hours")}</span>
           </h3>
-          <p className="restaurant-hours-text">{restaurant.openingHours}</p>
+          <p className="restaurant-hours-text">
+            {formatOpeningHours(restaurant.openingHours, language).map((line) => (
+              <span key={line} style={{ display: "block" }}>{line}</span>
+            ))}
+          </p>
         </section>
       )}
 
