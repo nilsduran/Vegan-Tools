@@ -220,6 +220,16 @@ svg:not(.leaf-rating-svg):not(.rating-leaf-icon):not([data-static-leaf]):not(.fl
     padding: 0 !important;
     height: calc(100dvh - 64px - 58px - env(safe-area-inset-bottom, 0px)) !important;
   }
+
+  /* The map fills the screen: a footer below it made the whole page scroll,
+     and focusing the search box pushed the map up and showed the footer. */
+  body:has(.fullscreen-map-page) .site-footer {
+    display: none;
+  }
+  /* The map's height already leaves room for the bottom bar. */
+  body:has(.fullscreen-map-page) {
+    padding-bottom: 0;
+  }
 }
 
 .site-footer { padding: 1.5rem 5vw 2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; text-align: center; }
@@ -590,7 +600,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .menu-cache-bar span, .menu-cache-bar button { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; }
 .menu-cache-bar span { color: var(--muted); font-weight: 650; }
 
-.review-shell { width: min(1500px, 94vw); margin: 0 auto; padding: 3rem 0 6rem; }
+.review-shell { width: min(1500px, 94vw, 100%); margin: 0 auto; padding: 3rem 0 6rem; }
 .review-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .review-header h1 { max-width: 760px; margin-bottom: 0; font-size: clamp(2rem, 5vw, 3.4rem); }
 .review-actions { display: flex; gap: .6rem; }

@@ -135,8 +135,11 @@ export function RestaurantDetailPage() {
           return searchRestaurants(id);
         })
         .then((searchResults) => {
-          if (searchResults && searchResults.length > 0) {
-            const best = searchResults[0]!;
+          // Only the same place: the first hit of a text search for an unknown id was
+          // a random restaurant (a broken link showed a place in Bali).
+          const sameId = id.replace(/^featured-/, "");
+          const best = searchResults?.find((r) => r.id.replace(/^featured-/, "") === sameId);
+          if (best) {
             setRestaurant(best);
             saveCachedRestaurant(best);
           }

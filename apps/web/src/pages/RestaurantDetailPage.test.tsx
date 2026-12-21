@@ -178,4 +178,29 @@ describe("RestaurantDetailPage", () => {
     expect(screen.getByRole("dialog")).toBeDefined();
     expect(screen.getByText(/Sign in \/ Create account/i)).toBeDefined();
   });
+
+  it("says the restaurant was not found instead of showing whichever place a search returns", async () => {
+    vi.spyOn(apiModule, "getRestaurantById").mockResolvedValue(null);
+    vi.spyOn(apiModule, "getCuratedRestaurants").mockResolvedValue([]);
+    vi.spyOn(apiModule, "searchRestaurants").mockResolvedValue([{
+      id: "node-123",
+      name: "Somewhere Else",
+      address: "Far away",
+      latitude: 0,
+      longitude: 0,
+      mapUrl: "https://www.openstreetmap.org/node/123",
+      provider: "openstreetmap",
+    }]);
+
+    render(
+      <MemoryRouter initialEntries={["/restaurant/broken-link-id"]}>
+        <Routes>
+          <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/Restaurant not found/i)).toBeDefined();
+    expect(screen.queryByText("Somewhere Else")).toBeNull();
+  });
 });
