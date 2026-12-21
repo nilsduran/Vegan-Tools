@@ -20,6 +20,10 @@ export interface VisitRoutesOptions {
   verifyToken?: TokenVerifier;
 }
 
+// Saved clients may hold restaurants without every field (older caches): require an id and a
+// name, check the types of the rest, and drop anything else.
+const top4RestaurantSchema = restaurantCandidateSchema.partial().required({ id: true, name: true });
+
 export async function visitRoutes(app: FastifyInstance, options: VisitRoutesOptions) {
   const { visitStore } = options;
   const verifyToken = options.verifyToken ?? createTokenVerifier();
@@ -173,14 +177,15 @@ export async function visitRoutes(app: FastifyInstance, options: VisitRoutesOpti
       }
 
       // Stored and shown on the public profile: only well-formed restaurants go in.
-      const parsed = raw.map((item) => restaurantCandidateSchema.safeParse(item));
+      const parsed = raw.map((item) => top4RestaurantSchema.safeParse(item));
       if (parsed.some((result) => !result.success)) {
         return reply.code(400).send({
           code: "INVALID_REQUEST",
           message: "Top 4 favorites must be restaurants.",
         });
       }
-      const restaurants = parsed.flatMap((result) => (result.success ? [result.data] : []));
+      // The store's type wants full candidates; older clients may lack a field, as before.
+      const restaurants = parsed.flatMap((result) => (result.success ? [result.data] : [])) as RestaurantCandidate[];
       await visitStore.saveUserTop4(userId, restaurants);
       return reply.code(200).send({ ok: true, restaurants: restaurants.slice(0, 4) });
     }
