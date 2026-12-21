@@ -5,7 +5,7 @@
  *   npm run explore -- --list                 which scenarios exist, and their areas
  *   npm run explore -- --area menus           only the scenarios that touch "menus"
  *   npm run explore -- discover               only scenarios whose name contains "discover"
- *   npm run explore -- --pace slow --step     slower, or advance with the "Següent" button
+ *   npm run explore -- --pace slow --step     slower, or every step waits for the "Següent" button
  *   npm run explore -- --live                 real providers (Gemini, Geoapify…): spends quota, still stores nothing
  *   npm run explore -- --mobile | --desktop   one profile (default: both)
  *   npm run explore -- --unattended           headless, no human: smoke-tests the scenarios themselves
@@ -45,8 +45,8 @@ const names = args.filter((arg, index) => !arg.startsWith("--") && !valued.has(a
 const playwright = ["playwright", "test", "-c", "exploratory/playwright.config.ts"];
 if (flag("list")) playwright.push("--list");
 if (option("area")) playwright.push("--grep", `@${option("area")}`);
-if (flag("mobile") && !flag("desktop")) playwright.push("--project", "mobile");
-if (flag("desktop") && !flag("mobile")) playwright.push("--project", "desktop");
+if (flag("mobile") && !flag("desktop")) playwright.push("--project=mobile");
+if (flag("desktop") && !flag("mobile")) playwright.push("--project=desktop");
 playwright.push(...names);
 
 const child = spawn("npx", playwright, { stdio: "inherit", env, shell: true });

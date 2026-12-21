@@ -29,7 +29,14 @@ export default defineConfig({
     launchOptions: { slowMo: mode.unattended ? 0 : Number(process.env.EXPLORE_SLOWMO ?? 200) },
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 820 } } },
+    {
+      name: "desktop",
+      // With a person present the page takes the real window (maximised): a fixed 820 px viewport
+      // can be taller than the screen and hides the bar at the bottom, where the questions are.
+      use: mode.unattended
+        ? { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 820 } }
+        : { ...devices["Desktop Chrome"], viewport: null, deviceScaleFactor: undefined, launchOptions: { slowMo: Number(process.env.EXPLORE_SLOWMO ?? 200), args: ["--start-maximized"] } },
+    },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: [
