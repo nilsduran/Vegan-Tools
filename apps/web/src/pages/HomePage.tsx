@@ -78,11 +78,14 @@ import {
 } from "../api";
 import {
   FEATURED_CITY_HUBS,
-  FEATURED_RESTAURANTS_BARCELONA,
   findClosestCityHub,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
 import { RECIPES_ENABLED } from "../features";
+import { getChosenCity, setChosenCity } from "../utils/chosenCity";
+
+/** Shown until the location is known, and when it cannot be known. */
+const DEFAULT_HUB = FEATURED_CITY_HUBS[0]!;
 
 export function HomePage() {
   useDocumentHead({
@@ -90,72 +93,76 @@ export function HomePage() {
     type: "website",
   });
 
-  // Location detection: starts with Barcelona default hub, snaps to nearest city hub
-  const [userCity, setUserCity] = useState<string>("Barcelona");
+  // The city picked on this device wins; otherwise the location is detected.
+  const [pickedCity, setPickedCity] = useState<SelectedCity | undefined>(getChosenCity);
+  const [userCity, setUserCity] = useState<string>(pickedCity?.name ?? DEFAULT_HUB.name);
   const [isCityPickerOpen, setIsCityPickerOpen] = useState(false);
-  // Set only when the person picks a city, so the map opens there too.
-  const [pickedCity, setPickedCity] = useState<SelectedCity>();
+  // Only for a picked city: the map detects the location on its own.
   const mapLink = pickedCity ? `/map?near=${pickedCity.latitude},${pickedCity.longitude}` : "/map";
   const [featuredPlaces, setFeaturedPlaces] = useState<RestaurantCandidate[]>(
-    FEATURED_RESTAURANTS_BARCELONA.slice(0, 8),
+    DEFAULT_HUB.restaurants.slice(0, 8),
   );
+  // Set when there is nothing featured near the person, so the list says which city it is from.
+  const [featuredElsewhere, setFeaturedElsewhere] = useState<string>();
   const [recentMenus, setRecentMenus] = useState<CachedRestaurantMenu[]>([]);
 
-  const handleSelectCity = (city: SelectedCity) => {
-    setUserCity(city.name);
+  const handleSelectCity = (city: SelectedCity | undefined) => {
+    setChosenCity(city);
     setPickedCity(city);
-    const hub = FEATURED_CITY_HUBS.find(
-      (h) => h.id === city.hubId || h.name.toLowerCase() === city.name.toLowerCase(),
-    );
-    if (hub) {
-      setFeaturedPlaces(hub.restaurants.slice(0, 8));
-    }
-    getCuratedRestaurants({ latitude: city.latitude, longitude: city.longitude })
-      .then((curated) => {
-        if (curated && curated.length > 0) {
-          setFeaturedPlaces(curated.slice(0, 8));
-        }
-      })
-      .catch(() => {});
   };
 
   useEffect(() => {
     let active = true;
 
-    const applyCoords = (latitude: number, longitude: number) => {
+    const showCity = (latitude: number, longitude: number, name?: string) => {
       if (!active) return;
       const hub = findClosestCityHub(latitude, longitude);
-      setUserCity(hub.name);
-      setFeaturedPlaces(hub.restaurants.slice(0, 8));
+      setUserCity(name ?? hub?.name ?? "My location");
+      setFeaturedPlaces((hub ?? DEFAULT_HUB).restaurants.slice(0, 8));
+      setFeaturedElsewhere(hub ? undefined : DEFAULT_HUB.name);
 
       // Also query live curated endpoint for up-to-date hours / reviews
       getCuratedRestaurants({ latitude, longitude })
         .then((curated) => {
           if (!active || !curated || curated.length === 0) return;
           setFeaturedPlaces(curated.slice(0, 8));
+          setFeaturedElsewhere(undefined);
         })
         .catch(() => {});
     };
 
+    const showApproximateCity = () => {
+      getApproximateLocation()
+        .then((loc) =>
+          showCity(
+            loc.latitude,
+            loc.longitude,
+            findClosestCityHub(loc.latitude, loc.longitude) ? undefined : loc.city,
+          ),
+        )
+        .catch(() => showCity(DEFAULT_HUB.latitude, DEFAULT_HUB.longitude));
+    };
+
     // Try browser geolocation if available with quick timeout, else fall back to IP
-    if (typeof navigator !== "undefined" && "geolocation" in navigator && typeof navigator.geolocation.getCurrentPosition === "function") {
+    if (pickedCity) {
+      showCity(pickedCity.latitude, pickedCity.longitude, pickedCity.name);
+    } else if (typeof navigator !== "undefined" && typeof navigator.geolocation?.getCurrentPosition === "function") {
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          applyCoords(pos.coords.latitude, pos.coords.longitude);
-        },
-        () => {
-          getApproximateLocation()
-            .then((loc) => applyCoords(loc.latitude, loc.longitude))
-            .catch(() => applyCoords(41.3879, 2.1699));
-        },
+        (pos) => showCity(pos.coords.latitude, pos.coords.longitude),
+        showApproximateCity,
         { timeout: 3000, maximumAge: 300000 },
       );
     } else {
-      getApproximateLocation()
-        .then((loc) => applyCoords(loc.latitude, loc.longitude))
-        .catch(() => applyCoords(41.3879, 2.1699));
+      showApproximateCity();
     }
 
+    return () => {
+      active = false;
+    };
+  }, [pickedCity]);
+
+  useEffect(() => {
+    let active = true;
     getRecentRestaurantMenus()
       .then((recent) => {
         if (!active) return;
@@ -242,7 +249,7 @@ export function HomePage() {
           <div className="home-section-header">
             <div className="home-section-title-wrap">
               <h2 id="featured-places-title" className="home-section-title">
-                {tx("Featured")}
+                {featuredElsewhere ? `${tx("Featured in")} ${tx(featuredElsewhere)}` : tx("Featured")}
               </h2>
             </div>
             <Link to={mapLink} className="home-section-link">
