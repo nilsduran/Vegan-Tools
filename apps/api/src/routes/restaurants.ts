@@ -1166,6 +1166,9 @@ export async function restaurantRoutes(
                     datasource?: {
                       raw?: {
                         opening_hours?: string;
+                        cuisine?: string;
+                        "diet:vegan"?: string;
+                        "diet:vegetarian"?: string;
                       };
                     };
                     catering?: {
@@ -1264,20 +1267,31 @@ export async function restaurantRoutes(
                     props.category === "administrative" ||
                     categories.includes("administrative");
 
-                  const isVegan =
+                  // Geoapify turns OpenStreetMap's diet:vegan=yes ("has vegan options") and =only into
+                  // the same flag. Only =only, or a curated place, is a 100 % vegan one.
+                  const raw = props.datasource?.raw;
+                  const known = isLocality
+                    ? undefined
+                    : inferTagsAndVegan({
+                        name: String(props.name),
+                        cuisine: raw?.cuisine ?? props.catering?.cuisine,
+                        vegan: raw?.["diet:vegan"],
+                        vegetarian: raw?.["diet:vegetarian"],
+                        latitude: lat,
+                        longitude: lon,
+                      });
+                  const isVegan = Boolean(known?.isVegan);
+                  const isVegetarian = Boolean(known?.isVegetarian);
+                  const hasVeganOptions =
                     Boolean(props.catering?.diet?.vegan) ||
-                    categories.includes("catering.restaurant.vegan") ||
-                    categories.includes("diet.vegan");
-                  const isVegetarian =
-                    Boolean(props.catering?.diet?.vegetarian) ||
-                    categories.includes("catering.restaurant.vegetarian") ||
-                    categories.includes("diet.vegetarian");
+                    categories.some((cat) => cat === "vegan" || cat.endsWith(".vegan"));
 
                   const tags = new Set<string>();
                   if (isLocality) {
                     tags.add("city");
                   } else {
                     if (isVegan) tags.add("vegan");
+                    else if (hasVeganOptions) tags.add("vegan_options");
                     if (isVegetarian) tags.add("vegetarian");
                     for (const cat of categories) {
                       if (cat.includes("restaurant")) tags.add("restaurant");

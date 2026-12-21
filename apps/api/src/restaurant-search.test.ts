@@ -393,7 +393,7 @@ describe("Universal Restaurant Search across multiple cities", () => {
 
 describe("Searching a dish or a chain from a known location", () => {
   const BCN = "latitude=41.3879&longitude=2.1699";
-  type Result = { name: string; address: string; placeType?: string };
+  type Result = { name: string; address: string; placeType?: string; tags?: string[] };
   const originalKey = process.env.GEOAPIFY_API_KEY;
 
   const json = (body: unknown, status = 200) =>
@@ -469,6 +469,8 @@ describe("Searching a dish or a chain from a known location", () => {
               street: "Ronda de la Universitat",
               housenumber: "20",
               city: "Barcelona",
+              catering: { diet: { vegan: true, vegetarian: true } },
+              datasource: { raw: { "diet:vegan": "yes", "diet:vegetarian": "yes" } },
             },
             geometry: { type: "Point", coordinates: [2.1665, 41.3866] },
           },
@@ -478,6 +480,10 @@ describe("Searching a dish or a chain from a known location", () => {
     const results = await search("pizza");
     expect(results.map((r) => r.name)).toEqual(["Can Pizza"]);
     expect(results[0]!.address).toBe("Ronda de la Universitat, 20, Barcelona");
+    // diet:vegan=yes means it has vegan options, not that the place is vegan.
+    expect(results[0]).not.toHaveProperty("isVegan");
+    expect(results[0]).not.toHaveProperty("isVegetarian");
+    expect(results[0]!.tags).toContain("vegan_options");
   });
 
   it("still finds a town far away when the search asks for it", async () => {
