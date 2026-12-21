@@ -17,6 +17,7 @@
     "dev:web": "npm run dev -w @vegan-tools/web",
     "build": "npm run build -w @vegan-tools/domain && npm run sitemap && npm run build -w @vegan-tools/api && npm run build -w @vegan-tools/web",
     "sitemap": "node scripts/generate-sitemap.mjs",
+    "ratings:curated": "npm run build -w @vegan-tools/domain && node scripts/build-curated-ratings.mjs",
     "pretypecheck": "npm run build -w @vegan-tools/domain",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "pretest": "npm run build -w @vegan-tools/domain",

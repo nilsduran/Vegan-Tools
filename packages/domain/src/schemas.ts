@@ -278,6 +278,35 @@ export const restaurantNotesRequestSchema = z.object({
 });
 export type RestaurantNotesRequest = z.infer<typeof restaurantNotesRequestSchema>;
 
+/** One source's rating of a venue. */
+export const externalRatingSourceSchema = z.object({
+  source: z.string(),
+  sourceName: z.string(),
+  sourceUrl: z.string().url(),
+  /** Set when the source's licence asks for a link to it (CC BY). */
+  licenseUrl: z.string().url().optional(),
+  /** Converted to 1–5 so it can be blended with our own reviews. */
+  rating: z.number(),
+  /** The average on the source's own scale. */
+  rawAverage: z.number(),
+  /** Missing when the source publishes a score but not how many reviews it comes from (Spinach Guide). */
+  votes: z.number().optional(),
+  capturedAt: z.string(),
+});
+export type ExternalRatingSource = z.infer<typeof externalRatingSourceSchema>;
+
+/** Every source's rating of a venue, merged into one. */
+export const externalRatingSchema = z.object({
+  /** Weighted mean of the sources' ratings, 1–5. */
+  rating: z.number(),
+  /** How many own reviews it is worth when blending, at most EXTERNAL_RATING_PRIOR_WEIGHT. */
+  weight: z.number(),
+  /** Votes of the sources that publish them. */
+  votes: z.number(),
+  sources: z.array(externalRatingSourceSchema).min(1),
+});
+export type ExternalRating = z.infer<typeof externalRatingSchema>;
+
 export const restaurantCandidateSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -296,6 +325,7 @@ export const restaurantCandidateSchema = z.object({
   isFeatured: z.boolean().optional(),
   isOpenNow: z.boolean().optional(),
   rating: z.number().optional(),
+  externalRating: externalRatingSchema.optional(),
   imageUrl: z.string().url().optional(),
   placeType: z.enum(["restaurant", "city", "locality"]).default("restaurant").optional(),
 });

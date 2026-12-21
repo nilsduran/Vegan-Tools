@@ -1,0 +1,715 @@
+{
+  "source": "mangrove",
+  "sourceName": "Mangrove Reviews",
+  "sourceUrl": "https://mangrove.reviews",
+  "capturedAt": "2026-12-12",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "note": "Ressenyes de Mangrove de locals amb diet:vegan=only a OpenStreetMap. Valoracions de 0 a 100; points és la suma i voters el nombre de ressenyes.",
+  "venues": [
+    {
+      "name": "An Restaurant",
+      "latitude": 49.008973,
+      "longitude": 8.414445,
+      "osm": "node/340370586",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Apple & Eve",
+      "latitude": 53.565516,
+      "longitude": 9.983162,
+      "osm": "node/456732791",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Bakery Bakery",
+      "latitude": 46.951102,
+      "longitude": 7.435067,
+      "osm": "node/8423585413",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Bakery Bakery",
+      "latitude": 46.949262,
+      "longitude": 7.440795,
+      "osm": "node/13323686793",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Bakery Bakery",
+      "latitude": 46.949035,
+      "longitude": 7.439851,
+      "osm": "node/5195683012",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Bloem",
+      "latitude": 52.36885,
+      "longitude": 4.914241,
+      "osm": "node/1083536034",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Bloom Sushi",
+      "latitude": 45.766769,
+      "longitude": 4.837348,
+      "osm": "node/2092759463",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Bodhi",
+      "latitude": 48.135655,
+      "longitude": 11.542578,
+      "osm": "node/1581245327",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Buddy Veggy Restaurant Cafè",
+      "latitude": 41.896645,
+      "longitude": 12.474644,
+      "osm": "node/5592820191",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Bäckerei Göing",
+      "latitude": 52.388861,
+      "longitude": 9.749965,
+      "osm": "node/3048115007",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Cafe Folk",
+      "latitude": 48.004918,
+      "longitude": 0.195347,
+      "osm": "node/12848817648",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Chay Vegan",
+      "latitude": 53.552576,
+      "longitude": 10.002044,
+      "osm": "node/9552393376",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "ChuMinh Tofu & Vegan Deli",
+      "latitude": 47.598809,
+      "longitude": -122.317458,
+      "osm": "node/2817406817",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Copenhagen",
+      "latitude": 39.460763,
+      "longitude": -0.373582,
+      "osm": "node/2665711876",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Cowvana - vegan Food & More",
+      "latitude": 52.129095,
+      "longitude": 11.636149,
+      "osm": "node/5875915084",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Daimant Saint-Honoré",
+      "latitude": 48.866505,
+      "longitude": 2.332074,
+      "osm": "node/13226610760",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "De Patchka",
+      "latitude": 52.355241,
+      "longitude": 4.891108,
+      "osm": "node/2817516948",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Eat Healthy",
+      "latitude": 44.812963,
+      "longitude": 20.40066,
+      "osm": "node/11975202488",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Enracinés",
+      "latitude": 45.774722,
+      "longitude": 4.8286,
+      "osm": "node/11197843020",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Forky's",
+      "latitude": 49.217317,
+      "longitude": 16.608201,
+      "osm": "node/4362006106",
+      "points": 80,
+      "voters": 1
+    },
+    {
+      "name": "Fryends",
+      "latitude": 49.197197,
+      "longitude": 16.605192,
+      "osm": "node/1528351545",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Furahaa",
+      "latitude": 43.607625,
+      "longitude": 1.447177,
+      "osm": "node/12387200126",
+      "points": 90,
+      "voters": 1
+    },
+    {
+      "name": "Furahaa",
+      "latitude": 48.866514,
+      "longitude": 2.351747,
+      "osm": "node/7706177585",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Green Leaf Café",
+      "latitude": 48.30673,
+      "longitude": 11.9082,
+      "osm": "node/2219597754",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Green Table",
+      "latitude": 53.549386,
+      "longitude": 9.992785,
+      "osm": "node/3319762847",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Gustavo",
+      "latitude": 45.188039,
+      "longitude": 5.721913,
+      "osm": "node/5967019085",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Half-Peach Bakery & Cafe",
+      "latitude": 38.255802,
+      "longitude": -85.645899,
+      "osm": "node/13443765176",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Hiyoriya",
+      "latitude": 30.39816,
+      "longitude": 130.638715,
+      "osm": "node/8594771652",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Hoshi Matcha Bar",
+      "latitude": 37.059762,
+      "longitude": 15.298197,
+      "osm": "node/14272698607",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "KAROOT",
+      "latitude": 51.058227,
+      "longitude": 3.705347,
+      "osm": "node/9665581800",
+      "points": 200,
+      "voters": 2
+    },
+    {
+      "name": "Kaf",
+      "latitude": 55.690797,
+      "longitude": 12.557943,
+      "osm": "node/4127643189",
+      "points": 120,
+      "voters": 2
+    },
+    {
+      "name": "Kini",
+      "latitude": 53.562291,
+      "longitude": 9.963677,
+      "osm": "node/7596129837",
+      "points": 90,
+      "voters": 1
+    },
+    {
+      "name": "Kkokki loves vegan",
+      "latitude": 53.560981,
+      "longitude": 9.965555,
+      "osm": "node/767994755",
+      "points": 80,
+      "voters": 1
+    },
+    {
+      "name": "Kusa Japanese Vegan",
+      "latitude": 3.148958,
+      "longitude": 101.707579,
+      "osm": "node/10948799105",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "La lanterna",
+      "latitude": 45.441816,
+      "longitude": 10.982034,
+      "osm": "node/2653945762",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Land&Monkeys Montmartre",
+      "latitude": 48.888987,
+      "longitude": 2.346605,
+      "osm": "node/6707642919",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Le Lapin Noir",
+      "latitude": 48.110946,
+      "longitude": -1.677496,
+      "osm": "node/6008123317",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Les Preuves du Contraire",
+      "latitude": 44.831832,
+      "longitude": -0.567313,
+      "osm": "node/12066130952",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Liners",
+      "latitude": 52.375219,
+      "longitude": 9.737698,
+      "osm": "node/321257013",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Lovely Rita's Bakehouse",
+      "latitude": 53.370318,
+      "longitude": -1.474357,
+      "osm": "node/12072062177",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Loving Hut",
+      "latitude": 50.088023,
+      "longitude": 14.457953,
+      "osm": "way/1563316792",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Manos Vegan Cake",
+      "latitude": 53.554479,
+      "longitude": 9.930735,
+      "osm": "node/13085289501",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Mauvaise Graine",
+      "latitude": 47.47302,
+      "longitude": -0.552323,
+      "osm": "node/13339481881",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Mộc Chay",
+      "latitude": 55.398264,
+      "longitude": 10.387888,
+      "osm": "node/14099714701",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Neue Republik Reger",
+      "latitude": 52.490332,
+      "longitude": 13.449033,
+      "osm": "node/6596758439",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Noah",
+      "latitude": 50.004553,
+      "longitude": 8.261413,
+      "osm": "node/3025705946",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Oh K-fée d'MJ",
+      "latitude": 47.218726,
+      "longitude": -1.551006,
+      "osm": "node/4917848021",
+      "points": 70,
+      "voters": 1
+    },
+    {
+      "name": "Palo Verde",
+      "latitude": 50.077272,
+      "longitude": 14.42869,
+      "osm": "node/7011417903",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Pfannenzauber",
+      "latitude": 50.77368,
+      "longitude": 6.091133,
+      "osm": "node/6654969636",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Restaurant Hiller",
+      "latitude": 52.373011,
+      "longitude": 9.748849,
+      "osm": "node/798387825",
+      "points": 50,
+      "voters": 1
+    },
+    {
+      "name": "Restaurante Vegano Hicuri",
+      "latitude": 37.174186,
+      "longitude": -3.595022,
+      "osm": "node/1526764951",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "SUESS'KIND",
+      "latitude": 48.206707,
+      "longitude": 16.38377,
+      "osm": "way/674873833",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Sattgrün",
+      "latitude": 50.938419,
+      "longitude": 6.954895,
+      "osm": "node/6190658792",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Secret Garden Vegan Sushi",
+      "latitude": 48.135668,
+      "longitude": 11.577497,
+      "osm": "node/10576523941",
+      "points": 75,
+      "voters": 1
+    },
+    {
+      "name": "Semente de Girassol",
+      "latitude": -25.426652,
+      "longitude": -49.271836,
+      "osm": "node/2470550599",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Shahar",
+      "latitude": 38.234291,
+      "longitude": -85.739584,
+      "osm": "way/1454695551",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Shine Plant Based Kitchen",
+      "latitude": 44.609873,
+      "longitude": -79.416162,
+      "osm": "node/7179947900",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Spicy Moon",
+      "latitude": 40.745799,
+      "longitude": -73.944789,
+      "osm": "node/14206939777",
+      "points": 80,
+      "voters": 1
+    },
+    {
+      "name": "Subcult",
+      "latitude": 52.38411,
+      "longitude": 4.913232,
+      "osm": "node/2848701152",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Subway",
+      "latitude": 47.780342,
+      "longitude": 9.613826,
+      "osm": "node/2882769654",
+      "points": 70,
+      "voters": 1
+    },
+    {
+      "name": "Ta Vegan House",
+      "latitude": 53.545403,
+      "longitude": 9.975401,
+      "osm": "node/8837061184",
+      "points": 90,
+      "voters": 1
+    },
+    {
+      "name": "Tau Vegan Restaurant",
+      "latitude": 48.236164,
+      "longitude": 16.437225,
+      "osm": "node/9798347390",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Tea and V",
+      "latitude": 54.903461,
+      "longitude": 8.312494,
+      "osm": "node/9920651696",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "The Sly Fox",
+      "latitude": 55.972048,
+      "longitude": -3.172728,
+      "osm": "node/3195489413",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "The Third Estate",
+      "latitude": 51.54964,
+      "longitude": -0.130315,
+      "osm": "node/4716478400",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "The Vegan Bar",
+      "latitude": 55.592122,
+      "longitude": 13.006438,
+      "osm": "node/2322901505",
+      "points": 70,
+      "voters": 1
+    },
+    {
+      "name": "Tofu Vegan",
+      "latitude": 51.537791,
+      "longitude": -0.102856,
+      "osm": "node/8738878617",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Tushita Teehaus",
+      "latitude": 48.129703,
+      "longitude": 11.573051,
+      "osm": "node/981232932",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Urban Greener",
+      "latitude": 48.886564,
+      "longitude": 2.345525,
+      "osm": "node/6470496250",
+      "points": 75,
+      "voters": 1
+    },
+    {
+      "name": "VEG'D",
+      "latitude": 52.513148,
+      "longitude": 13.456296,
+      "osm": "node/9884853217",
+      "points": 80,
+      "voters": 1
+    },
+    {
+      "name": "Veamo",
+      "latitude": 47.654801,
+      "longitude": 9.470922,
+      "osm": "node/5738508416",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Vegan Food Rebels",
+      "latitude": 49.898568,
+      "longitude": 10.895889,
+      "osm": "node/7920795000",
+      "points": 80,
+      "voters": 1
+    },
+    {
+      "name": "Vegan House",
+      "latitude": 51.052883,
+      "longitude": 13.808123,
+      "osm": "node/2744406906",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Vegan Masa",
+      "latitude": 40.991388,
+      "longitude": 29.027682,
+      "osm": "node/12673457441",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Vegan Ramen Shop",
+      "latitude": 52.244329,
+      "longitude": 20.992081,
+      "osm": "node/8274719920",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Vegan Van",
+      "latitude": 39.739857,
+      "longitude": -104.930102,
+      "osm": "node/14382155401",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Vegan-Us",
+      "latitude": 49.631499,
+      "longitude": 8.361773,
+      "osm": "node/11429078329",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Veganees",
+      "latitude": 52.356249,
+      "longitude": 4.911526,
+      "osm": "node/2825262963",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Veganski",
+      "latitude": 54.32463,
+      "longitude": 10.123538,
+      "osm": "node/3755919576",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Vegegården",
+      "latitude": 55.604,
+      "longitude": 13.008304,
+      "osm": "node/445332875",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Veggie Garden",
+      "latitude": 28.552971,
+      "longitude": -81.363798,
+      "osm": "node/4632421802",
+      "points": 75,
+      "voters": 1
+    },
+    {
+      "name": "Veggie's World",
+      "latitude": 42.506292,
+      "longitude": 1.530916,
+      "osm": "node/7810730185",
+      "points": 90,
+      "voters": 1
+    },
+    {
+      "name": "Vincent",
+      "latitude": 53.552273,
+      "longitude": 10.006133,
+      "osm": "way/1073524179",
+      "points": 75,
+      "voters": 1
+    },
+    {
+      "name": "Weinstube Eulenspiegel",
+      "latitude": 49.316346,
+      "longitude": 8.438913,
+      "osm": "node/2576740727",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "Základna Tři ocásci",
+      "latitude": 49.202732,
+      "longitude": 16.611043,
+      "osm": "node/4833255717",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "vhy!",
+      "latitude": 48.771195,
+      "longitude": 9.169628,
+      "osm": "way/40306315",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "なぎ食堂",
+      "latitude": 35.654166,
+      "longitude": 139.700905,
+      "osm": "node/2837196711",
+      "points": 100,
+      "voters": 1
+    },
+    {
+      "name": "菜山",
+      "latitude": 35.711754,
+      "longitude": 139.795,
+      "osm": "node/14418700501",
+      "points": 40,
+      "voters": 1
+    }
+  ]
+}
