@@ -168,15 +168,17 @@ async function resolveGroundedWebsite(value: string) {
       return url.toString();
     }
     if (url.hostname !== "vertexaisearch.cloud.google.com") return undefined;
+    // Read where Google's grounding link points without following it: following it made the
+    // server request whatever site (or internal address) the redirect named.
     const response = await fetch(url, {
-      redirect: "follow",
+      redirect: "manual",
       signal: AbortSignal.timeout(6_000),
     });
-    const resolved = response.url;
     await response.body?.cancel();
-    return isPlausibleOfficialWebsite(resolved)
-      ? new URL(resolved).toString()
-      : undefined;
+    const location = response.headers.get("location");
+    if (!location) return undefined;
+    const resolved = new URL(location, url).toString();
+    return isPlausibleOfficialWebsite(resolved) ? resolved : undefined;
   } catch {
     return undefined;
   }

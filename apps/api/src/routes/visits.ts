@@ -7,6 +7,7 @@
 import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import {
+  restaurantCandidateSchema,
   saveVisitLogInputSchema,
   type RestaurantCandidate,
   type RestaurantVisitLog,
@@ -163,14 +164,23 @@ export async function visitRoutes(app: FastifyInstance, options: VisitRoutesOpti
         });
       }
 
-      const restaurants = Array.isArray(request.body?.restaurants) ? request.body.restaurants : [];
-      if (restaurants.length > 4) {
+      const raw = Array.isArray(request.body?.restaurants) ? request.body.restaurants : [];
+      if (raw.length > 4) {
         return reply.code(400).send({
           code: "INVALID_REQUEST",
           message: "Top 4 favorites cannot exceed 4 restaurants.",
         });
       }
 
+      // Stored and shown on the public profile: only well-formed restaurants go in.
+      const parsed = raw.map((item) => restaurantCandidateSchema.safeParse(item));
+      if (parsed.some((result) => !result.success)) {
+        return reply.code(400).send({
+          code: "INVALID_REQUEST",
+          message: "Top 4 favorites must be restaurants.",
+        });
+      }
+      const restaurants = parsed.flatMap((result) => (result.success ? [result.data] : []));
       await visitStore.saveUserTop4(userId, restaurants);
       return reply.code(200).send({ ok: true, restaurants: restaurants.slice(0, 4) });
     }
