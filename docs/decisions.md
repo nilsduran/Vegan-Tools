@@ -10,6 +10,20 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-21 — Cap fals «100 % vegà» per noms semblants, opcions d'OSM o el que digui el client
+
+- **Encàrrec.** Revisar el projecte, tancar les troballes de l'escenari A i buscar errors, obvis i no tan obvis. **(Nils)**
+- **Un resultat de cerca hereta les dades d'un local curat només si és el mateix lloc**: mateix nom (sense accents ni puntuació) i a menys de 300 m. Abans n'hi havia prou que un nom contingués l'altre: «Bar», «Park Café» o «Market» heretaven «Blu Bar» i «ARK» i sortien com a 100 % vegans. **(deduït)**
+- **`diet:vegan=yes` d'OpenStreetMap vol dir «té opcions veganes»**, no «local vegà». Només `diet:vegan=only`, o una cuina que digui només `vegan`, fan un local 100 % vegà. El mateix amb `diet:vegetarian`. **(deduït de la definició d'OSM)**
+- **L'anàlisi de cartes només suposa «local 100 % vegà» (o vegetarià) per als locals curats.** Aquest context marca tots els plats com a vegans, se salta la revisió plat per plat i el resultat es desa a la memòria cau per a tothom. Abans sortia del camp `isVegan` que enviava el navegador. Conseqüència: un local vegà d'OSM que no és al catàleg s'analitza com qualsevol altre, i algun plat pot sortir «Desconegut». Queda per decidir si es vol una via verificada (roadmap). **(deduït)**
+- **Etiqueta, insígnia i pin llegeixen igual** (`apps/web/src/utils/diet.ts`), perquè no diguin coses diferents del mateix local. **(deduït)**
+- **Una carta oberta és una entrada de l'historial** (`?menu=1`): Enrere la tanca. Els filtres ja no afegeixen entrades: en obrir `/map` se'n creava una de duplicada. **(deduït)**
+- **Classificador `2026.12.1`**: paraules catalanes d'origen animal que no reconeixia, i la L-cisteïna (E920) com a dubtosa. **(deduït)**
+- **No canviat, pendent d'en Nils** (roadmap, «Revisar tres punts de privacitat i seguretat»): la IP de cada visitant s'envia a `ip-api.com`; `trustProxy: true` deixa saltar-se els límits de peticions; qualsevol usuari registrat pot amagar un restaurant marcant-lo com a tancat. Tots tres canvien el comportament o la infraestructura, i per això no s'han tocat. **(deduït)**
+- **`getZoom` de `null`**: no s'ha pogut reproduir en 16 execucions (escriptori i mòbil, obrint la carta a mig vol del mapa). Els altres mètodes del pont MapLibre–Leaflet ara tampoc no fan res si la capa ja no és al mapa. Si l'estil vectorial no carrega, el mapa passa al fons següent en lloc de quedar-se en blanc. **(deduït)**
+
+---
+
 ## 2026-12-14 — Segona ronda d'UX (mòbil i escriptori)
 
 - **Encàrrec.** Una segona passada per trobar errors petits des del punt de vista de la persona, en mòbil i en escriptori. **(Nils)**
