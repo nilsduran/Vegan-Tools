@@ -12,6 +12,7 @@ export * from "./classifier.js";
 export * from "./recipe.js";
 export * from "./menu.js";
 export * from "./featured-restaurants.js";
+export * from "./address.js";
 export * from "./opening-hours.js";
 export * from "./cookbook.js";
 export * from "./user.js";

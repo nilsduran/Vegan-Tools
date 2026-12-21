@@ -10,6 +10,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   findCuratedMenu,
   FEATURED_RESTAURANTS,
+  shortAddress,
   type MenuDraft,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
@@ -1145,7 +1146,7 @@ export function MenuReaderPage() {
                               <MapPin size={20} className="city-item-icon" style={{ color: "var(--green)", flexShrink: 0 }} aria-hidden="true" />
                               <div>
                                 <strong>{restaurant.name}</strong>
-                                <span style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block" }}>{restaurant.address || tx("Explore area")}</span>
+                                <span style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block" }}>{restaurant.address && restaurant.address !== restaurant.name ? restaurant.address.replace(`${restaurant.name}, `, "") : tx("Explore area")}</span>
                               </div>
                             </div>
                           ) : (
@@ -1160,7 +1161,7 @@ export function MenuReaderPage() {
                                   <span>{dietBadge.label}</span>
                                 </span>
                               )}
-                              <span>{distanceStr && restaurant.address ? `${distanceStr} · ${restaurant.address}` : (distanceStr || restaurant.address || "")}</span>
+                              <span>{[distanceStr, shortAddress(restaurant.address)].filter(Boolean).join(" · ")}</span>
                               <div className="restaurant-links">
                                 <button
                                   type="button"

@@ -10,6 +10,8 @@ import {
   restaurantCandidateSchema,
   type RestaurantCandidate,
   isPermanentlyClosedVenue,
+  shortAddress,
+  townWithArea,
 } from "@vegan-tools/domain";
 import { withExternalRating } from "@vegan-tools/domain/external-rating-sources";
 import { getVenueStore } from "../venue-store.js";
@@ -32,29 +34,9 @@ export function cleanShortAddress(
 ): string {
   if (street && city) {
     const st = housenumber ? `${street}, ${housenumber}` : street;
-    return `${st}, ${city}`;
+    return shortAddress(`${st}, ${city}`);
   }
-  if (!formattedAddress) return city || "";
-  const cleaned = formattedAddress
-    .replace(/,\s*(?:Spain|España|Espanya|Catalunya|Catalonia|United Kingdom|France|Deutschland|Italy|Italia)$/i, "")
-    .replace(/,\s*\d{4,5}\s+([^,]+)/, ", $1")
-    .replace(/,\s*\d{4,5}/, "")
-    .replace(/,\s*(?:Barcelonès|Gironès|Vallès [^,]+|Baix Llobregat|Maresme|Comunitat de Madrid|Andalucía|Valencia)$/i, "")
-    .trim();
-
-  // Deduplicate repeated tokens (e.g. "Barcelona, Barcelonès, Barcelona" -> "Barcelona")
-  const parts = cleaned.split(",").map((p) => p.trim()).filter(Boolean);
-  const deduped: string[] = [];
-  for (const p of parts) {
-    if (!deduped.some((existing) => existing.toLowerCase() === p.toLowerCase())) {
-      deduped.push(p);
-    }
-  }
-
-  if (deduped.length > 2) {
-    return `${deduped[0]}, ${deduped[deduped.length - 1]}`;
-  }
-  return deduped.join(", ") || formattedAddress;
+  return shortAddress(formattedAddress) || city || "";
 }
 
 /** The structured address Nominatim returns with `addressdetails=1`. */
@@ -71,8 +53,8 @@ export function nominatimShortAddress(address: NominatimAddress | undefined, dis
   const town = address.city ?? address.town ?? address.village ?? address.municipality ?? address.hamlet;
   const area = address.neighbourhood ?? address.quarter ?? address.suburb ?? address.city_district;
   const streetWithNumber = street && address.house_number ? `${street}, ${address.house_number}` : street;
-  const parts = [streetWithNumber ?? area, town ?? address.county ?? address.state].filter(Boolean);
-  return parts.length > 0 ? [...new Set(parts)].join(", ") : cleanShortAddress(displayName);
+  const parts = [streetWithNumber ?? area, town].filter(Boolean);
+  return parts.length > 0 ? shortAddress(parts.join(", ")) : cleanShortAddress(displayName);
 }
 
 /** A Geoapify venue's address without the venue's own name, which `formatted` starts with. */
@@ -502,7 +484,7 @@ async function fetchOverpassRestaurants(
         const elemLon = el.lon ?? el.center?.lon;
         if (typeof elemLat !== "number" || typeof elemLon !== "number") continue;
 
-        const streetAddress = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(" ");
+        const streetAddress = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(", ");
         const locality = tags["addr:city"] || tags["addr:town"] || tags["addr:village"] || "";
         const fullAddress = [streetAddress, locality, tags["addr:postcode"], tags["addr:country"]].filter(Boolean).join(", ");
 
@@ -533,7 +515,7 @@ async function fetchOverpassRestaurants(
         results.push({
           id: `osm-${el.type.charAt(0).toUpperCase()}-${el.id}`,
           name: tags.name,
-          address: fullAddress || locality || tags["addr:country"] || "",
+          address: shortAddress(fullAddress),
           latitude: elemLat,
           longitude: elemLon,
           websiteUrl,
@@ -1315,7 +1297,7 @@ export async function restaurantRoutes(
                     id: `geoapify-${placeId}`,
                     name: String(props.name).trim(),
                     address: isLocality
-                      ? [...new Set([props.name, props.state ?? props.country])].filter(Boolean).join(", ")
+                      ? townWithArea(String(props.name).trim(), props.state, props.country)
                       : geoapifyVenueAddress(props),
                     latitude: lat,
                     longitude: lon,
@@ -1510,7 +1492,9 @@ export async function restaurantRoutes(
             photonResults.push({
               id: `osm-${p.osm_type ?? "N"}-${p.osm_id ?? Math.floor(Math.random() * 1e8)}`,
               name: p.name,
-              address: cleanShortAddress(fullAddress, p.street, p.housenumber, locality),
+              address: isLocality
+                ? townWithArea(p.name, p.state, p.country)
+                : cleanShortAddress(fullAddress, p.street, p.housenumber, locality),
               latitude: lat,
               longitude: lon,
               mapUrl: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`,
@@ -1680,7 +1664,7 @@ export async function restaurantRoutes(
               id: `${item.osm_type}-${item.osm_id}`,
               name: item.name?.trim() || item.display_name.split(",")[0]?.trim() || query,
               address: isLocality
-                ? cleanShortAddress(item.display_name)
+                ? townWithArea(item.name?.trim() || item.display_name.split(",")[0]?.trim() || query, item.address?.state, item.address?.country)
                 : nominatimShortAddress(item.address, item.display_name),
               latitude: Number(item.lat),
               longitude: Number(item.lon),
