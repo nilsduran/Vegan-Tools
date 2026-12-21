@@ -1404,6 +1404,7 @@
 /* Diet label on each result: 100 % vegan, vegetarian or veg-friendly at a glance. */
 .sidebar-results-list .restaurant-results li span.result-diet-badge {
   display: inline-flex;
+  width: fit-content;
   margin: 0.3rem 0 0.1rem;
   font-size: 0.72rem;
   padding: 0.15rem 0.5rem;

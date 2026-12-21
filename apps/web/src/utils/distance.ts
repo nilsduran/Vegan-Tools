@@ -39,6 +39,8 @@ export function formatDistance(
   }
 
   const distKm = calculateDistanceKm(from, { lat: to.lat, lng: to.lng });
+  // A location without numbers (a failed lookup) would print "NaN km".
+  if (!Number.isFinite(distKm)) return undefined;
   if (distKm < 1) {
     const meters = Math.round(distKm * 1000);
     return `${meters} m`;

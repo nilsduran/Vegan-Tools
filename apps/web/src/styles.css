@@ -656,13 +656,19 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .site-header nav a { padding: .55rem .65rem; white-space: nowrap; }
   .language-switcher { flex: 0 0 auto; margin-left: 0; }
   .tool-grid, .dish-grid { grid-template-columns: 1fr 1fr; }
-  .review-layout { grid-template-columns: 1fr; }
+  /* minmax(0, …): a plain 1fr grows to the widest line (the filter bar does not wrap on
+     mobile) and the menu overflowed the screen on the left. */
+  .review-layout { grid-template-columns: minmax(0, 1fr); }
+  .review-menu-preview { min-width: 0; }
   .source-preview { position: relative; top: 0; height: 55vh; }
   .review-header { align-items: flex-start; flex-direction: column; }
   .menu-controls { align-items: flex-start; flex-direction: column; }
 }
 
 @media (max-width: 620px) {
+  /* On a phone the menu starts right under "Back to map", not a screen-height lower. */
+  .review-shell { padding-top: .5rem; }
+  .menu-cache-bar:not(:has(button)) { display: none; }
   .site-header { padding: 0 1rem; }
   .site-header nav a { padding: .55rem; font-size: .78rem; }
   .page { padding-top: 1.5rem; padding-bottom: 6rem; }
