@@ -178,7 +178,7 @@ export function App() {
           </Suspense>
         </main>
 
-        {/* Mobile Bottom Navigation (clean icon-only navigation with full accessibility) */}
+        {/* Mobile Bottom Navigation (icon and label) */}
         <nav className="mobile-bottom-nav" aria-label={tx("App navigation")}>
           {links.map(({ to, label, icon: Icon }) => (
             <NavLink
@@ -186,10 +186,9 @@ export function App() {
               to={to}
               end={to === "/"}
               className={navClass(to)}
-              aria-label={label}
-              title={label}
             >
               <Icon aria-hidden="true" />
+              <span>{label}</span>
             </NavLink>
           ))}
         </nav>

@@ -28,6 +28,7 @@ import {
   FEATURED_RESTAURANTS,
   evaluateOpeningHours,
   findCuratedMenu,
+  shortAddress,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
 import { isRestaurantClosed } from "../utils/restaurantEdits";
@@ -84,7 +85,7 @@ export function RestaurantDetailPage() {
   useDocumentHead({
     title: restaurant ? restaurant.name : undefined,
     description: restaurant
-      ? `${restaurant.name} — ${restaurant.isVegan ? (language === "ca" ? "Restaurant 100% vegà" : "100% vegan restaurant") : restaurant.isVegetarian ? (language === "ca" ? "Restaurant vegetarià" : "Vegetarian restaurant") : "Veg-friendly"}${restaurant.cuisine ? ` (${restaurant.cuisine})` : ""}${restaurant.address ? `. ${restaurant.address}` : ""}`
+      ? `${restaurant.name} — ${restaurant.isVegan ? (language === "ca" ? "Restaurant 100% vegà" : "100% vegan restaurant") : restaurant.isVegetarian ? (language === "ca" ? "Restaurant vegetarià" : "Vegetarian restaurant") : "Veg-friendly"}${restaurant.cuisine ? ` (${restaurant.cuisine})` : ""}${restaurant.address ? `. ${shortAddress(restaurant.address)}` : ""}`
       : undefined,
     image: restaurant?.imageUrl,
     path: id ? `/restaurant/${id}` : undefined,
@@ -226,7 +227,7 @@ export function RestaurantDetailPage() {
     const shareUrl = window.location.href;
     const shareData = {
       title: `${restaurant.name} | Vegan Tools`,
-      text: `${restaurant.name}${restaurant.address ? ` - ${restaurant.address}` : ""}`,
+      text: `${restaurant.name}${restaurant.address ? ` - ${shortAddress(restaurant.address)}` : ""}`,
       url: shareUrl,
     };
     if (typeof navigator !== "undefined" && navigator.share) {
@@ -344,7 +345,7 @@ export function RestaurantDetailPage() {
 
           <p className="restaurant-address">
             <MapPin size={15} aria-hidden="true" />
-            <span>{restaurant.address}</span>
+            <span>{shortAddress(restaurant.address)}</span>
           </p>
 
           <div className="restaurant-badges-row">
@@ -377,7 +378,7 @@ export function RestaurantDetailPage() {
               >
                 <Clock size={13} aria-hidden="true" />
                 <span>
-                  {openStatus ? tx("Open now") : tx("Closed")}
+                  {openStatus ? tx("Open now") : tx("Closed now")}
                 </span>
               </span>
             )}

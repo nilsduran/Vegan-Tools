@@ -40,6 +40,8 @@
   font-weight: 500;
 }
 
+.public-menu-heading--compact { padding: 0 0 1rem; }
+
 .menu-eyebrow {
   margin: 0 0 .4rem;
   color: var(--green);
@@ -196,7 +198,7 @@
   margin-left: .25rem;
   padding: .55rem .7rem;
   border-left: 1px solid var(--line);
-  color: #315e49;
+  color: var(--green-dark);
   font-size: .78rem;
   font-weight: 750;
   cursor: pointer;
@@ -1262,10 +1264,11 @@
   flex-shrink: 0;
 }
 
-.detail-hours-row {
-  color: #059669 !important;
-  font-weight: 500;
-}
+.detail-hours-status { display: block; font-weight: 700; }
+.detail-hours-status.open { color: #047857; }
+.detail-hours-status.closed { color: #b91c1c; }
+[data-theme="dark"] .detail-hours-status.open { color: #34d399; }
+[data-theme="dark"] .detail-hours-status.closed { color: #fca5a5; }
 
 .sidebar-search-header {
   padding: 0.85rem;
@@ -1880,7 +1883,7 @@
   align-items: flex-start;
   gap: 0.5rem;
   font-size: 0.85rem;
-  color: #4b5563;
+  color: var(--text-secondary);
   line-height: 1.4;
 }
 
@@ -3418,11 +3421,6 @@
   font-size: 0.85rem;
 }
 
-.menu-freshness--stale {
-  color: #b45309;
-  font-weight: 600;
-}
-
 .menu-stale-banner {
   display: flex;
   flex-wrap: wrap;
@@ -3442,10 +3440,6 @@
 .menu-stale-banner p {
   margin: 0;
   flex: 1 1 260px;
-}
-
-[data-theme="dark"] .menu-freshness--stale {
-  color: #fbbf24;
 }
 
 [data-theme="dark"] .menu-stale-banner {

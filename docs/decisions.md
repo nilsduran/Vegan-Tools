@@ -10,6 +10,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-22 — Adreces curtes, fotos i ronda de disseny
+- **Adreces**: sempre «Carrer, número, població», amb una sola funció (`shortAddress`, a `packages/domain`). Mai «Catalunya, Espanya» ni una ciutat repetida, en cap idioma. **(Nils)** Tampoc codi postal, comarca ni barri. **(deduït)** A l'enllaç d'indicacions s'hi envia l'adreça sencera, que no es veu.
+- **Ciutats a la cerca**: les de fora porten regió i país per distingir-les («Toledo, Ohio, United States»); les de Catalunya, només el nom, i de la resta de l'Estat, la regió. **(deduït)**
+- **Fotos de les fitxes**: són genèriques, d'arxiu, no dels locals. S'han canviat les que mostren carn, peix, marisc o ous i les que no tenen a veure amb menjar. Una foto que sembli carn però sigui realment d'un plat vegà del local sí que és vàlida. **(Nils)** Un test impedeix que tornin les descartades.
+- **Horari al mapa**: diu «Obert ara» o «Tancat ara» en lloc de sortir sempre en verd. Es calcula amb l'hora del dispositiu, també per a ciutats d'un altre fus horari. **(deduït)**
+- **Escàner**: el veredicte és una franja a dalt de tot, abans de la foto. **Navegació mòbil**: icona i text. **Carta**: el nom i l'avís d'antiguitat surten una sola vegada. **(Nils ha aprovat la proposta)**
+- **Pendent**: mode fosc, escala tipogràfica i estils solts.
+
 ## 2026-12-21 — Tercera ronda d'UX: cerca, carta al mòbil, ubicació i pins
 
 - **Encàrrec.** Arreglar els punts 1–7 de la revisió com a usuari corrent, amb compte amb les adreces de les franquícies. **(Nils)**

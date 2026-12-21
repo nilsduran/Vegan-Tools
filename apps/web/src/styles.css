@@ -13,16 +13,18 @@
   --bg-subtle: #f4f5f1;
   --bg-header: rgba(251, 251, 248, 0.94);
   --text-primary: #1f2924;
-  --text-secondary: #68736d;
+  --text-secondary: #5f6a64;
   --line: #dfe3db;
   --line-strong: #cbd5e1;
   --paper: #fffefa;
   --green: #0f5c45;
   --green-dark: #083c2e;
+  /* Small green text on white or on the page. */
+  --green-text: #047857;
   --green-light: #f0fdf4;
   --green-border: #bbf7d0;
   --lime: #d9f99d;
-  --muted: #68736d;
+  --muted: #5f6a64;
   --color-bg-secondary: var(--bg-subtle);
   --color-bg-card: var(--bg-card);
   --color-bg-page: var(--bg-page);
@@ -44,6 +46,7 @@
   --paper: #151a17;
   --green: #10b981;
   --green-dark: #34d399;
+  --green-text: #059669;
   --green-light: #064e3b;
   --green-border: #059669;
   --lime: #6ee7b7;
@@ -184,6 +187,10 @@ svg:not(.leaf-rating-svg):not(.rating-leaf-icon):not([data-static-leaf]):not(.fl
 
   .mobile-bottom-nav a {
     display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.72rem;
+    font-weight: 600;
     align-items: center;
     justify-content: center;
     flex: 1;
@@ -195,8 +202,8 @@ svg:not(.leaf-rating-svg):not(.rating-leaf-icon):not([data-static-leaf]):not(.fl
   }
 
   .mobile-bottom-nav a svg {
-    width: 25px;
-    height: 25px;
+    width: 22px;
+    height: 22px;
     stroke-width: 2.15;
     transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.18s ease;
   }
@@ -206,7 +213,7 @@ svg:not(.leaf-rating-svg):not(.rating-leaf-icon):not([data-static-leaf]):not(.fl
   }
 
   .mobile-bottom-nav a.active svg {
-    transform: scale(1.16);
+    transform: scale(1.08);
   }
 
   body {
@@ -247,6 +254,7 @@ svg:not(.leaf-rating-svg):not(.rating-leaf-icon):not([data-static-leaf]):not(.fl
 }
 .primary-button { padding: .8rem 1.1rem; color: white; background: var(--green); }
 .primary-button:hover { background: var(--green-dark); }
+[data-theme="dark"] .primary-button { color: #052e22; }
 .secondary-button { padding: .8rem 1.1rem; color: var(--green-dark); border: 1px solid var(--line); background: white; }
 .text-button { padding: .65rem; color: var(--green); background: transparent; }
 .icon-button { width: 38px; height: 38px; padding: 0; color: var(--muted); background: #f1f2ee; }
@@ -311,6 +319,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .product-result h3 { margin: 1.5rem 0 .3rem; }
 .muted { color: var(--muted); }
 .verdict { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .7rem; border-radius: 999px; font-size: .78rem; font-weight: 850; text-transform: uppercase; letter-spacing: .04em; }
+.verdict--banner { grid-column: 1 / -1; gap: .65rem; padding: 1rem 2rem; border-radius: 0; font-size: 1.5rem; font-weight: 800; text-transform: none; letter-spacing: -.01em; }
 .verdict-vegan { color: #075c3c; background: #d9fbe8; }
 .verdict-probably_vegan { color: #14623f; background: #e7f7dc; }
 .verdict-vegetarian { color: #7a4d00; background: #fff1c7; }
@@ -651,7 +660,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 
 @media (max-width: 900px) {
   .site-header { gap: .45rem; padding-right: 1rem; padding-left: 1rem; }
-  .brand > span:last-child { display: none; }
   .site-header nav { min-width: 0; overflow-x: auto; }
   .site-header nav a { padding: .55rem .65rem; white-space: nowrap; }
   .language-switcher { flex: 0 0 auto; margin-left: 0; }
@@ -665,6 +673,11 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .menu-controls { align-items: flex-start; flex-direction: column; }
 }
 
+/* Between a phone and a desktop the menu needs the room; on a phone it is at the bottom. */
+@media (min-width: 769px) and (max-width: 900px) {
+  .brand > span:last-child { display: none; }
+}
+
 @media (max-width: 620px) {
   /* On a phone the menu starts right under "Back to map", not a screen-height lower. */
   .review-shell { padding-top: .5rem; }
@@ -675,7 +688,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .hero { padding-top: 1.2rem; }
   .tool-grid, .dish-grid, .product-result { grid-template-columns: 1fr; }
   .tool-card { min-height: 200px; }
-  .product-result > img, .product-result-media { min-height: 220px; max-height: 280px; }
+  .product-result > img, .product-result-media { min-height: 180px; max-height: 200px; }
   .editor-metadata { grid-template-columns: 1fr; }
   .review-actions { width: 100%; }
   .review-actions button { flex: 1; }
@@ -890,12 +903,12 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 }
 
 .home-hero-btn-scanner {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
   color: #ffffff;
 }
 
 .home-hero-btn-map {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  background: linear-gradient(135deg, #b45309 0%, #c2410c 100%);
   color: #ffffff;
 }
 
@@ -980,7 +993,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   gap: 0.3rem;
   font-size: 0.84rem;
   font-weight: 700;
-  color: #059669;
+  color: var(--green-text);
   text-decoration: none;
 }
 
@@ -1178,7 +1191,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .home-place-action {
   font-size: 0.78rem;
   font-weight: 750;
-  color: #059669;
+  color: var(--green-text);
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
@@ -1633,7 +1646,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 }
 
 .diary-histogram-bar-fill.has-data {
-  background: #059669;
+  background: #047857;
 }
 
 .diary-histogram-bar-col:hover .diary-histogram-bar-fill.has-data {
@@ -1799,7 +1812,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 }
 
 .top4-slot.empty:hover .top4-slot-empty-content {
-  color: #059669;
+  color: var(--green-text);
 }
 
 .top4-slot.filled {
@@ -1932,7 +1945,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .top4-search-spinner {
   position: absolute;
   right: 0.75rem;
-  color: #059669;
+  color: var(--green-text);
   animation: top4-spin 0.8s linear infinite;
 }
 
@@ -2002,7 +2015,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 }
 
 .top4-cand-add {
-  color: #059669;
+  color: var(--green-text);
 }
 
 .top4-empty-search {
@@ -2105,7 +2118,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 }
 
 .log-visit-rating-pill.active {
-  background: #059669;
+  background: #047857;
   border-color: #059669;
   color: #ffffff;
 }
@@ -2199,7 +2212,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .log-visit-tag-remove-btn {
   background: none;
   border: none;
-  color: #059669;
+  color: var(--green-text);
   cursor: pointer;
   padding: 0;
   display: flex;
@@ -2251,7 +2264,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .log-visit-dish-chip:hover {
   background: #ecfdf5;
   border-color: #059669;
-  color: #059669;
+  color: var(--green-text);
 }
 
 .log-visit-dish-add-row {
@@ -2290,7 +2303,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .profile-diary-dishes {
   margin: 0.35rem 0 0.5rem;
   font-size: 0.85rem;
-  color: #059669;
+  color: var(--green-text);
   font-weight: 500;
 }
 
@@ -2560,7 +2573,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: #059669;
+  color: var(--green-text);
 }
 
 .restaurant-menu-title-wrap h2 {
@@ -2675,7 +2688,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .menu-item-price {
   font-weight: 700;
   font-size: 0.95rem;
-  color: #059669;
+  color: var(--green-text);
   white-space: nowrap;
 }
 
@@ -2707,7 +2720,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: #059669;
+  color: var(--green-text);
 }
 
 .restaurant-visits-title-wrap h2 {
@@ -2788,7 +2801,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 
 .visit-dishes {
   font-size: 0.85rem;
-  color: #059669;
+  color: var(--green-text);
   margin-bottom: 0.35rem;
 }
 
@@ -3526,7 +3539,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 }
 
 .badge-planet {
-  background: rgba(16, 185, 129, 0.92);
+  background: rgba(4, 120, 87, 0.94);
   color: #fff;
 }
 
@@ -5893,7 +5906,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 }
 
 .kitchen-nav-finish {
-  background: #059669;
+  background: #047857;
   color: #ffffff;
   border: none;
   margin-left: auto;

@@ -312,18 +312,13 @@ export function RestaurantMenuPage() {
       </nav>
 
       {/* Restaurant Title Header */}
-      <div style={{ marginBottom: "1.5rem" }}>
+      <div style={{ marginBottom: "0.75rem" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <BookOpen size={22} style={{ color: "var(--green, #047857)" }} aria-hidden="true" />
           <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 700 }}>
-            {restaurant?.name || tx("Menu")}
+            {restaurant?.name || menuDraft?.restaurantName || tx("Menu")}
           </h1>
         </div>
-        {restaurant?.address && (
-          <p style={{ margin: "0.3rem 0 0 0", color: "var(--text-muted, #64748b)", fontSize: "0.9rem" }}>
-            {restaurant.address}
-          </p>
-        )}
       </div>
 
       {/* Loading state */}
@@ -339,6 +334,7 @@ export function RestaurantMenuPage() {
       {/* Active interactive menu with full dietary filtering */}
       {menuDraft && menuDraft.sections && menuDraft.sections.length > 0 && (
         <MenuView
+          showTitle={false}
           menu={menuDraft}
           onUpdateMenu={(updated) => setMenuDraft(updated)}
           onRefreshFromSource={menuDraft.sourceUrl ? () => void handleRefreshFromSource() : undefined}
@@ -398,6 +394,7 @@ export function RestaurantMenuPage() {
                 required
                 style={{
                   flex: 1,
+                  minWidth: 0,
                   padding: "0.55rem 0.75rem",
                   borderRadius: "8px",
                   border: "1px solid var(--line, #cbd5e1)",

@@ -1031,8 +1031,8 @@ export const caPhrases = {
   "3017620422003 or https://…": "3017620422003 o https://…",
   "Turn on the light": "Encén la llum",
   "Turn off the light": "Apaga la llum",
-  "This menu may be out of date: restaurants change their dishes. Check with the staff before ordering.":
-    "Aquesta carta pot estar desactualitzada: els restaurants canvien els plats. Confirma-ho amb el personal abans de demanar.",
+  "It may be out of date: check with the staff before ordering.": "Pot estar desactualitzada: confirma-ho amb el personal abans de demanar.",
+  "Closed now": "Tancat ara",
   "Updating menu...": "Actualitzant la carta...",
   "Your data could not be exported. Please try again.": "No s'han pogut exportar les teves dades. Torna-ho a provar.",
   "Your account could not be deleted. Nothing has been removed; please try again.":
@@ -1151,7 +1151,6 @@ export const caPhrases = {
   "My Restaurant Reviews": "Les meves ressenyes",
   // Recipes & Details
   "No recipes found. Try a different search term or category.": "No s'ha trobat cap recepta. Prova amb un altre terme de cerca o categoria.",
-  "Closed": "Tancat",
   "Menu analysis failed": "Ha fallat l'anàlisi de la carta",
   "Loading menu...": "Carregant la carta...",
   // Menu Reader processing & fallback
