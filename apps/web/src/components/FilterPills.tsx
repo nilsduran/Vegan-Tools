@@ -461,7 +461,7 @@ export const CATEGORY_FILTERS: FilterDefinition[] = [
   },
   {
     id: "menu_catala",
-    labelKey: "Carta en català",
+    labelKey: "Menu in Catalan",
     icon: "📜",
     match: (c) => {
       const text = `${c.name} ${c.cuisine || ""} ${(c.tags || []).join(" ")}`.toLowerCase();

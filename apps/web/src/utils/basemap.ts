@@ -127,6 +127,9 @@ export function supportsWebGL(): boolean {
 
 interface BridgeInternals {
   _map?: L.Map | null;
+  _update(event?: unknown): void;
+  _pinchZoom(event?: unknown): void;
+  _animateZoom(event?: unknown): void;
   _glMap?: { _actualCanvas: HTMLElement; once(event: string, handler: () => void): void; jumpTo(options: { center: L.LatLng; zoom: number }): void } | null;
   _transitionEnd(event?: unknown): void;
   _resizeContainer(): void;
@@ -142,6 +145,15 @@ interface BridgeInternals {
  */
 function guardBridgeTransitions(layer: L.Layer) {
   const bridge = layer as unknown as BridgeInternals;
+  // The same race can reach the other handlers (a throttled move, a pinch or zoom animation
+  // frame): once the layer is off the map, or MapLibre is gone, they have nothing to update.
+  for (const name of ["_update", "_pinchZoom", "_animateZoom", "_zoomEnd"] as const) {
+    const original = bridge[name];
+    bridge[name] = function guarded(this: BridgeInternals, event?: unknown) {
+      if (!this._map || !this._glMap) return;
+      original.call(this, event);
+    };
+  }
   bridge._transitionEnd = function guardedTransitionEnd(this: BridgeInternals) {
     L.Util.requestAnimFrame(() => {
       const map = this._map;
@@ -228,7 +240,15 @@ export function attachBasemap(
 
   const mountVector = (source: VectorSource): BasemapHandle => {
     let active = true;
-    let layer: (L.Layer & { getMaplibreMap(): { setStyle(style: string): unknown } }) | null = null;
+    let layer:
+      | (L.Layer & {
+          getMaplibreMap(): {
+            setStyle(style: string): unknown;
+            once(event: "load", handler: () => void): unknown;
+            on(event: "error", handler: (event: { error?: unknown }) => void): unknown;
+          };
+        })
+      | null = null;
 
     Promise.all([
       import("maplibre-gl"),
@@ -248,6 +268,18 @@ export function attachBasemap(
         guardBridgeTransitions(created);
         created.addTo(map);
         layer = created;
+        // A style that never loads (server down, blocked host) left the map blank: before the
+        // first load, an error moves to the next source. Later errors (a missing tile) don't.
+        let styleLoaded = false;
+        const gl = created.getMaplibreMap();
+        gl.once("load", () => {
+          styleLoaded = true;
+        });
+        gl.on("error", (event) => {
+          if (styleLoaded || !active) return;
+          active = false;
+          useNext(`${source.id} style failed to load (${String(event?.error ?? "error")})`);
+        });
       })
       .catch((error: unknown) => {
         if (!active) return;

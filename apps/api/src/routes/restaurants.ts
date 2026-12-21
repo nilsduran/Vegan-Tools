@@ -13,7 +13,7 @@ import {
 } from "@vegan-tools/domain";
 import { withExternalRating } from "@vegan-tools/domain/external-rating-sources";
 import { getVenueStore } from "../venue-store.js";
-import { CURATED_RESTAURANTS } from "../curated-restaurants.js";
+import { CURATED_RESTAURANTS, findCuratedVenue } from "../curated-restaurants.js";
 import { evaluateOpeningHours } from "../opening-hours.js";
 import {
   type RestaurantWebsiteFinder,
@@ -144,6 +144,13 @@ export function deduplicateRestaurants(candidates: RestaurantCandidate[]): Resta
   return result;
 }
 
+function listValues(value: string): string[] {
+  return value
+    .split(/[;,]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
 export function inferTagsAndVegan(input: {
   name: string;
   cuisine?: string;
@@ -152,6 +159,8 @@ export function inferTagsAndVegan(input: {
   type?: string;
   vegan?: string;
   vegetarian?: string;
+  latitude?: number;
+  longitude?: number;
 }) {
   const tags = new Set<string>();
   const nameLower = input.name.toLowerCase();
@@ -161,26 +170,25 @@ export function inferTagsAndVegan(input: {
   const vegetarianLower = (input.vegetarian ?? "").toLowerCase();
   const allText = `${nameLower} ${cuisineLower} ${typeLower} ${veganLower} ${vegetarianLower}`;
 
-  // Cross-match against curated catalog for rich metadata inheritance
-  const curatedMatch = CURATED_RESTAURANTS.find((cr) => {
-    const crName = cr.name.toLowerCase();
-    return nameLower.includes(crName) || crName.includes(nameLower);
-  });
+  // Cross-match against the curated catalog for rich metadata inheritance (same place only).
+  const curatedMatch =
+    typeof input.latitude === "number" && typeof input.longitude === "number"
+      ? findCuratedVenue(input.name, { latitude: input.latitude, longitude: input.longitude })
+      : undefined;
 
+  // OpenStreetMap: diet:vegan=only is a 100 % vegan place; diet:vegan=yes only means it has
+  // vegan options. A cuisine list is vegan only when "vegan" is all it says ("vegan;pizza" is not
+  // proof that nothing animal is served).
+  const cuisineValues = listValues(cuisineLower);
   const isVegan =
     curatedMatch?.isVegan ??
-    (veganLower === "yes" ||
-      veganLower === "only" ||
-      cuisineLower === "vegan" ||
-      cuisineLower.includes("vegan"));
+    (veganLower === "only" || (cuisineValues.length === 1 && cuisineValues[0] === "vegan"));
 
   const isVegetarian =
     curatedMatch?.isVegetarian ??
     (isVegan ||
-      vegetarianLower === "yes" ||
       vegetarianLower === "only" ||
-      cuisineLower === "vegetarian" ||
-      cuisineLower.includes("vegetarian"));
+      (cuisineValues.length > 0 && cuisineValues.every((value) => value === "vegetarian" || value === "vegan")));
 
   if (curatedMatch?.tags) {
     for (const t of curatedMatch.tags) tags.add(t);
@@ -188,6 +196,12 @@ export function inferTagsAndVegan(input: {
 
   if (isVegan) tags.add("vegan");
   if (isVegetarian) tags.add("vegetarian");
+  if (
+    !isVegan &&
+    (veganLower === "yes" || veganLower === "limited" || cuisineValues.includes("vegan"))
+  ) {
+    tags.add("vegan_options");
+  }
 
   if (
     typeLower === "restaurant" ||
@@ -468,6 +482,8 @@ async function fetchOverpassRestaurants(
           cuisine: tags.cuisine,
           vegan: tags["diet:vegan"],
           vegetarian: tags["diet:vegetarian"],
+          latitude: elemLat,
+          longitude: elemLon,
           osm_key: "amenity",
           osm_value: tags.amenity || tags.shop,
         });
@@ -1359,6 +1375,8 @@ export async function restaurantRoutes(
                   name: p.name,
                   osm_key: p.osm_key,
                   osm_value: p.osm_value,
+                  latitude: lat,
+                  longitude: lon,
                 });
 
             photonResults.push({
@@ -1510,6 +1528,8 @@ export async function restaurantRoutes(
                   name: item.name ?? item.display_name,
                   cuisine: item.extratags?.cuisine,
                   type: item.type,
+                  latitude: Number(item.lat),
+                  longitude: Number(item.lon),
                 });
 
             return {
@@ -1652,6 +1672,8 @@ export async function restaurantRoutes(
               name: item.name ?? item.display_name,
               cuisine: item.extratags?.cuisine,
               type: item.type,
+              latitude: Number(item.lat),
+              longitude: Number(item.lon),
             });
 
             const candidate: RestaurantCandidate = {
@@ -1716,6 +1738,8 @@ export async function restaurantRoutes(
               } catch {}
               const { tags, isVegan, isVegetarian, cuisine } = inferTagsAndVegan({
                 name: feat.name || cleanId,
+                latitude: feat.lat,
+                longitude: feat.lon,
               });
               const candidate: RestaurantCandidate = {
                 id: cleanId,

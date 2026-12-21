@@ -37,7 +37,7 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
    - Neteja de tipus TypeScript redundants, unificació d'esdeveniments mòbils (PointerEvents), centralització de cadenes i estils CSS.
    - Deute tècnic menor que millora l'ergonomia del codi sense alterar la lògica troncal.
 3. 🟠 **Nivell 3: Canvis mitjans-grans importants** (*Arquitectura, Seguretat i Funcionalitats Clau*):
-   - Optimització de paquets (code-splitting), modularització de l'API (`apps/api/src/app.ts`), protecció SSRF/DNS rebinding, i funcionalitats nuclears pendents (plats adaptables, preferències d'al·lèrgies).
+   - Optimització de paquets (code-splitting), protecció SSRF/DNS rebinding, i funcionalitats nuclears pendents (plats adaptables).
    - Requereixen disseny d'enginyeria i pla previ d'implementació.
 4. 🔵 **Nivell 4: Canvis grans o molt grans però no prioritaris** (*Expansió Futura i Llarg Termini*):
    - Projectes de gran envergadura (unificació de base de dades SQL, mode fosc, mode cuina pas a pas, capa de santuaris, subdominis d'idioma).

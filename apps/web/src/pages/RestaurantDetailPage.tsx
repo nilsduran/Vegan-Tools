@@ -396,7 +396,7 @@ export function RestaurantDetailPage() {
               className="primary-button detail-action-btn"
             >
               <BookOpen size={16} aria-hidden="true" />
-              <span>{tx("Carta")}</span>
+              <span>{tx("Menu")}</span>
             </Link>
 
             <a

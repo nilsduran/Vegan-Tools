@@ -131,6 +131,15 @@ describe("Visit & Top4 routes (/v1/users/:userId/visits, /v1/users/:userId/top4)
     expect(saveRes.json().ok).toBe(true);
     expect(saveRes.json().restaurants).toHaveLength(4);
 
+    // Anything that is not a restaurant is refused: the list is shown on the public profile.
+    const junkRes = await app.inject({
+      method: "PUT",
+      url: "/v1/users/user-top/top4",
+      headers: { authorization: authHeader },
+      payload: { restaurants: [{ id: "r1" }, { html: "<script>" }] },
+    });
+    expect(junkRes.statusCode).toBe(400);
+
     // Rejects more than 4 restaurants
     const overflowRes = await app.inject({
       method: "PUT",

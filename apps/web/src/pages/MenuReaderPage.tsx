@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   findCuratedMenu,
   FEATURED_RESTAURANTS,
@@ -46,7 +46,7 @@ import {
 } from "../api";
 import { AddRestaurantModal } from "../components/AddRestaurantModal";
 import { MenuEditor } from "../components/MenuEditor";
-import { RestaurantDetailPane } from "../components/RestaurantDetailPane";
+import { RestaurantDetailPane, getDietBadge } from "../components/RestaurantDetailPane";
 import { RestaurantMap, getCuisineIcon } from "../components/RestaurantMap";
 import { SearchTypeahead } from "../components/SearchTypeahead";
 import { FilterPills, filterRestaurants } from "../components/FilterPills";
@@ -62,6 +62,9 @@ import { isRestaurantClosed } from "../utils/restaurantEdits";
 function newSearchSessionToken() {
   return generateSafeUUID().replaceAll("-", "");
 }
+
+/** URL parameter that marks a menu as open, so the browser's Back button closes it. */
+const MENU_PARAM = "menu";
 
 function sameRestaurant(left?: RestaurantCandidate, right?: RestaurantCandidate): boolean {
   if (!left || !right) return false;
@@ -82,6 +85,7 @@ export function MenuReaderPage() {
     type: "website",
   });
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [files, setFiles] = useState<File[]>([]);
   const [draft, setDraft] = useState<MenuDraft>();
   const [error, setError] = useState("");
@@ -130,7 +134,7 @@ export function MenuReaderPage() {
   // Starts empty so a link that opens the map on a place (?place=…) resolves it on the first render.
   const previousPlaceIdRef = useRef<string | null>(null);
 
-  const handleSelectRestaurant = (restaurant?: RestaurantCandidate) => {
+  const handleSelectRestaurant = (restaurant?: RestaurantCandidate, options: { closingMenu?: boolean } = {}) => {
     if (restaurant?.placeType === "city") {
       // Geographic navigation: fly immediately to the city and search restaurants there
       setSelectedRestaurant(undefined);
@@ -159,21 +163,25 @@ export function MenuReaderPage() {
       } else {
         next.delete("place");
       }
+      if (options.closingMenu) next.delete(MENU_PARAM);
       return next;
-    });
+    }, { replace: Boolean(options.closingMenu) });
   };
 
-  // Synchronize active filters with URL query parameter
+  // Synchronize active filters with URL query parameter. Replaces the entry: a filter is not a
+  // place to go back to, and pushing on mount made Back stay on /map the first time.
   useEffect(() => {
+    const wanted = activeFilters.join(",");
+    if ((searchParams.get("filter") ?? "") === wanted) return;
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       if (activeFilters.length > 0) {
-        next.set("filter", activeFilters.join(","));
+        next.set("filter", wanted);
       } else {
         next.delete("filter");
       }
       return next;
-    });
+    }, { replace: true });
   }, [activeFilters, setSearchParams]);
 
   // Fetch approximate location and preload curated nearby pins strictly for the map canvas
@@ -246,6 +254,48 @@ export function MenuReaderPage() {
 
   const [openingMenuRestaurantId, setOpeningMenuRestaurantId] = useState<string>();
 
+  // An open menu is a history entry (?menu=1): the browser's Back button closes it, as the page's
+  // own "Back to map" button does.
+  const menuEntryPushedRef = useRef(false);
+  const menuOpeningRef = useRef(false);
+  const menuClosingRef = useRef(false);
+  const menuParamOpen = searchParams.has(MENU_PARAM);
+
+  const resetMenuState = () => {
+    setDraft(undefined);
+    setFiles([]);
+    setLoadedFromCache(false);
+  };
+
+  const openDraft = (next: MenuDraft) => {
+    setDraft(next);
+    if (!menuParamOpen && !menuOpeningRef.current) {
+      menuOpeningRef.current = true;
+      menuEntryPushedRef.current = true;
+      setSearchParams((prev) => {
+        const params = new URLSearchParams(prev);
+        params.set(MENU_PARAM, "1");
+        return params;
+      });
+    }
+  };
+
+  const closeMenu = () => {
+    resetMenuState();
+    if (!menuParamOpen) return;
+    menuClosingRef.current = true;
+    if (menuEntryPushedRef.current) {
+      menuEntryPushedRef.current = false;
+      navigate(-1);
+    } else {
+      setSearchParams((prev) => {
+        const params = new URLSearchParams(prev);
+        params.delete(MENU_PARAM);
+        return params;
+      }, { replace: true });
+    }
+  };
+
   const selectRestaurant = async (restaurant: RestaurantCandidate) => {
     setOpeningMenuRestaurantId(restaurant.id);
     setError("");
@@ -255,7 +305,7 @@ export function MenuReaderPage() {
       const curated = findCuratedMenu(restaurant.id, restaurant.name);
       if (curated && curated.sections && curated.sections.length > 0) {
         setLoadedFromCache(true);
-        setDraft(curated);
+        openDraft(curated);
         return;
       }
 
@@ -263,7 +313,7 @@ export function MenuReaderPage() {
       const menu = await getRestaurantMenu(restaurant.id);
       if (menu && menu.sections && menu.sections.length > 0) {
         setLoadedFromCache(true);
-        setDraft(menu);
+        openDraft(menu);
         return;
       }
 
@@ -275,12 +325,12 @@ export function MenuReaderPage() {
         if (cachedOrDiscovered) {
           if (cachedOrDiscovered.status === "ready" && (cachedOrDiscovered.sections?.length ?? 0) > 0) {
             setLoadedFromCache(true);
-            setDraft(cachedOrDiscovered);
+            openDraft(cachedOrDiscovered);
             return;
           }
           if (cachedOrDiscovered.status === "processing") {
             setLoadedFromCache(false);
-            setDraft(cachedOrDiscovered);
+            openDraft(cachedOrDiscovered);
             return;
           }
         }
@@ -584,6 +634,28 @@ export function MenuReaderPage() {
     return () => window.clearInterval(interval);
   }, [draftId, draftStatus, editToken]);
 
+  // Keep the open menu and the ?menu entry in step: Back (or Forward past it) closes the menu,
+  // and a reload or a shared link with ?menu but no menu in memory drops the parameter.
+  useEffect(() => {
+    if (menuParamOpen) {
+      menuOpeningRef.current = false;
+      if (!draft && !menuClosingRef.current) {
+        setSearchParams((prev) => {
+          const params = new URLSearchParams(prev);
+          params.delete(MENU_PARAM);
+          return params;
+        }, { replace: true });
+      }
+      return;
+    }
+    menuClosingRef.current = false;
+    if (menuOpeningRef.current) return;
+    if (draft) {
+      menuEntryPushedRef.current = false;
+      resetMenuState();
+    }
+  }, [menuParamOpen, draft, setSearchParams]);
+
   if (draft && draft.status === "processing") {
     return (
       <div className="page menu-view-page menu-loading-view" style={{ minHeight: "80vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem 1rem", textAlign: "center" }}>
@@ -591,11 +663,7 @@ export function MenuReaderPage() {
           type="button"
           className="back-to-search-btn"
           style={{ position: "absolute", top: "1.5rem", left: "1.5rem" }}
-          onClick={() => {
-            setDraft(undefined);
-            setFiles([]);
-            setLoadedFromCache(false);
-          }}
+          onClick={closeMenu}
         >
           <ArrowLeft size={16} />
           <span>{tx("Back to map")}</span>
@@ -615,11 +683,13 @@ export function MenuReaderPage() {
             style={{ fontSize: "0.88rem", padding: "0.6rem 1.25rem", margin: "0 auto", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}
             onClick={() => {
               const currentRestaurant = selectedRestaurant;
-              setDraft(undefined);
-              setFiles([]);
-              setLoadedFromCache(false);
+              resetMenuState();
+              menuEntryPushedRef.current = false;
+              menuClosingRef.current = true;
               if (currentRestaurant) {
-                handleSelectRestaurant(currentRestaurant);
+                handleSelectRestaurant(currentRestaurant, { closingMenu: true });
+              } else {
+                closeMenu();
               }
               window.setTimeout(() => {
                 uploadSectionRef.current?.scrollIntoView?.({ behavior: "smooth" });
@@ -641,11 +711,7 @@ export function MenuReaderPage() {
           type="button"
           className="back-to-search-btn"
           style={{ position: "absolute", top: "1.5rem", left: "1.5rem" }}
-          onClick={() => {
-            setDraft(undefined);
-            setFiles([]);
-            setLoadedFromCache(false);
-          }}
+          onClick={closeMenu}
         >
           <ArrowLeft size={16} />
           <span>{tx("Back to map")}</span>
@@ -795,11 +861,7 @@ export function MenuReaderPage() {
             <button
               type="button"
               className="secondary-button"
-              onClick={() => {
-                setDraft(undefined);
-                setFiles([]);
-                setLoadedFromCache(false);
-              }}
+              onClick={closeMenu}
             >
               <ArrowLeft size={16} />
               <span>{tx("Back to map")}</span>
@@ -817,11 +879,7 @@ export function MenuReaderPage() {
         <button
           type="button"
           className="back-to-search-btn"
-          onClick={() => {
-            setDraft(undefined);
-            setFiles([]);
-            setLoadedFromCache(false);
-          }}
+          onClick={closeMenu}
         >
           <ArrowLeft size={16} />
           <span>{tx("Back to map")}</span>
@@ -831,9 +889,10 @@ export function MenuReaderPage() {
           onUpdateMenu={(updated) => setDraft(updated)}
           cached={loadedFromCache}
           onEditSources={() => {
-            setDraft(undefined);
-            setLoadedFromCache(false);
-            uploadSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+            closeMenu();
+            window.setTimeout(() => {
+              uploadSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+            }, 100);
           }}
         />
       </div>
@@ -855,7 +914,7 @@ export function MenuReaderPage() {
           (discoveredDraft.sections && discoveredDraft.sections.length > 0))
       ) {
         setLoadedFromCache(discoveredDraft.status === "ready");
-        setDraft(discoveredDraft);
+        openDraft(discoveredDraft);
       } else {
         setError(
           discoveredDraft?.error
@@ -898,13 +957,6 @@ export function MenuReaderPage() {
       ? [selectedRestaurant, ...baseDisplayedRestaurants]
       : baseDisplayedRestaurants;
 
-  const canClearSearch = Boolean(
-    restaurantQuery.length > 0 ||
-      restaurantResults.length > 0 ||
-      selectedRestaurant !== undefined ||
-      activeFilters.length > 0,
-  );
-
   return (
     <div className="page fullscreen-map-page">
       <div className="map-view-hero">
@@ -931,20 +983,18 @@ export function MenuReaderPage() {
                   setSearchSubmitted(false);
                 }}
                 loading={searchingRestaurants}
-                canClear={canClearSearch}
                 onSubmitSearch={(q) => {
                   void executeSearch(q);
                 }}
+                // The cross only appears while there is text, and it erases the search. The detail
+                // pane and the filters have their own close and clear buttons.
                 onClear={() => {
-                  if (selectedRestaurant) {
-                    handleSelectRestaurant(undefined);
-                  } else {
-                    setRestaurantQuery("");
-                    setRestaurantResults([]);
-                    setSearchSubmitted(false);
-                    setRestaurantError("");
-                    setSheetSnapPoint("collapsed");
-                  }
+                  if (selectedRestaurant) handleSelectRestaurant(undefined);
+                  setRestaurantQuery("");
+                  setRestaurantResults([]);
+                  setSearchSubmitted(false);
+                  setRestaurantError("");
+                  setSheetSnapPoint("collapsed");
                 }}
               />
 
@@ -1014,6 +1064,7 @@ export function MenuReaderPage() {
                       );
 
                       const isCity = restaurant.placeType === "city";
+                      const dietBadge = isCity ? undefined : getDietBadge(restaurant);
 
                       return (
                         <li
@@ -1037,6 +1088,12 @@ export function MenuReaderPage() {
                                 <span aria-hidden="true" style={{ fontSize: "1.05rem" }}>{getCuisineIcon(restaurant)}</span>
                                 <strong>{restaurant.name}</strong>
                               </div>
+                              {dietBadge && (
+                                <span className={`vegan-status-badge result-diet-badge ${dietBadge.className}`}>
+                                  <span aria-hidden="true">{dietBadge.icon}</span>
+                                  <span>{dietBadge.label}</span>
+                                </span>
+                              )}
                               <span>{distanceStr && restaurant.address ? `${distanceStr} · ${restaurant.address}` : (distanceStr || restaurant.address || "")}</span>
                               <div className="restaurant-links">
                                 <button
@@ -1306,7 +1363,7 @@ export function MenuReaderPage() {
               setError("");
               try {
                 setLoadedFromCache(false);
-                setDraft(await createRestaurantMenuAnalysis(files, selectedRestaurant));
+                openDraft(await createRestaurantMenuAnalysis(files, selectedRestaurant));
               } catch (analysisError) {
                 setError(analysisError instanceof Error ? analysisError.message : tx("Analysis failed."));
               }

@@ -18,6 +18,11 @@ describe("menuFreshness", () => {
     expect(menuFreshness("2026-03-01T12:00:00Z", "ca", now)?.relative).toBe("fa 8 mesos");
   });
 
+  it("gives the calendar date as well", () => {
+    expect(menuFreshness("2026-03-01T12:00:00Z", "ca", now)?.absolute).toMatch(/^1 de març de(l)? 2026$/);
+    expect(menuFreshness("2026-03-01T12:00:00Z", "en", now)?.absolute).toBe("1 March 2026");
+  });
+
   it("flags menus older than the threshold", () => {
     const old = new Date(now.getTime() - STALE_MENU_DAYS * 24 * 60 * 60 * 1000).toISOString();
     expect(menuFreshness(old, "en", now)?.stale).toBe(true);

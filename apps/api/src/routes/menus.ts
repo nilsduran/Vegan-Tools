@@ -25,6 +25,7 @@ import { loadSourcesFromStore, type MenuSourceStore } from "../menu-source-store
 import type { DishFeedbackPolisher } from "../dish-feedback-polisher.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 import { usageCounters } from "../usage-counters.js";
+import { trustedRestaurantDiet } from "../curated-restaurants.js";
 
 async function withTimeout<T>(
   promise: Promise<T>,
@@ -251,8 +252,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         await repo.setMenu(draftWithSources);
         return withTimeout(
           menuAnalyzer.analyze(draftWithSources, [discovered.upload], {
-            isVegan: restaurant?.isVegan,
-            isVegetarian: restaurant?.isVegetarian,
+            ...trustedRestaurantDiet(restaurant),
             restaurantName,
           }),
           180_000,
@@ -354,8 +354,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     await repo.setMenu(draftWithSources);
     void withTimeout(
       menuAnalyzer.analyze(draftWithSources, uploads, {
-        isVegan: restaurant?.isVegan,
-        isVegetarian: restaurant?.isVegetarian,
+        ...trustedRestaurantDiet(restaurant),
         restaurantName: restaurantName || restaurant?.name,
       }),
       180_000,

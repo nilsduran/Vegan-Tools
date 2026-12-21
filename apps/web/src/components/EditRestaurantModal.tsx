@@ -333,7 +333,7 @@ export function EditRestaurantModal({
                       style={{ flex: 1, minWidth: "120px", justifyContent: "center" }}
                     >
                       <VeganBadgeIcon size={16} />
-                      <span>{tx("100% Vegà")}</span>
+                      <span>{tx("100% Vegan")}</span>
                     </button>
                     <button
                       type="button"
