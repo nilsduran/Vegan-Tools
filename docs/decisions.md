@@ -10,6 +10,18 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-22 — Privacitat, límits, tancaments i memòria cau de cartes
+
+- **Encàrrec.** Resoldre els tres punts de privacitat i seguretat i deixar a punt la preanàlisi de cartes. **(Nils)**
+- **La IP ja no surt de l'API.** S'ha tret `ip-api.com`. Qui no dona permís d'ubicació ni tria ciutat comença a Barcelona. **(deduït, era una de les opcions del roadmap)**
+- **Els límits de peticions compten per `CF-Connecting-IP`**, que posa Cloudflare davant de Render, i no per `X-Forwarded-For`, que escriu el client. Comprovat en viu: canviar `X-Forwarded-For` posava el comptador a zero, i enviar un `CF-Connecting-IP` propi dona 403. En IPv6 es compta per xarxa /64. Si algun dia l'API surt de darrere de Cloudflare, cal revisar `client-ip.ts`. **(comprovat)**
+- **Tancar un restaurant demana dues persones** en 180 dies. Qui ho indica deixa de veure'l al seu dispositiu. Els locals que no són a la taula `venues` (la majoria dels d'OpenStreetMap) només guarden els avisos en memòria, fins que l'API es reinicia. Per desfer un tancament: a Supabase, tornar `venues.status` a `verified_active` i esborrar la fila de `venue_external_mappings`. **(deduït)**
+- **La memòria cau compartida de cartes no havia funcionat mai a producció**: es llegien dues columnes que no existeixen (`payload`, `saved_at`) i l'error quedava amagat. Les 12 cartes més recents donaven 404. Ara es llegeixen bé i els errors surten al registre. **(comprovat)**
+- **Una carta es troba encara que el local vingui d'un altre proveïdor**: mateix nom i a menys de 300 m, la mateixa regla que els locals curats. Una altra botiga de la mateixa cadena no hi coincideix. **(deduït)**
+- **No se serveixen cartes desades abans del 22-12-2026 d'un local marcat vegà o vegetarià que no sigui curat**: podien tenir tots els plats marcats com a vegans per error. **(deduït)**
+
+---
+
 ## 2026-12-22 — Adreces curtes, fotos i ronda de disseny
 - **Adreces**: sempre «Carrer, número, població», amb una sola funció (`shortAddress`, a `packages/domain`). Mai «Catalunya, Espanya» ni una ciutat repetida, en cap idioma. **(Nils)** Tampoc codi postal, comarca ni barri. **(deduït)** A l'enllaç d'indicacions s'hi envia l'adreça sencera, que no es veu.
 - **Ciutats a la cerca**: les de fora porten regió i país per distingir-les («Toledo, Ohio, United States»); les de Catalunya, només el nom, i de la resta de l'Estat, la regió. **(deduït)**
@@ -132,7 +144,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Abast real: uns 250 llocs.** OSM dona uns 250 llocs vegans o nomenats a les llistes, pocs de Sant Gervasi. Arribar a 500 vol dir afegir «amb opcions veganes» o ampliar el barri. **(deduït)**
 - **Franquícies: sense decidir.** Proposta: una carta per marca (`brand:wikidata`) amb excepció si un local té font pròpia, i l'avís «pot variar segons el local». Mentrestant l'script les deixa apart i no n'analitza cap (`--include-chains` per afegir-les). **(Nils ho ha plantejat; la proposta és deduïda)**
 - **Corregit: falsos «vegà» per `diet:vegan=yes`.** La ruta de cerca convertia `diet:vegan=yes` (que vol dir *té opcions veganes*) en `isVegan`, i l'analitzador (`menu-analyzer.ts`) força cada plat a «vegà» quan hi ha `isVegan`: un local amb opcions veganes podia sortir amb tota la carta «vegana». El codi vigent és el del 21-12-2026. **Les cartes ja desades a la memòria cau de Supabase amb `isVegan` per aquest motiu continuen erronis**: cal revisar-les o esborrar-les. **(deduït; en Nils ho va demanar corregir)**
-- **Risc detectat, sense corregir: la memòria cau no troba les cartes.** Es desa per `id`. Si la cerca troba el local amb Geoapify (`geoapify-…`), no troba la carta pre-analitzada amb l'id d'OSM (`osm-N-…`). Cal una clau secundària (nom i coordenades) abans de pre-analitzar de debò. **(deduït)**
+- **Risc detectat (corregit el 22-12-2026): la memòria cau no troba les cartes.** Es desa per `id`. Si la cerca troba el local amb Geoapify (`geoapify-…`), no troba la carta pre-analitzada amb l'id d'OSM (`osm-N-…`). Cal una clau secundària (nom i coordenades) abans de pre-analitzar de debò. **(deduït)**
 
 ---
 

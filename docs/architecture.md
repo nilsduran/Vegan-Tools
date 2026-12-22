@@ -142,7 +142,7 @@ flowchart TD
 
 ### Restaurants & Discovery
 - `GET /health` — Health check endpoint (`200 OK`).
-- `GET /v1/location/approximate` — Fast zero-cost IP geolocation via Cloudflare/Render headers.
+- `GET /v1/location/approximate` — Approximate location from the hosting proxy's headers, or Barcelona. The visitor's IP is never sent to a third party.
 - `GET /v1/restaurants/curated` — Featured curated restaurants sorted by user distance.
 - `GET /v1/restaurants/search` — Search restaurants by name, keywords, radius, and coordinates.
 - `POST /v1/restaurants/resolve` — Resolve place identity and verified official website via AI search grounding.
