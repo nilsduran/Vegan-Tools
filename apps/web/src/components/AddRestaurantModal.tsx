@@ -11,6 +11,7 @@ import type { RestaurantCandidate } from "@vegan-tools/domain";
 import { createCustomRestaurant } from "../api";
 import { saveCustomRestaurant } from "../utils/restaurantCache";
 import { tx } from "../i18n";
+import { useDialog } from "../utils/dialog";
 
 interface AddRestaurantModalProps {
   isOpen: boolean;
@@ -42,6 +43,8 @@ export function AddRestaurantModal({
       setSubmitting(false);
     }
   }, [isOpen, initialName]);
+
+  const dialogRef = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -99,6 +102,8 @@ export function AddRestaurantModal({
     <div
       className="auth-dialog-backdrop"
       onClick={onClose}
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-restaurant-title"
@@ -143,7 +148,7 @@ export function AddRestaurantModal({
         </header>
 
         {errorMessage && (
-          <div className="sidebar-error error-banner" style={{ marginBottom: "1rem" }}>
+          <div className="sidebar-error error-banner" role="alert" style={{ marginBottom: "1rem" }}>
             {errorMessage}
           </div>
         )}
