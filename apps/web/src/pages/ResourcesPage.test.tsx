@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ResourcesPage } from "./ResourcesPage";
 import { setLanguage } from "../i18n";
+
+const PUBLIC_DIR = resolve(__dirname, "../../public");
 
 const renderPage = (language: "ca" | "en") => {
   setLanguage(language);
@@ -23,13 +27,10 @@ describe("ResourcesPage", () => {
     vi.restoreAllMocks();
   });
 
-  it("opens with the statement, and its jump links lead to sections that exist", () => {
-    const { container } = renderPage("ca");
+  it("opens with the statement and goes straight to the game", () => {
+    renderPage("ca");
     expect(screen.getByRole("heading", { level: 1, name: "Algú, no alguna cosa." })).toBeDefined();
-
-    const jumps = within(screen.getByRole("navigation", { name: "Seccions" })).getAllByRole("link");
-    expect(jumps.length).toBeGreaterThan(2);
-    for (const jump of jumps) expect(container.querySelector(jump.getAttribute("href")!)).not.toBeNull();
+    expect(screen.getAllByRole("heading", { level: 2 })[0]?.textContent).toBe("Endevina qui");
   });
 
   it("plays the guessing game to the end, right or wrong, and starts again", () => {
@@ -46,7 +47,7 @@ describe("ResourcesPage", () => {
     guess("El porc");
     guess("Següent");
     guess("El peix");
-    guess("I doncs?");
+    guess("Següent");
 
     expect(screen.getByText("Cap d'ells no hauria de passar una prova per merèixer viure.")).toBeDefined();
     guess("Torna a jugar");
@@ -66,23 +67,39 @@ describe("ResourcesPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /Uns quants dies/ }));
     expect(screen.getByRole("heading", { name: "The Sexual Politics of Meat" })).toBeDefined();
     expect(screen.getByText(/Com a afiliat d'Amazon/)).toBeDefined();
+    // Melanie Joy's book has a Catalan edition; the rest link to the English one.
+    expect(screen.getByRole("link", { name: "Web de l'autora" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Saldonar" })).toBeDefined();
+    expect(screen.getAllByRole("link", { name: "Amazon" })).toHaveLength(2);
   });
 
-  it("compares the farmland in use today and eating plants", () => {
+  it("says in words what the farmland chart shows", () => {
     renderPage("en");
-    expect(screen.getByRole("img", { name: "10 of 40 fields in use; 30 free" })).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Today" }));
-    expect(screen.getByRole("img", { name: "40 of 40 fields in use" })).toBeDefined();
+    expect(screen.getByRole("img", { name: /75% would be set free and 25% would be enough/ })).toBeDefined();
   });
 
-  it("requests no images or players from third parties, and drops the links that died", () => {
+  it("suggests giving to evaluated organisations and Catalan ones, not to sanctuaries", () => {
+    const { container } = renderPage("ca");
+    for (const name of ["Observatorio de Bienestar Animal", "The Humane League", "ADDA", "Associació Vegana de Catalunya"]) {
+      expect(screen.getByRole("link", { name })).toBeDefined();
+    }
+    expect(container.textContent).not.toMatch(/santuari/i);
+  });
+
+  it("shows real posters, covers and thumbnails from our own site, with no players, and drops the links that died", () => {
     const { container } = renderPage("en");
     const seen = links(container);
+    const images: string[] = [];
+    const collect = () => images.push(...[...container.querySelectorAll("img")].map((img) => img.getAttribute("src")!));
+    collect();
     for (const name of [/An evening/, /A few days/]) {
       fireEvent.click(screen.getByRole("button", { name }));
       seen.push(...links(container));
+      collect();
     }
-    expect(container.querySelectorAll("img, iframe")).toHaveLength(0);
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(images).toHaveLength(12);
+    for (const src of images) expect(existsSync(`${PUBLIC_DIR}${src}`), src).toBe(true);
     // Expired domain, now a pirate streaming site; and two Amazon pages that no longer exist.
     expect(seen.join(" ")).not.toMatch(/blackfishmovie\.com|1785044243|B07DY7F868/);
     expect(seen.every((url) => url.startsWith("https://"))).toBe(true);
@@ -91,8 +108,8 @@ describe("ResourcesPage", () => {
   it("has every text translated into Catalan", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     renderPage("ca");
-    for (const name of [/Un vespre/, /Uns quants dies/, "Avui"]) fireEvent.click(screen.getByRole("button", { name }));
-    for (const name of ["El porc", "Següent", "El porc", "Següent", "El porc", "Següent", "El porc", "I doncs?"]) {
+    for (const name of [/Un vespre/, /Uns quants dies/]) fireEvent.click(screen.getByRole("button", { name }));
+    for (const name of ["El porc", "Següent", "El porc", "Següent", "El porc", "Següent", "El porc", "Següent"]) {
       fireEvent.click(screen.getByRole("button", { name }));
     }
     expect(warn.mock.calls.filter(([message]) => String(message).includes("[i18n]"))).toEqual([]);

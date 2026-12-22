@@ -40,7 +40,7 @@ Backlog viu en tres blocs: **Ara** (màxim 5 ítems), **Després** (ordenat) i *
    - Resolt el 22-11-2026: un origen vegetal declarat («lecitina de gira-sol», «E471 (palma)», «glicerina vegetal») ja no fa dubtós el producte (classificador `2026.11.3`).
    - Resolt el 21-12-2026: paraules catalanes d'origen animal que no reconeixia (gambes, musclos, sípia, pop, sobrassada, fuet, llonganissa, conill, mató, brossa, albúmina…), més la L-cisteïna com a dubtosa (classificador `2026.12.1`). Fa pensar que el lèxic d'Open Food Facts cobreix poc el català: val la pena repassar una carta catalana real paraula per paraula.
 4. 🟠 **Pre-analitzar 100 cartes de Barcelona** perquè la primera visita trobi contingut a la memòria cau.
-5. 🟡 **Perfils de Liberapay i GitHub Sponsors** enllaçats des de `/about` (vegeu [`funding/funding-options.md`](./funding/funding-options.md)).
+5. 🟡 **Perfils de Liberapay i GitHub Sponsors** enllaçats des de `/about` i des de `/resources`, al costat de les entitats recomanades (vegeu [`funding/funding-options.md`](./funding/funding-options.md)).
 6. 🟡 **Reclutar 20 persones de prova** i fer 5 converses de feedback abans de planificar la fase 2.
 7. 🟢 **Revisar tres punts de privacitat i seguretat abans de la beta** (trobats el 21-12-2026, vegeu `decisions.md`):
    - L'API envia la IP de cada visitant a `ip-api.com`, per HTTP sense xifrar, per calcular la ubicació aproximada (`apps/api/src/routes/location.ts`). Contradiu «no es comparteix amb tercers» (`AGENTS.md` §4.4) i el pla gratuït d'ip-api és només per a ús no comercial. Opcions: treure-ho i començar a Barcelona (o a la ciutat triada), o fer-ho al navegador amb el permís de geolocalització.

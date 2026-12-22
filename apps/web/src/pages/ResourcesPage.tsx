@@ -4,7 +4,8 @@
  * question to think about, what would change on the land, things to watch or read by the time you have,
  * a short history and how to start.
  *
- * Every figure links to its source. No photographs, posters or covers: see docs/decisions.md (2026-12-22).
+ * Every figure links to its source. Posters, covers and thumbnails are the real ones, served from
+ * public/images/resources so that opening the page asks nothing of third parties.
  */
 
 import { useState } from "react";
@@ -12,13 +13,13 @@ import { ArrowLeft, ArrowRight, ExternalLink, MapPin, ScanLine } from "lucide-re
 import { Link } from "react-router-dom";
 import { AnimalFace, type AnimalKind } from "../components/AnimalFace";
 import { VideoEmbed } from "../components/VideoEmbed";
-import { tx } from "../i18n";
+import { tx, useLanguage } from "../i18n";
 import { useDocumentHead } from "../utils/seo";
 import "./ResourcesPage.css";
 
-function Out({ href, children, className = "res-link" }: { href: string; children: React.ReactNode; className?: string }) {
+function Out({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+    <a href={href} target="_blank" rel="noopener noreferrer" className="res-link">
       <span>{children}</span>
       <ExternalLink size={14} aria-hidden="true" />
     </a>
@@ -61,7 +62,7 @@ const ROUNDS: { answer: AnimalKind; clue: string; reveal: string; source: string
     clue: "Sees a mark on its own body in the mirror and tries to rub it off.",
     reveal: "The fish: a cleaner wrasse. We used to think almost only great apes could do that.",
     source: "PLOS Biology, 2022",
-    href: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001529",
+    href: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8853551/",
   },
 ];
 
@@ -123,13 +124,11 @@ function GuessWho() {
                 setRound(round + 1);
               }}
             >
-              <span>{round + 1 < ROUNDS.length ? tx("Next one") : tx("And so?")}</span>
+              <span>{tx("Next one")}</span>
               <ArrowRight size={16} aria-hidden="true" />
             </button>
           </>
-        ) : (
-          <p className="guess-hint">{tx("Who do you think it is?")}</p>
-        )}
+        ) : null}
       </div>
     </div>
   );
@@ -137,51 +136,43 @@ function GuessWho() {
 
 // ── Farmland ────────────────────────────────────────────────────────────
 
-const PLOTS = 40;
-
+/** Pie of today's farmland: the quarter a plant-based world would still need, pulled out of the rest. */
 function Farmland() {
-  const [plant, setPlant] = useState(true);
+  const rings = [45, 72, 99, 126, 153];
   return (
     <section id="land" className="res-section res-land">
       <div>
         <h2>{tx("Three out of every four fields could rest")}</h2>
         <p>
           {tx(
-            "If the whole world ate plants, we would need 75% less farmland. The area set free would be as big as North America and Brazil together.",
+            "If the whole world ate plants, the land used to produce food would go from 4.1 to 1 billion hectares. The area set free would be as big as North America and Brazil together.",
           )}{" "}
           <Out href="https://ourworldindata.org/land-use-diets">Our World in Data</Out>
         </p>
-        <div className="res-toggle" role="group" aria-label={tx("Farmland")}>
-          <button type="button" aria-pressed={!plant} onClick={() => setPlant(false)}>
-            {tx("Today")}
-          </button>
-          <button type="button" aria-pressed={plant} onClick={() => setPlant(true)}>
-            {tx("Eating plants")}
-          </button>
-        </div>
       </div>
-      <div
-        className="land-grid"
+      <svg
+        className="illustration land-pie"
+        viewBox="0 0 400 400"
         role="img"
-        aria-label={plant ? tx("10 of 40 fields in use; 30 free") : tx("40 of 40 fields in use")}
+        aria-label={tx("Pie chart of today's farmland: 75% would be set free and 25% would be enough to eat plants")}
       >
-        {Array.from({ length: PLOTS }, (_, index) => {
-          const free = plant && index % 4 !== 1;
-          return (
-            <svg key={index} className={`illustration land-plot ${free ? "is-free" : ""}`} viewBox="0 0 40 40" aria-hidden="true">
-              <rect width="40" height="40" rx="7" />
-              {free ? (
-                <g>
-                  <path d="M20 35v-9" stroke="#6b4a33" strokeWidth="3.5" strokeLinecap="round" />
-                  <path d={index % 3 ? "M20 5 32 28H8Z" : "M20 7a11 11 0 1 1 0 22 11 11 0 0 1 0-22Z"} fill="#7fc894" />
-                </g>
-              ) : (
-                <path d="M9 9v22M16.5 9v22M24 9v22M31 9v22" stroke="#a9762c" strokeWidth="2.5" strokeLinecap="round" />
-              )}
-            </svg>
-          );
-        })}
-      </div>
+        <g className="land-free">
+          <path d="M190 210H365A175 175 0 1 1 190 35Z" />
+          {rings.map((r) => (
+            <path key={r} className="land-ring" d={`M${190 + r} 210A${r} ${r} 0 1 1 190 ${210 - r}`} />
+          ))}
+          <text x="160" y="300" className="land-figure">75%</text>
+          <text x="160" y="332">{tx("would be set free")}</text>
+        </g>
+        <g className="land-needed" transform="translate(15 -15)">
+          <path d="M190 210V35A175 175 0 0 1 365 210Z" />
+          {rings.map((r) => (
+            <path key={r} className="land-ring" d={`M190 ${210 - r}A${r} ${r} 0 0 1 ${190 + r} 210`} />
+          ))}
+          <text x="262" y="150" className="land-figure">25%</text>
+          <text x="262" y="176">{tx("for eating")}</text>
+        </g>
+      </svg>
     </section>
   );
 }
@@ -222,6 +213,7 @@ const VIDEOS = [
 const FILMS = [
   {
     title: "Dominion",
+    poster: "dominion",
     year: 2018,
     length: "120 min",
     hook: "What farms and slaughterhouses would rather you didn't see.",
@@ -231,15 +223,17 @@ const FILMS = [
   },
   {
     title: "Blackfish",
+    poster: "blackfish",
     year: 2013,
     length: "83 min",
     hook: "The orca Tilikum, and what a show costs the one who performs it.",
     hard: true,
     href: "https://en.wikipedia.org/wiki/Blackfish_(film)",
-    action: "About the film",
+    action: "Wikipedia",
   },
   {
     title: "Seaspiracy",
+    poster: "seaspiracy",
     year: 2021,
     length: "89 min",
     hook: "He set out to film plastic in the sea and ended up looking at the nets.",
@@ -249,6 +243,7 @@ const FILMS = [
   },
   {
     title: "The Game Changers",
+    poster: "the-game-changers",
     year: 2018,
     length: "86 min",
     hook: "For whoever still asks you where you get your protein. Elite athletes answer.",
@@ -258,34 +253,49 @@ const FILMS = [
   },
 ];
 
-const BOOKS = [
+const amazon = (asin: string) => ({ shop: "Amazon", href: `https://www.amazon.com/dp/${asin}?tag=vegantools-20` });
+
+type Edition = { title: string; cover: string; shop: string; href: string };
+
+const BOOKS: (Edition & { by: string; year: string; hook: string; ca?: Edition })[] = [
   {
     title: "Animal Liberation Now",
     by: "Peter Singer",
     year: "1975 / 2023",
     hook: "The book that made the word “speciesism” famous.",
-    asin: "0063226707",
+    cover: "animal-liberation-now",
+    ...amazon("0063226707"),
   },
   {
     title: "Why We Love Dogs, Eat Pigs, and Wear Cows",
     by: "Melanie Joy",
     year: "2009",
     hook: "Why a dog has a name and a pig has a price.",
-    asin: "1573244619",
+    cover: "why-we-love-dogs-en",
+    ...amazon("1590035011"),
+    ca: {
+      title: "Per què ens estimem els gossos, ens mengem els porcs i ens vestim amb les vaques",
+      cover: "why-we-love-dogs-ca",
+      shop: "Saldonar",
+      href: "https://www.saldonar.com/llibre/per-que-ens-estimem-els-gossos-ens-mengem-els-porcs-i-ens-vestim-amb-les-vaques",
+    },
   },
   {
     title: "The Sexual Politics of Meat",
     by: "Carol J. Adams",
     year: "1990",
     hook: "What do sexism and a plate of meat have in common? More than it seems.",
-    asin: "1501312839",
+    cover: "sexual-politics-of-meat",
+    shop: "Author's site",
+    href: "https://caroljadams.com/spom-the-book",
   },
   {
     title: "This Is Vegan Propaganda",
     by: "Ed Winters",
     year: "2022",
     hook: "An answer for almost everything, with the sources at hand.",
-    asin: "1785043765",
+    cover: "this-is-vegan-propaganda",
+    ...amazon("1785043765"),
   },
 ];
 
@@ -298,6 +308,7 @@ const SHELVES: { id: Shelf; time: string; what: string }[] = [
 ];
 
 function WatchAndRead() {
+  const language = useLanguage();
   const [shelf, setShelf] = useState<Shelf>("videos");
   return (
     <section id="watch" className="res-section">
@@ -316,7 +327,7 @@ function WatchAndRead() {
           {VIDEOS.map(({ id, title, by, length, hook }) => (
             <article key={id} className="shelf-item">
               <div className="video-frame">
-                <VideoEmbed videoId={id} title={tx(title)} length={length} />
+                <VideoEmbed videoId={id} title={tx(title)} length={length} poster={`/images/resources/video-${id}.webp`} />
               </div>
               <h3>{tx(title)}</h3>
               <p>{tx(hook)}</p>
@@ -328,15 +339,16 @@ function WatchAndRead() {
 
       {shelf === "films" && (
         <div className="shelf shelf-films">
-          {FILMS.map(({ title, year, length, hook, hard, href, action }) => (
-            <article key={title} className="shelf-item film">
+          {FILMS.map(({ title, poster, year, length, hook, hard, href, action }) => (
+            <article key={title} className="shelf-item">
+              <img className="shelf-poster" src={`/images/resources/${poster}.webp`} alt="" loading="lazy" />
               <h3>{title}</h3>
               <p className="shelf-by">
                 {year} · {length}
               </p>
               <p>{tx(hook)}</p>
               {hard && <p className="film-warning">{tx("Contains real footage of animals suffering.")}</p>}
-              <Out href={href}>{action === "Netflix" ? action : tx(action)}</Out>
+              <Out href={href}>{action === "Netflix" || action === "Wikipedia" ? action : tx(action)}</Out>
             </article>
           ))}
         </div>
@@ -345,17 +357,21 @@ function WatchAndRead() {
       {shelf === "books" && (
         <>
           <div className="shelf shelf-books">
-            {BOOKS.map(({ title, by, year, hook, asin }) => (
-              <article key={asin} className="shelf-item book">
-                <div className="book-cover">
+            {BOOKS.map((book) => {
+              // Whoever reads in Catalan gets the Catalan edition when there is one.
+              const { title, by, year, hook, cover, shop, href } = language === "ca" ? { ...book, ...book.ca } : book;
+              return (
+                <article key={cover} className="shelf-item">
+                  <img className="shelf-poster" src={`/images/resources/${cover}.webp`} alt="" loading="lazy" />
                   <h3>{title}</h3>
-                  <p>{by}</p>
-                </div>
-                <p>{tx(hook)}</p>
-                <p className="shelf-by">{year}</p>
-                <Out href={`https://www.amazon.com/dp/${asin}?tag=vegantools-20`}>Amazon</Out>
-              </article>
-            ))}
+                  <p className="shelf-by">
+                    {by} · {year}
+                  </p>
+                  <p>{tx(hook)}</p>
+                  <Out href={href}>{shop === "Author's site" ? tx(shop) : shop}</Out>
+                </article>
+              );
+            })}
           </div>
           <p className="res-note">
             {tx("Try your library first.")}{" "}
@@ -390,7 +406,52 @@ const HISTORY: { when: string; what: string }[] = [
     when: "2024",
     what: "In New York, scientists and philosophers sign that ignoring the possible consciousness of a fish or an insect is irresponsible.",
   },
-  { when: "Today", what: "You, reading this." },
+  { when: "Today", what: "The story goes on with every plate we choose." },
+];
+
+// ── Where to give ───────────────────────────────────────────────────────
+
+type Organisation = { name: string; what: string; href: string; ca?: { name: string; href: string } };
+
+const GIVING: { where: string; why: string; list: Organisation[] }[] = [
+  {
+    where: "Around the world",
+    why: "Recommended by Animal Charity Evaluators, which studies how much each organisation achieves with the money it receives.",
+    list: [
+      {
+        name: "Animal Welfare Observatory",
+        what: "From Spain, it gets companies and laws to change for hens, chickens and fishes.",
+        href: "https://animalwelfareobservatory.org/",
+        ca: { name: "Observatorio de Bienestar Animal", href: "https://observatoriodebienestaranimal.org/" },
+      },
+      {
+        name: "The Humane League",
+        what: "It gets companies to give up cages, and checks that they keep their word.",
+        href: "https://thehumaneleague.org/",
+      },
+      {
+        name: "Shrimp Welfare Project",
+        what: "It works for farmed shrimps, among the most numerous and most forgotten animals.",
+        href: "https://www.shrimpwelfareproject.org/",
+      },
+    ],
+  },
+  {
+    where: "In Catalonia, and in Catalan",
+    why: "They are not on the Animal Charity Evaluators list. We chose them for what they work on and because they speak to people in Catalan.",
+    list: [
+      {
+        name: "ADDA",
+        what: "Defending animals since 1976. It asks the Catalan government to stop new pig megafarms.",
+        href: "https://www.addaong.org/ca/",
+      },
+      {
+        name: "Associació Vegana de Catalunya",
+        what: "It spreads veganism with workshops, courses and Vegan Fest.",
+        href: "https://associacioveganacatalunya.org/",
+      },
+    ],
+  },
 ];
 
 // ── Page ────────────────────────────────────────────────────────────────
@@ -398,6 +459,7 @@ const HISTORY: { when: string; what: string }[] = [
 const CROWD: AnimalKind[] = ["hen", "cow", "pig", "sheep", "bumblebee"];
 
 export function ResourcesPage() {
+  const language = useLanguage();
   useDocumentHead({
     title: tx("Resources: someone, not something"),
     description: tx(
@@ -417,15 +479,7 @@ export function ResourcesPage() {
       </nav>
 
       <header className="res-hero">
-        <p className="res-eyebrow">{tx("Resources")}</p>
         <h1>{tx("Someone, not something.")}</h1>
-        <p className="res-hero-lead">{tx("Four surprises, one question and a few good ways to go on.")}</p>
-        <nav className="res-jump" aria-label={tx("Sections")}>
-          <a href="#guess">{tx("Play")}</a>
-          <a href="#watch">{tx("Watch and read")}</a>
-          <a href="#history">{tx("History")}</a>
-          <a href="#start">{tx("Getting started")}</a>
-        </nav>
         <div className="res-crowd">
           {CROWD.map((kind) => (
             <AnimalFace key={kind} kind={kind} />
@@ -479,7 +533,7 @@ export function ResourcesPage() {
       </section>
 
       <section id="start" className="res-section">
-        <h2>{tx("And tomorrow morning?")}</h2>
+        <h2>{tx("Good to know when you start")}</h2>
         <div className="res-start">
           <article>
             <h3>{tx("B12: the one you can't skip")}</h3>
@@ -520,27 +574,46 @@ export function ResourcesPage() {
       </section>
 
       <section className="res-close">
-        <h2>{tx("They already live as someone")}</h2>
-        <p>{tx("In these two sanctuaries in Catalonia, animals have a name and get to grow old. Meet them, and lend them a hand if you can.")}</p>
-        <div className="res-close-links">
-          <Out className="res-sanctuary" href="https://fundacionsantuariogaia.org/">
-            <strong>Santuari Gaia</strong> Camprodon
-          </Out>
-          <Out className="res-sanctuary" href="https://fundacionelhogar.org/">
-            <strong>El Hogar</strong> L'Esquirol
-          </Out>
-        </div>
-        <div className="res-close-tools">
-          <Link to="/map" className="res-button">
-            <MapPin size={16} aria-hidden="true" />
-            <span>{tx("Find dinner for tonight")}</span>
-          </Link>
-          <Link to="/scanner" className="res-button">
-            <ScanLine size={16} aria-hidden="true" />
-            <span>{tx("Scan what's in the cupboard")}</span>
-          </Link>
+        <h2>{tx("If you give money, make it go far")}</h2>
+        <p>
+          {tx(
+            "There is little money for animals, so where it goes matters. These organisations work to change companies, laws and habits, not one case at a time.",
+          )}
+        </p>
+        <div className="res-giving">
+          {GIVING.map(({ where, why, list }, index) => (
+            <div key={where}>
+              <h3>{tx(where)}</h3>
+              <p>
+                {tx(why)}{" "}
+                {index === 0 && <Out href="https://animalcharityevaluators.org/recommended-charities/">{tx("See the full list")}</Out>}
+              </p>
+              <ul>
+                {list.map((organisation) => {
+                  const { name, what, href } = language === "ca" ? { ...organisation, ...organisation.ca } : organisation;
+                  return (
+                    <li key={name}>
+                      <Out href={href}>{name}</Out>
+                      <p>{tx(what)}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </div>
       </section>
+
+      <div className="res-tools">
+        <Link to="/map" className="res-button">
+          <MapPin size={16} aria-hidden="true" />
+          <span>{tx("Find dinner for tonight")}</span>
+        </Link>
+        <Link to="/scanner" className="res-button">
+          <ScanLine size={16} aria-hidden="true" />
+          <span>{tx("Scan what's in the cupboard")}</span>
+        </Link>
+      </div>
     </div>
   );
 }

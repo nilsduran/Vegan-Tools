@@ -9,9 +9,19 @@ import { tx } from "../i18n";
  * visitor's IP to Google as soon as it renders, even with youtube-nocookie and
  * loading="lazy" (phones load lazy iframes well before they scroll into view).
  * Until the click, nothing is requested from YouTube: zero tracking, and the
- * resources page stays light.
+ * resources page stays light. The thumbnail is served from our own site.
  */
-export function VideoEmbed({ videoId, title, length }: { videoId: string; title: string; length?: string }) {
+export function VideoEmbed({
+  videoId,
+  title,
+  length,
+  poster,
+}: {
+  videoId: string;
+  title: string;
+  length: string;
+  poster: string;
+}) {
   const [playing, setPlaying] = useState(false);
 
   if (playing) {
@@ -27,14 +37,14 @@ export function VideoEmbed({ videoId, title, length }: { videoId: string; title:
 
   return (
     <button type="button" className="video-facade" onClick={() => setPlaying(true)}>
+      <img src={poster} alt="" loading="lazy" />
       <span className="video-facade-play" aria-hidden="true">
         <Play />
       </span>
-      <span className="video-facade-label">{length ?? tx("Play video")}</span>
       <span className="sr-only">
         {tx("Play video")}: {title}
       </span>
-      <span className="video-facade-note">{tx("Loads YouTube")}</span>
+      <span className="video-facade-note">YouTube · {length}</span>
     </button>
   );
 }
