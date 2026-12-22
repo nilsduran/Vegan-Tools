@@ -48,6 +48,9 @@
   },
   "overrides": {
     "tinypool": "^2.1.2",
-    "@fastify/static": "^10.1.5"
+    "@fastify/static": "^10.1.5",
+    "vite": "^7.3.8",
+    "tar": "^8.1.12",
+    "plist": "^5.0.1"
   }
 }
