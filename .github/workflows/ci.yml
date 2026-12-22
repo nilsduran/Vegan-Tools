@@ -82,7 +82,10 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # Without --with-deps: ubuntu-24.04 already has every library Chromium needs,
+      # apt only added fonts, and a slow Ubuntu mirror could use up the whole job.
+      - run: npx playwright install chromium
+        timeout-minutes: 5
       - run: npm run build -w @vegan-tools/domain && npm run build -w @vegan-tools/web
       # Scanner with a fake camera, main pages, and the speed budgets.
       - run: npx playwright test
