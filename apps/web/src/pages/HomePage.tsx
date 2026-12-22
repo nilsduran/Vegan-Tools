@@ -185,7 +185,7 @@ export function HomePage() {
         <header className="home-greeting-banner">
           <div className="home-greeting-title-wrap">
             <h1 className="home-greeting-title">
-              {tx("Is it vegan?")}
+              {tx("Everyday vegan life, made easier")}
             </h1>
             <button
               type="button"

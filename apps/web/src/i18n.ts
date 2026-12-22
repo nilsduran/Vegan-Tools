@@ -498,7 +498,7 @@ export const caPhrases = {
   "Take photo with native camera": "Fes una foto nativa (sense permisos de navegador)",
   "Master vegan recipes and smart converter to adapt traditional dishes, sauces and pastries.":
     "Receptari mestre i veganitzador intel·ligent per transformar canelons, crema catalana o rebosteria.",
-  "Is it vegan?": "És vegà?",
+  "Everyday vegan life, made easier": "El dia a dia vegà, més fàcil",
   "Scan product": "Escanejar producte",
   "Find restaurants": "Trobar restaurants",
   "Page not found": "No hem trobat aquesta pàgina",

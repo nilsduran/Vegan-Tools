@@ -118,7 +118,7 @@ export class MemoryVenueStore implements VenueStore {
 
   async getCuratedVenues(hub?: string): Promise<VenueRecord[]> {
     return Array.from(this.venues.values()).filter(
-      (v) => v.isFeatured && v.status === "verified_active" && (!hub || v.cityHub === hub),
+      (v) => v.isFeatured && v.isVegan && v.status === "verified_active" && (!hub || v.cityHub === hub),
     );
   }
 
@@ -182,6 +182,11 @@ export class MemoryVenueStore implements VenueStore {
   }
 }
 
+/** Only 100 % vegan places can be featured, whatever the stored row says. */
+function isFeaturedRow(row: { is_featured?: boolean; classification?: string }): boolean {
+  return row.is_featured === true && row.classification === "100_percent_vegan";
+}
+
 export class SupabaseVenueStore implements VenueStore {
   constructor(
     private readonly client: SupabaseClient,
@@ -210,7 +215,7 @@ export class SupabaseVenueStore implements VenueStore {
         tags: data.tags,
         isVegan: data.classification === "100_percent_vegan",
         isVegetarian: data.classification === "vegetarian",
-        isFeatured: data.is_featured,
+        isFeatured: isFeaturedRow(data),
         status: data.status,
         version: data.version,
         rating: data.rating,
@@ -286,7 +291,7 @@ export class SupabaseVenueStore implements VenueStore {
         tags: row.tags,
         isVegan: row.classification === "100_percent_vegan",
         isVegetarian: row.classification === "vegetarian",
-        isFeatured: row.is_featured,
+        isFeatured: isFeaturedRow(row),
         status: row.status,
         version: row.version,
         rating: row.rating,
@@ -321,7 +326,7 @@ export class SupabaseVenueStore implements VenueStore {
         latitude: venue.latitude,
         longitude: venue.longitude,
         classification: venue.isVegan ? "100_percent_vegan" : venue.isVegetarian ? "vegetarian" : "veg_friendly",
-        is_featured: venue.isFeatured ?? false,
+        is_featured: venue.isFeatured === true && venue.isVegan === true,
         status: venue.status,
         cuisine_type: venue.cuisine || "mediterranean",
         tags: venue.tags || [],
