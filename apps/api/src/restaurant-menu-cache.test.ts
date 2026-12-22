@@ -31,7 +31,21 @@ function fakeSupabase() {
       return new Response(null, { status: 204 });
     }
 
-    const rows = [...cacheMap.values()]
+    // Like PostgREST: a column that is not in the table is an error, not an empty answer.
+    const columns = url.searchParams.get("select")?.split(",") ?? [];
+    if (columns.some((column) => !["restaurant_key", "restaurant", "menu", "updated_at"].includes(column))) {
+      return Response.json({ code: "42703" }, { status: 400 });
+    }
+    const key = url.searchParams.get("restaurant_key")?.replace(/^eq\./, "");
+    const rows = [...cacheMap.entries()]
+      .filter(([rowKey, row]) =>
+        (key === undefined || rowKey === key) &&
+        (["latitude", "longitude"] as const).every((axis) =>
+          url.searchParams.getAll(`restaurant->${axis}`).every((filter) => {
+            const [operator, value] = [filter.slice(0, 3), Number(filter.slice(4))];
+            return operator === "gte" ? row.restaurant[axis] >= value : row.restaurant[axis] <= value;
+          })))
+      .map(([, row]) => row)
       .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     return Response.json(rows);
   });
@@ -137,5 +151,42 @@ describe("RestaurantMenuCache database persistence", () => {
     expect(results).toHaveLength(1);
     expect(results[0]?.restaurant.name).toBe("Green Bite");
     expect(results[0]?.menu.editToken).toBe("cached");
+  });
+
+  const place = (over: Partial<RestaurantCandidate> = {}): RestaurantCandidate => ({
+    id: "osm-N-1", name: "Café Verd", address: "", latitude: 41.4, longitude: 2.15, mapUrl: "", provider: "openstreetmap", ...over,
+  });
+  const readyMenu = {
+    id: "m", editToken: "secret", status: "ready", restaurantName: "Café Verd", sourceLabel: "", sourceFiles: [],
+    sourceCapturedAt: "2026-12-22T10:00:00Z", originalLanguage: "ca", createdAt: "2026-12-22T10:00:00Z", originalDeleteAt: "2026-12-22T10:00:00Z",
+    sections: [{ id: "s", name: "Plats", items: [] }],
+  } as unknown as MenuDraft;
+
+  it.each(["memory", "supabase"])("finds a saved menu by id, or by name and position (%s)", async (kind) => {
+    if (kind === "supabase") fakeSupabase();
+    const cache = kind === "supabase" ? new SupabaseRestaurantMenuCache("https://project.supabase.co", "key") : new MemoryRestaurantMenuCache();
+    await cache.save(place(), readyMenu);
+
+    expect((await cache.get(place()))?.menu.editToken).toBe("cached");
+    expect(await cache.get(place({ id: "geoapify-9", name: "Cafe Verd", latitude: 41.401 }))).toBeDefined();
+    expect(await cache.get(place({ id: "geoapify-9", name: "Cafe Blau" }))).toBeUndefined();
+    // Another branch of the same chain is another place.
+    expect(await cache.get(place({ id: "geoapify-9", latitude: 41.41 }))).toBeUndefined();
+    expect(await cache.get(place({ id: "unknown", latitude: 0, longitude: 0 }))).toBeUndefined();
+  });
+
+  it("does not serve menus saved while places with vegan options counted as vegan", async () => {
+    const { cacheMap } = fakeSupabase();
+    const cache = new SupabaseRestaurantMenuCache("https://project.supabase.co", "key");
+    const row = { restaurant: place({ isVegan: true }), menu: readyMenu, updated_at: "2026-11-20T10:00:00Z" };
+    cacheMap.set("osm-n-1", row);
+    expect(await cache.get(place())).toBeUndefined();
+    cacheMap.set("osm-n-1", { ...row, updated_at: "2026-12-23T10:00:00Z" });
+    expect(await cache.get(place())).toBeDefined();
+  });
+
+  it("reports a failed read instead of looking like an empty cache", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 500 })));
+    await expect(new SupabaseRestaurantMenuCache("https://project.supabase.co", "key").get(place())).rejects.toThrow("500");
   });
 });

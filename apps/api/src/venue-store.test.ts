@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MemoryVenueStore } from "./venue-store.js";
+import { MemoryVenueStore, SupabaseVenueStore } from "./venue-store.js";
 
 describe("VenueStore (System of Record & Tombstones)", () => {
   it("initializes with known featured restaurants and excludes tombstones", async () => {
@@ -50,6 +50,43 @@ describe("VenueStore (System of Record & Tombstones)", () => {
         "EXTERNAL_SYNC",
       ),
     ).rejects.toThrow(/Cannot modify or resurrect permanently closed venue/);
+  });
+
+  it("needs two different people to close a venue", async () => {
+    const store = new MemoryVenueStore();
+    expect(await store.reportVenueClosed("asante-bcn", "ana", "closed")).toEqual({ closed: false });
+    expect(await store.reportVenueClosed("asante-bcn", "ana", "closed")).toEqual({ closed: false });
+    expect(await store.getVenue("asante-bcn")).toBeDefined();
+    expect(await store.reportVenueClosed("asante-bcn", "biel", "closed")).toEqual({ closed: true });
+    expect(await store.isTombstone("asante-bcn")).toBe(true);
+  });
+
+  it("counts the reports stored in Supabase by person", async () => {
+    const events: Array<Record<string, unknown>> = [];
+    const closed: string[] = [];
+    const client = {
+      from: (table: string) => {
+        const query = {
+          select: () => query, eq: () => query, neq: () => query,
+          gte: async () => ({ data: events, error: null }),
+          maybeSingle: async () => ({ data: null, error: null }),
+          insert: async (row: Record<string, unknown>) => {
+            if (row.event_type === "CLOSURE_REPORTED") events.push(row);
+            return { error: null };
+          },
+          update: (row: { status: string }) => { closed.push(row.status); return query; },
+          upsert: async () => ({ error: null }),
+          table,
+        };
+        return query;
+      },
+    } as unknown as ConstructorParameters<typeof SupabaseVenueStore>[0];
+    const store = new SupabaseVenueStore(client);
+    expect(await store.reportVenueClosed("v1", "ana", "closed")).toEqual({ closed: false });
+    expect(await store.reportVenueClosed("v1", "ana", "closed")).toEqual({ closed: false });
+    expect(closed).toEqual([]);
+    expect(await store.reportVenueClosed("v1", "biel", "closed")).toEqual({ closed: true });
+    expect(closed).toEqual(["permanently_closed"]);
   });
 
   it("searches active venues by query and excludes closed ones", async () => {

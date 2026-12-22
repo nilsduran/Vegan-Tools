@@ -21,7 +21,7 @@ import {
   type RestaurantWebsiteFinder,
   isPlausibleOfficialWebsite,
 } from "../restaurant-website-finder.js";
-import type { RestaurantMenuCache } from "../restaurant-menu-cache.js";
+import type { CachedRestaurantMenu, RestaurantMenuCache } from "../restaurant-menu-cache.js";
 import { CURATED_MENUS } from "../curated-menus.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 import { usageCounters } from "../usage-counters.js";
@@ -606,7 +606,13 @@ export async function restaurantRoutes(
         mapUrl: "",
         provider: "curated",
       };
-      const cached = await restaurantMenuCache.get(dummyCandidate);
+      let cached: CachedRestaurantMenu | undefined;
+      try {
+        cached = await restaurantMenuCache.get(dummyCandidate);
+        if (!cached && rawId !== cleanId) cached = await restaurantMenuCache.get({ ...dummyCandidate, id: rawId });
+      } catch (error) {
+        request.log.warn({ error }, "Shared menu cache read failed");
+      }
       usageCounters.increment(cached?.menu ? "menus.cache.hit" : "menus.cache.miss");
       if (cached?.menu) {
         reply.header("Cache-Control", "public, max-age=1800");
@@ -1950,10 +1956,13 @@ export async function restaurantRoutes(
 
     const venueStore = getVenueStore();
     if (edit.permanentlyClosed) {
-      await venueStore.markVenueClosed(id, user.id, edit.notes || "Reported closed by community");
+      const { closed } = await venueStore.reportVenueClosed(id, user.id, edit.notes || "Reported closed by community");
       return {
         success: true,
-        message: "Restaurant marked as permanently closed and tombstoned.",
+        closed,
+        message: closed
+          ? "Restaurant marked as permanently closed."
+          : "Report saved. The restaurant closes when a second person reports it.",
       };
     }
 

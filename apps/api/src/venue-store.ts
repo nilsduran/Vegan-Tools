@@ -40,12 +40,19 @@ export interface VenueStore {
   getCuratedVenues(hub?: string): Promise<VenueRecord[]>;
   saveVenue(venue: VenueRecord, actorId: string, eventType: string, evidence?: string): Promise<void>;
   markVenueClosed(venueId: string, actorId: string, reason: string, evidence?: string): Promise<void>;
+  /** One person's report hides nothing; the venue closes when a second person agrees. */
+  reportVenueClosed(venueId: string, actorId: string, reason: string): Promise<{ closed: boolean }>;
   isTombstone(id: string, name?: string): Promise<boolean>;
 }
+
+const CLOSURE_REPORT = "CLOSURE_REPORTED";
+const CLOSURE_REPORTS_NEEDED = 2;
+const CLOSURE_REPORT_DAYS = 180;
 
 export class MemoryVenueStore implements VenueStore {
   private venues = new Map<string, VenueRecord>();
   private tombstones = new Set<string>();
+  private closureReports = new Map<string, Set<string>>();
   private events: Array<{ venueId: string; type: string; actor: string; timestamp: string }> = [];
 
   constructor() {
@@ -135,6 +142,16 @@ export class MemoryVenueStore implements VenueStore {
       actor: actorId,
       timestamp: new Date().toISOString(),
     });
+  }
+
+  async reportVenueClosed(venueId: string, actorId: string, reason: string) {
+    if (await this.isTombstone(venueId)) return { closed: true };
+    const reporters = this.closureReports.get(venueId) ?? new Set<string>();
+    reporters.add(actorId);
+    this.closureReports.set(venueId, reporters);
+    if (reporters.size < CLOSURE_REPORTS_NEEDED) return { closed: false };
+    await this.markVenueClosed(venueId, actorId, reason);
+    return { closed: true };
   }
 
   async markVenueClosed(
@@ -326,6 +343,36 @@ export class SupabaseVenueStore implements VenueStore {
     } catch {
       await this.fallback.saveVenue(venue, actorId, eventType, evidence);
     }
+  }
+
+  async reportVenueClosed(venueId: string, actorId: string, reason: string) {
+    if (await this.isTombstone(venueId)) return { closed: true };
+    try {
+      const { error } = await this.client.from("venue_events").insert({
+        venue_id: venueId,
+        event_type: CLOSURE_REPORT,
+        actor_id: actorId,
+        payload: { reason },
+      });
+      // Places found on the map but not in the venues table cannot have events (foreign key):
+      // their reports are only kept in memory, until the API restarts.
+      if (error) return this.fallback.reportVenueClosed(venueId, actorId, reason);
+
+      const since = new Date(Date.now() - CLOSURE_REPORT_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      const { data, error: readError } = await this.client
+        .from("venue_events")
+        .select("actor_id")
+        .eq("venue_id", venueId)
+        .eq("event_type", CLOSURE_REPORT)
+        .gte("created_at", since);
+      if (readError) return { closed: false };
+      const reporters = new Set((data ?? []).map((row: { actor_id: string }) => row.actor_id));
+      if (reporters.size < CLOSURE_REPORTS_NEEDED) return { closed: false };
+    } catch {
+      return this.fallback.reportVenueClosed(venueId, actorId, reason);
+    }
+    await this.markVenueClosed(venueId, actorId, reason);
+    return { closed: true };
   }
 
   async markVenueClosed(
