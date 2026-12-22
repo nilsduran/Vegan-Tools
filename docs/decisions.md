@@ -10,6 +10,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-22 — Seguretat: què necessita compte
+- **Modificar res que vegin els altres demana compte** (correccions i notes de cartes publicades, pujades que entren a la memòria compartida). Sense compte es continua podent llegir i analitzar cartes. **(Nils va demanar arreglar-ho tot; el criteri és la recomanació de l'auditoria)**
+- **Cartes llegides sense compte**: es comparteixen només si surten del web que el servidor ja coneix d'aquell restaurant. Si l'API s'acaba de despertar i no el coneix, no es comparteix. **(deduït)**
+- **Tancaments**: calen dos comptes. **Productes**: una aportació no pot fer un veredicte més permissiu. **(deduït)**
+- **Ubicació**: s'ha tret `ip-api.com`; sense capçaleres de l'hoster, Barcelona. **(deduït)**
+- **Originals pujats**: l'esborrat només s'activa amb `MENU_SOURCE_RETENTION_DAYS`, perquè no es pot desfer. **(deduït)**
+- **Pendent**: capçaleres HSTS i anti-marcs del web (tauler de Render) i 4 avisos moderats d'`npm audit` (`glob`, `minimatch`) sense versió arreglada compatible.
+
 ## 2026-12-22 — Adreces curtes, fotos i ronda de disseny
 - **Adreces**: sempre «Carrer, número, població», amb una sola funció (`shortAddress`, a `packages/domain`). Mai «Catalunya, Espanya» ni una ciutat repetida, en cap idioma. **(Nils)** Tampoc codi postal, comarca ni barri. **(deduït)** A l'enllaç d'indicacions s'hi envia l'adreça sencera, que no es veu.
 - **Ciutats a la cerca**: les de fora porten regió i país per distingir-les («Toledo, Ohio, United States»); les de Catalunya, només el nom, i de la resta de l'Estat, la regió. **(deduït)**

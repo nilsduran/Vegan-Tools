@@ -142,7 +142,7 @@ flowchart TD
 
 ### Restaurants & Discovery
 - `GET /health` — Health check endpoint (`200 OK`).
-- `GET /v1/location/approximate` — Fast zero-cost IP geolocation via Cloudflare/Render headers.
+- `GET /v1/location/approximate` — Location from the hosting edge's geo headers, or Barcelona. The visitor's IP is never sent to a third party.
 - `GET /v1/restaurants/curated` — Featured curated restaurants sorted by user distance.
 - `GET /v1/restaurants/search` — Search restaurants by name, keywords, radius, and coordinates.
 - `POST /v1/restaurants/resolve` — Resolve place identity and verified official website via AI search grounding.
@@ -216,8 +216,18 @@ When evaluating product packages, barcode registries, and restaurant menus, sour
 
 ### Data Lifecycle & Auditability
 - **Immutable Product Revisions**: Product modifications create a new historical revision rather than destructively overwriting previous entries.
-- **Ephemeral Raw Uploads**: Raw photographed images and PDF uploads are retained temporarily in private storage for extraction and scheduled for deletion after 30 days.
+- **Raw Uploads**: Photographed images and PDFs are kept in private storage. They are deleted only when `MENU_SOURCE_RETENTION_DAYS` is set on the API (deletion cannot be undone).
 - **Auditable Citations**: Every structured output links back to its verified `sourceUrl`, extraction timestamp, and rule engine version.
+
+---
+
+### Security rules
+- **Changing what others see needs an account**: corrections and notes on a published menu, uploaded menus that enter the shared cache, product evidence and closure reports. Anonymous visitors work on their own draft.
+- **Anonymous menu reading is shared only from the server's own data**: the website crawled must be the one the API already knows for that restaurant (`known-restaurants.ts`), never just what the request says.
+- **One account is not enough** to close a place (two are needed) or to make a product verdict more permissive.
+- **Text from outside is never HTML**: restaurant names come from OpenStreetMap. The production web build also carries a Content Security Policy (`vite.config.ts`).
+- **Downloaded HTML** is parsed with linear-time helpers (`html-scan.ts`) and capped while it downloads.
+- **Rate limits** count the address set by the edge (`client-address.ts`), never `X-Forwarded-For`. If the API leaves Render, change it there.
 
 ---
 
