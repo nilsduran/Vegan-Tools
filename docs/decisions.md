@@ -17,7 +17,8 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **L'anell daurat del pin es manté**: vol dir «destacat», i al principi el porten tots. Un pin verd sense anell és un local vegà trobat en cercar. **(deduït)**
 - **Ampliar el catàleg, també amb locals no 100 % vegans**, va al roadmap i no es fa ara. **(Nils)**
 - **Disseny**: de quatre propostes (A Afinat, B Parada de mercat, C Etiqueta, D Cartell), en Nils prefereix l'A, amb marge per explorar-la. De les quatre variants de l'A (Lletra, Color, Forma, Fotografia), les que més li agraden són Lletra i Fotografia, amb més pes de Lletra. **(Nils)**
-- **Títol de la portada: «És vegà?»** en lloc de «Què vols menjar avui?», que era massa restrictiu i feia pensar en un cercador de restaurants com HappyCow. **(Nils demana el canvi; el text nou és proposat)**
+- **De les combinacions, la preferida és «Mana la lletra»**, sobretot l'inici del mòbil. Condicions: títols més petits; pins amb icona, mai amb fotos de plats; la carta plat per plat, més semblant a les propostes anteriors que al quadrat de color; i «Comprendre el veganisme» en poc espai vertical. **(Nils)**
+- **Títol de la portada: «És vegà?»** en lloc de «Què vols menjar avui?», que era massa restrictiu i feia pensar en un cercador de restaurants com HappyCow. **(Nils demana el canvi)** «És vegà?» era una proposta i no l'acaba de convèncer: el text definitiu està per triar.
 
 ---
 
