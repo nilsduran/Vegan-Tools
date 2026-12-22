@@ -1,0 +1,30 @@
+name: Production smoke test
+
+on:
+  schedule:
+    # Twice a day, at odd minutes to avoid the top-of-hour queue. This is a check, not a
+    # keep-alive: the API is expected to be asleep, and the script waits for it to wake up.
+    - cron: '41 6,16 * * *'
+  workflow_dispatch: # Run by hand after a deploy
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Production API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+      # No npm ci: the script only uses Node built-ins.
+      - run: node scripts/smoke-api.mjs
+        env:
+          API_URL: https://vegan-tools-api.onrender.com

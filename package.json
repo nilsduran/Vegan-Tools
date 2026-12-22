@@ -35,6 +35,7 @@
     "audit:restaurant-taxonomy": "tsx scripts/audit-restaurant-taxonomy-coverage.ts",
     "check:secrets": "node scripts/check-bundle-secrets.mjs",
     "smoke:api": "node scripts/smoke-api.mjs",
+    "feina": "node scripts/feina.mjs",
     "check": "npm run typecheck && npm test && npm run audit:pins && npm run build && npm run check:secrets && npm run test:e2e",
     "clean": "node scripts/clean.mjs"
   },

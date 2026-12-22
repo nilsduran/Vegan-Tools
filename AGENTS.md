@@ -62,6 +62,7 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
    - Fusió automàtica: amb el vistiplau d'en Nils per fusionar, es pot fer `gh pr merge --auto --merge` just després de crear la PR; GitHub la fusiona sola quan passa la CI i no la fusiona si falla. Activar-la equival a fusionar, així que també necessita el seu vistiplau.
    - Mantenir commits atòmics amb missatges clars i descriptius en català o anglès.
    - Els commits i les PR no porten cap línia d'atribució (ni `Co-Authored-By`, ni «Generated with…» ni el nom d'un model d'IA). Els missatges només descriuen el canvi.
+   - **Coordinació entre sessions**: el roadmap diu què cal fer i en quin ordre; `npm run feina`, qui ho fa ara. Abans d'editar, mira'l, agafa la tasca (`npm run feina -- agafa "títol" --zones ruta1,ruta2`) i treballa en un worktree propi, amb una branca des d'`origin/main`. Si ja està agafada, no la facis i digues-ho a en Nils. PR petites d'un sol tema, al dia amb `main` en començar i abans de la PR.
 
 2. **Cicle de Verificació, Recursos i Piràmide de Tests**:
    - **Comandes selectives per no malgastar recursos (temps/CPU)**:
