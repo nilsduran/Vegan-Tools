@@ -27,6 +27,7 @@ import {
   GoogleSearchRestaurantWebsiteFinder,
   type RestaurantWebsiteFinder,
 } from "./restaurant-website-finder.js";
+import { clientKey } from "./client-ip.js";
 import {
   MemoryRestaurantMenuCache,
   type RestaurantMenuCache,
@@ -139,7 +140,6 @@ export async function buildApp(
   const app = Fastify({
     logger: true,
     bodyLimit: 15 * 1024 * 1024,
-    trustProxy: true,
     requestIdHeader: "x-request-id",
   });
 
@@ -229,6 +229,7 @@ export async function buildApp(
     await app.register(rateLimit, {
       max: deps.rateLimitMax ?? 100,
       timeWindow: "1 minute",
+      keyGenerator: clientKey,
       allowList: (req) => {
         const url = req.url ?? "";
         return url === "/health" || url.startsWith("/docs");

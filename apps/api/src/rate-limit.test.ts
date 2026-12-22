@@ -38,6 +38,24 @@ describe("API Rate Limiting & User Protection", () => {
     }
   });
 
+  it("counts by the address Cloudflare sets, not by the X-Forwarded-For a client can write", async () => {
+    const app = await buildApp({ disableRateLimit: false, rateLimitMax: 2 });
+    const get = (headers: Record<string, string>) => app.inject({ method: "GET", url: "/", headers }).then((res) => res.statusCode);
+    try {
+      expect(await get({ "cf-connecting-ip": "203.0.113.5", "x-forwarded-for": "1.1.1.1" })).toBe(200);
+      expect(await get({ "cf-connecting-ip": "203.0.113.5", "x-forwarded-for": "2.2.2.2" })).toBe(200);
+      expect(await get({ "cf-connecting-ip": "203.0.113.5", "x-forwarded-for": "3.3.3.3" })).toBe(429);
+      expect(await get({ "cf-connecting-ip": "203.0.113.6" })).toBe(200);
+      // One IPv6 customer owns a whole /64.
+      expect(await get({ "cf-connecting-ip": "2001:db8::1" })).toBe(200);
+      expect(await get({ "cf-connecting-ip": "2001:db8:0:0:a::2" })).toBe(200);
+      expect(await get({ "cf-connecting-ip": "2001:db8::3" })).toBe(429);
+      expect(await get({ "cf-connecting-ip": "2001:db8:0:1::1" })).toBe(200);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("exempts healthcheck and documentation endpoints from rate limits", async () => {
     const app = await buildApp({
       disableRateLimit: false,
