@@ -33,6 +33,7 @@ import {
   type BrandEthics,
   type UniversalScanResult,
 } from "@vegan-tools/domain";
+import { MENU_PHOTO_SIDE, SCAN_PHOTO_SIDE, shrinkPhoto } from "./utils/shrinkPhoto";
 
 const isLocalhost =
   typeof window !== "undefined" &&
@@ -91,8 +92,10 @@ async function checkedFetch(input: string, init?: RequestInit): Promise<Response
   return response;
 }
 
-export async function getProduct(gtin: string): Promise<ProductResult> {
-  const response = await checkedFetch(`/v1/products/${encodeURIComponent(gtin)}`);
+/** With the language, the API can start checking a cosmetic's brand while it looks for the product. */
+export async function getProduct(gtin: string, language?: "ca" | "en"): Promise<ProductResult> {
+  const query = language ? `?language=${language}` : "";
+  const response = await checkedFetch(`/v1/products/${encodeURIComponent(gtin)}${query}`);
   return productResultSchema.parse(await response.json());
 }
 
@@ -115,7 +118,7 @@ export async function veganizeRecipe(
 /** Universal scanner: what a photo shows and whether it involves animals. */
 export async function analyzeScanPhoto(image: File, language: "ca" | "en"): Promise<UniversalScanResult> {
   const body = new FormData();
-  body.append("image", image);
+  body.append("image", await shrinkPhoto(image, SCAN_PHOTO_SIDE));
   const response = await checkedFetch(`/v1/scan/photo?language=${language}`, { method: "POST", body });
   return universalScanResultSchema.parse(await response.json());
 }
@@ -142,7 +145,7 @@ export async function getBrandEthics(brand: string, language: "ca" | "en"): Prom
 
 export async function extractIngredientText(image: File): Promise<string> {
   const body = new FormData();
-  body.append("image", image);
+  body.append("image", await shrinkPhoto(image, SCAN_PHOTO_SIDE));
   const response = await checkedFetch("/v1/ingredients/extract", {
     method: "POST",
     body,
@@ -166,9 +169,14 @@ export async function extractProductIngredientText(gtin: string): Promise<string
   return payload.ingredientsText;
 }
 
+/** Adds the menu's files; photos are made smaller one by one, to keep a phone's memory in check. */
+async function appendMenuFiles(body: FormData, files: File[]) {
+  for (const file of files) body.append("files", await shrinkPhoto(file, MENU_PHOTO_SIDE));
+}
+
 export async function createMenuAnalysis(files: File[]): Promise<MenuDraft> {
   const body = new FormData();
-  files.forEach((file) => body.append("files", file));
+  await appendMenuFiles(body, files);
   const response = await checkedFetch("/v1/menus/analyses", { method: "POST", body });
   return menuDraftSchema.parse(await response.json());
 }
@@ -274,7 +282,7 @@ export async function createRestaurantMenuAnalysis(
   restaurant?: RestaurantCandidate,
 ): Promise<MenuDraft> {
   const body = new FormData();
-  files.forEach((file) => body.append("files", file));
+  await appendMenuFiles(body, files);
   if (restaurant) {
     body.append("restaurant", JSON.stringify(restaurant));
     body.append("restaurantName", restaurant.name);
@@ -340,9 +348,12 @@ export async function waitForMenuDraft(
     return initialDraft;
   }
   let current = initialDraft;
+  let askedAt = Date.now();
   for (let poll = 0; poll < 45; poll++) {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    // Every 2 s, counting the time the API held the last answer waiting for the menu.
+    await new Promise((resolve) => setTimeout(resolve, Math.max(0, askedAt + 2000 - Date.now())));
     if (isCancelled()) return current;
+    askedAt = Date.now();
     try {
       current = await getMenuDraft(current.id, current.editToken);
       if (current.status !== "processing") break;

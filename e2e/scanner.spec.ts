@@ -18,7 +18,7 @@ const product = {
 };
 
 test("scans a barcode with the camera and shows the product", async ({ page }) => {
-  await mockJson(page, new RegExp(`/v1/products/${SCANNED_GTIN}$`), product);
+  await mockJson(page, new RegExp(`/v1/products/${SCANNED_GTIN}(\\?|$)`), product);
   const started = Date.now();
   await page.goto("/scanner");
 
@@ -129,6 +129,45 @@ test("the camera recognises an activity from a photo", async ({ page }) => {
   await expect(page.getByText(/Automatic recognition|Reconeixement automàtic/)).toBeVisible();
 });
 
+test("a heavy photo is made smaller before it is sent", async ({ page }) => {
+  let sent = 0;
+  await page.route(/\/v1\/scan\/photo/, async (route) => {
+    sent = route.request().postDataBuffer()?.byteLength ?? 0;
+    await route.fulfill({
+      status: 503,
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: { code: "SCAN_UNAVAILABLE", message: "Busy" },
+    });
+  });
+  // Without the camera: its simulated barcode would be read first and change the page.
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () =>
+      Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+  });
+  await page.goto("/scanner");
+  await page.getByTestId("scan-photo-input").waitFor({ state: "attached" });
+  // A noisy 12 MP picture, as heavy as a phone's, made in the page itself.
+  const original = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 4000;
+    canvas.height = 3000;
+    const context = canvas.getContext("2d")!;
+    const tile = context.createImageData(500, 500);
+    for (let index = 0; index < tile.data.length; index += 1) tile.data[index] = index % 4 === 3 ? 255 : 90 + Math.random() * 80;
+    for (let x = 0; x < 4000; x += 500) for (let y = 0; y < 3000; y += 500) context.putImageData(tile, x, y);
+    const blob = await new Promise<Blob>((resolve) => canvas.toBlob((value) => resolve(value!), "image/jpeg", 0.92));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([blob], "label.jpg", { type: "image/jpeg" }));
+    const input = document.querySelector<HTMLInputElement>('[data-testid="scan-photo-input"]')!;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return blob.size;
+  });
+  await expect.poll(() => sent, { timeout: 25_000 }).toBeGreaterThan(0);
+  expect(original).toBeGreaterThan(3_000_000);
+  expect(sent).toBeLessThan(original / 2);
+});
+
 test("an unknown link can be checked and its page is classified", async ({ page }) => {
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = () =>
@@ -158,7 +197,7 @@ test("a photo of the barcode works when the live camera does not", async ({ page
     navigator.mediaDevices.getUserMedia = () =>
       Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
   });
-  await mockJson(page, new RegExp(`/v1/products/${SCANNED_GTIN}$`), product);
+  await mockJson(page, new RegExp(`/v1/products/${SCANNED_GTIN}(\\?|$)`), product);
   await page.goto("/scanner");
   await page.getByTestId("scan-photo-input").setInputFiles({
     name: "barcode.png",

@@ -31,7 +31,16 @@ function fakeSupabase() {
       return new Response(null, { status: 204 });
     }
 
-    const rows = [...cacheMap.values()]
+    // As the real table does: asking for a column it does not have is an error.
+    const columns = (url.searchParams.get("select") ?? "").split(",");
+    if (columns.some((column) => !["restaurant_key", "restaurant", "menu", "updated_at"].includes(column))) {
+      return Response.json({ code: "42703", message: "column does not exist" }, { status: 400 });
+    }
+    const key = url.searchParams.get("restaurant_key")?.replace(/^eq\./, "");
+    const since = url.searchParams.get("updated_at")?.replace(/^gte\./, "") ?? "";
+    const rows = [...cacheMap.entries()]
+      .filter(([rowKey, row]) => (!key || rowKey === key) && row.updated_at >= since)
+      .map(([, row]) => row)
       .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     return Response.json(rows);
   });
@@ -100,7 +109,7 @@ describe("RestaurantMenuCache database persistence", () => {
   });
 
   it("persists and lists cached menus using SupabaseRestaurantMenuCache", async () => {
-    const { fetchMock } = fakeSupabase();
+    const { fetchMock, cacheMap } = fakeSupabase();
     const cache = new SupabaseRestaurantMenuCache(
       "https://project.supabase.co",
       "sb_secret_test_key",
@@ -137,5 +146,22 @@ describe("RestaurantMenuCache database persistence", () => {
     expect(results).toHaveLength(1);
     expect(results[0]?.restaurant.name).toBe("Green Bite");
     expect(results[0]?.menu.editToken).toBe("cached");
+
+    // Until December 2026 this read asked for columns that do not exist, so every menu was
+    // analysed again each time.
+    const cached = await cache.get(restaurant);
+    expect(cached?.menu.restaurantName).toBe("Green Bite");
+    expect(cached?.menu.editToken).toBe("cached");
+    expect(await cache.get({ ...restaurant, id: "another" })).toBeUndefined();
+
+    // Analysed before vegan dishes had their second review: read again, not served.
+    cacheMap.get("rest-2")!.updated_at = "2026-10-08T10:00:00.000Z";
+    expect(await cache.get(restaurant)).toBeUndefined();
+  });
+
+  it("reports a failed read instead of passing it off as an empty cache", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ message: "no" }, { status: 400 })));
+    const cache = new SupabaseRestaurantMenuCache("https://project.supabase.co", "sb_secret_test_key");
+    await expect(cache.get({ id: "x", name: "", address: "" } as RestaurantCandidate)).rejects.toThrow("400");
   });
 });
