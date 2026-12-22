@@ -127,8 +127,10 @@ Return the official website URL if found, or NONE if no official website exists.
 
     // 1. Check real Google Search grounded chunks first
     if (groundedUris.length > 0) {
-      for (const groundedUri of groundedUris.slice(0, 8)) {
-        const resolved = await resolveGroundedWebsite(groundedUri);
+      // Resolved all at once, chosen in the order Google gave them.
+      const resolving = groundedUris.slice(0, 8).map((uri) => resolveGroundedWebsite(uri));
+      for (const candidate of resolving) {
+        const resolved = await candidate;
         if (resolved && isPlausibleOfficialWebsite(resolved)) {
           websiteUrl = resolved;
           break;

@@ -781,6 +781,66 @@ describe("API", () => {
     await app.close();
   });
 
+  it("answers with a menu already read before searching for the restaurant's website", async () => {
+    const restaurant = {
+      id: "geoapify-no-website",
+      name: "No Website",
+      address: "Barcelona",
+      latitude: 41.39,
+      longitude: 2.16,
+      mapUrl: "https://www.openstreetmap.org/#map=17/41.39/2.16",
+      provider: "geoapify" as const,
+    };
+    const repo = new MemoryRepository();
+    const cache = new MemoryRestaurantMenuCache();
+    await cache.save(restaurant, {
+      ...(await repo.createMenu()),
+      status: "ready",
+      restaurantName: "No Website",
+      sections: [{ id: "s", name: "Mains", items: [] }],
+    });
+    const app = await buildApp({
+      repo,
+      restaurantMenuCache: cache,
+      restaurantWebsiteFinder: { find: () => Promise.reject(new Error("must not search")) },
+    });
+    const response = await app.inject({ method: "POST", url: "/v1/menus/discover", payload: { restaurant } });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ status: "ready", restaurantName: "No Website" });
+    expect(response.json().editToken).not.toBe("cached");
+    await app.close();
+  });
+
+  it("holds a poll until the menu being read is finished, and keeps its original file", async () => {
+    let finish = () => {};
+    const reading = new Promise<void>((resolve) => (finish = resolve));
+    const analyzer: MenuAnalyzer = {
+      async analyze(menu) {
+        await reading;
+        return { ...menu, status: "ready", sections: [{ id: "s", name: "Mains", items: [] }] };
+      },
+    };
+    const sourceFiles = [{ name: "menu.txt", mimeType: "text/plain", url: "/v1/menu-sources/x/menu.txt" }];
+    const app = await buildApp({
+      repo: new MemoryRepository(),
+      menuAnalyzer: analyzer,
+      menuSourceStore: { save: async () => sourceFiles, read: async () => undefined },
+    });
+    const body = '--x\r\nContent-Disposition: form-data; name="files"; filename="menu.jpg"\r\nContent-Type: image/jpeg\r\n\r\nmenu\r\n--x--\r\n';
+    const created = await app.inject({
+      method: "POST",
+      url: "/v1/menus/analyses",
+      headers: { "content-type": "multipart/form-data; boundary=x" },
+      payload: body,
+    });
+    const draft = created.json();
+    expect(draft.status).toBe("processing");
+    const poll = app.inject({ method: "GET", url: `/v1/menus/analyses/${draft.id}?token=${encodeURIComponent(draft.editToken)}` });
+    setTimeout(finish, 100);
+    expect((await poll).json()).toMatchObject({ status: "ready", sourceFiles });
+    await app.close();
+  });
+
   it("submits dish feedback, polishes text and updates the menu", async () => {
     const memoryRepo = new MemoryRepository();
     const draft = await memoryRepo.createMenu();
