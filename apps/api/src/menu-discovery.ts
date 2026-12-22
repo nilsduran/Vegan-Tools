@@ -8,6 +8,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { Agent } from "undici";
+import { attribute, htmlElements, openTags, removeElements } from "./html-scan.js";
 
 export const safeMenuAgent = new Agent({
   connect: {
@@ -194,7 +195,7 @@ interface DownloadedPage {
 /** The target of a `<meta http-equiv="refresh" content="0;url=...">` page, if that is all it is. */
 export function metaRefreshTarget(html: string, base: URL): URL | undefined {
   if (html.length > 4_000) return undefined;
-  const tag = html.match(/<meta[^>]+http-equiv=["']?refresh["']?[^>]*>/i)?.[0];
+  const tag = openTags(html, ["meta"]).find((meta) => /http-equiv=["']?refresh\b/i.test(meta));
   const target = tag?.match(/content=["']\s*\d+\s*;\s*url\s*=\s*['"]?([^'">\s]+)/i)?.[1];
   if (!target) return undefined;
   try {
@@ -232,8 +233,7 @@ export async function downloadPublicUrl(initialUrl: URL): Promise<DownloadedPage
     const maximum = mimetype === "application/pdf" ? 20 * 1024 * 1024 : 5 * 1024 * 1024;
     const declaredSize = Number(response.headers.get("content-length") ?? "0");
     if (declaredSize > maximum) throw new Error("The discovered menu is too large.");
-    const buffer = Buffer.from(await response.arrayBuffer());
-    if (buffer.byteLength > maximum) throw new Error("The discovered menu is too large.");
+    const buffer = await readAtMost(response, maximum);
     // Some sites redirect with a small page instead of an HTTP status (pos.do).
     const refresh = mimetype.includes("html") ? metaRefreshTarget(buffer.toString("utf8"), url) : undefined;
     if (refresh) {
@@ -243,6 +243,18 @@ export async function downloadPublicUrl(initialUrl: URL): Promise<DownloadedPage
     return { url, mimetype, buffer };
   }
   throw new Error("The restaurant website redirected too many times.");
+}
+
+/** Stops the download at the limit: a server need not declare (or may lie about) its size. */
+export async function readAtMost(response: Response, maximum: number): Promise<Buffer> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of (response.body ?? []) as AsyncIterable<Uint8Array>) {
+    size += chunk.byteLength;
+    if (size > maximum) throw new Error("The discovered menu is too large.");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 async function assertPublicUrl(url: URL): Promise<URL> {
@@ -335,18 +347,16 @@ function extractMenuLinks(html: string, baseUrl: URL) {
     }
   };
 
-  const linkPattern = /<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
-  for (const match of html.matchAll(linkPattern)) {
-    addLink(match[1] ?? "", stripTags(match[2] ?? ""), 2);
+  for (const link of htmlElements(html, ["a"])) {
+    const href = attribute(link.openTag, "href");
+    if (href && !href.includes("#")) addLink(href, stripTags(link.content), 2);
   }
-  const embeddedPattern =
-    /<(?:iframe|embed|object)\b[^>]*(?:src|data)\s*=\s*["']([^"']+)["'][^>]*>/gi;
-  for (const match of html.matchAll(embeddedPattern)) {
-    addLink(match[1] ?? "", "embedded menu", 10);
+  for (const tag of openTags(html, ["iframe", "embed", "object"])) {
+    const source = attribute(tag, "src") ?? attribute(tag, "data");
+    if (source) addLink(source, "embedded menu", 10);
   }
-  const directPdfPattern = /(?:href|src|data)\s*=\s*["']([^"']+\.pdf(?:\?[^"']*)?)["']/gi;
-  for (const match of html.matchAll(directPdfPattern)) {
-    addLink(match[1] ?? "", "pdf menu", 15);
+  for (const match of html.matchAll(/(?:href|src|data)\s*=\s*["']([^"']+)["']/gi)) {
+    if (/\.pdf(?:\?|$)/i.test(match[1] ?? "")) addLink(match[1] ?? "", "pdf menu", 15);
   }
 
   // Links inside scripts/JSON (SPAs, modern frameworks)
@@ -365,26 +375,26 @@ function extractMenuLinks(html: string, baseUrl: URL) {
 
 export function extractVisibleText(html: string) {
   const strippedText = decodeEntities(
-    html
-      .replace(/<(script|style|svg|noscript|template)\b[\s\S]*?<\/\1>/gi, " ")
+    removeElements(html, ["script", "style", "svg", "noscript", "template"])
       .replace(/<(br|\/p|\/li|\/div|\/h[1-6]|\/tr)>/gi, "\n")
-      .replace(/<[^>]+>/g, " "),
+      .replace(/<[^<>]+>/g, " "),
   );
 
   // Extract text from embedded scripts (e.g. JSON state in SPAs, Handlebars, Next.js __NEXT_DATA__, Nuxt, schema.org)
-  const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
   const scriptChunks: string[] = [];
-  for (const match of html.matchAll(scriptRegex)) {
-    const content = match[1];
+  for (const { content } of htmlElements(html, ["script"])) {
     if (!content || content.length < 50) continue;
     if (
       /(?:menu|carta|plat|food|dish|primer|segund|postre|arroc|paella|tapas|starters|mains|desserts|handlebarOptions|__NEXT_DATA__|__NUXT__|schema\.org)/i.test(
         content,
       )
     ) {
-      const strRegex = /"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g;
+      // The closing quote is optional in the pattern so an unterminated string is
+      // consumed once instead of being retried from every quote inside it.
+      const strRegex = /"((?:[^"\\]|\\[\s\S])*)("|\\?$)|'((?:[^'\\]|\\[\s\S])*)('|\\?$)/g;
       for (const sm of content.matchAll(strRegex)) {
-        let str = sm[1] ?? sm[2] ?? "";
+        if (!sm[2] && !sm[4]) continue;
+        let str = sm[1] ?? sm[3] ?? "";
         if (str.length < 5) continue;
         if (str.startsWith("http://") || str.startsWith("https://") || str.startsWith("data:")) {
           continue;
@@ -402,7 +412,7 @@ export function extractVisibleText(html: string) {
         if (/<(?:p|li|h[1-6]|div|span|b|strong|u|br)\b/i.test(str)) {
           const cleanFragment = str
             .replace(/<(br|\/p|\/li|\/div|\/h[1-6]|\/tr)>/gi, "\n")
-            .replace(/<[^>]+>/g, " ");
+            .replace(/<[^<>]+>/g, " ");
           scriptChunks.push(cleanFragment);
         } else if (
           /(?:€|\b\d+[,.]\d{2}\b|arroces|primeros|segundos|postres|paella|bacalao|pulpo|carpaccio|crema|ensalada|tapas)/i.test(
@@ -433,12 +443,12 @@ function scoreMenuText(text: string) {
 
 export function extractOpeningHoursFromHtml(html: string): string | undefined {
   // 1. JSON-LD structured data (schema.org/Restaurant)
-  const jsonLdMatches = html.matchAll(
-    /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+  const jsonLdScripts = htmlElements(html, ["script"]).filter(
+    (script) => attribute(script.openTag, "type")?.toLowerCase() === "application/ld+json",
   );
-  for (const match of jsonLdMatches) {
+  for (const script of jsonLdScripts) {
     try {
-      const data = JSON.parse(match[1]?.trim() || "");
+      const data = JSON.parse(script.content.trim());
       const items = Array.isArray(data) ? data : data?.["@graph"] ? data["@graph"] : [data];
       for (const item of items) {
         if (item?.openingHours) {
@@ -467,11 +477,12 @@ export function extractOpeningHoursFromHtml(html: string): string | undefined {
   }
 
   // 2. Microdata itemprop="openingHours"
-  const itempropMatch =
-    html.match(/itemprop\s*=\s*["']openingHours["'][^>]*content\s*=\s*["']([^"']+)["']/i) ||
-    html.match(/itemprop\s*=\s*["']openingHours["'][^>]*>([^<]+)</i);
-  if (itempropMatch?.[1]) {
-    return itempropMatch[1].trim();
+  const marked = openTags(html).find((tag) => attribute(tag, "itemprop")?.toLowerCase() === "openinghours");
+  if (marked) {
+    const after = html.indexOf(marked) + marked.length;
+    const next = html.indexOf("<", after);
+    const hours = attribute(marked, "content") ?? html.slice(after, next < 0 ? after : next);
+    if (hours.trim()) return hours.trim();
   }
 
   // 3. Common schedule block pattern
@@ -479,7 +490,7 @@ export function extractOpeningHoursFromHtml(html: string): string | undefined {
     /(?:horari[s]?|horario[s]?|opening hours|business hours)[:\s]+([A-Za-zÀ-ÿ0-9:,\s\-–—/|]{8,80})/i;
   const match = html.match(textPattern);
   if (match?.[1]) {
-    const candidate = match[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const candidate = match[1].replace(/<[^<>]+>/g, " ").replace(/\s+/g, " ").trim();
     if (/\d{1,2}[:.]\d{2}/.test(candidate)) {
       return candidate.slice(0, 80);
     }
@@ -500,7 +511,7 @@ function pdfUpload(url: URL, buffer: Buffer): DiscoveredMenu {
 }
 
 function stripTags(value: string) {
-  return decodeEntities(value.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+  return decodeEntities(value.replace(/<[^<>]+>/g, " ")).replace(/\s+/g, " ").trim();
 }
 
 function decodeEntities(value: string) {
