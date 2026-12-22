@@ -15,6 +15,7 @@ import {
 } from "@vegan-tools/domain";
 import { withExternalRating } from "@vegan-tools/domain/external-rating-sources";
 import { getVenueStore } from "../venue-store.js";
+import { KnownRestaurants } from "../known-restaurants.js";
 import { CURATED_RESTAURANTS, findCuratedVenue } from "../curated-restaurants.js";
 import { evaluateOpeningHours } from "../opening-hours.js";
 import {
@@ -545,6 +546,7 @@ export interface RestaurantRoutesOptions {
   restaurantWebsiteFinder: RestaurantWebsiteFinder;
   restaurantMenuCache?: RestaurantMenuCache;
   verifyToken?: TokenVerifier;
+  knownRestaurants?: KnownRestaurants;
 }
 
 function isRestaurantLike(value: unknown): value is RestaurantCandidate {
@@ -577,6 +579,7 @@ export async function restaurantRoutes(
 ) {
   const { restaurantWebsiteFinder, restaurantMenuCache } = options;
   const verifyToken = options.verifyToken ?? createTokenVerifier();
+  const knownRestaurants = options.knownRestaurants ?? new KnownRestaurants();
 
   // Every restaurant these routes return gets its external rating, whatever provider found it.
   app.addHook("preSerialization", async (request, _reply, payload) =>
@@ -1950,9 +1953,18 @@ export async function restaurantRoutes(
 
     const venueStore = getVenueStore();
     if (edit.permanentlyClosed) {
+      // One account cannot make a place disappear for everyone.
+      if ((await venueStore.reportClosure(id, user.id)) < 2) {
+        return {
+          success: true,
+          closed: false,
+          message: "Closure reported. It applies to everyone when a second person confirms it.",
+        };
+      }
       await venueStore.markVenueClosed(id, user.id, edit.notes || "Reported closed by community");
       return {
         success: true,
+        closed: true,
         message: "Restaurant marked as permanently closed and tombstoned.",
       };
     }
@@ -1966,8 +1978,9 @@ export async function restaurantRoutes(
           address: edit.address || existing.address,
           websiteUrl: edit.websiteUrl || existing.websiteUrl,
           openingHours: edit.openingHours || existing.openingHours,
-          isVegan: edit.isVegan ?? existing.isVegan,
-          isVegetarian: edit.isVegetarian ?? existing.isVegetarian,
+          // One account can lower what a place claims, never raise it.
+          isVegan: edit.isVegan === false ? false : existing.isVegan,
+          isVegetarian: edit.isVegetarian === false ? false : existing.isVegetarian,
         },
         user.id,
         "DETAILS_EDITED",
@@ -2046,10 +2059,12 @@ export async function restaurantRoutes(
     }
 
     try {
+      const known = knownRestaurants.get(candidate.id);
       const websiteUrl = await restaurantWebsiteFinder.find(
-        candidate,
+        known ?? candidate,
         candidate.websiteUrl,
       );
+      if (known && !known.websiteUrl && websiteUrl) knownRestaurants.learn({ ...known, websiteUrl });
       return websiteUrl ? { ...candidate, websiteUrl } : candidate;
     } catch (error) {
       request.log.warn({ error }, "Official website search failed");
