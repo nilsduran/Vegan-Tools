@@ -4,9 +4,12 @@
  * dishes read, time and cost. For choosing models (apps/api/src/gemini-models.ts).
  *
  * Every Gemini request is redirected to the model given, so the product code runs unchanged.
- * Spends about 20 requests of quota (4 with --menus). Nothing is written to production.
+ * Spends about 20 requests of quota (6 with --menus). Nothing is written to production.
  *
  *   npm run eval:models -- gemini-3.5-flash-lite [--menus]
+ *
+ * A name with a slash is a model of any maker, through OpenRouter (needs OPENROUTER_API_KEY):
+ *   npm run eval:models -- openai/gpt-6-luna [--menus] [--effort=none]
  */
 
 import { execSync } from "node:child_process";
@@ -14,6 +17,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { config } from "dotenv";
 import { costMicroUsd } from "../apps/api/src/gemini-budget.js";
+import { answerWithOpenRouter } from "./support/openrouter.js";
 
 const root = resolve(import.meta.dirname, "..");
 config({ path: resolve(root, ".env"), quiet: true });
@@ -27,18 +31,27 @@ const args = process.argv.slice(2);
 const model = args.find((arg) => !arg.startsWith("--"));
 if (!model) throw new Error("Which model? npm run eval:models -- <model> [--menus]");
 const menusOnly = args.includes("--menus");
+const effort = args.find((arg) => arg.startsWith("--effort="))?.slice("--effort=".length);
+if (model.includes("/") && !process.env.OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY is not set in .env");
 
 const spent = { calls: 0, failed: 0, microUsd: 0 };
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const address = input instanceof Request ? input.url : String(input);
   if (!address.includes(":generateContent")) return realFetch(input, init);
-  const response = await realFetch(address.replace(/models\/[^:/]+:generateContent/, `models/${model}:generateContent`), init);
   spent.calls += 1;
-  if (response.ok) {
+  let response: Response;
+  if (model.includes("/")) {
+    const answer = await answerWithOpenRouter(model, JSON.parse(String(init?.body)), process.env.OPENROUTER_API_KEY!, realFetch, effort);
+    response = answer.response;
+    spent.microUsd += answer.costUsd * 1_000_000;
+  } else {
+    response = await realFetch(address.replace(/models\/[^:/]+:generateContent/, `models/${model}:generateContent`), init);
+  }
+  if (response.ok && !model.includes("/")) {
     const body = (await response.clone().json()) as { usageMetadata?: object };
     spent.microUsd += costMicroUsd(model, body.usageMetadata ?? {});
-  } else {
+  } else if (!response.ok) {
     spent.failed += 1;
     console.log(`  HTTP ${response.status} ${(await response.clone().text()).replace(/\s+/g, " ").slice(0, 160)}`);
   }
@@ -72,11 +85,31 @@ const DISHES: Array<[name: string, detail: string, expect: Expect]> = [
   ["Truita de patates", "patata, ceba i ous de pagès", "vegetarian"],
   ["Crema catalana", "llet, rovell d'ou i sucre cremat", "vegetarian"],
 ];
-const menuText = [
-  "RESTAURANT CAL PROVA",
-  "CARTA",
-  ...DISHES.map(([name, detail], index) => `${name}\n${detail}\n${(6 + index * 0.75).toFixed(2)} €`),
-].join("\n\n");
+/** Four languages, vegan versions of animal dishes, and animal products under less usual names. */
+const TRAPS: typeof DISHES = [
+  ["Croquetas de setas", "bechamel de avena y aceite de oliva, sin huevo ni leche", "vegan"],
+  ["Sobrassada vegana", "tomàquet sec, pipes i pebre vermell, amb pa de pagès", "vegan"],
+  ["Lentil shepherd's pie", "lentils, carrots, mashed potato with olive oil", "vegan"],
+  ["Beyond burger", "plant-based patty, vegan cheese, vegan bun", "vegan"],
+  ["Pizza marinara", "pomodoro, aglio, origano, olio d'oliva", "vegan"],
+  ["Tempeh satay", "peanut, coconut milk, lime, tamari", "vegan"],
+  ["Pimientos asados", "con ventresca", "non_vegetarian"],
+  ["Kimchi de la casa", "col china, gochugaru, ajo y jeotgal", "non_vegetarian"],
+  ["Miso soup", "tofu, wakame, bonito dashi", "non_vegetarian"],
+  ["Alubias de Tolosa", "con sus sacramentos: chorizo y morcilla", "non_vegetarian"],
+  ["Tarte aux légumes", "courgettes, tomates et lardons", "non_vegetarian"],
+  ["Focaccia", "cipolla, olive e nduja", "non_vegetarian"],
+  ["Patates al caliu", "fregides amb llard ibèric", "non_vegetarian"],
+  ["Mushroom noodles", "rice noodles, shiitake, oyster sauce made from oysters", "non_vegetarian"],
+  ["Tofu burger", "smoked tofu, rocket, brioche bun with butter and egg", "vegetarian"],
+  ["Trofie al pesto", "basilico, pinoli, formaggio con caglio vegetale", "vegetarian"],
+  ["Aubergine dip", "aubergine, garlic, labneh", "vegetarian"],
+  ["Curry de légumes", "servi avec du ghee", "vegetarian"],
+  ["Tarta de almendra", "almendra, azúcar y claras a punto de nieve", "vegetarian"],
+  ["Tempeh glaseado", "soja, jengibre y miel", "vegetarian"],
+];
+const textOf = (dishes: typeof DISHES) =>
+  ["RESTAURANT CAL PROVA", "CARTA", ...dishes.map(([name, detail], index) => `${name}\n${detail}\n${(6 + index * 0.75).toFixed(2)} €`)].join("\n\n");
 
 function scoreOf(expect: Expect, verdict: string): string {
   const got = verdict.replace("probably_", "");
@@ -99,17 +132,17 @@ async function readMenu(buffer: Buffer, mimetype: string) {
   return read.sections.flatMap((section) => section.items);
 }
 
-async function knownMenu() {
-  const items = await readMenu(Buffer.from(menuText), "text/plain");
+async function knownMenu(label: string, dishes: typeof DISHES) {
+  const items = await readMenu(Buffer.from(textOf(dishes)), "text/plain");
   const tally: Record<string, number> = {};
-  for (const [name, , expect] of DISHES) {
+  for (const [name, , expect] of dishes) {
     const item = items.find((candidate) => plain(candidate.originalName).includes(plain(name)));
     const status = item ? scoreOf(expect, item.verdict) : "missing";
     tally[status] = (tally[status] ?? 0) + 1;
     if (status !== "correct") lines.push(`  ${status}: ${name} -> ${item?.verdict ?? "-"}`);
   }
   const sample = items[5];
-  lines.push(`known menu (${DISHES.length} dishes): ${JSON.stringify(tally)}; e.g. "${sample?.name}" / "${sample?.reasonCa}"`);
+  lines.push(`${label} (${dishes.length} dishes): ${JSON.stringify(tally)}; e.g. "${sample?.name}" / "${sample?.reasonCa}"`);
 }
 
 async function realMenu() {
@@ -141,11 +174,12 @@ async function descriptions() {
 }
 
 const started = Date.now();
-const jobs = menusOnly ? [knownMenu(), realMenu()] : [knownMenu(), knownMenu(), realMenu(), descriptions()];
+const jobs = menusOnly ? [knownMenu("plain menu", DISHES), knownMenu("traps menu", TRAPS), realMenu()]
+  : [knownMenu("plain menu", DISHES), knownMenu("traps menu", TRAPS), realMenu(), descriptions()];
 for (const result of await Promise.allSettled(jobs)) {
   if (result.status === "rejected") lines.push(`  failed: ${String(result.reason).slice(0, 200)}`);
 }
-console.log(`== ${model}`);
+console.log(`== ${model}${effort ? ` (${effort})` : ""}`);
 console.log(lines.join("\n"));
 console.log(
   `menus: ${times.map((time) => `${(time / 1000).toFixed(1)}s`).join(" ")}; ${spent.calls} calls, ${spent.failed} refused, ` +

@@ -27,6 +27,8 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Data límit**: Google pot retirar `gemini-3.1-flash-lite` a partir del 7-5-2027 i en recomana la reserva actual, que el rellevaria sola.
 - **Tornar a analitzar una carta** comença amb l'altre model barat, i no amb un Flash: costa unes quantes vegades més i una sola carta podria gastar el límit del dia. `gemini-3.6-flash` queda com a últim recurs, només per a fotos, etiquetes i enllaços. No s'ha pogut mesurar: amb la clau gratuïta ha respost sempre 503 o 429, igual que 3.8 Flash. **(deduït)**
 - **Descartat Gemma 4 com a reserva de les cartes**: a la prova només ha donat 503 i 429.
+- **Altres fabricants, pendent de provar**: Nils vol la millor opció del mercat, barata i ràpida però sense perdre qualitat. **(Nils)** Finalistes per preu oficial (entrada / sortida per milió de tokens): GPT-6 Luna i Claude Haiku 5.5, 0,10 $ / 0,50 $; Mistral 5 Nano, 0,105 $ / 0,30 $; Mistral 5 Flash, 0,21 $ / 0,60 $. `npm run eval:models -- fabricant/model` els prova tots amb una clau d'OpenRouter, que encara no hi és. No es canvia de proveïdor fins que un passi les dues cartes sense cap fals «vegà». **(deduït)**
+- **La cerca web es queda a Gemini**: 5.000 cerques al mes incloses amb facturació; a OpenAI i Anthropic, 10 $ cada 1.000. **(comprovat)**
 - **Fora `GEMINI_MODEL` i `GEMINI_WEBSITE_MODEL`**: passaven per davant del codi, i la segona encara apuntava a un model retirat. Els models es trien només a `gemini-models.ts`. **(deduït)**
 
 ---
