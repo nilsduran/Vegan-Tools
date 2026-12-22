@@ -116,7 +116,7 @@ export class SupabaseMenuSourceStore implements MenuSourceStore {
           "Content-Type": upload.mimetype,
           "x-upsert": "false",
         }),
-        body: upload.buffer,
+        body: upload.buffer as Buffer<ArrayBuffer>,
       });
       if (!response.ok) {
         throw new Error(`Supabase menu source upload failed (${response.status}).`);
