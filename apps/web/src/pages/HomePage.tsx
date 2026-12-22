@@ -185,7 +185,7 @@ export function HomePage() {
         <header className="home-greeting-banner">
           <div className="home-greeting-title-wrap">
             <h1 className="home-greeting-title">
-              {tx("What do you want to eat today?")}
+              {tx("Is it vegan?")}
             </h1>
             <button
               type="button"
@@ -203,7 +203,7 @@ export function HomePage() {
             {tx(
               RECIPES_ENABLED
                 ? "Check ingredients in seconds, discover vegan-friendly restaurants on the map and veganize any recipe with ease."
-                : "Check ingredients in seconds and find out what you can order at any restaurant.",
+                : "Scan a product, read a restaurant's menu or find vegan places nearby.",
             )}
           </p>
         </header>

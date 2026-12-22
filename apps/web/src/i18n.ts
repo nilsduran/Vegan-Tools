@@ -475,8 +475,8 @@ export const caPhrases = {
   "Scientific evidence hierarchy to verify ingredients.": "Jerarquia d'evidències contrastades per avalar cada ingredient.",
   "Check ingredients in seconds, discover vegan-friendly restaurants on the map and veganize any recipe with ease.":
     "Comprova ingredients amb la càmera, descobreix restaurants 100% vegans i adapta qualsevol recepta en segons.",
-  "Check ingredients in seconds and find out what you can order at any restaurant.":
-    "Comprova ingredients en segons i descobreix què pots demanar a qualsevol restaurant.",
+  "Scan a product, read a restaurant's menu or find vegan places nearby.":
+    "Escaneja un producte, llegeix la carta d'un restaurant o troba locals vegans a prop.",
   "Search restaurant, city or barcode…": "Cerca un restaurant, ciutat o codi de barres…",
   "Scan barcodes or take photos of ingredient labels to instantly flag animal derivatives and E-numbers.":
     "Escaneja el codi de barres o fes una foto a l'etiqueta d'ingredients per detectar additius i derivats animals.",
@@ -498,8 +498,7 @@ export const caPhrases = {
   "Take photo with native camera": "Fes una foto nativa (sense permisos de navegador)",
   "Master vegan recipes and smart converter to adapt traditional dishes, sauces and pastries.":
     "Receptari mestre i veganitzador intel·ligent per transformar canelons, crema catalana o rebosteria.",
-  "What do you want to eat today?": "Què vols menjar avui?",
-  "What do you want to eat today in": "Què vols menjar avui a",
+  "Is it vegan?": "És vegà?",
   "Scan product": "Escanejar producte",
   "Find restaurants": "Trobar restaurants",
   "Page not found": "No hem trobat aquesta pàgina",
