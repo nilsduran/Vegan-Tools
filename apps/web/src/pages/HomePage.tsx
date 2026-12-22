@@ -118,7 +118,7 @@ export function HomePage() {
       if (!active) return;
       const hub = findClosestCityHub(latitude, longitude);
       setUserCity(name ?? hub?.name ?? "My location");
-      setFeaturedPlaces((hub ?? DEFAULT_HUB).restaurants.slice(0, 8));
+      setFeaturedPlaces((hub ?? DEFAULT_HUB).restaurants.filter((r) => r.isFeatured).slice(0, 8));
       setFeaturedElsewhere(hub ? undefined : DEFAULT_HUB.name);
 
       // Also query live curated endpoint for up-to-date hours / reviews

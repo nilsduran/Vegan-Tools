@@ -655,12 +655,13 @@ export async function restaurantRoutes(
       reply.header("Cache-Control", "public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400");
       const latitude = Number(request.query.latitude);
       const longitude = Number(request.query.longitude);
-      const limit = Math.min(Math.max(Number(request.query.limit) || 12, 1), 50);
+      const limit = Math.min(Math.max(Number(request.query.limit) || 20, 1), 50);
       const hasLocation =
         Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
         Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
 
-      const activeCurated = CURATED_RESTAURANTS.filter((r) => !isPermanentlyClosedVenue(r));
+      // The starting view of the home page and the map: featured places only.
+      const activeCurated = CURATED_RESTAURANTS.filter((r) => r.isFeatured && !isPermanentlyClosedVenue(r));
 
       if (!hasLocation) {
         return activeCurated.slice(0, limit).map((r) => ({
