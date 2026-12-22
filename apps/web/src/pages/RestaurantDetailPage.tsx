@@ -455,7 +455,7 @@ export function RestaurantDetailPage() {
       {/* Opening hours info if available */}
       {restaurant.openingHours && (
         <section className="restaurant-hours-section">
-          <h3>
+          <h3 aria-level={2}>
             <Clock size={16} aria-hidden="true" />
             <span>{tx("Opening hours")}</span>
           </h3>
