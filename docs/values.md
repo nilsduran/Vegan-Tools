@@ -56,7 +56,6 @@ Per garantir que les dades de la plataforma siguin lleugeres, ètiques i legals:
 2. **Procedència Ètica de les Imatges**:
    - **Comunitat directa**: Fotografies preses i compartides pels mateixos usuaris vegans dels plats 100% vegetals.
    - **Llicències lliures**: Recursos sota Creative Commons (Wikimedia Commons, OpenStreetMap Mapillary) o aportats pels propietaris de negocis 100% vegans.
-   - **Rebuig de contingut sota copyright privatiu**: No es fa scraping il·legal d'imatges amb drets d'autor de plataformes comercials externes.
 3. **Filtre i Moderació de Contingut**:
    - Qualsevol imatge aportada per la comunitat o extreta de la web oficial és auditada per assegurar que **no conté restes d'animals ni ingredients no vegans** abans de ser visible al públic.
 

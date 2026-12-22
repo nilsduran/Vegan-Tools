@@ -78,12 +78,25 @@ describe("ResourcesPage", () => {
     expect(screen.getByRole("img", { name: /75% would be set free and 25% would be enough/ })).toBeDefined();
   });
 
-  it("suggests giving to evaluated organisations and Catalan ones, not to sanctuaries", () => {
+  it("suggests one organisation for the world and one in Catalan, not sanctuaries", () => {
     const { container } = renderPage("ca");
-    for (const name of ["Observatorio de Bienestar Animal", "The Humane League", "ADDA", "Associació Vegana de Catalunya"]) {
+    for (const name of ["The Humane League", "ADDA"]) {
       expect(screen.getByRole("link", { name })).toBeDefined();
     }
     expect(container.textContent).not.toMatch(/santuari/i);
+  });
+
+  it("asks people to tell their friends about Vegan Tools and copies the link when the browser can't share", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, language: "ca", share: undefined, clipboard: { writeText } });
+    try {
+      renderPage("ca");
+      fireEvent.click(screen.getByRole("button", { name: "Digues-ho als amics" }));
+      expect(await screen.findByRole("button", { name: "Enllaç copiat!" })).toBeDefined();
+      expect(writeText).toHaveBeenCalledWith(window.location.origin);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("shows real posters, covers and thumbnails from our own site, with no players, and drops the links that died", () => {

@@ -259,13 +259,18 @@
 
 .res-close > p { max-width: 36rem; margin: 0; font-size: 1.1rem; line-height: 1.6; }
 .res-close .res-link { color: #d9f99d; }
-.res-giving { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem clamp(2rem, 6vw, 4rem); margin-top: 2.5rem; }
-.res-giving h3 { margin: 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.015em; }
+.res-giving { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem clamp(1.75rem, 4vw, 3rem); margin-top: 2.5rem; }
+.res-giving > div { padding-top: 1.1rem; border-top: 1px solid rgba(255, 255, 255, 0.18); }
+.res-giving h3 { margin: 0 0 0.6rem; font-size: 1rem; font-weight: 650; }
+.res-giving > div > .res-link { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.015em; }
 .res-giving p { margin: 0.4rem 0 0; line-height: 1.55; }
-.res-giving ul { margin: 1.25rem 0 0; padding: 0; list-style: none; }
-.res-giving li { padding: 0.9rem 0; border-top: 1px solid rgba(255, 255, 255, 0.18); }
-.res-giving li > .res-link { font-size: 1.12rem; font-weight: 750; }
+.res-giving .res-why { font-size: 0.92rem; }
+.res-giving .res-button { margin-top: 1.1rem; white-space: nowrap; }
 .res-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 2rem; }
+
+@media (max-width: 900px) {
+  .res-giving { grid-template-columns: 1fr; }
+}
 
 @media (max-width: 720px) {
   .res-land { grid-template-columns: 1fr; }
@@ -277,7 +282,6 @@
   .guess-option svg { width: 84px; }
   .guess-reveal { flex-direction: column; align-items: flex-start; gap: 1rem; min-height: 6rem; }
   .shelf-videos { grid-template-columns: 1fr; }
-  .res-giving { grid-template-columns: 1fr; }
   :is(.shelf-films, .shelf-books) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shelf-tabs { gap: 0.4rem; }
   .shelf-tabs button { padding: 0.7rem 0.65rem; }

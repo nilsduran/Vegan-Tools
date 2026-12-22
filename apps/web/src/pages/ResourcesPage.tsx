@@ -9,7 +9,7 @@
  */
 
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, ExternalLink, MapPin, ScanLine } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, MapPin, ScanLine, Share2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AnimalFace, type AnimalKind } from "../components/AnimalFace";
 import { VideoEmbed } from "../components/VideoEmbed";
@@ -411,48 +411,50 @@ const HISTORY: { when: string; what: string }[] = [
 
 // ── Where to give ───────────────────────────────────────────────────────
 
-type Organisation = { name: string; what: string; href: string; ca?: { name: string; href: string } };
-
-const GIVING: { where: string; why: string; list: Organisation[] }[] = [
+// One organisation for the whole world and one from here. Changing the choice means changing these two entries.
+const GIVING: { where: string; name: string; what: string; why: string; href: string; list?: string }[] = [
   {
     where: "Around the world",
+    name: "The Humane League",
+    what: "It gets companies to give up cages, and checks that they keep their word.",
     why: "Recommended by Animal Charity Evaluators, which studies how much each organisation achieves with the money it receives.",
-    list: [
-      {
-        name: "Animal Welfare Observatory",
-        what: "From Spain, it gets companies and laws to change for hens, chickens and fishes.",
-        href: "https://animalwelfareobservatory.org/",
-        ca: { name: "Observatorio de Bienestar Animal", href: "https://observatoriodebienestaranimal.org/" },
-      },
-      {
-        name: "The Humane League",
-        what: "It gets companies to give up cages, and checks that they keep their word.",
-        href: "https://thehumaneleague.org/",
-      },
-      {
-        name: "Shrimp Welfare Project",
-        what: "It works for farmed shrimps, among the most numerous and most forgotten animals.",
-        href: "https://www.shrimpwelfareproject.org/",
-      },
-    ],
+    href: "https://thehumaneleague.org/",
+    list: "https://animalcharityevaluators.org/recommended-charities/",
   },
   {
     where: "In Catalonia, and in Catalan",
-    why: "They are not on the Animal Charity Evaluators list. We chose them for what they work on and because they speak to people in Catalan.",
-    list: [
-      {
-        name: "ADDA",
-        what: "Defending animals since 1976. It asks the Catalan government to stop new pig megafarms.",
-        href: "https://www.addaong.org/ca/",
-      },
-      {
-        name: "Associació Vegana de Catalunya",
-        what: "It spreads veganism with workshops, courses and Vegan Fest.",
-        href: "https://associacioveganacatalunya.org/",
-      },
-    ],
+    name: "ADDA",
+    what: "Defending animals since 1976. It asks the Catalan government to stop new pig megafarms.",
+    why: "It isn't on the Animal Charity Evaluators list. We chose it for what it works on and because it speaks to people in Catalan.",
+    href: "https://www.addaong.org/ca/",
   },
 ];
+
+function TellFriends() {
+  const [copied, setCopied] = useState(false);
+
+  const share = async () => {
+    const url = window.location.origin;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Vegan Tools", text: tx("Vegan places, menus and ingredients, all in one site."), url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2200);
+      }
+    } catch {
+      // Cancelled, or the browser doesn't allow it
+    }
+  };
+
+  return (
+    <button type="button" className="res-button" onClick={share}>
+      <Share2 size={16} aria-hidden="true" />
+      <span aria-live="polite">{copied ? tx("Link copied!") : tx("Tell your friends")}</span>
+    </button>
+  );
+}
 
 // ── Page ────────────────────────────────────────────────────────────────
 
@@ -581,26 +583,21 @@ export function ResourcesPage() {
           )}
         </p>
         <div className="res-giving">
-          {GIVING.map(({ where, why, list }, index) => (
-            <div key={where}>
+          {GIVING.map(({ where, name, what, why, href, list }) => (
+            <div key={name}>
               <h3>{tx(where)}</h3>
-              <p>
-                {tx(why)}{" "}
-                {index === 0 && <Out href="https://animalcharityevaluators.org/recommended-charities/">{tx("See the full list")}</Out>}
+              <Out href={href}>{name}</Out>
+              <p>{tx(what)}</p>
+              <p className="res-why">
+                {tx(why)} {list && <Out href={list}>{tx("See the full list")}</Out>}
               </p>
-              <ul>
-                {list.map((organisation) => {
-                  const { name, what, href } = language === "ca" ? { ...organisation, ...organisation.ca } : organisation;
-                  return (
-                    <li key={name}>
-                      <Out href={href}>{name}</Out>
-                      <p>{tx(what)}</p>
-                    </li>
-                  );
-                })}
-              </ul>
             </div>
           ))}
+          <div>
+            <h3>{tx("And Vegan Tools?")}</h3>
+            <p>{tx("We don't take donations yet. What helps us most right now is that you tell your vegan friends about us.")}</p>
+            <TellFriends />
+          </div>
         </div>
       </section>
 
