@@ -54,7 +54,7 @@ function friendlyMenuError(error: unknown): string {
     return "Menu analysis is not configured on the API server.";
   }
   if (/model.*unavailable|not found/i.test(message)) {
-    return "The configured Gemini model is unavailable. Check GEMINI_MODEL on the API server.";
+    return "The menu service is busy right now. Please try again in a moment.";
   }
   if (/took too long|timeout/i.test(message)) {
     return "Menu analysis took too long. Please try again with a clear image.";

@@ -20,6 +20,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-22 — Models de Gemini: el més barat que encerta el mateix
+
+- **Encàrrec**: models moderns i adequats, amb el mínim cost necessari. **(Nils)**
+- **Primer model per a tot: `gemini-3.1-flash-lite`**, i `gemini-3.5-flash-lite` de reserva. En una carta de 18 plats amb resposta coneguda, llegida 3 o 4 cops per model, repeteixen els mateixos dos errors (un cop, 3.1 només un), cap d'ells un fals «vegà»; llegeixen els mateixos 69 plats del PDF de Casa Carmen; i el primer costa un 40 % menys. Mostra petita: `npm run eval:models` la repeteix. **(comprovat)**
+- **Data límit**: Google pot retirar `gemini-3.1-flash-lite` a partir del 7-5-2027 i en recomana la reserva actual, que el rellevaria sola.
+- **Tornar a analitzar una carta** comença amb l'altre model barat, i no amb un Flash: costa unes quantes vegades més i una sola carta podria gastar el límit del dia. `gemini-3.6-flash` queda com a últim recurs, només per a fotos, etiquetes i enllaços. No s'ha pogut mesurar: amb la clau gratuïta ha respost sempre 503 o 429, igual que 3.8 Flash. **(deduït)**
+- **Descartat Gemma 4 com a reserva de les cartes**: a la prova només ha donat 503 i 429.
+- **Fora `GEMINI_MODEL` i `GEMINI_WEBSITE_MODEL`**: passaven per davant del codi, i la segona encara apuntava a un model retirat. Els models es trien només a `gemini-models.ts`. **(deduït)**
+
+---
+
 ## 2026-12-22 — Velocitat del veredicte de productes i de l'anàlisi de cartes
 
 - **Encàrrec.** Millorar la velocitat dels dos colls d'ampolla: saber si una cosa és vegana, i l'anàlisi de la carta. **(Nils)** La resta de punts són **(deduït)**.

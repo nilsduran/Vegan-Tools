@@ -6,6 +6,7 @@ import { execSync } from "node:child_process";
 import { resolve } from "node:path";
 import { config } from "dotenv";
 import { GoogleGenAI } from "@google/genai";
+import { SCAN_MODELS } from "../apps/api/src/gemini-models.js";
 
 const root = resolve(import.meta.dirname, "..");
 config({ path: resolve(root, ".env"), quiet: true });
@@ -16,7 +17,7 @@ config({ path: resolve(root, common, "..", ".env"), quiet: true });
 const pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC";
 const models = process.argv.slice(2).length
   ? process.argv.slice(2)
-  : ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  : SCAN_MODELS;
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 for (const model of models) {
   const started = Date.now();

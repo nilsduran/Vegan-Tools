@@ -4,6 +4,7 @@ import type {
   MenuItemModification,
 } from "@vegan-tools/domain";
 import { generateOnce } from "./gemini.js";
+import { TEXT_MODELS } from "./gemini-models.js";
 
 export interface PolishedDishFeedback {
   reason: string;
@@ -103,12 +104,7 @@ export class GeminiDishFeedbackPolisher implements DishFeedbackPolisher {
     }
 
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const models = [
-      process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite",
-      "gemini-3.5-flash-lite",
-    ];
-
-    const prompt = `You are a culinary data normalizer for a vegan/vegetarian guide app.
+        const prompt = `You are a culinary data normalizer for a vegan/vegetarian guide app.
 A user provided feedback for a dish in a restaurant menu.
 
 Dish context:
@@ -132,7 +128,7 @@ Rules for evaluation:
    - English: "Ask without [ingredient]" or "Request [substitute] instead of [ingredient]".
    - Catalan: "Demanar sense [ingredient]" or "Demanar canvi de [ingredient] per [substitut]".`;
 
-    for (const model of models) {
+    for (const model of TEXT_MODELS) {
       try {
         const response = await generateOnce(ai, "feedback", {
           model,
@@ -201,19 +197,14 @@ Rules for evaluation:
     }
 
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const models = [
-      process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite",
-      "gemini-3.5-flash-lite",
-    ];
-
-    const prompt = `A user provided a restaurant-wide note or warning (e.g. shared fryers, cross-contamination, bread contains milk, etc.).
+        const prompt = `A user provided a restaurant-wide note or warning (e.g. shared fryers, cross-contamination, bread contains milk, etc.).
 Raw user text (may be in Catalan, Spanish, English, etc., with typos): "${trimmed}"
 
 Task:
 1. If the input is nonsense, gibberish or spam, set "isMeaningful" to false.
 2. If meaningful, produce a clear, standardized note in English (communityNotes) and Catalan (communityNotesCa).`;
 
-    for (const model of models) {
+    for (const model of TEXT_MODELS) {
       try {
         const response = await generateOnce(ai, "feedback", {
           model,

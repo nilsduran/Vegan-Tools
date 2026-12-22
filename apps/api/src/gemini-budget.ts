@@ -34,8 +34,7 @@ export interface TokenUsage {
  */
 const PRICES: Array<{ model: RegExp; input: number; output: number }> = [
   { model: /^gemini-3\.1-flash-lite/, input: 0.25, output: 1.5 },
-  // Google answers gemini-2.5-flash with gemini-3.5-flash-lite since December 2026.
-  { model: /^gemini-(3\.5-flash-lite|2\.5-flash$)/, input: 0.3, output: 2.5 },
+  { model: /^gemini-3\.5-flash-lite/, input: 0.3, output: 2.5 },
 ];
 /** Flash models, and any model not listed: better to stop early than to overspend. */
 const HIGHEST_PRICE = { input: 1.5, output: 7.5 };

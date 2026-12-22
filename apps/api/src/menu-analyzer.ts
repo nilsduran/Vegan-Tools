@@ -16,6 +16,7 @@ import {
   type MenuDraft,
 } from "@vegan-tools/domain";
 import { generateWithFallback } from "./gemini.js";
+import { MENU_MODELS, MENU_REREAD_MODELS } from "./gemini-models.js";
 import { verifyVeganDishes, type DishReview, type DishToReview } from "./menu-verification.js";
 
 interface Upload {
@@ -162,17 +163,7 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
       },
     };
 
-    const configuredModel = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
-    const backupModels = [
-      "gemini-3.1-flash-lite",
-      "gemma-4-31b-it",
-      "gemma-4-26b-a4b-it",
-    ];
-
-    // Quan l'usuari demana aprofundir (highAccuracy / si l'extracció ha fallat), utilitzem gemini-3.5-flash
-    const models = options?.highAccuracy
-      ? [...new Set(["gemini-3.5-flash", configuredModel, ...backupModels])]
-      : [...new Set([configuredModel, ...backupModels, "gemini-3.5-flash"])];
+    const models = options?.highAccuracy ? MENU_REREAD_MODELS : MENU_MODELS;
     const response = await generateWithFallback(ai, request, {
       feature: "menu",
       models,
