@@ -609,7 +609,10 @@ export async function restaurantRoutes(
         mapUrl: "",
         provider: "curated",
       };
-      const cached = await restaurantMenuCache.get(dummyCandidate);
+      const cached = await restaurantMenuCache.get(dummyCandidate).catch((error: unknown) => {
+        request.log.warn({ error }, "Shared menu cache read failed");
+        return undefined;
+      });
       usageCounters.increment(cached?.menu ? "menus.cache.hit" : "menus.cache.miss");
       if (cached?.menu) {
         reply.header("Cache-Control", "public, max-age=1800");

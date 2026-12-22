@@ -19,7 +19,7 @@ import { lookupOpenFoodFacts } from "../open-food-facts.js";
 import { lookupOpenBeautyFacts } from "../open-beauty-facts.js";
 import { lookupOpenProductsFacts } from "../open-products-facts.js";
 import type { UniversalAnalyzer } from "../universal-analyzer.js";
-import { applyResearch, needsResearch, pickPrimaryRecord } from "../product-resolver.js";
+import { applyResearch, firstRecords, needsResearch, pickPrimaryRecord } from "../product-resolver.js";
 import type { IngredientExtractor } from "../ingredient-extractor.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 
@@ -64,7 +64,7 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
   const verifyToken = options.verifyToken ?? createTokenVerifier();
 
   // An unknown barcode costs a web search with Gemini.
-  app.get<{ Params: { gtin: string } }>("/v1/products/:gtin", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request, reply) => {
+  app.get<{ Params: { gtin: string }; Querystring: { language?: string } }>("/v1/products/:gtin", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request, reply) => {
     const gtin = normalizeGtin(request.params.gtin);
     if (!isValidGtin(gtin)) {
       return reply.code(400).send({ code: "INVALID_GTIN", message: "Invalid GTIN check digit." });
@@ -73,23 +73,22 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
     const cached = await repo.getProduct(gtin);
     if (cached?.classifierVersion === CLASSIFIER_VERSION) return cached;
 
-    // Every database is asked at once; records are combined (product-resolver.ts).
-    const lookups = await Promise.allSettled([
-      lookupOpenFoodFacts(gtin),
-      lookupOpenBeautyFacts(gtin),
-      lookupOpenProductsFacts(gtin),
-    ]);
-    for (const lookup of lookups) {
-      if (lookup.status === "rejected") {
-        request.log.warn({ error: lookup.reason }, "Open Facts lookup failed");
-      }
-    }
-    const records = lookups.flatMap((lookup) => (lookup.status === "fulfilled" && lookup.value ? [lookup.value] : []));
+    // Every database is asked at once; the one that has the barcode answers (product-resolver.ts).
+    const records = await firstRecords(
+      [lookupOpenFoodFacts(gtin), lookupOpenBeautyFacts(gtin), lookupOpenProductsFacts(gtin)],
+      (error) => request.log.warn({ error }, "Open Facts lookup failed"),
+    );
     let product = pickPrimaryRecord(records);
 
     // Cache only answers worth keeping: a failed web search must be retried next time.
     let cacheable = true;
     if (needsResearch(product) && options.universalAnalyzer) {
+      // The page asks about a cosmetic's brand as soon as it has the product: start that
+      // search now, alongside this one, instead of after it.
+      const brand = product?.category === "beauty" ? product.brand?.split(",")[0]?.trim() : undefined;
+      if (brand && request.query.language) {
+        options.universalAnalyzer.findBrandEthics(brand, request.query.language === "ca" ? "ca" : "en").catch(() => {});
+      }
       // No ingredient list anywhere, or an unknown barcode: search the web.
       try {
         const research = await withTimeout(
@@ -105,7 +104,10 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
     }
 
     if (product) {
-      if (cacheable) await repo.saveProduct(product);
+      if (cacheable) {
+        // The answer does not wait for the copy kept for next time.
+        repo.saveProduct(product).catch((error: unknown) => request.log.warn({ error }, "Product could not be saved"));
+      }
       return product;
     }
 

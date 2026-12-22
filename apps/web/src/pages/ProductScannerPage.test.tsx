@@ -136,7 +136,7 @@ describe("ProductScannerPage Form UI", () => {
     await user.click(searchButton);
 
     await waitFor(() => {
-      expect(api.getProduct).toHaveBeenCalledWith("3017620422003");
+      expect(api.getProduct).toHaveBeenCalledWith("3017620422003", expect.any(String));
     });
 
     expect(await screen.findByText("Nutella")).toBeDefined();
@@ -169,7 +169,7 @@ describe("ProductScannerPage Form UI", () => {
     await user.click(scanButton);
 
     await waitFor(() => {
-      expect(api.getProduct).toHaveBeenCalledWith("3017620422003");
+      expect(api.getProduct).toHaveBeenCalledWith("3017620422003", expect.any(String));
     });
 
     expect(await screen.findByText("Oat Milk")).toBeDefined();
@@ -311,7 +311,7 @@ describe("ProductScannerPage Form UI", () => {
     const fileInput = screen.getByTestId("scan-photo-input") as HTMLInputElement;
     fireEvent.change(fileInput, { target: { files: [new File(["x"], "barcode.jpg", { type: "image/jpeg" })] } });
 
-    await waitFor(() => expect(api.getProduct).toHaveBeenCalledWith("3017620422003"));
+    await waitFor(() => expect(api.getProduct).toHaveBeenCalledWith("3017620422003", expect.any(String)));
     expect(api.analyzeScanPhoto).not.toHaveBeenCalled();
   });
 

@@ -396,19 +396,39 @@ export function BarcodeCamera({ onDetected, onPhoto }: { onDetected: (value: str
 
 export const NO_CODE_IN_PHOTO = "No code was found in the photo. Try a closer, sharper photo or type the number.";
 
+const RARE_FORMATS_SIDE = 2048;
+
+/** The picture drawn smaller, or undefined when it already fits. */
+function smallerCopy(img: HTMLImageElement, longestSide: number): HTMLCanvasElement | undefined {
+  const scale = longestSide / Math.max(img.naturalWidth, img.naturalHeight);
+  if (!(scale < 1)) return undefined;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.naturalWidth * scale);
+  canvas.height = Math.round(img.naturalHeight * scale);
+  const context = canvas.getContext("2d");
+  if (!context) return undefined;
+  context.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 /** Reads a barcode or QR code from a still photo; undefined when none is readable. */
 export async function readCodeFromPhoto(file: File): Promise<string | undefined> {
   if (typeof URL.createObjectURL !== "function") return undefined;
   const url = URL.createObjectURL(file);
   try {
-    const detector = await createBarcodeDetector(PHOTO_BARCODE_FORMATS);
     const img = new Image();
     img.src = url;
     await img.decode();
-    const results = await detector.detect(img);
-    const value = results
-      .map((result) => result.rawValue)
-      .find((raw) => raw && classifyScannedCode(raw).kind !== "invalid_gtin");
+    const read = async (formats: string[], source: CanvasImageSource) =>
+      (await (await createBarcodeDetector(formats)).detect(source))
+        .map((result) => result.rawValue)
+        .find((raw) => raw && classifyScannedCode(raw).kind !== "invalid_gtin");
+    // Every format on a 12 MP photo froze the page for 6 s on a computer (December 2026).
+    // The usual codes are searched at full size (0.8 s); the rest, on a smaller copy (1 s).
+    const smaller = smallerCopy(img, RARE_FORMATS_SIDE);
+    const value = smaller
+      ? (await read(LIVE_BARCODE_FORMATS, img)) ?? (await read(PHOTO_BARCODE_FORMATS, smaller))
+      : await read(PHOTO_BARCODE_FORMATS, img);
     if (value) navigator.vibrate?.(100);
     return value;
   } catch (error) {

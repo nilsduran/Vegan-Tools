@@ -62,6 +62,12 @@ export class MemoryRestaurantMenuCache implements RestaurantMenuCache {
   }
 }
 
+/**
+ * Menus analysed before this date never had the second look at their vegan dishes
+ * (menu-verification.ts), so they are read again instead of served from the cache.
+ */
+const VERIFIED_SINCE = "2026-11-23T00:00:00Z";
+
 export class SupabaseRestaurantMenuCache implements RestaurantMenuCache {
   constructor(
     private readonly url: string,
@@ -79,19 +85,23 @@ export class SupabaseRestaurantMenuCache implements RestaurantMenuCache {
 
   async get(restaurant: RestaurantCandidate) {
     const endpoint = new URL("/rest/v1/restaurant_menu_cache", this.url);
-    endpoint.searchParams.set("select", "payload,saved_at");
+    endpoint.searchParams.set("select", "restaurant,menu,updated_at");
     endpoint.searchParams.set("restaurant_key", `eq.${restaurantKey(restaurant)}`);
+    endpoint.searchParams.set("updated_at", `gte.${VERIFIED_SINCE}`);
     endpoint.searchParams.set("limit", "1");
-    try {
-      const response = await fetch(endpoint.toString(), {
-        headers: this.headers(),
-      });
-      if (!response.ok) return undefined;
-      const rows = (await response.json()) as Array<{ payload: CachedRestaurantMenu }>;
-      return rows[0]?.payload;
-    } catch {
-      return undefined;
+    const response = await fetch(endpoint.toString(), {
+      headers: this.headers(),
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) {
+      throw new Error(`Shared menu cache read failed (${response.status}).`);
     }
+    const [row] = (await response.json()) as Array<{
+      restaurant: RestaurantCandidate;
+      menu: MenuDraft;
+      updated_at: string;
+    }>;
+    return row ? { restaurant: row.restaurant, menu: cachedMenu(row.menu), savedAt: row.updated_at } : undefined;
   }
 
   async list(limit = 12) {

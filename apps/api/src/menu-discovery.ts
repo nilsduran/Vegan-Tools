@@ -54,6 +54,9 @@ export interface MenuDiscoverer {
   discover(websiteUrl: string): Promise<DiscoveredMenu>;
 }
 
+/** Pages downloaded ahead of the one being read; a restaurant's website is often a small server. */
+const DOWNLOADS_AHEAD = 3;
+
 export class WebsiteMenuDiscoverer implements MenuDiscoverer {
   async discover(websiteUrl: string): Promise<DiscoveredMenu> {
     const raw = !/^https?:\/\//i.test(websiteUrl.trim()) ? `https://${websiteUrl.trim()}` : websiteUrl.trim();
@@ -116,12 +119,28 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
     const visited = new Set([homepage.url.toString()]);
     let bestCandidate: { page: DownloadedPage; text: string; score: number } | undefined;
 
+    // Pages are judged one by one, in order, but the next few are already downloading:
+    // most guesses are 404s, and waiting for each in turn took most of the search.
+    const downloads = new Map<string, Promise<DownloadedPage>>();
+    const download = (url: URL) => {
+      const key = url.toString();
+      let page = downloads.get(key);
+      if (!page) {
+        page = downloadPublicUrl(url);
+        page.catch(() => {});
+        downloads.set(key, page);
+      }
+      return page;
+    };
+
     while (queue.length > 0 && visited.size <= 16) {
       const candidate = queue.shift();
       if (!candidate || visited.has(candidate.url.toString())) continue;
       visited.add(candidate.url.toString());
       try {
-        const page = await downloadPublicUrl(candidate.url);
+        const current = download(candidate.url);
+        for (const upcoming of queue.slice(0, DOWNLOADS_AHEAD)) void download(upcoming.url).catch(() => {});
+        const page = await current;
         if (page.mimetype === "application/pdf") return pdfUpload(page.url, page.buffer);
         if (page.mimetype.includes("html")) {
           pages.push(page);

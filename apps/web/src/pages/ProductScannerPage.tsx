@@ -154,7 +154,7 @@ export function ProductScannerPage() {
   const [revealedImages, setRevealedImages] = useState<Record<string, boolean>>({});
   const lookup = useQuery({
     queryKey: ["product", routeGtin],
-    queryFn: () => getProduct(routeGtin ?? ""),
+    queryFn: () => getProduct(routeGtin ?? "", language),
     enabled: Boolean(routeGtin),
   });
   // Cosmetics: the verdict waits for the brand check, so it is given once.

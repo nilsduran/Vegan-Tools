@@ -21,11 +21,12 @@ function stubDatabases(found: Partial<Record<"food" | "beauty" | "products", obj
 afterEach(() => vi.unstubAllGlobals());
 
 describe("GET /v1/products/:gtin across the Open Facts databases", () => {
-  it("prefers the food database when several know the barcode", async () => {
-    stubDatabases({
-      food: { product_name: "Oat drink", ingredients_text: "water, oats", labels_tags: ["en:vegan"] },
-      products: { product_name: "Should not win" },
-    });
+  it("answers from the one database that has the barcode, without waiting for the others", async () => {
+    // Open Facts files a barcode in a single database; the others say "different product type".
+    stubDatabases({ food: { product_name: "Oat drink", ingredients_text: "water, oats", labels_tags: ["en:vegan"] } });
+    const known = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: string | URL | Request) =>
+      String(input).includes("openfoodfacts") ? known(input) : new Promise(() => {}));
     const app = await buildApp({ repo: new MemoryRepository() });
     const res = await app.inject({ method: "GET", url: `/v1/products/${GTIN}` });
     expect(res.json()).toMatchObject({ productName: "Oat drink", category: "food" });
