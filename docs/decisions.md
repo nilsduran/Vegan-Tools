@@ -10,6 +10,16 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-22 — Gemini: 5 $ de prepagament a producció, gratuït per desenvolupar
+
+- **Per què.** Les condicions de Gemini només permeten el servei de pagament en una app oberta a usuaris de la UE, i el pla gratuït ja no inclou la cerca de Google amb els models de text Gemini 3 (comprovat el 22-12-2026: 429).
+- **Decisió**: saldo de prepagament de 5 $ i un límit diari; per desenvolupar i avaluar, sobretot plans gratuïts, perquè no hi ha pressupost. **(Nils)**
+- **Com**: dos projectes de Google. La clau del projecte amb saldo només és a Render, amb `GEMINI_DAILY_BUDGET_USD`; la de `.env` és d'un projecte sense facturació i no pot gastar. Recàrrega automàtica desactivada. **(deduït)**
+- **El límit** (`gemini-budget.ts`) suma el cost estimat de cada resposta segons els tokens i el desa a `usage_counters` (`gemini.cost_microusd`), perquè Render reinicia l'API sovint. En arribar-hi, el reconeixement s'atura fins l'endemà (UTC); les cartes desades i els codis de barres continuen funcionant. No compta el cost de la cerca de Google, gratuïta fins a 5.000 cerques al mes. **(deduït)**
+- **Models retirats**: `gemini-3.0-flash` no existeix i `gemini-2.5-flash` el respon `gemini-3.5-flash-lite`; trets de la cerca de webs i del polit de comentaris. **(comprovat)**
+
+---
+
 ## 2026-12-22 — Velocitat del veredicte de productes i de l'anàlisi de cartes
 
 - **Encàrrec.** Millorar la velocitat dels dos colls d'ampolla: saber si una cosa és vegana, i l'anàlisi de la carta. **(Nils)** La resta de punts són **(deduït)**.

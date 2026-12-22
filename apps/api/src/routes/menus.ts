@@ -4,6 +4,7 @@
  * user-submitted corrections/patches, dish feedback polishing, and custom restaurant notes.
  */
 
+import { DailyLimitError } from "../gemini-budget.js";
 import type { FastifyInstance } from "fastify";
 import {
   dishFeedbackRequestSchema,
@@ -45,6 +46,7 @@ async function withTimeout<T>(
 
 function friendlyMenuError(error: unknown): string {
   const message = error instanceof Error ? error.message : "";
+  if (error instanceof DailyLimitError) return message;
   if (/quota|exhausted|429|resource/i.test(message)) {
     return "The menu service is busy right now. Please try again in a moment.";
   }

@@ -11,6 +11,7 @@
  */
 
 import type { GoogleGenAI } from "@google/genai";
+import { DailyLimitError, geminiBudget } from "./gemini-budget.js";
 import { recordGeminiCall } from "./usage-counters.js";
 
 export type GenerateParams = Parameters<GoogleGenAI["models"]["generateContent"]>[0];
@@ -31,6 +32,8 @@ export interface GenerateOptions {
 }
 
 const BUSY_MESSAGE = "Automatic recognition is busy right now. Try again in a minute.";
+/** Without its second look, a menu would be saved for everyone with dishes wrongly called vegan. */
+const SAFETY_REVIEW = "menu_review";
 const RETRY_DELAY_MS = 800;
 const SLOW_FAILURE_MS = 5_000;
 
@@ -47,6 +50,25 @@ const isOutOfQuota = (error: unknown) => /429|resource_exhausted/i.test(messageO
 const isBusy = (error: unknown) => /503|unavailable|high demand|overload/i.test(messageOf(error));
 const isModelMissing = (error: unknown) => /404|not found|not supported/i.test(messageOf(error));
 
+/** One call to one model, counted and within the daily budget. Every Gemini call goes through here. */
+export async function generateOnce(
+  ai: Pick<GoogleGenAI, "models">,
+  feature: string,
+  params: GenerateParams,
+): Promise<GenerateResult> {
+  const reservation = await geminiBudget.reserve(params.model, feature === SAFETY_REVIEW);
+  try {
+    const response = await ai.models.generateContent(params);
+    reservation.settle(response.usageMetadata);
+    recordGeminiCall(feature, response);
+    return response;
+  } catch (error) {
+    if (isTimeout(error)) reservation.abandon();
+    else reservation.release();
+    throw error;
+  }
+}
+
 export async function generateWithFallback(
   ai: Pick<GoogleGenAI, "models">,
   params: Omit<GenerateParams, "model">,
@@ -62,7 +84,7 @@ export async function generateWithFallback(
       if (remaining < 1_000) throw new Error(BUSY_MESSAGE);
       const started = Date.now();
       try {
-        const response = await ai.models.generateContent({
+        return await generateOnce(ai, options.feature, {
           ...params,
           model,
           config: {
@@ -73,8 +95,6 @@ export async function generateWithFallback(
             ]),
           },
         });
-        recordGeminiCall(options.feature, response);
-        return response;
       } catch (error) {
         const retryHere = retry === 0 && isBusy(error) && !isTimeout(error) && Date.now() - started < SLOW_FAILURE_MS;
         if (!retryHere || finished.signal.aborted) throw error;
@@ -109,6 +129,11 @@ export async function generateWithFallback(
         (error: unknown) => {
           running -= 1;
           if (done) return;
+          // No money left today: other models cannot be asked, but one already asked may answer.
+          if (error instanceof DailyLimitError) {
+            if (running === 0) finish(() => reject(error));
+            return;
+          }
           const worthAnother =
             options.tryNextOnAnyError || isOutOfQuota(error) || isBusy(error) || isTimeout(error) || isModelMissing(error);
           if (!worthAnother) return finish(() => reject(error));

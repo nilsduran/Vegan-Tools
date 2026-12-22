@@ -181,6 +181,8 @@ export const caPhrases = {
     "No es pot accedir a la càmera. Introdueix el codi de barres a continuació.",
   "Automatic recognition is busy right now. Try again in a minute.":
     "El reconeixement automàtic està saturat ara mateix. Torna-ho a provar d'aquí a un minut.",
+  "Automatic recognition has reached today's limit. Try again tomorrow.":
+    "El reconeixement automàtic ha arribat al límit d'avui. Torna-ho a provar demà.",
   "This link could not be checked.": "No s'ha pogut comprovar aquest enllaç.",
   "The photo could not be recognised.": "No s'ha pogut reconèixer la foto.",
   "The camera opened but sends no picture. Close other apps using it and retry, or take a photo.":

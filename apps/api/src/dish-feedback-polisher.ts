@@ -3,7 +3,7 @@ import type {
   DietVerdict,
   MenuItemModification,
 } from "@vegan-tools/domain";
-import { recordGeminiCall } from "./usage-counters.js";
+import { generateOnce } from "./gemini.js";
 
 export interface PolishedDishFeedback {
   reason: string;
@@ -105,8 +105,7 @@ export class GeminiDishFeedbackPolisher implements DishFeedbackPolisher {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const models = [
       process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite",
-      "gemini-3.0-flash",
-      "gemini-2.5-flash",
+      "gemini-3.5-flash-lite",
     ];
 
     const prompt = `You are a culinary data normalizer for a vegan/vegetarian guide app.
@@ -135,7 +134,7 @@ Rules for evaluation:
 
     for (const model of models) {
       try {
-        const response = await ai.models.generateContent({
+        const response = await generateOnce(ai, "feedback", {
           model,
           contents: [{ parts: [{ text: prompt }] }],
           config: {
@@ -153,7 +152,6 @@ Rules for evaluation:
             },
           },
         });
-        recordGeminiCall("feedback", response);
 
         const text = response.text;
         if (!text) continue;
@@ -205,8 +203,7 @@ Rules for evaluation:
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const models = [
       process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite",
-      "gemini-3.0-flash",
-      "gemini-2.5-flash",
+      "gemini-3.5-flash-lite",
     ];
 
     const prompt = `A user provided a restaurant-wide note or warning (e.g. shared fryers, cross-contamination, bread contains milk, etc.).
@@ -218,7 +215,7 @@ Task:
 
     for (const model of models) {
       try {
-        const response = await ai.models.generateContent({
+        const response = await generateOnce(ai, "feedback", {
           model,
           contents: [{ parts: [{ text: prompt }] }],
           config: {
@@ -234,7 +231,6 @@ Task:
             },
           },
         });
-        recordGeminiCall("feedback", response);
 
         const text = response.text;
         if (!text) continue;

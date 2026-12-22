@@ -131,6 +131,7 @@ Photos, links, product and brand searches, labels and menus share one fallback p
 | :--- | :--- | :--- |
 | `GEOAPIFY_API_KEY` | Primary restaurant search and place details | `a1b2c3d4e5f6...` |
 | `GEMINI_API_KEY` | Google GenAI API key for OCR, search grounding, and dish classification | `AIzaSy...` |
+| `GEMINI_DAILY_BUDGET_USD` | Most that Gemini may cost per UTC day; then recognition stops until the next day (`gemini-budget.ts`). Empty = no limit. Set it wherever the key belongs to a project with billing | `0.05` |
 | `GEMINI_MODEL` | Primary LLM for menu extraction and dish analysis | `gemini-3.1-flash-lite` / `gemini-2.5-flash` |
 | `GEMINI_WEBSITE_MODEL` | Model for official website search grounding | `gemini-3.1-flash-lite` |
 | `DEFAULT_RESTAURANT_NEAR` | Default city bias when searching without location | `Barcelona` |
