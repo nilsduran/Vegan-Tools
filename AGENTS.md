@@ -62,6 +62,7 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
    - Fusió automàtica: amb el vistiplau d'en Nils per fusionar, es pot fer `gh pr merge --auto --merge` just després de crear la PR; GitHub la fusiona sola quan passa la CI i no la fusiona si falla. Activar-la equival a fusionar, així que també necessita el seu vistiplau.
    - Mantenir commits atòmics amb missatges clars i descriptius en català o anglès.
    - Els commits i les PR no porten cap línia d'atribució (ni `Co-Authored-By`, ni «Generated with…» ni el nom d'un model d'IA). Els missatges només descriuen el canvi.
+   - **Una sola sessió que escriu per checkout**; les altres, cadascuna al seu worktree. Abans de començar, mira `git worktree list` i les branques i PR obertes (`git branch -a`, `gh pr list`) per no repetir feina ni tocar els mateixos fitxers.
 
 2. **Cicle de Verificació, Recursos i Piràmide de Tests**:
    - **Comandes selectives per no malgastar recursos (temps/CPU)**:
