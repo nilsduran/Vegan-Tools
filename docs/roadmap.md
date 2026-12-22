@@ -79,6 +79,10 @@ Backlog viu en tres blocs: **Ara** (màxim 5 ítems), **Després** (ordenat) i *
 Sense data. No és una prohibició: es puja a «Després» quan tingui sentit.
 
 **Escàner i productes**
+- 🟠 **Avaluador de productes vegans** *(Nils, 22-12-2026)*: valorar productes fets expressament per a vegans (la Beyond Burger, un formatge vegetal, un iogurt de soja…), no aliments que ja ho són de per si (un enciam). Serviria per saber quins valen la pena, no només si són vegans.
+  - Proposta de criteris: gust, textura, preu i on es troba, amb valoracions de la comunitat com les dels restaurants. **(deduït)**
+  - Per decidir: qui avalua (la comunitat, nosaltres o tots dos), com se sap que un producte és «especialment vegà» (les categories d'alternatives vegetals d'Open Food Facts poden servir de punt de partida) i si es barreja amb l'escàner (escanejar i veure'n la nota) o té pàgina pròpia.
+  - Encaixa amb les «Alternatives veganes per a productes no vegans»: la millor alternativa seria la més ben valorada. Necessita abans la base de dades pròpia de productes.
 - 🟠 Alternatives veganes per a productes no vegans des d'Open Food Facts (la càmera ja en suggereix de forma automàtica).
 - 🟡 Llegir l'etiqueta de composició de la roba amb les regles deterministes (avui la roba es jutja per reconeixement automàtic).
 - 🔵 Historial d'escaneig sincronitzat i base de dades global de productes.
