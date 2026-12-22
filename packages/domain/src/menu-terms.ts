@@ -22,7 +22,7 @@ const MEAT_AND_FISH = `
   entrecot, entrecotte, entrecote, entrecó, xuletó, xuleta, xulletó, txuleta, txuletón, chuletón, chuleta, chuletita, chuletilla,
   solomillo, filet mignon, filet ibèric, filet a la brasa, filet a la planxa, chateaubriand, tournedos, turnedó,
   rosbif, wagyu, angus, kobe, tomahawk, picanya, picaña, onglet, entraña, entranya, matambre, churrasco, xurrasco, xurrasquet, zancarrón,
-  tira de rostit, tira de asado, asado de tira, asado argentino, asado criollo, vacío a la brasa, vacío a la parrilla,
+  tira de rostit, tira de asado, tira d'asado, asado de tira, asado argentino, asado criollo, vacío a la brasa, vacío a la parrilla,
   costelló, costellons, llata, llom, lomo, llonza, jarret, jarrete, ossobuco, rabo, morcillo, babilla, contrafilet,
   espatlla, espatlleta, paletilla, paleta ibérica, paleta de bellota, paleta d'aglà,
   galta, carrillera, carrillada, bisté, bistés, cecina,
@@ -42,7 +42,7 @@ const MEAT_AND_FISH = `
   xaiet, xais, corder, lechazo, lechal, ternasco, borrego, carnero, cabrit, cabrito, costelleta,
   be a la brasa, be al forn, be rostit, peus de be, cuixa de be, carn de be, mitjana de be, mitjanes de be,
 
-  fetge, fetget, higadillo, higadito, ronyó, riñón, tripa, cap i pota, cap i tripa, capipota, peu i tripa, freixura,
+  fetge, fetget, higadillo, higadito, ronyó, riñón, tripa, cap i pota, cap i tripa, capipota, peu i tripa, freixura, freginat,
   sang, sangre, llengua, lengua, cervell, cervellet, sesos, criadilla, turmes, molleja, lletó, lletons,
   pedrer, pedreret, moella, moll de l'os, moll d'os, tuétano, gallinejas, entresijos, zarajos, asadura, asadurilla, menudillo, gandinga, pringá,
   fuagrás, foiegras, paté de campaña, paté de campanya, paté ibérico, paté ibèric, paté de la casa,
@@ -93,7 +93,7 @@ const MEAT_AND_FISH = `
   pops a la planxa, pops amb ceba, popet, popets, pulpito, salsa de tinta, en su tinta, en la seva tinta,
   amb la seva tinta,
 
-  gambeta, gambita, gambons, gambón, gambot, langostino, llagostí, llagosta, llamàntol, bogavante, escamarlà, cigaleta,
+  gambeta, gambita, gambons, gambón, gambot, langostino, llagostí, llagosta, llamàntol, bogavante, bogavant, escamarlà, cigaleta,
   carrabiner, cranquet, cangrejo, nècora, centollo, centolla, cabra de mar, bou de mar, buey de mar, txangurro,
   changurro, percebe, camaró, quisquilla, navalla, navaja, longueirón, tellina, coquina, vieira, petxina,
   zamburiña, zamburinya, ostrons, ostión, cañaílla, canyadilla, bígaro, orella de mar, oreja de mar, pegellida,

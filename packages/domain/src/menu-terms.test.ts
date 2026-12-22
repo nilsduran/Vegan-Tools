@@ -15,7 +15,7 @@ describe("animal words of Catalan and Spanish menus", () => {
     "sang i fetge", "ronyons al xerès", "mollejas", "coca de llardons", "sobrassades", "fuets", "botifarrons",
     "salsitxes amb tomàquet", "salchichas", "xistorra", "salchichón", "espetec", "embotits", "tabla de embutidos",
     "costelletes de cabrit", "cordero lechal", "be a la brasa", "conills", "cargols a la llauna", "perdius amb col",
-    "guatlles", "magret amb peres", "pechuga a la plancha", "canelons de rostit",
+    "guatlles", "magret amb peres", "pechuga a la plancha", "canelons de rostit", "tira d'asado", "freginat",
   ])("reads the meat dish %s as not vegetarian", (text) => {
     expect(verdict(text)).toBe("non_vegetarian");
   });
@@ -25,7 +25,7 @@ describe("animal words of Catalan and Spanish menus", () => {
     "caballa", "arengades", "salmonetes", "cap-roig", "cua de rap, rapets", "rape a la marinera", "anguila",
     "gulas al ajillo", "chanquetes", "sonsos", "cazón en adobo", "esqueixada", "brandada amb torrades", "calamarsets",
     "chipirones", "chocos fritos", "arroz en su tinta", "llagostins a la planxa", "langostinos", "llamàntol",
-    "bogavante", "escamarlans", "cloïsses a la marinera", "navalles", "vieiras", "zamburiñas", "escopinyes", "ostres",
+    "bogavante", "arròs amb bogavant", "escamarlans", "cloïsses a la marinera", "navalles", "vieiras", "zamburiñas", "escopinyes", "ostres",
     "percebes", "garoines", "nècores", "gilda", "arròs del senyoret", "arroz a banda", "paella marinera",
   ])("reads the fish or seafood dish %s as not vegetarian", (text) => {
     expect(verdict(text)).toBe("non_vegetarian");
