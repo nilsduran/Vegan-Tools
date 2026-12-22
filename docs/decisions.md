@@ -15,6 +15,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Encàrrec.** Un organitzador comú perquè els xats en paral·lel no dupliquin feina. **(Nils, transmès per una altra sessió)** Avui dos xats han fet els mateixos arranjaments en dues branques.
 - **`npm run feina`** (`scripts/feina.mjs`): el roadmap diu què cal fer; el tauler, qui ho fa ara. És un fitxer dins del directori de git compartit pels worktrees, perquè una còpia per branca no serveix per coordinar-se. Només veu aquest ordinador. **(deduït)**
 - **Una tasca que xoca amb una altra no s'agafa** si no s'hi posa `--igualment`; els xocs amb branques o canvis sense commit només avisen, perquè hi ha branques velles. Caduca quan la branca es fusiona o desapareix. **(deduït)**
+- **Es mostra sol en començar cada sessió de Claude Code** (hook `SessionStart` a `.claude/settings.json`), i la regla per fer-lo servir és a `AGENTS.md`. **(Nils ho ha aprovat)**
 
 ---
 
