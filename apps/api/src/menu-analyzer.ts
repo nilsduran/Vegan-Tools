@@ -15,7 +15,7 @@ import {
   visibleMenuDescription,
   type MenuDraft,
 } from "@vegan-tools/domain";
-import { recordGeminiCall } from "./usage-counters.js";
+import { generateWithFallback } from "./gemini.js";
 import { verifyVeganDishes, type DishReview, type DishToReview } from "./menu-verification.js";
 
 interface Upload {
@@ -104,8 +104,10 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
       },
     ];
 
-    const generate = (model: string) => ai.models.generateContent({
-      model,
+    // Changing these instructions or the answer's format to go faster needs a dish-by-dish
+    // comparison: every shorter version tried lost dishes or called more of them vegan
+    // (docs/decisions.md, 22 December 2026).
+    const request = {
       contents: [{ parts }],
       config: {
         responseMimeType: "application/json",
@@ -158,7 +160,7 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
           required: ["isMenu", "restaurantName", "originalLanguage", "sections"],
         },
       },
-    });
+    };
 
     const configuredModel = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
     const backupModels = [
@@ -171,31 +173,15 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
     const models = options?.highAccuracy
       ? [...new Set(["gemini-3.5-flash", configuredModel, ...backupModels])]
       : [...new Set([configuredModel, ...backupModels, "gemini-3.5-flash"])];
-    let response: Awaited<ReturnType<typeof generate>> | undefined;
-    let lastError: unknown;
-    let selectedModel = models[0];
-
-    for (const model of models) {
-      for (const delay of [0, 800, 2_000]) {
-        if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
-        try {
-          response = await generate(model);
-          recordGeminiCall("menu", response);
-          selectedModel = model;
-          break;
-        } catch (error) {
-          lastError = error;
-          const message = error instanceof Error ? error.message : String(error);
-          const retryable = /429|503|resource_exhausted|unavailable|high demand|overload/i.test(message);
-          if (!retryable) {
-            // Try next fallback model instead of aborting immediately
-            break;
-          }
-        }
-      }
-      if (response) break;
-    }
-    if (!response) throw lastError;
+    const response = await generateWithFallback(ai, request, {
+      feature: "menu",
+      models,
+      // The route gives up after 180 s; a long menu takes 20 to 40 s to write.
+      budgetMs: 170_000,
+      attemptTimeoutMs: 120_000,
+      hedgeAfterMs: 45_000,
+      tryNextOnAnyError: true,
+    });
 
     const rawText = (response.text ?? "{}").trim();
     const cleanJson = rawText
@@ -466,38 +452,35 @@ kind: "slaughter" for meat, fish, seafood, stock, lard or gelatine; "secretion" 
 reason: one short English sentence telling what to ask the staff; reasonCa: the same in Catalan.
 Do not flag ingredients that are clearly plant-based (soy milk, vegan cheese, olive oil).
 Dishes (JSON): ${JSON.stringify(dishes.slice(0, 80))}`;
-  let lastError: unknown;
-  for (const model of models.slice(0, 2)) {
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: [prompt],
-        config: {
-          responseMimeType: "application/json",
-          temperature: 0,
-          responseSchema: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                id: { type: Type.STRING },
-                risk: { type: Type.STRING, enum: ["none", "possible", "likely"] },
-                ingredient: { type: Type.STRING },
-                kind: { type: Type.STRING, enum: ["slaughter", "secretion"] },
-                reason: { type: Type.STRING },
-                reasonCa: { type: Type.STRING },
-              },
-              required: ["id", "risk"],
-            },
+  const response = await generateWithFallback(ai, {
+    contents: [prompt],
+    config: {
+      responseMimeType: "application/json",
+      temperature: 0,
+      responseSchema: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            id: { type: Type.STRING },
+            risk: { type: Type.STRING, enum: ["none", "possible", "likely"] },
+            ingredient: { type: Type.STRING },
+            kind: { type: Type.STRING, enum: ["slaughter", "secretion"] },
+            reason: { type: Type.STRING },
+            reasonCa: { type: Type.STRING },
           },
+          required: ["id", "risk"],
         },
-      });
-      recordGeminiCall("menu_review", response);
-      const parsed = JSON.parse(response.text ?? "[]") as DishReview[];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError;
+      },
+    },
+  }, {
+    feature: "menu_review",
+    models: models.slice(0, 2),
+    budgetMs: 45_000,
+    attemptTimeoutMs: 30_000,
+    hedgeAfterMs: 15_000,
+    tryNextOnAnyError: true,
+  });
+  const parsed = JSON.parse(response.text ?? "[]") as DishReview[];
+  return Array.isArray(parsed) ? parsed : [];
 }

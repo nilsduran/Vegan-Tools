@@ -85,6 +85,12 @@ export class MemoryRestaurantMenuCache implements RestaurantMenuCache {
   }
 }
 
+/**
+ * Menus analysed before this date never had the second look at their vegan dishes
+ * (menu-verification.ts), so they are read again instead of served from the cache.
+ */
+const VERIFIED_SINCE = "2026-11-23T00:00:00Z";
+
 export class SupabaseRestaurantMenuCache implements RestaurantMenuCache {
   constructor(
     private readonly url: string,
@@ -108,7 +114,7 @@ export class SupabaseRestaurantMenuCache implements RestaurantMenuCache {
       ["order", "updated_at.desc"],
       ["limit", String(limit)],
     ]).toString();
-    const response = await fetch(endpoint, { headers: this.headers() });
+    const response = await fetch(endpoint, { headers: this.headers(), signal: AbortSignal.timeout(5_000) });
     if (!response.ok) {
       throw new Error(`Shared menu cache read failed (${response.status}).`);
     }
@@ -123,7 +129,10 @@ export class SupabaseRestaurantMenuCache implements RestaurantMenuCache {
   }
 
   async get(restaurant: RestaurantCandidate) {
-    const [exact] = await this.read([["restaurant_key", `eq.${restaurantKey(restaurant)}`]], 1);
+    const [exact] = await this.read([
+      ["restaurant_key", `eq.${restaurantKey(restaurant)}`],
+      ["updated_at", `gte.${VERIFIED_SINCE}`],
+    ], 1);
     if (exact || !hasPosition(restaurant)) return exact;
 
     // The same venue has another id in each provider: look for it by position and name.
@@ -131,6 +140,7 @@ export class SupabaseRestaurantMenuCache implements RestaurantMenuCache {
     const latitudeMargin = SAME_PLACE_RADIUS_METERS / 111_000;
     const longitudeMargin = latitudeMargin / Math.max(Math.cos((latitude * Math.PI) / 180), 0.01);
     const nearby = await this.read([
+      ["updated_at", `gte.${VERIFIED_SINCE}`],
       ["restaurant->latitude", `gte.${latitude - latitudeMargin}`],
       ["restaurant->latitude", `lte.${latitude + latitudeMargin}`],
       ["restaurant->longitude", `gte.${longitude - longitudeMargin}`],

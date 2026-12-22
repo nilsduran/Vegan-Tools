@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CLASSIFIER_VERSION, type ProductResult } from "@vegan-tools/domain";
-import { applyResearch, isDoubtfulOnly, needsResearch, pickPrimaryRecord } from "./product-resolver.js";
+import { applyResearch, firstRecords, isDoubtfulOnly, needsResearch, pickPrimaryRecord } from "./product-resolver.js";
 import { finalizeProductResearch, listAppearsInText, productCategoryOf } from "./universal-analyzer.js";
 
 function record(overrides: Partial<ProductResult>): ProductResult {
@@ -24,6 +24,23 @@ const emptyFoodRecord = record({
   productName: "SPF50 Face Fluid",
   category: "food",
   evidence: [{ id: "off", sourceType: "open_food_facts", sourceName: "Open Food Facts", capturedAt: "", market: "ES", traces: [] }],
+});
+
+describe("firstRecords", () => {
+  const never = new Promise<ProductResult | undefined>(() => {});
+
+  it("answers as soon as one database has the product", async () => {
+    expect(await firstRecords([Promise.resolve(emptyFoodRecord), never, never])).toEqual([emptyFoodRecord]);
+  });
+
+  it("waits for every database before saying nobody has it, and survives a failed one", async () => {
+    const errors: unknown[] = [];
+    const late = new Promise<ProductResult>((resolve) => setTimeout(() => resolve(emptyFoodRecord), 10));
+    const failed = Promise.reject(new Error("down"));
+    expect(await firstRecords([failed, Promise.resolve(undefined), late], (error) => errors.push(error))).toEqual([emptyFoodRecord]);
+    expect(errors).toHaveLength(1);
+    expect(await firstRecords([Promise.resolve(undefined), Promise.reject(new Error("down"))])).toEqual([]);
+  });
 });
 
 describe("pickPrimaryRecord", () => {

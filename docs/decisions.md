@@ -32,6 +32,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **No se serveixen cartes desades abans del 22-12-2026 d'un local marcat vegà o vegetarià que no sigui curat**: podien tenir tots els plats marcats com a vegans per error. **(deduït)**
 
 ---
+## 2026-12-22 — Velocitat del veredicte de productes i de l'anàlisi de cartes
+
+- **Encàrrec.** Millorar la velocitat dels dos colls d'ampolla: saber si una cosa és vegana, i l'anàlisi de la carta. **(Nils)** La resta de punts són **(deduït)**.
+- **La memòria cau de cartes a Supabase no s'havia llegit mai**: la consulta demanava columnes que no existeixen (`payload`, `saved_at`) i l'error s'ignorava. Ara es llegeix, i abans de buscar el web. Les cartes anteriors al 23-11-2026 es tornen a analitzar, perquè no van passar la segona revisió dels plats vegans.
+- **El temps d'una carta és el que triga Gemini a escriure-la** (~500 tokens per segon). S'han provat tres dreceres i s'han descartat comparant plat per plat: llegir la carta en 2–3 parts alhora (perdia plats en alguns intents, multiplica les peticions i només guanyava temps clar en una de tres cartes), un format de resposta més curt i una revisió que només torni els plats dubtosos (perdien plats o en donaven més per vegans). Les instruccions i el format es queden com estaven.
+- **Un codi de barres només és en una base d'Open Facts**: es respon amb la primera que el té, sense esperar les altres.
+- **Gemini saturat o sense quota** (`gemini.ts`): sense quota es passa al model següent de seguida; si un model triga massa, se n'engega un altre alhora i guanya el primer. Pot gastar una petició més.
+- **Fotos de més de 700 kB** es redueixen al dispositiu abans d'enviar-les (2048 px; 3072 px les cartes). El codi de barres es busca abans a la foto sencera amb els formats habituals, i després a una còpia reduïda amb tots.
+
 
 ## 2026-12-22 — Adreces curtes, fotos i ronda de disseny
 - **Adreces**: sempre «Carrer, número, població», amb una sola funció (`shortAddress`, a `packages/domain`). Mai «Catalunya, Espanya» ni una ciutat repetida, en cap idioma. **(Nils)** Tampoc codi postal, comarca ni barri. **(deduït)** A l'enllaç d'indicacions s'hi envia l'adreça sencera, que no es veu.
