@@ -78,7 +78,7 @@ flowchart TD
    - If `GEOAPIFY_API_KEY` is not present or rate-limited, queries the curated in-memory catalog, Komoot Photon, and Overpass spatial APIs.
 
 #### Stage 2: Official Website Resolution (`POST /v1/restaurants/resolve`)
-1. **Cache Verification (`RestaurantMenuCache`)**: Checks if the restaurant menu was already analyzed by any user. If found, returns immediately.
+1. **Cache Verification (`RestaurantMenuCache`)**: Checks if the restaurant menu was already analyzed by any user, before any website search. If found, returns immediately. Menus analysed before 23 November 2026 (no second review of vegan dishes) are read again.
 2. **Website Validation**: If a valid official website URL is already attached, it proceeds to crawling.
 3. **AI Grounding (`GoogleSearchRestaurantWebsiteFinder`)**:
    - If the website is missing or comes from an aggregator (e.g. TripAdvisor, TheFork, Glovo, Instagram), the backend invokes **Gemini Flash-Lite with real-time Google Search Grounding** (`tools: [{ googleSearch: {} }]`).
@@ -86,7 +86,7 @@ flowchart TD
 
 #### Stage 3: Deterministic Crawling (`WebsiteMenuDiscoverer`)
 1. Fetches the homepage and extracts navigation links matching menu keywords (`/carta`, `/menu`, `/plats`, `/food`, `/dishes`, `.pdf`).
-2. Follows links up to depth 2, downloads HTML/PDF, strips headers/footers/cookies, and scores visible text.
+2. Follows links up to depth 2, downloads HTML/PDF, strips headers/footers/cookies, and scores visible text. Pages are judged in order, with the next three already downloading.
 3. Enforces strict **SSRF protection** against private subnets (`127.0.0.1`, `10.0.0.0/8`, `192.168.0.0/16`, AWS metadata `169.254.169.254`).
 
 #### Stage 4: Semantic Analysis & Collaborative Caching (`MenuAnalyzer`)
@@ -104,6 +104,10 @@ flowchart TD
 - **Zero-Tracking & GDPR Compliance**: User GPS coordinates and search queries are processed ephemerally in-memory and never stored in user profiles or sold to advertisers.
 - **SSRF (Server-Side Request Forgery) Defense**: The web crawler strictly blocks private IP ranges, local loopbacks, and non-HTTP protocols.
 - **Storage Lifecycle**: User-uploaded raw menu originals in Supabase Storage are automatically marked with an expiration retention policy.
+
+### Gemini Calls (`apps/api/src/gemini.ts`)
+
+Photos, links, product and brand searches, labels and menus share one fallback policy: out of quota moves to the next model at once, a model that is slow to answer gets the next one started alongside it, and the first answer wins.
 
 ### Basemap (Map Tiles)
 
@@ -167,7 +171,7 @@ flowchart TD
 - `GET /v1/users/:userId/visits` — The user's own diary (owner's token required).
 
 ### Products & Ingredients
-- `GET /v1/products/:gtin` — Product and verdict by barcode: Open Food, Beauty and Products Facts combined; without ingredients, a web search for the published list (accepted only if the cited page contains it), judged by the rule engine (`product-resolver.ts`).
+- `GET /v1/products/:gtin` — Product and verdict by barcode: Open Food, Beauty and Products Facts asked at once, answering with the first that has it (each barcode is in only one); without ingredients, a web search for the published list (accepted only if the cited page contains it), judged by the rule engine (`product-resolver.ts`).
 - `POST /v1/products/:gtin/evidence` — Submit user-verified product evidence.
 - `POST /v1/ingredients/classify` — Deterministically classify raw ingredient text.
 - `POST /v1/ingredients/extract` — OCR ingredient text from a photographed product label.
