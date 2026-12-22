@@ -40,7 +40,7 @@ Backlog viu en tres blocs: **Ara** (màxim 5 ítems), **Després** (ordenat) i *
    - Resolt el 22-11-2026: un origen vegetal declarat («lecitina de gira-sol», «E471 (palma)», «glicerina vegetal») ja no fa dubtós el producte (classificador `2026.11.3`).
    - Resolt el 21-12-2026: paraules catalanes d'origen animal que no reconeixia (gambes, musclos, sípia, pop, sobrassada, fuet, llonganissa, conill, mató, brossa, albúmina…), més la L-cisteïna com a dubtosa (classificador `2026.12.1`). Fa pensar que el lèxic d'Open Food Facts cobreix poc el català: val la pena repassar una carta catalana real paraula per paraula.
 4. 🟠 **Pre-analitzar 100 cartes de Barcelona** perquè la primera visita trobi contingut a la memòria cau.
-5. 🟡 **Perfils de Liberapay i GitHub Sponsors** enllaçats des de `/about` i des de `/resources`, al costat de les entitats recomanades (vegeu [`funding/funding-options.md`](./funding/funding-options.md)).
+5. 🟡 **Perfils de Liberapay i GitHub Sponsors** *(ajornat fins que hi hagi usuaris a qui demanar diners; decisió d'en Nils, 22-12-2026)*, enllaçats des de `/about` i des de `/resources`, al costat de les entitats recomanades (vegeu [`funding/funding-options.md`](./funding/funding-options.md)).
 6. 🟡 **Reclutar 20 persones de prova** i fer 5 converses de feedback abans de planificar la fase 2.
 7. 🟢 **Revisar tres punts de privacitat i seguretat abans de la beta** (trobats el 21-12-2026, vegeu `decisions.md`):
    - L'API envia la IP de cada visitant a `ip-api.com`, per HTTP sense xifrar, per calcular la ubicació aproximada (`apps/api/src/routes/location.ts`). Contradiu «no es comparteix amb tercers» (`AGENTS.md` §4.4) i el pla gratuït d'ip-api és només per a ús no comercial. Opcions: treure-ho i començar a Barcelona (o a la ciutat triada), o fer-ho al navegador amb el permís de geolocalització.
@@ -61,17 +61,16 @@ Backlog viu en tres blocs: **Ara** (màxim 5 ítems), **Després** (ordenat) i *
 14. 🟡 **Glossari d'additius i ingredients** (`/glossari`), generat des de `ingredient-dictionary.ts`: contingut indexable i offline.
 15. 🟡 **Instagram (`@vegan_tools`)**: publicar contingut i després enllaçar-lo al peu, a la capçalera i a `/recursos`.
 16. 🟡 **Adhesius QR «Verificat per Vegan Tools»** per a locals 100 % vegans.
-17. 🟠 **Capa de santuaris i refugis al mapa** (`type: "sanctuary"`), amb pin propi, filtre i fitxa orientada a visita respectuosa, donacions i apadrinament.
-18. 🟠 **Taxonomia de tags i filtres, segona fase**: separar categories gastronòmiques d'atributs, unificar sinònims i aplicar-ho a dades, filtres i etiquetes (auditoria feta amb `npm run audit:cuisine-tags`).
-19. 🟡 **Capa «Desats» al mapa** per a la llista «Vull anar-hi», amb sincronització al compte i accés des del perfil.
-20. 🟠 **Auditoria d'accessibilitat (WCAG 2.2 AA)**: contrast, teclat, lectors de pantalla i alternativa en llista al mapa.
-21. 🟠 **Racionalització de proveïdors de cerca** (`restaurant-search.ts`): de 4 proveïdors a un flux primari/secundari, mesurant cobertura abans i després.
-22. 🟡 **Unificar `AddRestaurantModal` i `EditRestaurantModal`** en un sol formulari.
-23. 🟠 **Mapa ràpid al mòbil** *(proposta, pendent que en Nils la validi: canvia el motor del mapa; cal tornar a mesurar quan s'apliqui l'ordre de fons preferit del 22-11-2026, perquè amb CARTO o Geoapify primer MapLibre només es carrega com a reserva)* (`RestaurantMap.tsx`, `MenuReaderPage.tsx`): en un mòbil de gamma mitjana el mapa triga uns 5 s a aparèixer i el fons uns 9 s (objectiu: 3 s). La pàgina `/map` descarrega 665 kB de JavaScript, i 290 kB són MapLibre. Passar a MapLibre sol (treure Leaflet, ~43 kB, i el pont `@maplibre/maplibre-gl-leaflet` 0.1.x) i mirar per què el contenidor del mapa espera. Cal reescriure pins, agrupació i finestres emergents, i provar-ho a mòbil.
-24. 🟡 **Portada més lleugera** *(proposta, pendent que en Nils la validi)*: LCP de 3,7 s en un mòbil de gamma mitjana (objectiu: 2,5 s). Al paquet inicial hi ha el client de Supabase (diàleg d'inici de sessió), el classificador i les cartes curades, i la portada no els necessita per pintar-se.
+17. 🟠 **Taxonomia de tags i filtres, segona fase**: separar categories gastronòmiques d'atributs, unificar sinònims i aplicar-ho a dades, filtres i etiquetes (auditoria feta amb `npm run audit:cuisine-tags`).
+18. 🟡 **Capa «Desats» al mapa** per a la llista «Vull anar-hi», amb sincronització al compte i accés des del perfil.
+19. 🟠 **Auditoria d'accessibilitat (WCAG 2.2 AA)**: contrast, teclat, lectors de pantalla i alternativa en llista al mapa.
+20. 🟠 **Racionalització de proveïdors de cerca** (`restaurant-search.ts`): de 4 proveïdors a un flux primari/secundari, mesurant cobertura abans i després.
+21. 🟡 **Unificar `AddRestaurantModal` i `EditRestaurantModal`** en un sol formulari.
+22. 🟠 **Mapa ràpid al mòbil** *(proposta, pendent que en Nils la validi: canvia el motor del mapa; cal tornar a mesurar quan s'apliqui l'ordre de fons preferit del 22-11-2026, perquè amb CARTO o Geoapify primer MapLibre només es carrega com a reserva)* (`RestaurantMap.tsx`, `MenuReaderPage.tsx`): en un mòbil de gamma mitjana el mapa triga uns 5 s a aparèixer i el fons uns 9 s (objectiu: 3 s). La pàgina `/map` descarrega 665 kB de JavaScript, i 290 kB són MapLibre. Passar a MapLibre sol (treure Leaflet, ~43 kB, i el pont `@maplibre/maplibre-gl-leaflet` 0.1.x) i mirar per què el contenidor del mapa espera. Cal reescriure pins, agrupació i finestres emergents, i provar-ho a mòbil.
+23. 🟡 **Portada més lleugera** *(proposta, pendent que en Nils la validi)*: LCP de 3,7 s en un mòbil de gamma mitjana (objectiu: 2,5 s). Al paquet inicial hi ha el client de Supabase (diàleg d'inici de sessió), el classificador i les cartes curades, i la portada no els necessita per pintar-se.
 
 ### Fase 3 — Sostenibilitat
-25. 🟠 **Sol·licituds a EA Animal Welfare Fund i ACE Movement Grants** amb dades d'ús reals de les fases 1 i 2.
+24. 🟠 **Sol·licituds a EA Animal Welfare Fund i ACE Movement Grants** amb dades d'ús reals de les fases 1 i 2.
 
 ---
 
@@ -91,7 +90,6 @@ Sense data. No és una prohibició: es puja a «Després» quan tingui sentit.
 - 🔵 Hubs curats fora de Catalunya: es mantenen els existents i només se n'afegeixen a petició d'en Nils (Copenhaguen, 2026-12-04).
 - 🔵 Horaris en segon pla per reactivar «Obert ara» (cobertura > 90 %).
 - 🔵 Sincronització opcional amb OpenStreetMap (OAuth 2.0).
-- 🔵 Capa d'esdeveniments i jornades a santuaris.
 - 🔵 Rajoles de Barcelona en local (PMTiles).
 
 **Perfil i comunitat**
