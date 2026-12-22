@@ -69,6 +69,8 @@ export const INGREDIENT_DICTIONARY: IngredientDefinition[] = [
     aliases: [
       "beef", "pork", "chicken", "turkey", "lamb", "mutton", "veal", "duck", "bacon", "ham",
       "vedella", "porc", "pollastre", "gall dindi", "xai", "ànec", "anec", "pernil",
+      "conill", "conejo", "rabbit", "bacó", "beicon", "fuet", "llonganissa", "longaniza",
+      "sobrassada", "sobrasada",
       "ternera", "cerdo", "pollo", "pavo", "cordero", "pato", "jamón", "jamon",
       "viande", "boeuf", "bœuf", "porc", "poulet", "dinde", "agneau", "canard", "jambon",
     ],
@@ -83,9 +85,12 @@ export const INGREDIENT_DICTIONARY: IngredientDefinition[] = [
     aliases: [
       "fish", "anchovy", "anchovies", "tuna", "salmon", "sardine", "shellfish", "prawn", "shrimp",
       "peix", "anxova", "anxoves", "tonyina", "salmó", "salmo", "sardina", "marisc", "gamba",
+      "gambes", "musclo", "musclos", "sípia", "sípies", "sèpia", "pop", "polp", "seitó", "seitons",
+      "mussel", "mussels", "squid", "octopus", "cuttlefish", "sepia",
       "pescado", "anchoa", "atún", "atun", "salmón", "marisco", "camarón", "camaron",
       "poisson", "anchois", "thon", "saumon", "fruits de mer", "crevette",
     ],
+    exclusions: ["pop corn", "pop-corn"],
     status: "non_vegetarian",
     reason: "This ingredient comes from fish or another aquatic animal.",
     category: "animal",
@@ -165,7 +170,7 @@ export const INGREDIENT_DICTIONARY: IngredientDefinition[] = [
   {
     id: "cheese",
     name: "Cheese",
-    aliases: ["cheese", "formatge", "queso", "fromage", "parmesan", "parmesà", "parmesa"],
+    aliases: ["cheese", "formatge", "queso", "fromage", "parmesan", "parmesà", "parmesa", "mató", "brossa", "quallada", "cuajada", "requesón", "ricotta"],
     exclusions: ["vegan cheese", "plant-based cheese", "formatge vegà", "formatge vega", "queso vegano", "fromage végétal", "fromage vegetal", "fromage végan", "fromage vegan"],
     status: "vegetarian",
     reason: "Cheese contains dairy; some cheeses may also use animal rennet.",
@@ -200,9 +205,17 @@ export const INGREDIENT_DICTIONARY: IngredientDefinition[] = [
     name: "Egg",
     aliases: [
       "egg", "eggs", "egg white", "egg whites", "egg yolk", "egg yolks", "albumen",
+      "albumin", "albúmina", "albumina", "ovalbumin", "ovoalbúmina", "ovoalbumina",
+      "lysozyme", "lisozim", "lisozima", "e1105",
       "ou", "ous", "clara d'ou", "clares d'ou", "rovell d'ou", "rovells d'ou", "rovell", "rovells",
       "huevo", "huevos", "clara de huevo", "claras de huevo", "yema de huevo", "yemas de huevo", "yema", "yemas",
       "oeuf", "oeufs", "œuf", "œufs", "blanc d'oeuf", "blancs d'oeufs", "jaune d'oeuf", "jaunes d'oeufs"
+    ],
+    // Plant albumins (pea, potato, chickpea) are not egg.
+    exclusions: [
+      "albúmina de pèsol", "albúmina de patata", "albúmina de cigró", "albúmina vegetal",
+      "albúmina de guisante", "albúmina de garbanzo",
+      "pea albumin", "potato albumin", "chickpea albumin", "plant albumin", "vegetable albumin",
     ],
     status: "vegetarian",
     reason: "Egg is animal-derived, so the recipe is not vegan.",
@@ -260,7 +273,7 @@ export const INGREDIENT_DICTIONARY: IngredientDefinition[] = [
   {
     id: "mono-diglycerides",
     name: "Mono- and diglycerides",
-    aliases: ["mono- and diglycerides", "mono and diglycerides", "monoglycerides", "diglycerides", "mono i diglicèrids", "mono i diglicerids", "mono y diglicéridos", "mono y digliceridos", "e471"],
+    aliases: ["mono- and diglycerides", "mono- i diglicèrids", "mono- y diglicéridos", "mono and diglycerides", "monoglycerides", "diglycerides", "mono i diglicèrids", "mono i diglicerids", "mono y diglicéridos", "mono y digliceridos", "e471"],
     status: "ambiguous",
     reason: "E471 may be produced from plant or animal fats unless its source is stated.",
     category: "additive",
@@ -286,6 +299,16 @@ export const INGREDIENT_DICTIONARY: IngredientDefinition[] = [
     category: "additive",
     eNumber: "E570",
     substitutions: ["plant-derived stearic acid confirmed by the manufacturer"],
+  },
+  {
+    id: "l-cysteine",
+    name: "L-cysteine",
+    aliases: ["l-cysteine", "l-cisteïna", "l-cisteina", "cysteine", "cisteïna", "cisteina", "e920"],
+    status: "ambiguous",
+    reason: "L-cysteine (E920) is often made from feathers or hair, although fermented and synthetic versions exist.",
+    category: "additive",
+    eNumber: "E920",
+    substitutions: ["fermented or synthetic L-cysteine confirmed by the manufacturer"],
   },
   {
     id: "vitamin-d3",

@@ -11,6 +11,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./external-rating-sources": {
+      "types": "./dist/external-rating-sources.d.ts",
+      "default": "./dist/external-rating-sources.js"
     }
   },
   "scripts": {

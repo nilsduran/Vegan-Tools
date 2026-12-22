@@ -1401,6 +1401,26 @@
   text-align: left;
 }
 
+/* Diet label on each result: 100 % vegan, vegetarian or veg-friendly at a glance. */
+.sidebar-results-list .restaurant-results li span.result-diet-badge {
+  display: inline-flex;
+  width: fit-content;
+  margin: 0.3rem 0 0.1rem;
+  font-size: 0.72rem;
+  padding: 0.15rem 0.5rem;
+}
+
+.sidebar-results-list .restaurant-results li span.result-diet-badge span {
+  display: inline-flex;
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+.sidebar-results-list .restaurant-results li span.badge-all-vegan { color: #166534; }
+.sidebar-results-list .restaurant-results li span.badge-vegetarian { color: #854d0e; }
+.sidebar-results-list .restaurant-results li span.badge-vegan-options { color: #c2410c; }
+
 /* Map Pin and Floating Tooltip Labels */
 .vegan-tools-map-pin-container,
 .vegan-tools-map-cluster-container {
@@ -1861,7 +1881,8 @@
 /* Action Buttons Grid */
 .detail-actions-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  /* Two per row: three did not fit on a phone and cut the labels. */
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 0.5rem;
   margin-top: 0.25rem;
 }
@@ -1874,6 +1895,7 @@
   gap: 0.35rem;
   padding: 0.6rem 0.75rem;
   border-radius: 0.65rem;
+  white-space: nowrap;
   font-size: 0.82rem;
   font-weight: 700;
   text-decoration: none;

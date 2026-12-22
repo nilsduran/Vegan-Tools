@@ -45,14 +45,14 @@ describe("RestaurantReviews Component", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Sense valoracions encara|No ratings yet/i)
+        screen.getByText(/Encara sense valoracions de la comunitat|No community ratings yet/i)
       ).toBeDefined();
     });
 
     expect(
       screen.getByText(/Aquest restaurant encara no té valoracions|This restaurant does not have community reviews/i)
     ).toBeDefined();
-    expect(screen.getByRole("button", { name: /Valorar amb fulles|Rate with leaves/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /Valora o apunta una visita|Rate or log a visit/i })).toBeDefined();
   });
 
   it("displays community reviews and leaves score badge", async () => {
@@ -106,10 +106,10 @@ describe("RestaurantReviews Component", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Valorar amb fulles/i })).toBeDefined();
+      expect(screen.getByRole("button", { name: /Valora o apunta una visita/i })).toBeDefined();
     });
 
-    const triggerBtn = screen.getByRole("button", { name: /Valorar amb fulles/i });
+    const triggerBtn = screen.getByRole("button", { name: /Valora o apunta una visita/i });
     fireEvent.click(triggerBtn);
 
     // Modal should now be open in Catalan
@@ -135,14 +135,55 @@ describe("RestaurantReviews Component", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("No ratings yet")).toBeDefined();
+      expect(screen.getByText("No community ratings yet")).toBeDefined();
       expect(screen.getByText("This place has no community reviews yet.")).toBeDefined();
-      expect(screen.getByRole("button", { name: "Rate with leaves" })).toBeDefined();
+      expect(screen.getByRole("button", { name: "Rate or log a visit" })).toBeDefined();
     });
 
     // Open modal in English
-    fireEvent.click(screen.getByRole("button", { name: "Rate with leaves" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rate or log a visit" }));
     expect(screen.getByRole("dialog", { name: "Sign in to rate" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeDefined();
+  });
+
+  it("blends the provisional external rating with community reviews and credits its sources", async () => {
+    vi.spyOn(api, "getRestaurantReviews").mockResolvedValue({
+      reviews: [],
+      stats: {
+        averageLeaves: 3,
+        totalReviews: 1,
+        distribution: { 1: 0, 2: 0, 3: 1, 4: 0, 5: 0 },
+      },
+    });
+    const rated: RestaurantCandidate = {
+      ...mockRestaurant,
+      externalRating: {
+        rating: 4.6,
+        weight: 5,
+        votes: 120,
+        sources: [
+          {
+            source: "bveg",
+            sourceName: "Barcelona Veg Friendly",
+            sourceUrl: "https://barcelona-veg-friendly.com/",
+            rating: 4.6,
+            rawAverage: 4.78,
+            votes: 120,
+            capturedAt: "2026-12-11",
+          },
+        ],
+      },
+    };
+
+    render(
+      <AuthProvider>
+        <RestaurantReviews restaurant={rated} />
+      </AuthProvider>
+    );
+
+    // (5 × 4.6 + 3) / 6 = 4.33…, shown with one decimal.
+    await waitFor(() => expect(screen.getByText("4.3")).toBeDefined());
+    expect(screen.getByText(/Valoració provisional/)).toBeDefined();
+    expect(screen.getByRole("link", { name: "Barcelona Veg Friendly" })).toBeDefined();
   });
 });

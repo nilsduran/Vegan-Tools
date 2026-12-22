@@ -2,7 +2,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { MenuReaderPage } from "./MenuReaderPage.js";
 import * as api from "../api.js";
 import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
@@ -23,6 +23,19 @@ vi.mock("../api.js", () => ({
     city: "Barcelona",
   }),
 }));
+
+function HistoryProbe() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <div>
+      <output data-testid="location-search">{location.search}</output>
+      <button type="button" onClick={() => navigate(-1)}>
+        Browser back
+      </button>
+    </div>
+  );
+}
 
 function createFakeFile(name: string, type: string, size = 1024): File {
   const blob = new Blob(["%PDF-1.4 fake content"], { type });
@@ -142,6 +155,57 @@ describe("MenuReaderPage Form UI", () => {
     expect(api.discoverRestaurantMenu).not.toHaveBeenCalled();
   });
 
+  it("labels each result with how vegan it is, and the browser's Back button closes an open menu", async () => {
+    const vegan: RestaurantCandidate = {
+      id: "featured-hanai-bcn",
+      name: "Hanai Vegana",
+      address: "Carrer dels Carders, 28, Barcelona",
+      latitude: 41.3865,
+      longitude: 2.1812,
+      mapUrl: "https://maps.google.com",
+      provider: "curated",
+    };
+    const options: RestaurantCandidate = {
+      id: "osm-N-77",
+      name: "Bar Options",
+      address: "Carrer Gran, 1, Barcelona",
+      latitude: 41.387,
+      longitude: 2.17,
+      mapUrl: "https://www.openstreetmap.org",
+      provider: "openstreetmap",
+      tags: ["restaurant", "vegan_options"],
+    };
+    vi.mocked(api.searchRestaurants).mockResolvedValue([vegan, options]);
+
+    render(
+      <MemoryRouter initialEntries={["/", "/map"]} initialIndex={1}>
+        <MenuReaderPage />
+        <HistoryProbe />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByRole("textbox", { name: /search for a restaurant/i }), { target: { value: "Barcelona" } });
+    fireEvent.click(screen.getByRole("button", { name: /search restaurants/i }));
+
+    const veganRow = (await screen.findByText("Hanai Vegana")).closest("li") as HTMLElement;
+    const optionsRow = screen.getByText("Bar Options").closest("li") as HTMLElement;
+    expect(veganRow.textContent).toContain("100% Vegan");
+    expect(optionsRow.textContent).toContain("Veg-friendly");
+    expect(optionsRow.textContent).not.toContain("100% Vegan");
+
+    const menuButtons = screen.getAllByRole("button", { name: /^(?:menu|carta)$/i });
+    fireEvent.click(menuButtons[0]!);
+    expect(await screen.findByRole("heading", { name: /Pastisseria Artesanal/i })).toBeDefined();
+    await waitFor(() => expect(screen.getByTestId("location-search").textContent).toContain("menu=1"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
+
+    await waitFor(() => expect(screen.queryByRole("heading", { name: /Pastisseria Artesanal/i })).toBeNull());
+    expect(screen.getByTestId("location-search").textContent).not.toContain("menu=1");
+    // The search is still there, as it was before opening the menu.
+    expect(screen.getByText("Bar Options")).toBeDefined();
+  });
+
   it("clears search query and results when clicking the X clear button", async () => {
     const candidate: RestaurantCandidate = {
       id: "foursquare-456",
@@ -183,6 +247,8 @@ describe("MenuReaderPage Form UI", () => {
     // Search query and results should be wiped
     expect((searchInput as HTMLInputElement).value).toBe("");
     expect(screen.queryByText("NonCurated Unique Restaurant")).toBeNull();
+    // With nothing left to erase, the cross goes away.
+    expect(screen.queryByRole("button", { name: /clear|neteja|remove|elimina/i })).toBeNull();
   });
 
   it("filters restaurants with AND flags and OR categories", async () => {

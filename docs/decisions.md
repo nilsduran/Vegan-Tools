@@ -10,6 +10,96 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-21 — Cap fals «100 % vegà» per noms semblants, opcions d'OSM o el que digui el client
+
+- **Encàrrec.** Revisar el projecte, tancar les troballes de l'escenari A i buscar errors, obvis i no tan obvis. **(Nils)**
+- **Un resultat de cerca hereta les dades d'un local curat només si és el mateix lloc**: mateix nom (sense accents ni puntuació) i a menys de 300 m. Abans n'hi havia prou que un nom contingués l'altre: «Bar», «Park Café» o «Market» heretaven «Blu Bar» i «ARK» i sortien com a 100 % vegans. **(deduït)**
+- **`diet:vegan=yes` d'OpenStreetMap vol dir «té opcions veganes»**, no «local vegà». Només `diet:vegan=only`, o una cuina que digui només `vegan`, fan un local 100 % vegà. El mateix amb `diet:vegetarian`. **(deduït de la definició d'OSM)**
+- **L'anàlisi de cartes només suposa «local 100 % vegà» (o vegetarià) per als locals curats.** Aquest context marca tots els plats com a vegans, se salta la revisió plat per plat i el resultat es desa a la memòria cau per a tothom. Abans sortia del camp `isVegan` que enviava el navegador. Conseqüència: un local vegà d'OSM que no és al catàleg s'analitza com qualsevol altre, i algun plat pot sortir «Desconegut». Queda per decidir si es vol una via verificada (roadmap). **(deduït)**
+- **Etiqueta, insígnia i pin llegeixen igual** (`apps/web/src/utils/diet.ts`), perquè no diguin coses diferents del mateix local. **(deduït)**
+- **Una carta oberta és una entrada de l'historial** (`?menu=1`): Enrere la tanca. Els filtres ja no afegeixen entrades: en obrir `/map` se'n creava una de duplicada. **(deduït)**
+- **Classificador `2026.12.1`**: paraules catalanes d'origen animal que no reconeixia, i la L-cisteïna (E920) com a dubtosa. **(deduït)**
+- **No canviat, pendent d'en Nils** (roadmap, «Revisar tres punts de privacitat i seguretat»): la IP de cada visitant s'envia a `ip-api.com`; `trustProxy: true` deixa saltar-se els límits de peticions; qualsevol usuari registrat pot amagar un restaurant marcant-lo com a tancat. Tots tres canvien el comportament o la infraestructura, i per això no s'han tocat. **(deduït)**
+- **`getZoom` de `null`**: no s'ha pogut reproduir en 16 execucions (escriptori i mòbil, obrint la carta a mig vol del mapa). Els altres mètodes del pont MapLibre–Leaflet ara tampoc no fan res si la capa ja no és al mapa. Si l'estil vectorial no carrega, el mapa passa al fons següent en lloc de quedar-se en blanc. **(deduït)**
+
+---
+
+## 2026-12-14 — Segona ronda d'UX (mòbil i escriptori)
+
+- **Encàrrec.** Una segona passada per trobar errors petits des del punt de vista de la persona, en mòbil i en escriptori. **(Nils)**
+- **Enllaç a un restaurant que no existeix**: abans mostrava el primer resultat d'una cerca de text (un restaurant de Bali). Ara només s'accepta un resultat amb el mateix identificador; si no n'hi ha cap, surt «Restaurant no trobat». **(deduït)**
+- **Adreces desconegudes**: abans mostraven una pantalla en blanc; ara hi ha una pàgina «No hem trobat aquesta pàgina». **(deduït)**
+- **Ciutat triada a l'inici**: el mapa ara s'obre en aquesta ciutat amb `/map?near=lat,lng`, en lloc de la ubicació aproximada. Els destacats mostren el poble, no el carrer, quan l'adreça porta codi postal. **(deduït)**
+- **Mapa en mòbil**: ja no es pot desplaçar la pàgina sota el mapa ni hi surt el peu. Navegació: a la fitxa d'un producte, restaurant o carta queda marcada la secció d'on ve. Carta en escriptori: ja no surt del marge, i el text redundant «Carta compartida desada» s'ha tret perquè «Carta analitzada fa…» ja ho diu. **(deduït)**
+
+---
+
+## 2026-12-13 — Repàs d'UX en mòbil: primer el que la persona ha vingut a fer
+
+- **Encàrrec.** Arreglar fricció fàcil de la interfície, sobretot en mòbil, pensant en els objectius de qui fa servir l'app. **(Nils)**
+- **Panell del restaurant al mapa**: adreça, horari i botons (Carta, Web, Indicacions, Fitxa) van primer; M'agrada/Vull anar-hi i les valoracions, després. Abans calia passar tot el bloc de valoracions per arribar a la Carta. **(deduït)**
+- **Valoracions**: un sol botó «Valora o apunta una visita». N'hi havia dos que feien el mateix, i al mapa el segon no feia res. Sense valoracions ja no es mostra «—/ 5.0», i el text diu «de la comunitat» perquè no contradigui la nota (★) que es veu als destacats. **(deduït)**
+- **Horaris** en text llegible («Cada dia: 12:30–16:30») en lloc del format d'OpenStreetMap; el que no s'entén es mostra tal com ve. **(deduït)**
+- **Perfil sense sessió**: el botó d'iniciar sessió va abans de les targetes de funcionalitats; abans quedava fora de la pantalla. **(deduït)**
+- **`/map?place=…`** («Veure al mapa») obria el panell buit: l'enllaç no es resolia mai en carregar la pàgina. Corregit. **(deduït)**
+
+---
+
+## 2026-12-13 — Benvinguda: el primer pas segueix l'idioma de l'app
+
+- **Què.** El primer pas de la finestra de benvinguda (triar idioma) ja no surt sempre en anglès amb «English» marcat: mostra l'idioma actual de l'app, i el text es tradueix. **(Nils)**
+- **Substitueix** un comentari antic al codi («In English by default as requested») sense entrada al registre; aquella opció deixava el pas a mig traduir (títol en anglès, botons en català) i marcava l'idioma equivocat.
+
+---
+
+## 2026-12-13 — L'exploratori es fa a mida de qui el prova (i què en va sortir)
+
+- **Criteris manuals per a tot el que cal veure amb els ulls.** Els automàtics passaven en mil·lisegons i no deixaven comprovar res: només queden automàtics els que es poden mesurar (temps, navegació, errors), i el seu resultat surt a la barra mentre el pas es manté. Filtre, carta i font (C4, C5, C6) són preguntes sí/no. **(Nils)**
+- **Preguntes de sí/no amb «Explica-m'ho»**; «Sí» vol dir que es compleix. Abans eren afirmacions amb «Compleix / No compleix» i no es veia què es valorava. **(Nils)**
+- **Ritme**: els passos que només comprova el programa avancen sols (5 s); els que acaben en una pregunta no tenen temporitzador, la pregunta és la pausa. Provat primer «tot amb Següent», però no calia input en les comprovacions automàtiques. **(Nils)**
+- **L'exploratori final té objectiu i punts per provar**, definits per l'escenari, perquè no derivi cap a caçar errors de tota l'aplicació; i té **Pausa**, perquè el temps s'acabava. Les notes ja no es perden si la pàgina es recarrega. **(Nils)**
+- **Obert, sense decidir**: en un restaurant confirmat 100 % vegà, es podria inferir que un plat sense ingredients («el pastís de la casa») és vegà, i els usuaris registrats haurien de poder corregir les dades. Xoca amb el principi de màxima precaució (`docs/architecture.md`): el que no se sap, es mostra com a «Desconegut». **(observació d'en Nils; la tensió és deduïda)**
+
+---
+
+## 2026-12-12 — Valoracions provisionals de fonts externes
+- **Decisió**: mentre un local tingui menys de 5 ressenyes pròpies, la seva valoració ve de Barcelona Veg Friendly (punts totals ÷ votants), amb l'etiqueta «Valoració provisional» i un enllaç a la font. El David, responsable de BVEG, hi ha donat permís. **(Nils)**
+- **Barreja**: valoració = (5 · externa + Σ pròpies) / (5 + n). La font perd pes a mesura que arriben ressenyes pròpies, com una imputació que s'esvaeix. **(Nils, pes 5 deduït)**
+- **Reescalat**: les mitjanes de BVEG van de 4,45 a 5,0. Es mapen linealment a 4,0–5,0 per distingir els locals. A la interfície sempre s'arrodoneix a un decimal. **(Nils)**
+- **Coincidència**: per nom i posició, no per id, perquè cada proveïdor té ids diferents. Nom semblant a menys de 150 m, o nom idèntic a menys de 10 km (cadenes amb diverses botigues, com Vrutal o Desoriente). **(deduït)**
+- **Tancats**: els 16 locals que BVEG marca com a tancats, i el Quinoa Bar (segons la seva pàgina «In Memoriam»), no hi entren. Els noms genèrics (Tulsi, Equilibrium…) només compten com a tancats a prop de la seva adreça antiga. **(deduït)**
+- **Diverses fonts**: si més d'una font valora el mateix local, les seves valoracions es fusionen en una sola, ponderada. Cada font pesa tantes ressenyes com vots tingui, fins a un màxim de 5. Una font que publica una puntuació sense vots, com Spinach, pesa el màxim. La fusió també pesa com a molt 5 ressenyes pròpies. **(Nils demana fusionar; ponderació deduïda)**
+- **Mangrove Reviews** (CC BY 4.0, cal atribució): s'importen les ressenyes de locals marcats `diet:vegan=only` a OpenStreetMap. N'hi ha 88 a tot el món, gairebé totes amb un sol vot. L'escala de 0 a 100 passa a 1–5 (0 = 1 estrella, 100 = 5). Les ressenyes de Mangrove sense identificador d'OSM (unes 15.000, de llocs de tota mena) no s'han creuat. **(deduït)**
+- **Spinach Guide**: en Nils n'ha obtingut el permís (2026-12-13). S'importa la puntuació pròpia de Spinach dels locals 100 % vegans de les 158 ciutats amb guia, sense rescalar, perquè ja penalitza les que es basen en poques ressenyes. Les fitxes de Spinach també mostren la valoració de Google Maps, però aquesta no s'importa: el permís de Spinach no cobreix les dades de Google. Només s'inclouen els locals 100 % vegans que surten a la llista de cada ciutat (els 400 millors). **(Nils, abast deduït)**
+- **Spinach, dades importades**: 4.137 locals oberts amb puntuació (de 4.141; se n'han descartat els tancats i els que no tenien puntuació ni coordenades). Coincideixen amb 57 dels 130 locals destacats; en 14 de Barcelona es fusionen amb BVEG, i Kaf (Copenhaguen) amb Mangrove. **(deduït)**
+- **Dades fora del paquet web**: les dades de les fonts (unes 700 kB) només les carrega l'API, a `external-rating-sources.ts`, que l'índex del paquet no exporta. Les valoracions dels locals destacats es precalculen a `data/external-ratings/curated.json` amb `npm run ratings:curated`, i un test falla si queden desfasades. Així el paquet web no creix. **(deduït)**
+- **PlantsPack**: en Nils n'ha obtingut el permís. S'importa la mitjana de les ressenyes d'usuaris (1–5) dels locals 100 % vegans que en tenen, sense rescalar. Cada local pesa tants vots com ressenyes té, i en tenen una o dues, així que pesa poc al costat de BVEG i Spinach. La descàrrega respecta el robots.txt (10 s entre peticions, sense `/api/`). Resultat (2026-12-14): 152 locals de 1.404 ciutats. Coincideixen amb 7 locals destacats: 5 es fusionen amb Spinach o BVEG, i 1990 Vegan Living (Berlín) i Mallow (Londres) són nous. **(Nils, abast deduït)**
+- **Berlin-Vegan**: en Nils n'ha obtingut el permís. El JSON obert de 148 locals vegans de Berlín té ressenyes de text però cap puntuació, així que no aporta valoracions; pot servir per contrastar els locals de Berlín. **(deduït)**
+- **Vanilla Bean (ara Future Maps)**: en Nils n'ha obtingut el permís, però la seva «Future Rating» mesura la sostenibilitat, no el menjar, i el web ja no té fitxes de locals. No s'importa. **(deduït)**
+- **VegOresto**: en Nils n'ha obtingut el permís, però el directori públic ha tancat (el domini redirigeix a un web per a professionals, sense ressenyes). No s'importa. **(deduït)**
+- **Vegan Friendly**: sense permís, no s'importa. **(Nils)**
+- **Your Vegan Passport**: també hi ha permís, però el seu directori (471 locals, 403 100 % vegans) no té cap ressenya. No aporta valoracions. **(deduït)**
+- **abillion**: també hi ha permís, però la plataforma va tancar el 23 de març de 2026 i el web ja no té dades. Caldria que n'enviessin una exportació. **(deduït)**
+- **Fonts descartades**: HappyCow no permet reutilitzar les seves dades. Google, Yelp i Tripadvisor prohibeixen guardar o barrejar valoracions. Qualsevol font nova necessita permís escrit o una llicència oberta. **(deduït)**
+
+---
+
+## 2026-12-04 — Hub curat de Copenhaguen
+
+- **Què.** Nou hub `copenhagen` amb 16 locals 100 % vegans (10 destacats). Excepció a «no s'afegeixen hubs fora de Catalunya», perquè en Nils hi viatja i ho ha demanat. **(Nils)**
+- **Els locals no vegans amb bones opcions veganes no entren al hub**: els destacats continuen sent 100 % vegans per contracte. **(Nils)**
+- **Dades contrastades amb dues fonts** (Spinach Guide i HappyCow, consultades el 2026-12-04) i coordenades comprovades amb Photon. Horari només quan les dues fonts coincideixen; si no, el camp es deixa buit (Bistro Lupa, Beyla, Madenitaly, Moo Moo, Thunberg's, Coccoline). La valoració és la de Spinach. Urten, Greenburger, Plant Power Food i Café Ñ no surten a cap llistat actual, i per això no s'hi han posat. **(deduït)**
+
+## 2026-11-28 — Escenaris exploratoris amb una persona al circuit
+
+- **Què.** `npm run explore` executa escenaris en un navegador visible i lent, amb criteris de codi i de persona, un exploratori final i un informe (`docs/exploratory.md`). Es diuen «exploratoris» tot i que, estrictament, tenen guió. **(Nils, també la terminologia)**
+- **No són al CI ni a `npm run check`**: depenen d'una persona i s'executen a petició, només els de la zona que es treballa (`--area`). **(Nils)**
+- **Mida i forma uniformes**: viatges d'una persona que travessen diverses funcionalitats, 6–8 passos, ~10 minuts, la mateixa plantilla, més quatre criteris transversals automàtics. Previstos: A (fet), B carta pròpia i publicar-la, C escàner, D sortir a menjar i apuntar-ho, E aportar un restaurant, F primera visita i compte, G teclat i lector de pantalla. **(Nils va demanar més escenaris i interacció entre funcionalitats; la llista és deduïda)**
+- **Res no es desa**: API en memòria que mai es reutilitza, perfil de navegador net i guarda que bloqueja qualsevol altra escriptura. **(Nils)**
+- **Primeres troballes de l'escenari A** (dades de prova, escriptori i mòbil), encara sense corregir: un error de JavaScript `getZoom` de `null` en obrir una carta des del mapa (el pont MapLibre–Leaflet, a la part que `guardBridgeTransitions` no cobreix); i el botó Enrere del navegador no tanca la carta, perquè la vista de carta no és una entrada de l'historial i Enrere només treu el filtre. **(deduït)**
+
+---
+
 ## 2026-11-28 — Pre-anàlisi de cartes de Barcelona i prioritats fins a la beta
 
 - **Prioritat fins a la beta: el producte.** Les arrencades en fred de l'API, reclutar 20 persones de prova i els perfils de Liberapay i GitHub Sponsors passen a «Aparcat». **(Nils)**
@@ -19,13 +109,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Comprovació de tancat amb Gemini i cerca de Google** (`--check-open`, `--open-cache` per reprendre-ho). Un local només s'exclou si Gemini diu «tancat» **i** cita almenys una font; sense font, queda com a desconegut. Provat amb 3 locals oberts; el camí «tancat» només el cobreix un test unitari perquè la quota gratuïta es va exhaurir (429) a la quarta consulta. Amb el pla gratuït cal repartir-ho en diversos dies. **(Nils ho va triar; la implementació és deduïda)**
 - **Abast real: uns 250 llocs.** OSM dona uns 250 llocs vegans o nomenats a les llistes, pocs de Sant Gervasi. Arribar a 500 vol dir afegir «amb opcions veganes» o ampliar el barri. **(deduït)**
 - **Franquícies: sense decidir.** Proposta: una carta per marca (`brand:wikidata`) amb excepció si un local té font pròpia, i l'avís «pot variar segons el local». Mentrestant l'script les deixa apart i no n'analitza cap (`--include-chains` per afegir-les). **(Nils ho ha plantejat; la proposta és deduïda)**
-- **Corregit: falsos «vegà» per `diet:vegan=yes`.** La ruta de cerca convertia `diet:vegan=yes` (que vol dir *té opcions veganes*) en `isVegan`, i l'analitzador (`menu-analyzer.ts`) força cada plat a «vegà» quan hi ha `isVegan`: un local amb opcions veganes podia sortir amb tota la carta «vegana». Ara `inferTagsAndVegan` només dona `isVegan` amb `only` (o cuina vegana) i `isVegetarian` amb `diet:vegetarian=only`; `yes` i `limited` passen a l'etiqueta `vegan_options` (la insígnia «Veg-friendly» que ja existia). Test: `infer-tags-vegan.test.ts`. **Les cartes ja desades a la memòria cau de Supabase amb `isVegan` per aquest motiu continuen erronis**: cal revisar-les o esborrar-les. **(deduït; en Nils ho va demanar corregir)**
+- **Corregit: falsos «vegà» per `diet:vegan=yes`.** La ruta de cerca convertia `diet:vegan=yes` (que vol dir *té opcions veganes*) en `isVegan`, i l'analitzador (`menu-analyzer.ts`) força cada plat a «vegà» quan hi ha `isVegan`: un local amb opcions veganes podia sortir amb tota la carta «vegana». El codi vigent és el del 21-12-2026. **Les cartes ja desades a la memòria cau de Supabase amb `isVegan` per aquest motiu continuen erronis**: cal revisar-les o esborrar-les. **(deduït; en Nils ho va demanar corregir)**
 - **Risc detectat, sense corregir: la memòria cau no troba les cartes.** Es desa per `id`. Si la cerca troba el local amb Geoapify (`geoapify-…`), no troba la carta pre-analitzada amb l'id d'OSM (`osm-N-…`). Cal una clau secundària (nom i coordenades) abans de pre-analitzar de debò. **(deduït)**
 
 ---
 
 ## 2026-11-24 — Codis d'Amazon i cosmètics mal classificats
 
+- **Fase 0 complerta.** Les migracions `202611220001_account_deletion.sql` i `202611220002_usage_counters.sql` estan aplicades a Supabase (comprovat amb una consulta al SQL Editor: taula, funció i les tres claus foranes amb `on delete set null`). El bloc «Ara» del roadmap queda buit. **(comprovat per en Nils)**
 - **Pendents de decidir per en Nils:**
   - **Quota de Gemini.** El 23 i 24-11-2026 es va exhaurir (429). Mentre passa, fallen la cerca web de productes i enllaços, les fotos i les marques; la lectura de codis no en depèn. Decidir facturació o un altre pla.
   - **Marca 100 % vegana.** Proposta: si la comprovació de la marca troba (amb fonts) que tota la gamma és vegana, un producte sense ingredients passa de «Desconegut» a «Probablement vegà», amb una frase fixa. Mai «Vegà». No implementat.

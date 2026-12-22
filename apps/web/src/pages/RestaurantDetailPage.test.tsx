@@ -68,7 +68,7 @@ describe("RestaurantDetailPage", () => {
     expect(await screen.findByText("El Cafè de la Terra")).toBeDefined();
     expect(screen.getByText("Carrer de Gràcia, 45, Barcelona")).toBeDefined();
     expect(screen.getByText("Brunch")).toBeDefined();
-    expect(screen.getByText("Mo-Fr 09:00-19:00")).toBeDefined();
+    expect(screen.getByText("Mon–Fri: 09:00–19:00")).toBeDefined();
   });
 
   it("displays logged visits in the diary section when user is logged in", async () => {
@@ -177,5 +177,30 @@ describe("RestaurantDetailPage", () => {
     // Should render AuthDialog modal
     expect(screen.getByRole("dialog")).toBeDefined();
     expect(screen.getByText(/Sign in \/ Create account/i)).toBeDefined();
+  });
+
+  it("says the restaurant was not found instead of showing whichever place a search returns", async () => {
+    vi.spyOn(apiModule, "getRestaurantById").mockResolvedValue(null);
+    vi.spyOn(apiModule, "getCuratedRestaurants").mockResolvedValue([]);
+    vi.spyOn(apiModule, "searchRestaurants").mockResolvedValue([{
+      id: "node-123",
+      name: "Somewhere Else",
+      address: "Far away",
+      latitude: 0,
+      longitude: 0,
+      mapUrl: "https://www.openstreetmap.org/node/123",
+      provider: "openstreetmap",
+    }]);
+
+    render(
+      <MemoryRouter initialEntries={["/restaurant/broken-link-id"]}>
+        <Routes>
+          <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/Restaurant not found/i)).toBeDefined();
+    expect(screen.queryByText("Somewhere Else")).toBeNull();
   });
 });

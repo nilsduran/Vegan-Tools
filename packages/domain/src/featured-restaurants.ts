@@ -4,7 +4,8 @@
  * Provides instant offline and low-latency access to verified vegan venues.
  */
 
-import type { RestaurantCandidate } from "./schemas.js";
+import type { ExternalRating, RestaurantCandidate } from "./schemas.js";
+import curatedRatings from "./data/external-ratings/curated.json" with { type: "json" };
 import barcelonaData from "./data/featured/barcelona.json" with { type: "json" };
 import gironaData from "./data/featured/girona.json" with { type: "json" };
 import tarragonaData from "./data/featured/tarragona.json" with { type: "json" };
@@ -26,28 +27,41 @@ import losAngelesData from "./data/featured/losangeles.json" with { type: "json"
 import tokyoData from "./data/featured/tokyo.json" with { type: "json" };
 import torontoData from "./data/featured/toronto.json" with { type: "json" };
 import beijingData from "./data/featured/beijing.json" with { type: "json" };
+import copenhagenData from "./data/featured/copenhagen.json" with { type: "json" };
 
-export const FEATURED_RESTAURANTS_BARCELONA = barcelonaData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_GIRONA = gironaData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_TARRAGONA = tarragonaData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_VIC = vicData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_MANRESA = manresaData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_VALLES_OCCIDENTAL = vallesOccidentalData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_VALLES_ORIENTAL = vallesOrientalData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_SOLSONES = solsonesData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_BAIX_LLOBREGAT = baixLlobregatData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_MARESME = maresmeData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_GARROTXA = garrotxaData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_BAIX_EMPORDA = baixEmpordaData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_ALT_PENEDES = altPenedesData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_LONDON = londonData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_BERLIN = berlinData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_PARIS = parisData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_NEWYORK = newYorkData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_LOSANGELES = losAngelesData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_TOKYO = tokyoData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_TORONTO = torontoData as RestaurantCandidate[];
-export const FEATURED_RESTAURANTS_BEIJING = beijingData as RestaurantCandidate[];
+/** External ratings of the curated venues, by id: written by scripts/build-curated-ratings.mjs. */
+const CURATED_RATINGS = curatedRatings as Record<string, ExternalRating>;
+
+/** Curated venues, with any external rating attached (see external-ratings.ts). */
+function curated(data: unknown): RestaurantCandidate[] {
+  return (data as RestaurantCandidate[]).map((venue) => {
+    const externalRating = CURATED_RATINGS[venue.id];
+    return externalRating ? { ...venue, rating: externalRating.rating, externalRating } : venue;
+  });
+}
+
+export const FEATURED_RESTAURANTS_BARCELONA = curated(barcelonaData);
+export const FEATURED_RESTAURANTS_GIRONA = curated(gironaData);
+export const FEATURED_RESTAURANTS_TARRAGONA = curated(tarragonaData);
+export const FEATURED_RESTAURANTS_VIC = curated(vicData);
+export const FEATURED_RESTAURANTS_MANRESA = curated(manresaData);
+export const FEATURED_RESTAURANTS_VALLES_OCCIDENTAL = curated(vallesOccidentalData);
+export const FEATURED_RESTAURANTS_VALLES_ORIENTAL = curated(vallesOrientalData);
+export const FEATURED_RESTAURANTS_SOLSONES = curated(solsonesData);
+export const FEATURED_RESTAURANTS_BAIX_LLOBREGAT = curated(baixLlobregatData);
+export const FEATURED_RESTAURANTS_MARESME = curated(maresmeData);
+export const FEATURED_RESTAURANTS_GARROTXA = curated(garrotxaData);
+export const FEATURED_RESTAURANTS_BAIX_EMPORDA = curated(baixEmpordaData);
+export const FEATURED_RESTAURANTS_ALT_PENEDES = curated(altPenedesData);
+export const FEATURED_RESTAURANTS_LONDON = curated(londonData);
+export const FEATURED_RESTAURANTS_BERLIN = curated(berlinData);
+export const FEATURED_RESTAURANTS_PARIS = curated(parisData);
+export const FEATURED_RESTAURANTS_NEWYORK = curated(newYorkData);
+export const FEATURED_RESTAURANTS_LOSANGELES = curated(losAngelesData);
+export const FEATURED_RESTAURANTS_TOKYO = curated(tokyoData);
+export const FEATURED_RESTAURANTS_TORONTO = curated(torontoData);
+export const FEATURED_RESTAURANTS_BEIJING = curated(beijingData);
+export const FEATURED_RESTAURANTS_COPENHAGEN = curated(copenhagenData);
 
 export const FEATURED_RESTAURANTS: RestaurantCandidate[] = [
   ...FEATURED_RESTAURANTS_BARCELONA,
@@ -71,6 +85,7 @@ export const FEATURED_RESTAURANTS: RestaurantCandidate[] = [
   ...FEATURED_RESTAURANTS_TOKYO,
   ...FEATURED_RESTAURANTS_TORONTO,
   ...FEATURED_RESTAURANTS_BEIJING,
+  ...FEATURED_RESTAURANTS_COPENHAGEN,
 ];
 
 export interface FeaturedCityHub {
@@ -228,6 +243,13 @@ export const FEATURED_CITY_HUBS: FeaturedCityHub[] = [
     latitude: 39.9042,
     longitude: 116.4074,
     restaurants: FEATURED_RESTAURANTS_BEIJING,
+  },
+  {
+    id: "copenhagen",
+    name: "Copenhagen",
+    latitude: 55.6761,
+    longitude: 12.5683,
+    restaurants: FEATURED_RESTAURANTS_COPENHAGEN,
   },
 ];
 

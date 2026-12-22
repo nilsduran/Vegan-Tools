@@ -4,6 +4,7 @@ import type {
   RestaurantReview,
   RestaurantReviewStats,
 } from "@vegan-tools/domain";
+import { blendRatings, externalRatingWeight, isProvisionalRating } from "@vegan-tools/domain";
 import {
   Check,
   Edit2,
@@ -58,10 +59,11 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
   const myReview = user ? reviews.find((r) => r.userId === user.id) : undefined;
 
   const handleOpenReviewForm = () => {
-    if (!user || !token) {
-      setShowAuthModal(true);
-    } else if (onOpenLogModal) {
+    // The page that owns the visit log also handles signing in.
+    if (onOpenLogModal) {
       onOpenLogModal();
+    } else if (!user || !token) {
+      setShowAuthModal(true);
     } else {
       setIsFormOpen(true);
     }
@@ -78,31 +80,58 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
     }
   };
 
+  const external = restaurant.externalRating;
+  const externalWeight = externalRatingWeight(external);
+  const shownRating = blendRatings(external?.rating, stats.averageLeaves, stats.totalReviews, externalWeight) ?? 0;
+  const provisional = Boolean(external) && isProvisionalRating(stats.totalReviews, externalWeight);
+
   return (
     <section className="restaurant-reviews-widget">
       <header className="restaurant-reviews-header">
         <div className="reviews-summary-left">
-          <div className="reviews-leaves-large">
-            <span className="leaves-score-number" style={{ fontSize: "1.75rem", fontWeight: 800 }}>
-              {stats.averageLeaves > 0 ? stats.averageLeaves.toFixed(1) : "—"}
-            </span>
-            <span className="leaves-score-max" style={{ fontSize: "0.95rem", color: "var(--text-secondary)" }}>
-              / 5.0
-            </span>
-          </div>
+          {shownRating > 0 && (
+            <div className="reviews-leaves-large">
+              <span className="leaves-score-number" style={{ fontSize: "1.75rem", fontWeight: 800 }}>
+                {shownRating.toFixed(1)}
+              </span>
+              <span className="leaves-score-max" style={{ fontSize: "0.95rem", color: "var(--text-secondary)" }}>
+                / 5.0
+              </span>
+            </div>
+          )}
           <div className="reviews-meta-info" style={{ display: "flex", flexDirection: "column" }}>
-            {stats.averageLeaves > 0 ? (
+            {shownRating > 0 ? (
               <span className="reviews-display-leaves">
-                <LeafRating value={stats.averageLeaves} size={18} />
+                <LeafRating value={shownRating} size={18} />
               </span>
             ) : null}
             <span className="reviews-count-label" style={{ fontSize: "0.82rem", color: "var(--text-secondary)", fontWeight: 600 }}>
               {stats.totalReviews === 0
-                ? tx("No ratings yet")
+                ? tx("No community ratings yet")
                 : stats.totalReviews === 1
                 ? tx("1 community review")
                 : `${stats.totalReviews} ${tx("community reviews")}`}
             </span>
+            {provisional && external ? (
+              <span className="reviews-provisional-label" style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+                {tx("Provisional rating")} ·{" "}
+                {external.sources.map((source, index) => (
+                  <span key={source.source}>
+                    {index > 0 ? ", " : null}
+                    <a href={source.sourceUrl} target="_blank" rel="noreferrer">
+                      {source.sourceName}
+                    </a>
+                    {source.licenseUrl ? (
+                      <>
+                        {" "}
+                        (<a href={source.licenseUrl} target="_blank" rel="noreferrer license">CC BY</a>)
+                      </>
+                    ) : null}
+                  </span>
+                ))}
+                {external.votes > 0 ? ` · ${external.votes} ${external.votes === 1 ? tx("vote") : tx("votes")}` : null}
+              </span>
+            ) : null}
           </div>
         </div>
       </header>
@@ -139,19 +168,10 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
             type="button"
             className="add-review-trigger-btn secondary-button"
             onClick={handleOpenReviewForm}
-            aria-label={myReview ? tx("Edit my review") : tx("Rate with leaves")}
             style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", padding: "0.5rem 1.1rem", fontSize: "0.88rem", fontWeight: 700 }}
           >
             <Edit2 size={15} aria-hidden="true" />
-            <span>{myReview ? tx("Edit review & visit log") : tx("Write review or log visit")}</span>
-          </button>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => onOpenLogModal?.()}
-            aria-label={tx("Log a visit")}
-          >
-            {tx("Log a visit")}
+            <span>{myReview ? tx("Edit review & visit log") : tx("Rate or log a visit")}</span>
           </button>
 
           {myReview && (

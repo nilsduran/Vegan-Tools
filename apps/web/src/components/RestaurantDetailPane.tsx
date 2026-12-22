@@ -30,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { t, tx, useLanguage } from "../i18n";
+import { formatOpeningHours } from "../utils/openingHours";
 import { evaluateOpeningHours } from "@vegan-tools/domain";
 import { getDirectionsUrl } from "../utils/navigation";
 import { getTransitEstimate, type TransitEstimate } from "../utils/transit";
@@ -51,6 +52,7 @@ import { EditRestaurantModal } from "./EditRestaurantModal";
 import { AuthDialog } from "./AuthDialog";
 import { useAuth } from "../auth";
 import { VeganBadgeIcon, VegetarianBadgeIcon, VeganOptionsBadgeIcon } from "./DietIcons";
+import { getRestaurantDiet } from "../utils/diet";
 
 export function getDietBadge(restaurant: RestaurantCandidate): {
   type: "all_vegan" | "vegetarian" | "vegan_options";
@@ -58,58 +60,24 @@ export function getDietBadge(restaurant: RestaurantCandidate): {
   icon: ReactNode;
   className: string;
 } | undefined {
-  const tags = (restaurant.tags ?? []).map((t) => t.toLowerCase());
-  const cuisine = (restaurant.cuisine ?? "").toLowerCase();
-  const name = (restaurant.name ?? "").toLowerCase();
-
-  const isAllVegan =
-    Boolean(restaurant.isVegan) ||
-    tags.includes("vegan") ||
-    tags.includes("diet:vegan=only") ||
-    cuisine === "vegan" ||
-    name.includes("vegan") ||
-    name.includes("vegà") ||
-    name.includes("vegano") ||
-    name.includes("vegana") ||
-    name.includes("plant-based") ||
-    name.includes("plant based") ||
-    name.includes("100% vegetal");
-
-  if (isAllVegan) {
+  const diet = getRestaurantDiet(restaurant);
+  if (diet === "all_vegan") {
     return {
       type: "all_vegan",
-      label: tx("100% Vegà"),
+      label: tx("100% Vegan"),
       icon: <VeganBadgeIcon size={16} />,
       className: "badge-all-vegan",
     };
   }
-
-  const isVegetarian =
-    Boolean(restaurant.isVegetarian) ||
-    tags.includes("vegetarian") ||
-    tags.includes("diet:vegetarian=only") ||
-    tags.includes("diet:vegetarian=yes") ||
-    cuisine === "vegetarian" ||
-    name.includes("vegetarian") ||
-    name.includes("vegetarià") ||
-    name.includes("vegetariano");
-
-  if (isVegetarian) {
+  if (diet === "vegetarian") {
     return {
       type: "vegetarian",
-      label: tx("Vegetarià"),
+      label: tx("Vegetarian"),
       icon: <VegetarianBadgeIcon size={16} />,
       className: "badge-vegetarian",
     };
   }
-
-  // Only show Veg-friendly badge if verified by explicit OSM tags or catalog evidence
-  const isVegFriendly =
-    tags.includes("vegan_options") ||
-    tags.includes("diet:vegan=yes") ||
-    tags.some((t) => t.includes("vegan"));
-
-  if (isVegFriendly) {
+  if (diet === "vegan_options") {
     return {
       type: "vegan_options",
       label: tx("Veg-friendly"),
@@ -117,7 +85,6 @@ export function getDietBadge(restaurant: RestaurantCandidate): {
       className: "badge-vegan-options",
     };
   }
-
   return undefined;
 }
 
@@ -306,14 +273,9 @@ export function RestaurantDetailPane({
   const language = useLanguage();
   const { user } = useAuth();
   const [transit, setTransit] = useState<TransitEstimate>();
-  const [showRatingInfo, setShowRatingInfo] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [pendingAuthAction, setPendingAuthAction] = useState<"liked" | "want_to_go" | "lists" | "edit" | null>(null);
-
-  // Approximate leaf score (e.g. 4.8 for vegan places, 4.2 for veg-friendly places)
-  const isVeganPlace = getDietBadge(restaurant)?.type === "all_vegan";
-  const leafScore = isVeganPlace ? 4.8 : 4.2;
 
   useEffect(() => {
     if (!hasRealGps || !userCoords || !restaurant.latitude || !restaurant.longitude) {
@@ -475,6 +437,111 @@ export function RestaurantDetailPane({
       </header>
 
       <div className="detail-pane-body">
+        {/* Transit estimate badge if GPS is enabled */}
+        {transit && (
+          <div className={`detail-transit-banner ${transit.mode}`}>
+            <span className="transit-mode-icon">
+              {transit.mode === "walking" ? "🚶" : "🚗"}
+            </span>
+            <div className="transit-info">
+              <strong>{transit.formattedDuration}</strong>
+              <span>({transit.formattedDistance} {transit.mode === "walking" ? tx("a peu") : tx("en cotxe")})</span>
+            </div>
+          </div>
+        )}
+
+        {/* Address with click-to-copy */}
+        {restaurant.address && (
+          <div
+            className="detail-info-row clickable-address-row"
+            onClick={handleCopyAddress}
+            style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: "0.5rem" }}
+            title={tx("Copy address")}
+          >
+            <MapPin aria-hidden="true" style={{ flexShrink: 0 }} />
+            <span style={{ flex: 1 }}>{formatDisplayAddress(restaurant.address)}</span>
+            <span style={{ fontSize: "0.76rem", color: copiedAddress ? "var(--green)" : "var(--muted)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+              {copiedAddress ? (
+                <>
+                  <Check size={13} strokeWidth={3} />
+                  <span>{tx("Address copied!")}</span>
+                </>
+              ) : (
+                <Copy size={13} />
+              )}
+            </span>
+          </div>
+        )}
+
+        {/* Opening Hours */}
+        {restaurant.openingHours && (
+          <div className="detail-info-row detail-hours-row">
+            <Clock aria-hidden="true" />
+            <span>
+              {formatOpeningHours(restaurant.openingHours, language).map((line) => (
+                <span key={line} style={{ display: "block" }}>{line}</span>
+              ))}
+            </span>
+          </div>
+        )}
+
+        {/* Action Buttons Row with Direct Maps selector */}
+        <div className="detail-actions-grid">
+          <button
+            type="button"
+            className="primary-button action-btn-menu"
+            disabled={loadingMenu}
+            onClick={async () => {
+              setLoadingMenu(true);
+              try {
+                await onOpenMenu(restaurant);
+              } finally {
+                setLoadingMenu(false);
+              }
+            }}
+          >
+            {loadingMenu ? <LoaderCircle className="spin" /> : <Utensils aria-hidden="true" />}
+            <span>{tx("Menu")}</span>
+          </button>
+
+          {restaurant.websiteUrl && (
+            <a
+              href={restaurant.websiteUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="secondary-button action-btn-web"
+            >
+              <Globe aria-hidden="true" />
+              <span>
+                {/instagram\.com/i.test(restaurant.websiteUrl)
+                  ? tx("Instagram")
+                  : /facebook\.com/i.test(restaurant.websiteUrl)
+                    ? tx("Facebook")
+                    : tx("Website")}
+              </span>
+            </a>
+          )}
+
+          <a
+            href={directionsUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="secondary-button action-btn-map"
+          >
+            <Navigation aria-hidden="true" />
+            <span>{tx("Directions")}</span>
+          </a>
+
+          <Link
+            to={`/restaurant/${encodeURIComponent(restaurant.id)}`}
+            className="secondary-button action-btn-page"
+            title={tx("View full details")}
+          >
+            <Info aria-hidden="true" />
+            <span>{tx("Full details")}</span>
+          </Link>
+        </div>
+
         {/* Letterboxd Action Bar: Liked (💖) + Want to go (🔖) + Lists (📁) + Share */}
         <div className="detail-letterboxd-bar" style={{ display: "flex", gap: "0.5rem", padding: "0.2rem 0", width: "100%" }}>
           <button
@@ -574,109 +641,8 @@ export function RestaurantDetailPane({
           </button>
         </div>
 
-        {/* Transit estimate badge if GPS is enabled */}
-        {transit && (
-          <div className={`detail-transit-banner ${transit.mode}`}>
-            <span className="transit-mode-icon">
-              {transit.mode === "walking" ? "🚶" : "🚗"}
-            </span>
-            <div className="transit-info">
-              <strong>{transit.formattedDuration}</strong>
-              <span>({transit.formattedDistance} {transit.mode === "walking" ? tx("a peu") : tx("en cotxe")})</span>
-            </div>
-          </div>
-        )}
-
         {/* Community Reviews & Leaf Ratings Section */}
         <RestaurantReviews restaurant={restaurant} />
-
-        {/* Address with click-to-copy */}
-        {restaurant.address && (
-          <div
-            className="detail-info-row clickable-address-row"
-            onClick={handleCopyAddress}
-            style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: "0.5rem" }}
-            title={tx("Copy address")}
-          >
-            <MapPin aria-hidden="true" style={{ flexShrink: 0 }} />
-            <span style={{ flex: 1 }}>{formatDisplayAddress(restaurant.address)}</span>
-            <span style={{ fontSize: "0.76rem", color: copiedAddress ? "var(--green)" : "var(--muted)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-              {copiedAddress ? (
-                <>
-                  <Check size={13} strokeWidth={3} />
-                  <span>{tx("Address copied!")}</span>
-                </>
-              ) : (
-                <Copy size={13} />
-              )}
-            </span>
-          </div>
-        )}
-
-        {/* Opening Hours */}
-        {restaurant.openingHours && (
-          <div className="detail-info-row detail-hours-row">
-            <Clock aria-hidden="true" />
-            <span>{restaurant.openingHours}</span>
-          </div>
-        )}
-
-        {/* Action Buttons Row with Direct Maps selector */}
-        <div className="detail-actions-grid">
-          <button
-            type="button"
-            className="primary-button action-btn-menu"
-            disabled={loadingMenu}
-            onClick={async () => {
-              setLoadingMenu(true);
-              try {
-                await onOpenMenu(restaurant);
-              } finally {
-                setLoadingMenu(false);
-              }
-            }}
-          >
-            {loadingMenu ? <LoaderCircle className="spin" /> : <Utensils aria-hidden="true" />}
-            <span>{tx("Menu")}</span>
-          </button>
-
-          {restaurant.websiteUrl && (
-            <a
-              href={restaurant.websiteUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="secondary-button action-btn-web"
-            >
-              <Globe aria-hidden="true" />
-              <span>
-                {/instagram\.com/i.test(restaurant.websiteUrl)
-                  ? tx("Instagram")
-                  : /facebook\.com/i.test(restaurant.websiteUrl)
-                    ? tx("Facebook")
-                    : tx("Website")}
-              </span>
-            </a>
-          )}
-
-          <a
-            href={directionsUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="secondary-button action-btn-map"
-          >
-            <Navigation aria-hidden="true" />
-            <span>{tx("Directions")}</span>
-          </a>
-
-          <Link
-            to={`/restaurant/${encodeURIComponent(restaurant.id)}`}
-            className="secondary-button action-btn-page"
-            title={tx("View full details")}
-          >
-            <Info aria-hidden="true" />
-            <span>{tx("Full details")}</span>
-          </Link>
-        </div>
 
         {/* Custom Lists Selection Modal */}
         <ListSelectModal
@@ -688,14 +654,14 @@ export function RestaurantDetailPane({
 
         {/* Add / Upload menu option */}
         <div className="detail-upload-card">
-          <p>{tx("Vols afegir o actualitzar la carta d'aquest restaurant?")}</p>
+          <p>{tx("Want to add or update this restaurant's menu?")}</p>
           <button
             type="button"
             className="secondary-button compact-upload-btn"
             onClick={() => onUploadMenu(restaurant)}
           >
             <Upload aria-hidden="true" />
-            <span>{tx("Puja la carta (fotos o PDF)")}</span>
+            <span>{tx("Upload the menu (photos or PDF)")}</span>
           </button>
         </div>
 

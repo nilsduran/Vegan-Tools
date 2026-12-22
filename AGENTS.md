@@ -37,7 +37,7 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
    - Neteja de tipus TypeScript redundants, unificació d'esdeveniments mòbils (PointerEvents), centralització de cadenes i estils CSS.
    - Deute tècnic menor que millora l'ergonomia del codi sense alterar la lògica troncal.
 3. 🟠 **Nivell 3: Canvis mitjans-grans importants** (*Arquitectura, Seguretat i Funcionalitats Clau*):
-   - Optimització de paquets (code-splitting), modularització de l'API (`apps/api/src/app.ts`), protecció SSRF/DNS rebinding, i funcionalitats nuclears pendents (plats adaptables, preferències d'al·lèrgies).
+   - Optimització de paquets (code-splitting), protecció SSRF/DNS rebinding, i funcionalitats nuclears pendents (plats adaptables).
    - Requereixen disseny d'enginyeria i pla previ d'implementació.
 4. 🔵 **Nivell 4: Canvis grans o molt grans però no prioritaris** (*Expansió Futura i Llarg Termini*):
    - Projectes de gran envergadura (unificació de base de dades SQL, mode fosc, mode cuina pas a pas, capa de santuaris, subdominis d'idioma).
@@ -71,6 +71,7 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
    - **Tests Unitaris vs Tests d'Integració Real**:
      - `npm test`: Suite unitària ràpida amb repositoris en memòria per validar la lògica interna del codi sense consumir quota externa.
      - `npm run test:e2e`: proves de navegador (Playwright) en un perfil d'escriptori i un de mòbil, amb l'escàner a través d'una càmera simulada i els pressupostos de velocitat. Necessita el build (`npm run build`) i, la primera vegada, `npx playwright install chromium`.
+     - `npm run explore`: escenaris exploratoris amb una persona al circuit (navegador visible i lent, criteris de codi i de persona, informe). No és al CI ni a `npm run check`; s'executa a petició d'en Nils i només els de la zona que s'està tocant (`--area`). Res no es desa fora d'una sandbox en memòria. Vegeu [`docs/exploratory.md`](./docs/exploratory.md).
      - `npm run smoke:api`: comprovació real de l'API desplegada i dels proveïdors abans de desplegar.
    - **Estàndard de qualitat i velocitat**: [`docs/architecture.md` §8](./docs/architecture.md). Qualsevol funcionalitat que faci servir la càmera, la geolocalització o fitxers necessita una prova E2E als dos perfils; simular el component dins d'una prova de pàgina no compta. Si un canvi fa passar una ruta del seu pressupost de JavaScript, s'apuja el pressupost al mateix canvi i se n'explica el motiu.
    - **Abans de finalitzar la sessió o concloure una fase sencera**, executar la suite completa:

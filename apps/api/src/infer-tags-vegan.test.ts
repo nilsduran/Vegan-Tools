@@ -19,13 +19,16 @@ describe("inferTagsAndVegan: only 'only' means the whole place", () => {
     expect(result.tags).not.toContain("vegan");
   });
 
-  it("diet:vegan=limited and diet:vegetarian=yes are Veg-friendly, not vegan or vegetarian", () => {
-    for (const input of [{ vegan: "limited" }, { vegetarian: "yes" }]) {
-      const result = inferTagsAndVegan({ ...base, ...input });
-      expect(result.isVegan).toBeFalsy();
-      expect(result.isVegetarian).toBeFalsy();
-      expect(result.tags).toContain("vegan_options");
-    }
+  it("diet:vegan=limited is Veg-friendly, and diet:vegetarian=yes promises nothing vegan", () => {
+    const limited = inferTagsAndVegan({ ...base, vegan: "limited" });
+    expect(limited.isVegan).toBeFalsy();
+    expect(limited.isVegetarian).toBeFalsy();
+    expect(limited.tags).toContain("vegan_options");
+
+    const vegetarian = inferTagsAndVegan({ ...base, vegetarian: "yes" });
+    expect(vegetarian.isVegan).toBeFalsy();
+    expect(vegetarian.isVegetarian).toBeFalsy();
+    expect(vegetarian.tags).not.toContain("vegan_options");
   });
 
   it("diet:vegetarian=only is vegetarian but not vegan", () => {

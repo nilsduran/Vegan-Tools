@@ -1,0 +1,1103 @@
+{
+  "alive-bcn": {
+    "rating": 4.61,
+    "weight": 5,
+    "votes": 268,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/alive/",
+        "rating": 4.62,
+        "rawAverage": 4.791,
+        "votes": 268,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/alive-restaurant-vegan-4093/",
+        "rating": 4.6,
+        "rawAverage": 4.6,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "asante-bcn": {
+    "rating": 4.26,
+    "weight": 5,
+    "votes": 265,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/asante-cafe/",
+        "rating": 4.26,
+        "rawAverage": 4.592,
+        "votes": 265,
+        "capturedAt": "2026-12-11"
+      }
+    ]
+  },
+  "ber-1990": {
+    "rating": 4,
+    "weight": 1,
+    "votes": 1,
+    "sources": [
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/1990-vegan-living-berlin",
+        "rating": 4,
+        "rawAverage": 4,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
+      }
+    ]
+  },
+  "ber-brammibals": {
+    "rating": 4.9,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/brammibal-s-donuts-24868/",
+        "rating": 4.9,
+        "rawAverage": 4.9,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "ber-voener": {
+    "rating": 4.6,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/voner-18257/",
+        "rating": 4.6,
+        "rawAverage": 4.6,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "blubar-bcn": {
+    "rating": 4.58,
+    "weight": 5,
+    "votes": 417,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/blu-blar/",
+        "rating": 4.16,
+        "rawAverage": 4.54,
+        "votes": 417,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/blu-bar-poblenou-tapes-restaurant-4173/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "bubita-bcn": {
+    "rating": 4.68,
+    "weight": 5,
+    "votes": 59,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/bubita-sangria-bar/",
+        "rating": 4.45,
+        "rawAverage": 4.695,
+        "votes": 59,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/bubita-bar-4037/",
+        "rating": 4.9,
+        "rawAverage": 4.9,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "cph-ark": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 1,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/ark-3676/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      },
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/ark-copenhagen",
+        "rating": 5,
+        "rawAverage": 5,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
+      }
+    ]
+  },
+  "cph-beyla": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/beyla-3854/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "cph-bistro-lupa": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/bistro-lupa-3760/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "cph-bistro-verde": {
+    "rating": 4.2,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/bistro-verde-3845/",
+        "rating": 4.2,
+        "rawAverage": 4.2,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "cph-kaf": {
+    "rating": 4.19,
+    "weight": 5,
+    "votes": 2,
+    "sources": [
+      {
+        "source": "mangrove",
+        "sourceName": "Mangrove Reviews",
+        "sourceUrl": "https://mangrove.reviews",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "rating": 3.4,
+        "rawAverage": 60,
+        "votes": 2,
+        "capturedAt": "2026-12-12"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/kaf-3637/",
+        "rating": 4.5,
+        "rawAverage": 4.5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "cph-la-chica-mala": {
+    "rating": 4.6,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/la-chica-mala-3995/",
+        "rating": 4.6,
+        "rawAverage": 4.6,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "cph-madenitaly": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/madenitaly-3642/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "cph-moo-moo": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/moo-moo-252536/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "cph-one-bowl": {
+    "rating": 4.9,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/one-bowl-3638/",
+        "rating": 4.9,
+        "rawAverage": 4.9,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "cph-pontes": {
+    "rating": 4.75,
+    "weight": 5,
+    "votes": 1,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/pontes-roastery-coffee-bar-236937/",
+        "rating": 4.7,
+        "rawAverage": 4.7,
+        "capturedAt": "2026-12-13"
+      },
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/pontes-roastery-and-coffee-bar",
+        "rating": 5,
+        "rawAverage": 5,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
+      }
+    ]
+  },
+  "cph-pow": {
+    "rating": 4.3,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/pow-vegan-pizza-3707/",
+        "rating": 4.3,
+        "rawAverage": 4.3,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "cph-sloppy-jos": {
+    "rating": 4.6,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/sloppy-jo-s-232537/",
+        "rating": 4.6,
+        "rawAverage": 4.6,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "cph-souls": {
+    "rating": 4.7,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/souls-torvehallerne-3748/",
+        "rating": 4.7,
+        "rawAverage": 4.7,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "cph-vital-foods": {
+    "rating": 4.3,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/vital-foods-3822/",
+        "rating": 4.3,
+        "rawAverage": 4.3,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "desoriente-bcn": {
+    "rating": 4.98,
+    "weight": 5,
+    "votes": 588,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/desoriente-barcelona/",
+        "rating": 4.97,
+        "rawAverage": 4.983,
+        "votes": 588,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/desoriente-restaurant-asiatic-eixample-51590/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "gallosanto-bcn": {
+    "rating": 4.74,
+    "weight": 5,
+    "votes": 246,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/gallo-santo/",
+        "rating": 4.68,
+        "rawAverage": 4.825,
+        "votes": 246,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/gallo-santo-gracia-veg-mex-cocktails-4130/",
+        "rating": 4.8,
+        "rawAverage": 4.8,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "goodshit-bcn": {
+    "rating": 4.68,
+    "weight": 5,
+    "votes": 249,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/good-shit-vegan/",
+        "rating": 4.76,
+        "rawAverage": 4.867,
+        "votes": 249,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/good-shit-vegan-kebabs-4242/",
+        "rating": 4.6,
+        "rawAverage": 4.6,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "hanai-bcn": {
+    "rating": 4.35,
+    "weight": 5,
+    "votes": 73,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/hanai-vegana/",
+        "rating": 4,
+        "rawAverage": 4.452,
+        "votes": 73,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/hanai-vegana-born-gluten-free-vegan-bakery-4106/",
+        "rating": 4.7,
+        "rawAverage": 4.7,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "la-crossroads": {
+    "rating": 4.7,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/crossroads-kitchen-116599/",
+        "rating": 4.7,
+        "rawAverage": 4.7,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "la-gracias-madre": {
+    "rating": 4.8,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/gracias-madre-116716/",
+        "rating": 4.8,
+        "rawAverage": 4.8,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "la-maciels-deli": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/maciel-s-plant-based-butcher-deli-121139/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "la-montys": {
+    "rating": 4.7,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/monty-s-good-burger-koreatown-118296/",
+        "rating": 4.7,
+        "rawAverage": 4.7,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "la-pura-vita": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/pura-vita-118389/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "laperraverde-bcn": {
+    "rating": 4.69,
+    "weight": 5,
+    "votes": 286,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/la-perra-verde/",
+        "rating": 4.38,
+        "rawAverage": 4.661,
+        "votes": 286,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/la-perraverde-4427/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "lon-gauthier": {
+    "rating": 4.5,
+    "weight": 5,
+    "votes": 1,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/gauthier-soho-16253/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      },
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/gauthier-soho-london",
+        "rating": 2,
+        "rawAverage": 2,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
+      }
+    ]
+  },
+  "lon-mallow": {
+    "rating": 4,
+    "weight": 1,
+    "votes": 1,
+    "sources": [
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/mallow-london",
+        "rating": 4,
+        "rawAverage": 4,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
+      }
+    ]
+  },
+  "lon-mildreds": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/mildreds-soho-16191/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "lon-tofu-vegan": {
+    "rating": 5,
+    "weight": 1,
+    "votes": 1,
+    "sources": [
+      {
+        "source": "mangrove",
+        "sourceName": "Mangrove Reviews",
+        "sourceUrl": "https://mangrove.reviews",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "rating": 5,
+        "rawAverage": 100,
+        "votes": 1,
+        "capturedAt": "2026-12-12"
+      }
+    ]
+  },
+  "madmadvegan-bcn": {
+    "rating": 4.93,
+    "weight": 5,
+    "votes": 231,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/madmad-vegan-barcelona/",
+        "rating": 4.86,
+        "rawAverage": 4.922,
+        "votes": 231,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/mad-mad-vegan-barcelona-4655/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "morgentau-bcn": {
+    "rating": 4.61,
+    "weight": 5,
+    "votes": 357,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/morgentau/",
+        "rating": 4.45,
+        "rawAverage": 4.699,
+        "votes": 356,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/morgentau-restaurante-brunch-vegano-barcelona-4533/",
+        "rating": 4.7,
+        "rawAverage": 4.7,
+        "capturedAt": "2026-12-13"
+      },
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/morgentau-barcelona",
+        "rating": 5,
+        "rawAverage": 5,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
+      }
+    ]
+  },
+  "nyc-anixi": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/anixi-mediterranean-vegan-restaurant-126042/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "nyc-coletta": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/coletta-italian-vegan-restaurant-126047/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "nyc-le-botaniste": {
+    "rating": 4.7,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/le-botaniste-126008/",
+        "rating": 4.7,
+        "rawAverage": 4.7,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "nyc-orchard-grocer": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/orchard-grocer-132556/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "nyc-planta-queen": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/planta-queen-125997/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "nyc-spicy-moon": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/spicy-moon-east-village-138991/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "par-charlotte": {
+    "rating": 4.7,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/le-potager-de-charlotte-2635/",
+        "rating": 4.7,
+        "rawAverage": 4.7,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "par-cloud-cakes": {
+    "rating": 4.5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/cloud-cakes-2669/",
+        "rating": 4.5,
+        "rawAverage": 4.5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "par-faubourg-daimant": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/faubourg-daimant-3217/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "par-jah-jah": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/jah-jah-by-le-tricycle-2717/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "par-land-monkeys": {
+    "rating": 4.6,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/land-monkeys-2980/",
+        "rating": 4.6,
+        "rawAverage": 4.6,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "par-soya": {
+    "rating": 4.9,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/soya-2597/",
+        "rating": 4.9,
+        "rawAverage": 4.9,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "par-vg-patisserie": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/vg-patisserie-2702/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "potstot-bcn": {
+    "rating": 4.7,
+    "weight": 5,
+    "votes": 477,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/potstot/",
+        "rating": 4.9,
+        "rawAverage": 4.945,
+        "votes": 477,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/potstot-4246/",
+        "rating": 4.5,
+        "rawAverage": 4.5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "tok-ain-soph": {
+    "rating": 4.9,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/ain-soph-soar-73437/",
+        "rating": 4.9,
+        "rawAverage": 4.9,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "tok-ain-soph-journey": {
+    "rating": 4.7,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/ain-soph-journey-shinjuku-73378/",
+        "rating": 4.7,
+        "rawAverage": 4.7,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "tok-saido": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/saido-74007/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "tok-uzu-ramen": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/vegan-ramen-uzu-tokyo-inside-teamlab-planets-75017/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "tor-avelo": {
+    "rating": 4.5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/avelo-restaurant-203268/",
+        "rating": 4.5,
+        "rawAverage": 4.5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "tor-bloomers": {
+    "rating": 4.6,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/bloomer-s-bloor-202872/",
+        "rating": 4.6,
+        "rawAverage": 4.6,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "tor-buddhas": {
+    "rating": 4.3,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/buddha-s-vegan-restaurant-202480/",
+        "rating": 4.3,
+        "rawAverage": 4.3,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "vegancorner-bcn": {
+    "rating": 4.74,
+    "weight": 5,
+    "votes": 247,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/the-vegan-corner/",
+        "rating": 4.82,
+        "rawAverage": 4.898,
+        "votes": 246,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/the-vegan-corner-4185/",
+        "rating": 4.8,
+        "rawAverage": 4.8,
+        "capturedAt": "2026-12-13"
+      },
+      {
+        "source": "plantspack",
+        "sourceName": "PlantsPack",
+        "sourceUrl": "https://www.plantspack.com/place/the-vegan-corner-barcelona",
+        "rating": 4,
+        "rawAverage": 4,
+        "votes": 1,
+        "capturedAt": "2026-12-14"
+      }
+    ]
+  },
+  "velada-bcn": {
+    "rating": 4.52,
+    "weight": 5,
+    "votes": 246,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/velada/",
+        "rating": 4.24,
+        "rawAverage": 4.581,
+        "votes": 246,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/velada-tapas-plant-based-y-cocteles-en-barcelona-4392/",
+        "rating": 4.8,
+        "rawAverage": 4.8,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "vrutal-bcn": {
+    "rating": 4.6,
+    "weight": 5,
+    "votes": 474,
+    "sources": [
+      {
+        "source": "bveg",
+        "sourceName": "Barcelona Veg Friendly",
+        "sourceUrl": "https://barcelona-veg-friendly.com/ca/ubicacions/vrutal/",
+        "rating": 4.49,
+        "rawAverage": 4.722,
+        "votes": 474,
+        "capturedAt": "2026-12-11"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/vrutal-vegan-burger-eixample-4749/",
+        "rating": 4.7,
+        "rawAverage": 4.7,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  }
+}

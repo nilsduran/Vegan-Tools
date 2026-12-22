@@ -112,7 +112,7 @@ flowchart TD
   2. **Geoapify OSM Bright Smooth** (raster, `maps.geoapify.com`). Needs `VITE_GEOAPIFY_API_KEY` (free plan: 3,000 credits/day).
   3. **OpenFreeMap** vector tiles (`tiles.openfreemap.org`, `positron` / `dark`): no key, no usage limits. Drawn by MapLibre GL inside Leaflet's tile pane via `@maplibre/maplibre-gl-leaflet`, `import()`ed on map mount into the `vendor-maplibre` chunk. Needs WebGL.
   4. **OSM raster** `tile.openstreetmap.org` (CSS-inverted in dark mode). Last resort only, never the default, to keep within the OSM tile usage policy.
-- **Automatic fallback**: a raster source is abandoned after 6 tile errors before any tile loads (missing key, invalid key, quota, blocked network). A vector source is abandoned if MapLibre fails to load. Keyed sources without a key are skipped.
+- **Automatic fallback**: a raster source is abandoned after 6 tile errors before any tile loads (missing key, invalid key, quota, blocked network). A vector source is abandoned if MapLibre fails to load or its style fails before the first load (server down, blocked host). Keyed sources without a key are skipped.
 - **Keys in the browser**: `VITE_*` values are compiled into the public bundle. Restrict each key to our domain (HTTP referrer) in the provider's dashboard. Without keys the map uses OpenFreeMap, so the app still works.
 - **Planned, not implemented**: Protomaps (self-hosted PMTiles via `@protomaps/leaflet`) as a further option. The public planet file is about 120 GB and the hosted API needs a key, so it needs a decision on where the file lives first.
 - **Attribution**: "© OpenFreeMap © OpenMapTiles © OpenStreetMap" (or the equivalent credit of the active source), without the "Leaflet" prefix.
@@ -187,6 +187,13 @@ In safety-critical dietary classification, **a false positive is dangerous**. De
 - Absence of a recognized animal ingredient is **never** sufficient on its own to declare an item `VEGAN`.
 - Definitive verdicts (`VEGAN` or `NOT_VEGAN`) require verified provenance according to the Evidence Hierarchy below.
 
+### How vegan a restaurant is
+- **Curated catalog** (`packages/domain/src/data/featured/`): 100 % vegan by contract (`npm run audit:pins`).
+- **OpenStreetMap**: `diet:vegan=only` (or a cuisine that is just `vegan`) is a 100 % vegan place; `diet:vegan=yes` or `limited` only means vegan options (`vegan_options` tag). Same for `diet:vegetarian`.
+- **Inheriting curated data**: a search result is the curated venue only with the same name (ignoring accents and punctuation) within 300 m (`findCuratedVenue`, `apps/api/src/curated-restaurants.ts`).
+- **Menu analysis**: the "100 % vegan restaurant" context (every dish vegan, no dish review, cached for everyone) applies only to curated venues (`trustedRestaurantDiet`), never to what a client sends.
+- **Web**: list label, detail badge and pin colour share one reading (`apps/web/src/utils/diet.ts`).
+
 ### Strict Evidence Hierarchy
 When evaluating product packages, barcode registries, and restaurant menus, sources are prioritized in strict descending order:
 ```text
@@ -201,9 +208,9 @@ When evaluating product packages, barcode registries, and restaurant menus, sour
 > Lower layers may suggest candidates and highlight potential contradictions, but they can **never** silently promote themselves above higher assurance tiers.
 
 ### Ingredient Classification Rules (`@vegan-tools/domain`)
-- **Slaughter & Meat Derivatives**: Any ingredient derived from slaughtered animals (e.g. gelatin, carmine/E120, rennet, animal lard) immediately yields `NOT_VEGAN` and `NON_VEGETARIAN`.
-- **Dairy, Eggs & Bee Products**: Ingredients such as whey, casein, albumen, shellac, and honey yield `VEGETARIAN` and `NOT_VEGAN`.
-- **Dual-Origin Additives**: Additives that can be synthesized from either animal fats or plant oils (such as Mono- and diglycerides of fatty acids / **E471**, stearic acid, glycerin) default to `PROBABLY_VEGAN` unless plant-origin is explicitly certified on the label.
+- **Slaughter & Meat Derivatives**: Any ingredient derived from slaughtered animals (e.g. gelatin, carmine/E120, shellac/E904, rennet, animal lard) immediately yields `NOT_VEGAN` and `NON_VEGETARIAN`.
+- **Dairy, Eggs & Bee Products**: Ingredients such as whey, casein, albumen, lysozyme, beeswax and honey yield `VEGETARIAN` and `NOT_VEGAN`.
+- **Dual-Origin Additives**: Additives that can be synthesized from either animal fats or plant oils (such as Mono- and diglycerides of fatty acids / **E471**, stearic acid, glycerin, vitamin D3, L-cysteine / E920) yield `PROBABLY_VEGETARIAN` (possibly animal) unless the label declares a plant origin ("lecitina de gira-sol", "E471 (palma)").
 - **Precautionary Allergen Statements**: Statements such as *"May contain traces of milk or eggs"* describe shared equipment cross-contact rather than intentional recipe ingredients. Under standard vegan guidelines, they do not invalidate an ethical `VEGAN` verdict, but are flagged separately as precautionary trace information (strictly informational; not a clinical guarantee for severe food allergies or coeliac disease).
 
 ### Data Lifecycle & Auditability

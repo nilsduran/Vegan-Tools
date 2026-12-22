@@ -270,17 +270,31 @@ export function MenuView({
         {freshness && (
           <p className={`menu-freshness${freshness.stale ? " menu-freshness--stale" : ""}`}>
             <time dateTime={menu.sourceCapturedAt}>
-              {tx("Menu analysed")} {freshness.relative}
+              {tx("Menu read on")} {freshness.absolute} ({freshness.relative})
             </time>
           </p>
         )}
-        {(menu.sourceUrl || menu.sourceFiles.length > 0) && (
+        {menu.sourceUrl || menu.sourceFiles.length > 0 ? (
           <p className="menu-evidence">
-            {menu.sourceUrl
-              ? tx("Dishes classified automatically from the restaurant's website.")
-              : tx("Dishes classified automatically from a photo or PDF of the menu.")}{" "}
+            {menu.sourceUrl ? (
+              <>
+                {tx("Source:")}{" "}
+                <a href={menu.sourceUrl} target="_blank" rel="noreferrer">
+                  {tx("the restaurant's website")}
+                </a>
+                . {tx("Dishes classified automatically from the restaurant's website.")}
+              </>
+            ) : (
+              tx("Dishes classified automatically from a photo or PDF of the menu.")
+            )}{" "}
             {tx("Check with the staff when in doubt.")}
           </p>
+        ) : (
+          menu.sourceLabel && (
+            <p className="menu-evidence">
+              {tx("Source: the restaurant's menu.")} {tx("Check with the staff when in doubt.")}
+            </p>
+          )
         )}
         {freshness?.stale && (
           <div className="menu-stale-banner" role="note">
@@ -330,7 +344,7 @@ export function MenuView({
             onClick={() => setIsEditingNotes(true)}
           >
             <MessageSquareWarning />
-            <span>{communityNotes ? tx("Edit venue notes") : tx("Add venue notes")}</span>
+            <span>{communityNotes ? tx("Edit the note for other vegans") : tx("Add a note for other vegans")}</span>
           </button>
           {menu.id && menu.sourceFiles && menu.sourceFiles.length > 0 && onUpdateMenu && (
             <button
@@ -395,11 +409,18 @@ export function MenuView({
             <Icon aria-hidden="true" />
             <span>{label}</span>
             <strong
-              title={adaptableCounts[value] > 0
-                ? `${nativeCounts[value]} as listed; ${
-                  nativeCounts[value] + adaptableCounts[value]
-                } including practical adaptations`
-                : `${nativeCounts[value]} as listed`}
+              title={(() => {
+                const listed = nativeCounts[value];
+                const withAdaptations = listed + adaptableCounts[value];
+                if (language === "ca") {
+                  return adaptableCounts[value] > 0
+                    ? `${listed} tal com surten a la carta; ${withAdaptations} comptant les adaptacions`
+                    : `${listed} tal com surten a la carta`;
+                }
+                return adaptableCounts[value] > 0
+                  ? `${listed} as listed; ${withAdaptations} including practical adaptations`
+                  : `${listed} as listed`;
+              })()}
             >
               {nativeCounts[value]}
               {adaptableCounts[value] > 0 &&
