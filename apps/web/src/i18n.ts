@@ -204,6 +204,9 @@ export const caPhrases = {
   "Choose a substitute": "Tria un substitut",
   "Suggestions are starting points: quantities and behaviour depend on the recipe. Check branded ingredients and adjust texture, moisture and cooking time.":
     "Els suggeriments són punts de partida: les quantitats i el comportament depenen de la recepta. Comprova els ingredients de marca i ajusta la textura, la humitat i el temps de cocció.",
+  "Loading…": "S'està carregant…",
+  "Not rated": "Sense puntuar",
+  "Show the reason": "Mostra el motiu",
   "Loading menu…": "S'està carregant la carta…",
   "Matched": "Coincidència",
   "Page": "Pàgina",
