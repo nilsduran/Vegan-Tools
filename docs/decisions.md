@@ -10,6 +10,16 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-22 — Procediments compartits, dependències vigilades i comprovació de producció
+
+- **Encàrrec.** Tancar els buits d'una revisió del projecte, tot gratuït i senzill. **(Nils)** Els detalls següents són deduïts.
+- **Tres skills a `.claude/skills/`** (`eval-ia`, `tancar-tasca`, `local-curat`): només el procediment; les regles continuen a `AGENTS.md`. `.gemini/rules` hi remet, perquè en part el contradeia. De `.claude` no es versionen els worktrees, `settings.local.json` ni `launch.json` (té rutes locals).
+- **Dependabot**: una PR agrupada al mes per a npm i una per a GitHub Actions; les versions majors d'npm, a part. Les alertes de seguretat s'activen a GitHub, no en aquest fitxer.
+- **`npm audit fix`** sense `--force`: de 22 avisos a 8, cap de crític. Els 8 demanen versions majors i venen de `@capacitor/cli` (`tar`, `plist`), `vite-plugin-pwa` i `@fastify/static` (`glob`, `minimatch`). `--force` baixaria Capacitor a la 0.0.113. npm no passava Vite de 7.3.6 a 7.3.8, i s'ha canviat l'entrada del `package-lock.json` a mà.
+- **Producció es comprova dos cops al dia i a mà** (`production-smoke.yml`). L'script espera fins a 150 s que l'API es desperti, i no serveix per mantenir-la desperta. Només mira `/health` i `/`: no detecta errors de Gemini, Geoapify ni Supabase.
+
+---
+
 ## 2026-12-22 — Velocitat del veredicte de productes i de l'anàlisi de cartes
 
 - **Encàrrec.** Millorar la velocitat dels dos colls d'ampolla: saber si una cosa és vegana, i l'anàlisi de la carta. **(Nils)** La resta de punts són **(deduït)**.
