@@ -24,7 +24,7 @@ import {
   type ScanSubject,
   type UniversalScanResult,
 } from "@vegan-tools/domain";
-import { recordGeminiCall } from "./usage-counters.js";
+import { generateWithFallback, type GenerateParams, type GenerateResult } from "./gemini.js";
 import { downloadPublicUrl, extractVisibleText } from "./menu-discovery.js";
 
 export type ScanLanguage = "ca" | "en";
@@ -252,28 +252,13 @@ const SCAN_SCHEMA = {
   required: ["subject", "title", "verdict", "reason"],
 };
 
-type GenerateParams = Parameters<GoogleGenAI["models"]["generateContent"]>[0];
-type GenerateResult = Awaited<ReturnType<GoogleGenAI["models"]["generateContent"]>>;
-
-function isRetryable(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error);
-  return /429|503|resource_exhausted|unavailable|high demand|overload/i.test(message);
-}
-
 /** Total time for one answer, across models; the scanner should not hang. */
 const GENERATE_BUDGET_MS = 45_000;
 /** One model attempt: grounded searches take 10 to 20 s when healthy. */
 const ATTEMPT_TIMEOUT_MS = 25_000;
-
-function isTimeout(error: unknown) {
-  const name = error instanceof Error ? error.name : "";
-  return name === "TimeoutError" || name === "AbortError" || /aborted|timed? ?out/i.test(String(error));
-}
-
-function isModelMissing(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error);
-  return /404|not found|not supported/i.test(message);
-}
+/** A photo or a page takes 2 to 3 s when healthy; a web search, 10 to 20 s. */
+const HEDGE_AFTER_MS = 8_000;
+const HEDGE_SEARCH_AFTER_MS = 20_000;
 
 /** Parses the first JSON object in a model's free-text answer (search-grounded calls cannot force JSON). */
 export function parseJsonObject(text: string | undefined): Record<string, unknown> | undefined {
@@ -344,6 +329,8 @@ export class GeminiUniversalAnalyzer implements UniversalAnalyzer {
   constructor(private readonly download: typeof downloadPublicUrl = downloadPublicUrl) {}
 
   private readonly brandCache = new Map<string, { value: BrandEthics; expiresAt: number }>();
+  /** Searches under way, so the product lookup and the brand card share one. */
+  private readonly brandSearches = new Map<string, Promise<BrandEthics>>();
 
   private client(): GoogleGenAI {
     if (!process.env.GEMINI_API_KEY) {
@@ -352,44 +339,14 @@ export class GeminiUniversalAnalyzer implements UniversalAnalyzer {
     return new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   }
 
-  /**
-   * Tries each model in turn within a time budget. An overloaded model can take
-   * 30 s or more just to answer "busy" (measured on 23 November 2026), so each
-   * attempt has its own limit and a slow failure moves on to the next model
-   * instead of retrying the same one.
-   */
-  private async generate(
-    feature: string,
-    params: Omit<GenerateParams, "model">,
-    models: string[],
-    budgetMs = GENERATE_BUDGET_MS,
-  ): Promise<GenerateResult> {
-    const ai = this.client();
-    const deadline = Date.now() + budgetMs;
-    let lastError: unknown;
-    for (const model of [...new Set(models)]) {
-      for (const delay of [0, 800]) {
-        if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
-        const remaining = deadline - Date.now();
-        if (remaining < 1_000) throw lastError ?? new Error("Automatic recognition is busy right now. Try again in a minute.");
-        const started = Date.now();
-        try {
-          const response = await ai.models.generateContent({
-            ...params,
-            model,
-            config: { ...params.config, abortSignal: AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, remaining)) },
-          });
-          recordGeminiCall(feature, response);
-          return response;
-        } catch (error) {
-          lastError = isTimeout(error) ? new Error("Automatic recognition is busy right now. Try again in a minute.") : error;
-          if (isModelMissing(error) || isTimeout(error)) break;
-          if (!isRetryable(error)) throw error;
-          if (Date.now() - started > 5_000) break;
-        }
-      }
-    }
-    throw lastError;
+  private generate(feature: string, params: Omit<GenerateParams, "model">, models: string[]): Promise<GenerateResult> {
+    return generateWithFallback(this.client(), params, {
+      feature,
+      models,
+      budgetMs: GENERATE_BUDGET_MS,
+      attemptTimeoutMs: ATTEMPT_TIMEOUT_MS,
+      hedgeAfterMs: params.config?.tools ? HEDGE_SEARCH_AFTER_MS : HEDGE_AFTER_MS,
+    });
   }
 
   private models() {
@@ -518,7 +475,14 @@ Never guess or reconstruct an ingredient list. If neither the barcode nor the gi
     const key = `${brand.trim().toLowerCase()}|${language}`;
     const cached = this.brandCache.get(key);
     if (cached && cached.expiresAt > Date.now()) return cached.value;
+    const underWay = this.brandSearches.get(key);
+    if (underWay) return underWay;
+    const search = this.searchBrandEthics(brand, language, key).finally(() => this.brandSearches.delete(key));
+    this.brandSearches.set(key, search);
+    return search;
+  }
 
+  private async searchBrandEthics(brand: string, language: ScanLanguage, key: string): Promise<BrandEthics> {
     const response = await this.generate(
       "brand",
       {
