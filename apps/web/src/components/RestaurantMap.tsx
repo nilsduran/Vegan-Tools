@@ -100,6 +100,13 @@ function createRestaurantIcon(
   });
 }
 
+/** Leaflet renders a string tooltip as HTML, and names come from OpenStreetMap and other people. */
+export function tooltipText(name: string): HTMLElement {
+  const label = document.createElement("span");
+  label.textContent = name;
+  return label;
+}
+
 // Custom modern circular cluster badge with count
 function createClusterIcon(count: number, hasSelected: boolean, hasFeatured: boolean = false) {
   const size = count < 10 ? 46 : count < 50 ? 54 : 62;
@@ -190,7 +197,7 @@ export function RestaurantMap({
 
   const bindNameTooltip = (marker: L.Marker, restaurant: RestaurantCandidate, isSelected: boolean) => {
     if (marker.getTooltip()) return;
-    marker.bindTooltip(restaurant.name, {
+    marker.bindTooltip(tooltipText(restaurant.name), {
       permanent: true,
       direction: "bottom",
       offset: [0, 4],
