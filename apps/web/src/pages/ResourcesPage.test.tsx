@@ -69,7 +69,11 @@ describe("ResourcesPage", () => {
     expect(screen.getByText(/Com a afiliat d'Amazon/)).toBeDefined();
     // Melanie Joy's book has a Catalan edition; the rest link to the English one.
     expect(screen.getByRole("link", { name: "Web de l'autora" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "Saldonar" })).toBeDefined();
+    expect(
+      screen.getAllByRole("link", { name: "Associació Vegana de Catalunya" }).map((link) => link.getAttribute("href")),
+    ).toContain(
+      "https://associacioveganacatalunya.org/producte/per-que-ens-estimem-els-gossos-ens-mengem-els-porcs-i-ens-vestim-amb-les-vaques/",
+    );
     expect(screen.getAllByRole("link", { name: "Amazon" })).toHaveLength(2);
   });
 
@@ -78,9 +82,9 @@ describe("ResourcesPage", () => {
     expect(screen.getByRole("img", { name: /75% would be set free and 25% would be enough/ })).toBeDefined();
   });
 
-  it("suggests one organisation for the world and one in Catalan, not sanctuaries", () => {
+  it("suggests one organisation for the world and one from Catalonia, not sanctuaries", () => {
     const { container } = renderPage("ca");
-    for (const name of ["The Humane League", "ADDA"]) {
+    for (const name of ["The Humane League", "Associació Vegana de Catalunya"]) {
       expect(screen.getByRole("link", { name })).toBeDefined();
     }
     expect(container.textContent).not.toMatch(/santuari/i);

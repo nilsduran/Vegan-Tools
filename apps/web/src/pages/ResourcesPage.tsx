@@ -276,8 +276,8 @@ const BOOKS: (Edition & { by: string; year: string; hook: string; ca?: Edition }
     ca: {
       title: "Per què ens estimem els gossos, ens mengem els porcs i ens vestim amb les vaques",
       cover: "why-we-love-dogs-ca",
-      shop: "Saldonar",
-      href: "https://www.saldonar.com/llibre/per-que-ens-estimem-els-gossos-ens-mengem-els-porcs-i-ens-vestim-amb-les-vaques",
+      shop: "Associació Vegana de Catalunya",
+      href: "https://associacioveganacatalunya.org/producte/per-que-ens-estimem-els-gossos-ens-mengem-els-porcs-i-ens-vestim-amb-les-vaques/",
     },
   },
   {
@@ -414,7 +414,7 @@ const HISTORY: { when: string; what: string }[] = [
 // One organisation for the whole world and one from here. Changing the choice means changing these two entries.
 const GIVING: { where: string; name: string; what: string; why: string; href: string; list?: string }[] = [
   {
-    where: "Around the world",
+    where: "International",
     name: "The Humane League",
     what: "It gets companies to give up cages, and checks that they keep their word.",
     why: "Recommended by Animal Charity Evaluators, which studies how much each organisation achieves with the money it receives.",
@@ -422,11 +422,11 @@ const GIVING: { where: string; name: string; what: string; why: string; href: st
     list: "https://animalcharityevaluators.org/recommended-charities/",
   },
   {
-    where: "In Catalonia, and in Catalan",
-    name: "ADDA",
-    what: "Defending animals since 1976. It asks the Catalan government to stop new pig megafarms.",
-    why: "It isn't on the Animal Charity Evaluators list. We chose it for what it works on and because it speaks to people in Catalan.",
-    href: "https://www.addaong.org/ca/",
+    where: "Think globally, act locally",
+    name: "Associació Vegana de Catalunya",
+    what: "It spreads veganism from Catalonia, with workshops, talks and Vegan Fest.",
+    why: "It isn't on the Animal Charity Evaluators list. We chose it because it brings veganism to people, in the street and in the kitchen.",
+    href: "https://associacioveganacatalunya.org/",
   },
 ];
 
