@@ -40,6 +40,8 @@
   font-weight: 500;
 }
 
+.public-menu-heading--compact { padding: 0 0 1rem; }
+
 .menu-eyebrow {
   margin: 0 0 .4rem;
   color: var(--green);
@@ -196,7 +198,7 @@
   margin-left: .25rem;
   padding: .55rem .7rem;
   border-left: 1px solid var(--line);
-  color: #315e49;
+  color: var(--green-dark);
   font-size: .78rem;
   font-weight: 750;
   cursor: pointer;
@@ -1262,10 +1264,11 @@
   flex-shrink: 0;
 }
 
-.detail-hours-row {
-  color: #059669 !important;
-  font-weight: 500;
-}
+.detail-hours-status { display: block; font-weight: 700; }
+.detail-hours-status.open { color: #047857; }
+.detail-hours-status.closed { color: #b91c1c; }
+[data-theme="dark"] .detail-hours-status.open { color: #34d399; }
+[data-theme="dark"] .detail-hours-status.closed { color: #fca5a5; }
 
 .sidebar-search-header {
   padding: 0.85rem;
@@ -1483,6 +1486,20 @@
 .vegan-map-pin-wrapper.selected .vegan-map-pin-body {
   border-color: #fef08a;
   box-shadow: 0 0 0 3px rgba(254, 240, 138, 0.5);
+}
+
+.vegan-map-pin-star {
+  position: absolute;
+  top: -4px;
+  right: -3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #facc15;
+  color: #422006;
+  font-size: 10px;
+  line-height: 15px;
+  text-align: center;
 }
 
 .vegan-map-pin-disc {
@@ -1866,7 +1883,7 @@
   align-items: flex-start;
   gap: 0.5rem;
   font-size: 0.85rem;
-  color: #4b5563;
+  color: var(--text-secondary);
   line-height: 1.4;
 }
 
@@ -2014,8 +2031,25 @@
     flex: 1;
   }
 
-  .bottom-menu-upload {
+  /* The page does not scroll below the map on a phone, so adding a menu opens over it. */
+  .menu-upload.bottom-menu-upload {
     display: none;
+  }
+
+  .menu-upload.bottom-menu-upload.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 2100;
+    max-width: none;
+    margin: 0;
+    padding: 3.5rem 1.25rem calc(2rem + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    background: var(--bg-page);
+  }
+
+  .menu-upload.bottom-menu-upload .menu-upload-close {
+    display: flex;
   }
 
   /* Prevent iOS Safari auto-zoom on input focus */
@@ -2103,6 +2137,40 @@
 .map-tool-button:hover {
   background: #f7f7f2;
   color: var(--green);
+}
+
+.map-legend {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 0.5rem);
+  width: max-content;
+  max-width: 60vw;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  display: grid;
+  gap: 0.35rem;
+  list-style: none;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.map-legend-dot {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 3px solid transparent;
+  background-clip: border-box;
+  border-radius: 50%;
 }
 
 .map-tool-button.loading svg {
@@ -2258,6 +2326,22 @@
   margin: 3rem auto 4rem;
   padding: 0 1.5rem;
   width: 100%;
+}
+
+.menu-upload-close {
+  display: none;
+  position: absolute;
+  top: 0.6rem;
+  right: 0.75rem;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
 }
 
 .menu-upload-heading {
@@ -3337,11 +3421,6 @@
   font-size: 0.85rem;
 }
 
-.menu-freshness--stale {
-  color: #b45309;
-  font-weight: 600;
-}
-
 .menu-stale-banner {
   display: flex;
   flex-wrap: wrap;
@@ -3363,10 +3442,6 @@
   flex: 1 1 260px;
 }
 
-[data-theme="dark"] .menu-freshness--stale {
-  color: #fbbf24;
-}
-
 [data-theme="dark"] .menu-stale-banner {
   border-color: #92400e;
   background: rgba(146, 64, 14, 0.18);
@@ -3378,4 +3453,18 @@
   max-width: 600px;
   color: var(--muted, #64748b);
   font-size: 0.8rem;
+}
+
+/* Edit restaurant dialog */
+.edit-restaurant-modal > :not(.modal-header) {
+  margin: 1rem 1.25rem;
+}
+
+.edit-restaurant-modal :is(input[type="text"], input[type="url"], input:not([type]), textarea) {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-primary);
 }

@@ -373,6 +373,11 @@ export const caPhrases = {
   "Open panel": "Obre el panell",
   "Community reviews": "Ressenyes de la comunitat",
   "Sign in to rate": "Inicia sessió per valorar",
+  "Sign in to edit this place": "Inicia sessió per editar la fitxa",
+  "Your corrections help the whole community.": "Les teves correccions ajuden tota la comunitat.",
+  "Sign in to save this place": "Inicia sessió per desar aquest lloc",
+  "Keep your places in lists and find them again.": "Desa els teus llocs en llistes i torna'ls a trobar.",
+  "Sign in to log your visit": "Inicia sessió per apuntar la visita",
   "Share your vegan experience to help the community.":
     "Comparteix la teva experiència vegana i ajuda a tota la comunitat.",
   "Continue with Google": "Continua amb Google",
@@ -544,6 +549,10 @@ export const caPhrases = {
   "Dining": "Restauració",
   "Grill & BBQ": "Brasa & Grill",
   "Featured": "Destacats",
+  "Featured in": "Destacats a",
+  "Use my location": "Fes servir la meva ubicació",
+  "Map legend": "Llegenda del mapa",
+  "Not enough information": "Sense prou informació",
   "100% vegans": "vegans",
   "vegans": "vegans",
   "Top 4 Restaurants": "Top 4 Restaurants",
@@ -1022,8 +1031,8 @@ export const caPhrases = {
   "3017620422003 or https://…": "3017620422003 o https://…",
   "Turn on the light": "Encén la llum",
   "Turn off the light": "Apaga la llum",
-  "This menu may be out of date: restaurants change their dishes. Check with the staff before ordering.":
-    "Aquesta carta pot estar desactualitzada: els restaurants canvien els plats. Confirma-ho amb el personal abans de demanar.",
+  "It may be out of date: check with the staff before ordering.": "Pot estar desactualitzada: confirma-ho amb el personal abans de demanar.",
+  "Closed now": "Tancat ara",
   "Updating menu...": "Actualitzant la carta...",
   "Your data could not be exported. Please try again.": "No s'han pogut exportar les teves dades. Torna-ho a provar.",
   "Your account could not be deleted. Nothing has been removed; please try again.":
@@ -1142,7 +1151,6 @@ export const caPhrases = {
   "My Restaurant Reviews": "Les meves ressenyes",
   // Recipes & Details
   "No recipes found. Try a different search term or category.": "No s'ha trobat cap recepta. Prova amb un altre terme de cerca o categoria.",
-  "Closed": "Tancat",
   "Menu analysis failed": "Ha fallat l'anàlisi de la carta",
   "Loading menu...": "Carregant la carta...",
   // Menu Reader processing & fallback

@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useState, useEffect, type FormEvent } from "react";
 import { Bookmark, Check, FolderPlus, Globe, Lock, Plus, X } from "lucide-react";
 import {
@@ -53,7 +54,8 @@ export function ListSelectModal({
     setNewTitle("");
   };
 
-  return (
+  // Out of the map's panel: its blur filter would trap a fixed dialog inside it, under the header.
+  return createPortal(
     <div
       className="auth-dialog-backdrop"
       onClick={onClose}
@@ -220,6 +222,7 @@ export function ListSelectModal({
           </button>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

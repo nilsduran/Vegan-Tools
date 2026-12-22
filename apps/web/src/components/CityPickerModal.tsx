@@ -6,7 +6,7 @@
  */
 
 import { useState, useEffect, useRef } from "react";
-import { Check, LoaderCircle, MapPin, Search, X } from "lucide-react";
+import { Check, Crosshair, LoaderCircle, MapPin, Search, X } from "lucide-react";
 import { FEATURED_CITY_HUBS, type FeaturedCityHub } from "@vegan-tools/domain";
 import { tx } from "../i18n";
 
@@ -21,7 +21,8 @@ interface CityPickerModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentCity: string;
-  onSelectCity: (city: SelectedCity) => void;
+  /** Without a city, the app goes back to detecting the location. */
+  onSelectCity: (city: SelectedCity | undefined) => void;
 }
 
 interface GeocodedCity {
@@ -243,6 +244,19 @@ export function CityPickerModal({
             {tx("Explore 100% vegan dining spots in your chosen city")}
           </p>
         </header>
+
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => {
+            onSelectCity(undefined);
+            onClose();
+          }}
+          style={{ width: "100%", justifyContent: "center", marginBottom: "0.75rem" }}
+        >
+          <Crosshair size={16} aria-hidden="true" />
+          <span>{tx("Use my location")}</span>
+        </button>
 
         {/* Search input for cities */}
         <div className="city-picker-search-wrap" style={{ position: "relative", marginBottom: "1rem" }}>

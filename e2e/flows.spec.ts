@@ -75,3 +75,65 @@ test("log a visit in the diary and see it on the profile", async ({ page }) => {
   await page.goto("/profile");
   await expect(page.getByText("Asante").first()).toBeVisible({ timeout: 15_000 });
 });
+
+test("add a menu from the restaurant's pane, and go back to it", async ({ page, isMobile }) => {
+  await mockJson(page, /\/v1\/restaurants\/search\?/, [restaurant]);
+  await mockJson(page, /\/v1\/restaurants\/menu-analys|\/v1\/menus/, menu);
+
+  await page.goto("/map");
+  const search = page.getByRole("searchbox").or(page.getByPlaceholder(/Search for a restaurant/i)).first();
+  await search.fill("Green Bowl");
+  await search.press("Enter");
+  await page.locator(".restaurant-results li", { hasText: restaurant.name }).click();
+
+  // The sign-in dialog says what it is for, and is not trapped under the header.
+  await page.getByRole("button", { name: /Edit restaurant/ }).click();
+  const signIn = page.getByRole("dialog", { name: "Sign in to edit this place" });
+  await signIn.getByRole("button", { name: "Close" }).click();
+  await expect(signIn).toBeHidden();
+
+  // Once signed in, the form opens over the map and can be closed.
+  await page.getByRole("button", { name: /Edit restaurant/ }).click();
+  await signIn.getByRole("button", { name: /tester_local/ }).click();
+  const editForm = page.getByRole("dialog").filter({ hasText: "Edit restaurant details" });
+  await editForm.getByRole("button", { name: "Close" }).click();
+  await expect(editForm).toBeHidden();
+
+  await page.getByRole("button", { name: "Upload the menu (photos or PDF)" }).click();
+
+  const form = page.getByRole("region", { name: "Add the menu" });
+  await expect(form).toBeInViewport();
+  await expect(form.getByText(restaurant.name)).toBeVisible();
+  if (isMobile) {
+    await page.goBack();
+    await expect(form).toBeHidden();
+    await page.getByRole("button", { name: "Upload the menu (photos or PDF)" }).click();
+    await form.getByRole("button", { name: "Close" }).click();
+    await expect(form).toBeHidden();
+    await page.getByRole("button", { name: "Upload the menu (photos or PDF)" }).click();
+  }
+
+  await form.locator("input[type=file][multiple]").setInputFiles({
+    name: "carta.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4"),
+  });
+  await expect(form.getByText("carta.pdf")).toBeVisible();
+  await form.getByRole("button", { name: /Analy[sz]e/i }).click();
+  await expect(page.getByText("Bol de quinoa i cigrons")).toBeVisible({ timeout: 15_000 });
+
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Upload the menu (photos or PDF)" })).toBeVisible();
+  if (isMobile) await expect(form).toBeHidden();
+});
+
+test("closing a restaurant opened from a link leaves the map in view", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the panel only covers the map on a phone");
+  await mockJson(page, new RegExp(`/v1/restaurants/${restaurant.id}$`), restaurant);
+  await page.goto(`/map?place=${restaurant.id}`);
+  const sheet = page.locator(".bottom-sheet-container");
+  await expect(sheet).toHaveClass(/snap-expanded/);
+  await expect(page.getByRole("heading", { name: restaurant.name })).toBeVisible();
+  await page.locator(".bottom-sheet-container").getByRole("button", { name: /^(Close|Back)/ }).first().click();
+  await expect(sheet).toHaveClass(/snap-collapsed/);
+});

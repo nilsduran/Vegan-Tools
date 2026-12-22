@@ -10,7 +10,7 @@ import { getCuisineIcon } from "../utils/cuisine-icon";
 import { attachBasemap, supportsWebGL, type BasemapHandle } from "../utils/basemap";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Crosshair, LoaderCircle, Maximize2, Search } from "lucide-react";
+import { Crosshair, Info, LoaderCircle, Maximize2, Search } from "lucide-react";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 import { getApproximateLocation } from "../api";
 import { clusterPoints } from "../utils/cluster";
@@ -29,9 +29,17 @@ function distanceInMeters(left: L.LatLng, right: L.LatLng): number {
   return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-import { getRestaurantDiet } from "../utils/diet";
+import { getRestaurantDiet, type RestaurantDiet } from "../utils/diet";
 
 export { getCuisineIcon, getCuisineIcons } from "../utils/cuisine-icon";
+
+const PIN_COLORS: Record<RestaurantDiet | "unknown", string> = {
+  all_vegan: "#047857", // Forest emerald
+  vegetarian: "#d97706", // Amber
+  vegan_options: "#64748b", // Metallic slate
+  unknown: "#64748b",
+};
+const FEATURED_RING = "#facc15";
 
 // Custom modern gastronomic marker: circular dome + sleek needle tip + top centered rating badge
 function createRestaurantIcon(
@@ -42,18 +50,10 @@ function createRestaurantIcon(
 ) {
   const isFeatured = Boolean(restaurant.isFeatured);
 
-  // Palette: Gold (Featured) / Forest Green (100% Vegan) / Amber (Vegetarian) / Metallic Slate (Veg-friendly)
-  // Same reading as the list label and the detail badge, so pin and label never disagree.
-  const diet = getRestaurantDiet(restaurant);
-  const pinColor = isFeatured
-    ? "#ca8a04" // Gold for Top Picks
-    : diet === "all_vegan"
-      ? "#047857" // Forest emerald for 100% Vegan
-      : diet === "vegetarian"
-        ? "#d97706" // Amber for Vegetarian
-        : "#64748b"; // Metallic slate for Veg-friendly
-
-  const strokeColor = isSelected ? "#fef08a" : isHovered ? "#ffffff" : "#ffffff";
+  // The colour always says how vegan the place is, with the same reading as the list label and the
+  // detail badge. Featured places add a gold ring and star: a gold pin looked like a vegetarian one.
+  const pinColor = PIN_COLORS[getRestaurantDiet(restaurant) ?? "unknown"];
+  const strokeColor = isSelected ? "#fef08a" : isFeatured ? FEATURED_RING : "#ffffff";
   const icon = getCuisineIcon(restaurant);
 
   const hasRating =
@@ -81,6 +81,7 @@ function createRestaurantIcon(
           ${emojisHtml}
         </div>
       </div>
+      ${isFeatured && !ratingPillHtml ? '<span class="vegan-map-pin-star">★</span>' : ""}
       <div class="vegan-map-pin-needle" style="border-top-color: ${pinColor};"></div>
       ${ratingPillHtml}
     </div>
@@ -103,7 +104,7 @@ function createRestaurantIcon(
 function createClusterIcon(count: number, hasSelected: boolean, hasFeatured: boolean = false) {
   const size = count < 10 ? 46 : count < 50 ? 54 : 62;
   const bgColor = hasSelected ? "#064e3b" : hasFeatured ? "#065f46" : "#047857";
-  const borderColor = hasSelected ? "#a7f3d0" : hasFeatured ? "#facc15" : "#d9f99d";
+  const borderColor = hasSelected ? "#a7f3d0" : hasFeatured ? FEATURED_RING : "#d9f99d";
   const borderWidth = hasSelected ? 3.5 : hasFeatured ? 3.5 : 3;
 
   const html = `
@@ -175,6 +176,7 @@ export function RestaurantMap({
   const userMarkerRef = useRef<L.Marker | null>(null);
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number }>();
   const [isLocating, setIsLocating] = useState(false);
+  const [showLegend, setShowLegend] = useState(false);
   const [showSearchAreaBtn, setShowSearchAreaBtn] = useState(false);
 
   // Markers drawn by the last full render, so hovering a result only updates
@@ -407,6 +409,7 @@ export function RestaurantMap({
 
     // Detect user pan/drag to show "Search this area" button
     map.on("dragend", () => {
+      hasOwnCentreRef.current = true;
       if (onSearchAreaRef.current) {
         setShowSearchAreaBtn(true);
       }
@@ -439,13 +442,20 @@ export function RestaurantMap({
     basemapRef.current?.setTheme(effectiveTheme);
   }, [effectiveTheme]);
 
-  const initialLocatedRef = useRef(false);
+  const onUserCoordsChangeRef = useRef(onUserCoordsChange);
+  onUserCoordsChangeRef.current = onUserCoordsChange;
+  // A chosen city, an open restaurant or the person's own panning wins over the detected location.
+  const hasOwnCentreRef = useRef(false);
+  if (mapCenterTarget || selectedRestaurant) hasOwnCentreRef.current = true;
 
   // On mount, try requesting GPS location once with silent fallback to IP location
   useEffect(() => {
-    if (initialLocatedRef.current) return;
-    initialLocatedRef.current = true;
     let cancelled = false;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("place") || params.has("near")) hasOwnCentreRef.current = true;
+    const centreOn = (latitude: number, longitude: number, zoom: number) => {
+      if (!hasOwnCentreRef.current) mapInstanceRef.current?.setView([latitude, longitude], zoom);
+    };
 
     if (typeof navigator !== "undefined" && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
@@ -453,7 +463,7 @@ export function RestaurantMap({
           if (cancelled || !mapInstanceRef.current) return;
           const { latitude, longitude } = position.coords;
           setUserCoords({ lat: latitude, lng: longitude });
-          onUserCoordsChange?.({ lat: latitude, lng: longitude });
+          onUserCoordsChangeRef.current?.({ lat: latitude, lng: longitude });
 
           const map = mapInstanceRef.current;
           if (userMarkerRef.current) {
@@ -464,14 +474,14 @@ export function RestaurantMap({
               zIndexOffset: 500,
             }).addTo(map);
           }
-          map.setView([latitude, longitude], 15);
+          centreOn(latitude, longitude, 15);
         },
         () => {
           // If permission is dismissed or denied, use approximate IP location smoothly
           void getApproximateLocation()
             .then((loc) => {
               if (cancelled || !loc || !mapInstanceRef.current) return;
-              mapInstanceRef.current.setView([loc.latitude, loc.longitude], 14);
+              centreOn(loc.latitude, loc.longitude, 14);
             })
             .catch(() => {});
         },
@@ -481,7 +491,7 @@ export function RestaurantMap({
       void getApproximateLocation()
         .then((loc) => {
           if (cancelled || !loc || !mapInstanceRef.current) return;
-          mapInstanceRef.current.setView([loc.latitude, loc.longitude], 14);
+          centreOn(loc.latitude, loc.longitude, 14);
         })
         .catch(() => {});
     }
@@ -489,7 +499,7 @@ export function RestaurantMap({
     return () => {
       cancelled = true;
     };
-  }, [onUserCoordsChange]);
+  }, []);
 
   const lastSelectedRestaurantIdRef = useRef<string | undefined>(undefined);
 
@@ -640,6 +650,27 @@ export function RestaurantMap({
           >
             <Maximize2 />
           </button>
+        )}
+        <button
+          type="button"
+          className="map-tool-button"
+          onClick={() => setShowLegend((shown) => !shown)}
+          title={tx("Map legend")}
+          aria-label={tx("Map legend")}
+          aria-expanded={showLegend}
+        >
+          <Info size={18} aria-hidden="true" />
+        </button>
+        {showLegend && (
+          <ul className="map-legend" aria-label={tx("Map legend")}>
+            <li><span className="map-legend-dot" style={{ background: PIN_COLORS.all_vegan }} />{tx("100% Vegan")}</li>
+            <li><span className="map-legend-dot" style={{ background: PIN_COLORS.vegetarian }} />{tx("Vegetarian")}</li>
+            <li>
+              <span className="map-legend-dot" style={{ background: PIN_COLORS.vegan_options }} />
+              {tx("Vegan options")} / {tx("Not enough information")}
+            </li>
+            <li><span className="map-legend-dot" style={{ background: "transparent", borderColor: FEATURED_RING }} />{tx("Featured")}</li>
+          </ul>
         )}
       </div>
     </div>

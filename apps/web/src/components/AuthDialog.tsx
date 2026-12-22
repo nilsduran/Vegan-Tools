@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useState, type FormEvent } from "react";
 import { CheckCircle, KeyRound, Loader2, Mail, UserPlus, X } from "lucide-react";
 import { useAuth } from "../auth";
@@ -37,11 +38,14 @@ export function AuthDialog({
   onClose,
   onSuccess,
   title,
+  subtitle,
 }: {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  /** Why the person has to sign in. Rating a place is the default reason. */
   title?: string;
+  subtitle?: string;
 }) {
   const language = useLanguage();
   const {
@@ -142,7 +146,8 @@ export function AuthDialog({
     }
   };
 
-  return (
+  // Out of the map's panel: its blur filter would trap a fixed dialog inside it, under the header.
+  return createPortal(
     <div className="auth-dialog-backdrop" onClick={onClose} role="presentation">
       <div
         className="auth-dialog-modal"
@@ -163,17 +168,16 @@ export function AuthDialog({
         <header className="auth-dialog-header">
           <div className="auth-dialog-leaf-badge">🍃</div>
           <h2 id="auth-dialog-title">
-            {title ??
-              (mode === "reset"
+            {mode === "reset"
               ? tx("Reset password")
               : mode === "signup"
               ? tx("Create account")
-              : tx("Sign in to rate"))}
+              : title ?? tx("Sign in to rate")}
           </h2>
           <p className="auth-dialog-subtitle">
             {mode === "reset"
               ? tx("If the account exists, we have sent instructions to reset your password.")
-              : tx("Share your vegan experience to help the community.")}
+              : subtitle ?? tx("Share your vegan experience to help the community.")}
           </p>
         </header>
 
@@ -457,6 +461,7 @@ export function AuthDialog({
           </p>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

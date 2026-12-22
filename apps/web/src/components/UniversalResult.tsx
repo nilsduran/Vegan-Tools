@@ -49,9 +49,9 @@ export function UniversalResult({ result }: { result: UniversalScanResult }) {
   const concerns = combined.testsOnAnimals ? [] : result.concerns;
   return (
     <article className="product-result universal-result">
+      <VerdictBadge banner verdict={combined.verdict} context={isDietarySubject(result.subject) ? "diet" : "general"} />
       <div className="product-result-body">
         <div className="universal-result-badges">
-          <VerdictBadge verdict={combined.verdict} context={isDietarySubject(result.subject) ? "diet" : "general"} />
           <span className="product-category-chip">{tx(SUBJECT_LABELS[result.subject])}</span>
         </div>
         {result.title && <h2>{result.title}</h2>}

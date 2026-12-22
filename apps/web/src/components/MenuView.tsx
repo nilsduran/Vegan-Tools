@@ -138,6 +138,7 @@ export function MenuView({
   onEditSources,
   onRefreshFromSource,
   isRefreshing = false,
+  showTitle = true,
 }: {
   menu: MenuDraft;
   onSourceReference?: (item: MenuItem) => void;
@@ -146,6 +147,8 @@ export function MenuView({
   /** Fetches and analyses the restaurant's current menu again (offered when the analysis is old). */
   onRefreshFromSource?: () => void;
   isRefreshing?: boolean;
+  /** Off when the page already shows the restaurant's name above the menu. */
+  showTitle?: boolean;
 }) {
   const language = useLanguage();
   const freshness = menuFreshness(menu.sourceCapturedAt, language);
@@ -264,11 +267,15 @@ export function MenuView({
 
   return (
     <div className="menu-view">
-      <header className="public-menu-heading">
-        <p className="menu-eyebrow">{language === "ca" ? "Carta" : "Menu"}</p>
-        <h1>{menu.restaurantName || (language === "ca" ? "Carta del restaurant" : "Restaurant menu")}</h1>
-        {freshness && (
-          <p className={`menu-freshness${freshness.stale ? " menu-freshness--stale" : ""}`}>
+      <header className={`public-menu-heading${showTitle ? "" : " public-menu-heading--compact"}`}>
+        {showTitle && (
+          <>
+            <p className="menu-eyebrow">{language === "ca" ? "Carta" : "Menu"}</p>
+            <h1>{menu.restaurantName || (language === "ca" ? "Carta del restaurant" : "Restaurant menu")}</h1>
+          </>
+        )}
+        {freshness && !freshness.stale && (
+          <p className="menu-freshness">
             <time dateTime={menu.sourceCapturedAt}>
               {tx("Menu read on")} {freshness.absolute} ({freshness.relative})
             </time>
@@ -287,19 +294,22 @@ export function MenuView({
             ) : (
               tx("Dishes classified automatically from a photo or PDF of the menu.")
             )}{" "}
-            {tx("Check with the staff when in doubt.")}
+            {!freshness?.stale && tx("Check with the staff when in doubt.")}
           </p>
         ) : (
           menu.sourceLabel && (
             <p className="menu-evidence">
-              {tx("Source: the restaurant's menu.")} {tx("Check with the staff when in doubt.")}
+              {tx("Source: the restaurant's menu.")} {!freshness?.stale && tx("Check with the staff when in doubt.")}
             </p>
           )
         )}
         {freshness?.stale && (
           <div className="menu-stale-banner" role="note">
             <p>
-              {tx("This menu may be out of date: restaurants change their dishes. Check with the staff before ordering.")}
+              <time dateTime={menu.sourceCapturedAt}>
+                <strong>{tx("Menu read on")} {freshness.absolute} ({freshness.relative}).</strong>
+              </time>{" "}
+              {tx("It may be out of date: check with the staff before ordering.")}
             </p>
             {onRefreshFromSource && (
               <button

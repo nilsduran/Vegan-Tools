@@ -10,6 +10,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   findCuratedMenu,
   FEATURED_RESTAURANTS,
+  shortAddress,
   type MenuDraft,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
@@ -55,6 +56,7 @@ import { t, tx, useLanguage } from "../i18n";
 import { useDocumentHead } from "../utils/seo";
 import { getDirectionsUrl } from "../utils/navigation";
 import { formatDistance, calculateDistanceKm } from "../utils/distance";
+import { getChosenCity } from "../utils/chosenCity";
 import { getCustomRestaurants } from "../utils/restaurantCache";
 import { generateSafeUUID } from "../utils/uuid";
 import { isRestaurantClosed } from "../utils/restaurantEdits";
@@ -65,6 +67,11 @@ function newSearchSessionToken() {
 
 /** URL parameter that marks a menu as open, so the browser's Back button closes it. */
 const MENU_PARAM = "menu";
+
+/** Marks "Add the menu" as open on a phone, where it covers the map; Back closes it too. */
+const UPLOAD_PARAM = "upload";
+
+const isPhoneLayout = () => window.matchMedia?.("(max-width: 768px)").matches ?? false;
 
 function sameRestaurant(left?: RestaurantCandidate, right?: RestaurantCandidate): boolean {
   if (!left || !right) return false;
@@ -114,6 +121,12 @@ export function MenuReaderPage() {
     lng: number;
   }>();
   const [hasRealGps, setHasRealGps] = useState(false);
+  const [hasChosenCity, setHasChosenCity] = useState(false);
+  // Search around the chosen city, until the person asks to be located.
+  const searchOrigin =
+    userCoords && (hasRealGps || !hasChosenCity)
+      ? { latitude: userCoords.lat, longitude: userCoords.lng }
+      : approximateLocation;
   const [mapCenterTarget, setMapCenterTarget] = useState<{
     lat: number;
     lng: number;
@@ -192,10 +205,11 @@ export function MenuReaderPage() {
     const near =
       Number.isFinite(nearLat) && Number.isFinite(nearLng) && (nearLat !== 0 || nearLng !== 0)
         ? { latitude: nearLat!, longitude: nearLng! }
-        : null;
+        : (getChosenCity() ?? null);
+    setHasChosenCity(Boolean(near));
     const loadCuratedPins = async () => {
       try {
-        if (near) setMapCenterTarget({ lat: near.latitude, lng: near.longitude, zoom: 13 });
+        if (near && !searchParams.has("place")) setMapCenterTarget({ lat: near.latitude, lng: near.longitude, zoom: 13 });
         const loc = near ?? (await getApproximateLocation().catch(() => null));
         if (cancelled) return;
         if (loc) {
@@ -261,6 +275,41 @@ export function MenuReaderPage() {
   const menuClosingRef = useRef(false);
   const menuParamOpen = searchParams.has(MENU_PARAM);
 
+  const uploadOpen = searchParams.has(UPLOAD_PARAM);
+  const uploadEntryPushedRef = useRef(false);
+
+  const showUpload = () => {
+    if (!isPhoneLayout()) {
+      uploadSectionRef.current?.scrollIntoView?.({ behavior: "smooth" });
+      return;
+    }
+    uploadEntryPushedRef.current = true;
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+      params.set(UPLOAD_PARAM, "1");
+      return params;
+    });
+  };
+
+  const closeUpload = () => {
+    if (uploadEntryPushedRef.current) {
+      uploadEntryPushedRef.current = false;
+      navigate(-1);
+      return;
+    }
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+      params.delete(UPLOAD_PARAM);
+      return params;
+    }, { replace: true });
+  };
+
+  useEffect(() => {
+    if (!uploadOpen) return;
+    if (isPhoneLayout()) uploadSectionRef.current?.focus();
+    else uploadSectionRef.current?.scrollIntoView?.();
+  }, [uploadOpen]);
+
   const resetMenuState = () => {
     setDraft(undefined);
     setFiles([]);
@@ -275,8 +324,10 @@ export function MenuReaderPage() {
       setSearchParams((prev) => {
         const params = new URLSearchParams(prev);
         params.set(MENU_PARAM, "1");
+        params.delete(UPLOAD_PARAM);
         return params;
-      });
+      }, { replace: uploadOpen }); // Back from the menu goes to the map, not to the upload form.
+      uploadEntryPushedRef.current = false;
     }
   };
 
@@ -295,6 +346,10 @@ export function MenuReaderPage() {
       }, { replace: true });
     }
   };
+
+  // The latest one: the callers below wait for the menu search, or for the map to come back.
+  const showUploadRef = useRef(showUpload);
+  showUploadRef.current = showUpload;
 
   const selectRestaurant = async (restaurant: RestaurantCandidate) => {
     setOpeningMenuRestaurantId(restaurant.id);
@@ -341,9 +396,21 @@ export function MenuReaderPage() {
       setOpeningMenuRestaurantId(undefined);
     }
 
-    handleSelectRestaurant(restaurant);
-    uploadSectionRef.current?.scrollIntoView?.({ behavior: "smooth" });
+    if (selectedRestaurant?.id !== restaurant.id) handleSelectRestaurant(restaurant);
+    // After the restaurant is in the URL: two changes at once would keep only the last one.
+    window.setTimeout(() => showUploadRef.current(), 100);
   };
+
+  // Closing a restaurant (its cross, Back or a closure report) leaves the full-height panel with
+  // nothing in it on a phone: go back to the results, or to the search bar alone.
+  const hadSelectionRef = useRef(false);
+  useEffect(() => {
+    if (hadSelectionRef.current && !selectedRestaurant) {
+      const hasResults = restaurantResults.length > 0;
+      setSheetSnapPoint((snap) => (snap === "expanded" ? (hasResults ? "half" : "collapsed") : snap));
+    }
+    hadSelectionRef.current = Boolean(selectedRestaurant);
+  }, [selectedRestaurant]);
 
   // Handle URL deep-linking and browser back/forward buttons
   useEffect(() => {
@@ -418,8 +485,8 @@ export function MenuReaderPage() {
       setSearchingRestaurants(true);
       try {
         const results = await searchRestaurants(query, {
-          latitude: userCoords?.lat ?? approximateLocation?.latitude,
-          longitude: userCoords?.lng ?? approximateLocation?.longitude,
+          latitude: searchOrigin?.latitude,
+          longitude: searchOrigin?.longitude,
           signal: controller.signal,
         });
         if (!controller.signal.aborted) {
@@ -465,8 +532,8 @@ export function MenuReaderPage() {
   }, [
     restaurantQuery,
     selectedRestaurant,
-    userCoords,
-    approximateLocation,
+    searchOrigin?.latitude,
+    searchOrigin?.longitude,
     searchSubmitted,
   ]);
 
@@ -477,8 +544,8 @@ export function MenuReaderPage() {
     setSearchSubmitted(true);
     try {
       const results = await searchRestaurants(query, {
-        latitude: userCoords?.lat ?? approximateLocation?.latitude,
-        longitude: userCoords?.lng ?? approximateLocation?.longitude,
+        latitude: searchOrigin?.latitude,
+        longitude: searchOrigin?.longitude,
       });
       const customMatches = getCustomRestaurants().filter((c) =>
         c.name.toLowerCase().includes(query.toLowerCase()) ||
@@ -692,7 +759,7 @@ export function MenuReaderPage() {
                 closeMenu();
               }
               window.setTimeout(() => {
-                uploadSectionRef.current?.scrollIntoView?.({ behavior: "smooth" });
+                showUploadRef.current();
               }, 100);
             }}
           >
@@ -891,7 +958,7 @@ export function MenuReaderPage() {
           onEditSources={() => {
             closeMenu();
             window.setTimeout(() => {
-              uploadSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+              showUploadRef.current();
             }, 100);
           }}
         />
@@ -1079,7 +1146,7 @@ export function MenuReaderPage() {
                               <MapPin size={20} className="city-item-icon" style={{ color: "var(--green)", flexShrink: 0 }} aria-hidden="true" />
                               <div>
                                 <strong>{restaurant.name}</strong>
-                                <span style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block" }}>{restaurant.address || tx("Explore area")}</span>
+                                <span style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block" }}>{restaurant.address && restaurant.address !== restaurant.name ? restaurant.address.replace(`${restaurant.name}, `, "") : tx("Explore area")}</span>
                               </div>
                             </div>
                           ) : (
@@ -1094,7 +1161,7 @@ export function MenuReaderPage() {
                                   <span>{dietBadge.label}</span>
                                 </span>
                               )}
-                              <span>{distanceStr && restaurant.address ? `${distanceStr} · ${restaurant.address}` : (distanceStr || restaurant.address || "")}</span>
+                              <span>{[distanceStr, shortAddress(restaurant.address)].filter(Boolean).join(" · ")}</span>
                               <div className="restaurant-links">
                                 <button
                                   type="button"
@@ -1184,8 +1251,8 @@ export function MenuReaderPage() {
                       onClose={() => handleSelectRestaurant(undefined)}
                       onOpenMenu={(r) => void selectRestaurant(r)}
                       onUploadMenu={(r) => {
-                        handleSelectRestaurant(r);
-                        uploadSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+                        if (r.websiteUrl) setWebsiteUrlInput(r.websiteUrl);
+                        showUpload();
                       }}
                     />
                   </div>
@@ -1202,8 +1269,8 @@ export function MenuReaderPage() {
                   onClose={() => handleSelectRestaurant(undefined)}
                   onOpenMenu={(r) => void selectRestaurant(r)}
                   onUploadMenu={(r) => {
-                    handleSelectRestaurant(r);
-                    uploadSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+                    if (r.websiteUrl) setWebsiteUrlInput(r.websiteUrl);
+                    showUpload();
                   }}
                 />
               );
@@ -1238,10 +1305,22 @@ export function MenuReaderPage() {
       </div>
 
       {/* Upload menu section below the map */}
-      <section className="menu-upload bottom-menu-upload" ref={uploadSectionRef}>
+      <section
+        className={`menu-upload bottom-menu-upload ${uploadOpen ? "open" : ""}`}
+        ref={uploadSectionRef}
+        tabIndex={-1}
+        aria-label={tx("Add the menu")}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && uploadOpen) closeUpload();
+        }}
+      >
+        <button type="button" className="menu-upload-close" onClick={closeUpload} aria-label={tx("Close")}>
+          <X size={22} aria-hidden="true" />
+        </button>
         <div className="menu-upload-heading">
           <h2>{tx("Add the menu")}</h2>
           <p>{tx("Upload a menu (photos or PDF) to analyze its dishes.")}</p>
+          {selectedRestaurant && <p><strong>{selectedRestaurant.name}</strong></p>}
         </div>
 
         {/* 1. Direct Website or Menu Link input */}
@@ -1373,9 +1452,8 @@ export function MenuReaderPage() {
             {draft?.status === "processing" ? tx("Extracting dishes…") : t("analyze")}
           </button>
         )}
+        {(error || draft?.error) && <div className="error-banner" role="alert">{error || draft?.error}</div>}
       </section>
-
-      {(error || draft?.error) && <div className="error-banner">{error || draft?.error}</div>}
 
       <AddRestaurantModal
         isOpen={isAddRestaurantOpen}

@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useState, type FormEvent } from "react";
 import {
   AlertCircle,
@@ -117,12 +118,13 @@ export function EditRestaurantModal({
     }
   };
 
-  return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+  // Out of the map's panel: its blur filter would trap a fixed dialog inside it, under the header.
+  return createPortal(
+    <div className="auth-dialog-backdrop" onClick={onClose} role="dialog" aria-modal="true">
       <div
         className="modal-card edit-restaurant-modal"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: "520px", width: "94%" }}
+        style={{ maxWidth: "520px", width: "94%", maxHeight: "90dvh", overflowY: "auto" }}
       >
         <div className="modal-header">
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -404,6 +406,7 @@ export function EditRestaurantModal({
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

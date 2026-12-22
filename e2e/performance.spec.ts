@@ -8,13 +8,15 @@ import { expect, test } from "./support/app";
  * a mid-range phone slow (download, parse and execute). Budgets sit a little
  * above the November 2026 sizes, so growth needs a deliberate decision: raise
  * the budget in the same change and say why.
+ * December 2026: /scanner went from 290 to 300. It carries the texts of the whole
+ * app, and those of the map legend, the city and the sign-in reasons took it to 291.
  *
  * Timings run on a 4x CPU-throttled phone profile. CI machines vary, so their
  * ceilings are loose and catch regressions of several seconds, not tuning.
  */
 const JS_BUDGET_KB: Record<string, number> = {
   "/": 320,
-  "/scanner": 290,
+  "/scanner": 300,
   "/resources": 290,
   "/map": 700, // includes the MapLibre vector basemap (~290 kB gzip)
 };

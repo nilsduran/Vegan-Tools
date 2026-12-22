@@ -514,6 +514,9 @@ export function ProductScannerPage() {
 
         {lookup.data && (
           <article className="product-result">
+            {!productVerdict.waiting && (
+              <VerdictBadge banner verdict={productVerdict.verdict} context={productCategory(lookup.data) === "food" ? "diet" : "general"} />
+            )}
             {lookup.data.imageUrl && (
               <div
                 className={`product-result-media ${
@@ -543,9 +546,6 @@ export function ProductScannerPage() {
             )}
             <div className="product-result-body">
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem", marginBottom: "0.4rem" }}>
-                {!productVerdict.waiting && (
-                  <VerdictBadge verdict={productVerdict.verdict} context={productCategory(lookup.data) === "food" ? "diet" : "general"} />
-                )}
                 <span className="product-category-chip">
                   {{ food: tx("Food"), beauty: tx("Cosmetics & Care"), other: tx("Other product") }[productCategory(lookup.data)]}
                 </span>

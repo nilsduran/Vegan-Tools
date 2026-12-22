@@ -10,6 +10,28 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-22 — Adreces curtes, fotos i ronda de disseny
+- **Adreces**: sempre «Carrer, número, població», amb una sola funció (`shortAddress`, a `packages/domain`). Mai «Catalunya, Espanya» ni una ciutat repetida, en cap idioma. **(Nils)** Tampoc codi postal, comarca ni barri. **(deduït)** A l'enllaç d'indicacions s'hi envia l'adreça sencera, que no es veu.
+- **Ciutats a la cerca**: les de fora porten regió i país per distingir-les («Toledo, Ohio, United States»); les de Catalunya, només el nom, i de la resta de l'Estat, la regió. **(deduït)**
+- **Fotos de les fitxes**: són genèriques, d'arxiu, no dels locals. S'han canviat les que mostren carn, peix, marisc o ous i les que no tenen a veure amb menjar. Una foto que sembli carn però sigui realment d'un plat vegà del local sí que és vàlida. **(Nils)** Un test impedeix que tornin les descartades.
+- **Horari al mapa**: diu «Obert ara» o «Tancat ara» en lloc de sortir sempre en verd. Es calcula amb l'hora del dispositiu, també per a ciutats d'un altre fus horari. **(deduït)**
+- **Escàner**: el veredicte és una franja a dalt de tot, abans de la foto. **Navegació mòbil**: icona i text. **Carta**: el nom i l'avís d'antiguitat surten una sola vegada. **(Nils ha aprovat la proposta)**
+- **Pendent**: mode fosc, escala tipogràfica i estils solts.
+
+## 2026-12-21 — Tercera ronda d'UX: cerca, carta al mòbil, ubicació i pins
+
+- **Encàrrec.** Arreglar els punts 1–7 de la revisió com a usuari corrent, amb compte amb les adreces de les franquícies. **(Nils)**
+- **Els locals d'una franquícia no s'ajunten mai**: són llocs diferents. El que fallava era l'adreça: la de Nominatim es retallava a «nom, regió» («Honest Greens, Catalunya»). Ara surt dels camps separats: carrer, número i població. **(Nils: no ajuntar-los; la causa, comprovada)**
+- **Cercar un plat («pizza», «sushi») dona restaurants a prop.** Un local curat de més de 150 km només surt si s'escriu el seu nom sencer o la seva ciutat; un poble llunyà, només si és conegut o es diu exactament així. Geoapify es consulta també per nom de local a 10 km, perquè el seu autocompletat prefereix pobles (Pizzale, Pizzarosto). Això pot gastar una segona petició de quota per cerca. **(deduït)**
+- **Geoapify també barrejava `diet:vegan=yes` i `=only`**: hi havia pizzeries amb opcions veganes marcades com a 100 % veganes. Ara segueix la mateixa regla que OpenStreetMap (entrada següent). **(deduït)**
+- **Afegir la carta al mòbil** s'obre a pantalla completa sobre el mapa (`?upload=1`) i Enrere la tanca. No es recupera el desplaçament de la pàgina sota el mapa, tret el 2026-12-14. **(deduït)**
+- **El color del pin diu només com de vegà és el local**; els destacats porten anell i estrella daurats. El daurat d'abans es confonia amb el vegetarià. Hi ha una llegenda al botó «i». **(deduït)**
+- **Ubicació**: el nom d'una ciutat destacada només es fa servir a menys de 120 km. Més lluny surt la ciutat real i els destacats diuen d'on són («Destacats a Barcelona»). **(deduït)**
+- **La ciutat triada es recorda** només en aquest dispositiu (`localStorage`), i el mapa i la cerca la segueixen. «Fes servir la meva ubicació» l'esborra. La posició detectada no es desa mai. **(Nils: recordar-la; la resta, deduït)**
+- **Finestres obertes des del panell del mapa** (iniciar sessió, llistes, editar fitxa) quedaven atrapades sota la capçalera i no es podien tancar. Ara es munten fora del panell. **(deduït)**
+
+---
+
 ## 2026-12-21 — Cap fals «100 % vegà» per noms semblants, opcions d'OSM o el que digui el client
 
 - **Encàrrec.** Revisar el projecte, tancar les troballes de l'escenari A i buscar errors, obvis i no tan obvis. **(Nils)**

@@ -14,7 +14,7 @@
     "isFeatured": true,
     "rating": 5.0,
     "openingHours": "Th-Tu 11:30-15:00, 17:30-22:00",
-    "imageUrl": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80"
+    "imageUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
   },
   {
     "id": "tok-ts-tantan",
@@ -31,7 +31,7 @@
     "isFeatured": true,
     "rating": 4.8,
     "openingHours": "Mo-Su 10:00-22:00",
-    "imageUrl": "https://images.unsplash.com/photo-1552611052-33e04de081de?auto=format&fit=crop&w=800&q=80"
+    "imageUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
   },
   {
     "id": "tok-ain-soph",
@@ -48,7 +48,7 @@
     "isFeatured": true,
     "rating": 4.8,
     "openingHours": "Mo-Su 11:30-16:00, 17:30-21:00",
-    "imageUrl": "https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?auto=format&fit=crop&w=800&q=80"
+    "imageUrl": "https://images.unsplash.com/photo-1540914124281-342587941389?auto=format&fit=crop&w=800&q=80"
   },
   {
     "id": "tok-uzu-ramen",
@@ -65,7 +65,7 @@
     "isFeatured": true,
     "rating": 4.9,
     "openingHours": "Mo-Su 11:00-19:00",
-    "imageUrl": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80"
+    "imageUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
   },
   {
     "id": "tok-brown-rice",
@@ -82,7 +82,7 @@
     "isFeatured": true,
     "rating": 4.8,
     "openingHours": "Mo-Su 11:30-18:00",
-    "imageUrl": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80"
+    "imageUrl": "https://images.unsplash.com/photo-1511690743698-d9d85f2fbf38?auto=format&fit=crop&w=800&q=80"
   },
   {
     "id": "tok-2foods",
@@ -133,7 +133,7 @@
     "isFeatured": true,
     "rating": 4.8,
     "openingHours": "Mo-Su 11:30-20:00",
-    "imageUrl": "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=800&q=80"
+    "imageUrl": "https://images.unsplash.com/photo-1525059696034-4967a8e1dca2?auto=format&fit=crop&w=800&q=80"
   },
   {
     "id": "tok-farm-cafe",
@@ -167,6 +167,6 @@
     "isFeatured": true,
     "rating": 4.8,
     "openingHours": "Mo-Su 11:30-16:00, 17:30-21:00",
-    "imageUrl": "https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?auto=format&fit=crop&w=800&q=80"
+    "imageUrl": "https://images.unsplash.com/photo-1540914124281-342587941389?auto=format&fit=crop&w=800&q=80"
   }
 ]

@@ -390,3 +390,133 @@ describe("Universal Restaurant Search across multiple cities", () => {
     });
   });
 });
+
+describe("Searching a dish or a chain from a known location", () => {
+  const BCN = "latitude=41.3879&longitude=2.1699";
+  type Result = { name: string; address: string; placeType?: string; tags?: string[] };
+  const originalKey = process.env.GEOAPIFY_API_KEY;
+
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+  /** Answers per provider; a provider that is not listed refuses the request, as Photon does to some hosts. */
+  const stubProviders = (answers: { autocomplete?: unknown; places?: unknown; photon?: unknown; nominatim?: unknown }) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const answer = url.includes("/v1/geocode/autocomplete")
+          ? answers.autocomplete
+          : url.includes("api.geoapify.com/v2/places")
+            ? answers.places
+            : url.includes("photon.komoot.io")
+              ? answers.photon
+              : url.includes("nominatim")
+                ? answers.nominatim
+                : undefined;
+        return answer === undefined ? json({}, 403) : json(answer);
+      }),
+    );
+
+  const search = async (query: string): Promise<Result[]> => {
+    const app = await buildApp(new MemoryRepository());
+    const res = await app.inject({ method: "GET", url: `/v1/restaurants/search?q=${encodeURIComponent(query)}&${BCN}` });
+    expect(res.statusCode).toBe(200);
+    return res.json() as Result[];
+  };
+
+  const town = (name: string, lon: number, lat: number, importance?: number) => ({
+    properties: { place_id: name, name, formatted: `${name}, Italy`, result_type: "city", category: "administrative", rank: { importance } },
+    geometry: { type: "Point", coordinates: [lon, lat] },
+  });
+
+  const branch = (id: number, road: string, number: string | undefined, lat: string, lon: string) => ({
+    osm_id: id,
+    osm_type: "node",
+    name: "Honest Greens",
+    display_name: `Honest Greens, ${number ? `${number}, ` : ""}${road}, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalunya, 08007, España`,
+    address: { amenity: "Honest Greens", house_number: number, road, suburb: "Eixample", city: "Barcelona", state: "Catalunya" },
+    lat,
+    lon,
+    type: "restaurant",
+    category: "amenity",
+  });
+
+  beforeEach(() => {
+    process.env.GEOAPIFY_API_KEY = "";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    if (originalKey === undefined) delete process.env.GEOAPIFY_API_KEY;
+    else process.env.GEOAPIFY_API_KEY = originalKey;
+  });
+
+  it("answers a dish with restaurants nearby, not with villages of a similar name", async () => {
+    process.env.GEOAPIFY_API_KEY = "test-key";
+    stubProviders({
+      autocomplete: { features: [town("Pizzale", 9.05, 45.03, 0.56), town("Pizzarosto", 8.5, 45.3)] },
+      places: {
+        features: [
+          {
+            properties: {
+              place_id: "can-pizza",
+              name: "Can Pizza",
+              categories: ["catering", "catering.restaurant"],
+              formatted: "Can Pizza, Ronda de la Universitat, 20, 08007 Barcelona, Spain",
+              address_line1: "Can Pizza",
+              address_line2: "Ronda de la Universitat, 20, 08007 Barcelona, Spain",
+              street: "Ronda de la Universitat",
+              housenumber: "20",
+              city: "Barcelona",
+              catering: { diet: { vegan: true, vegetarian: true } },
+              datasource: { raw: { "diet:vegan": "yes", "diet:vegetarian": "yes" } },
+            },
+            geometry: { type: "Point", coordinates: [2.1665, 41.3866] },
+          },
+        ],
+      },
+    });
+    const results = await search("pizza");
+    expect(results.map((r) => r.name)).toEqual(["Can Pizza"]);
+    expect(results[0]!.address).toBe("Ronda de la Universitat, 20, Barcelona");
+    // diet:vegan=yes means it has vegan options, not that the place is vegan.
+    expect(results[0]).not.toHaveProperty("isVegan");
+    expect(results[0]).not.toHaveProperty("isVegetarian");
+    expect(results[0]!.tags).toContain("vegan_options");
+  });
+
+  it("still finds a town far away when the search asks for it", async () => {
+    process.env.GEOAPIFY_API_KEY = "test-key";
+    stubProviders({ autocomplete: { features: [town("Greater London", -0.13, 51.5, 0.89)] } });
+    const results = await search("Londres");
+    expect(results[0]).toMatchObject({ name: "Greater London", placeType: "city" });
+  });
+
+  it("does not answer with a curated restaurant of another country", async () => {
+    stubProviders({ photon: { features: [] }, nominatim: [] });
+    const results = await search("sushi");
+    expect(results.filter((r) => /Paris|København/.test(r.address))).toEqual([]);
+  });
+
+  it("finds a curated restaurant of another city by its full name", async () => {
+    stubProviders({ photon: { features: [] }, nominatim: [] });
+    expect((await search("POW Vegan Pizza")).map((r) => r.name)).toContain("POW Vegan Pizza");
+  });
+
+  it("gives each branch of a chain its own street when only Nominatim answers", async () => {
+    stubProviders({
+      nominatim: [
+        branch(1, "Rambla de Catalunya", "3", "41.3875", "2.1679"),
+        branch(2, "Carrer de Tuset", "4", "41.3953", "2.1529"),
+        branch(3, "Carrer de Calàbria", undefined, "41.3837", "2.1500"),
+      ],
+    });
+    const results = await search("Honest Greens");
+    expect(results.map((r) => r.address).sort()).toEqual([
+      "Carrer de Calàbria, Barcelona",
+      "Carrer de Tuset, 4, Barcelona",
+      "Rambla de Catalunya, 3, Barcelona",
+    ]);
+  });
+});

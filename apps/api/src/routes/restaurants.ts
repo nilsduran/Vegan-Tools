@@ -10,6 +10,8 @@ import {
   restaurantCandidateSchema,
   type RestaurantCandidate,
   isPermanentlyClosedVenue,
+  shortAddress,
+  townWithArea,
 } from "@vegan-tools/domain";
 import { withExternalRating } from "@vegan-tools/domain/external-rating-sources";
 import { getVenueStore } from "../venue-store.js";
@@ -32,30 +34,52 @@ export function cleanShortAddress(
 ): string {
   if (street && city) {
     const st = housenumber ? `${street}, ${housenumber}` : street;
-    return `${st}, ${city}`;
+    return shortAddress(`${st}, ${city}`);
   }
-  if (!formattedAddress) return city || "";
-  const cleaned = formattedAddress
-    .replace(/,\s*(?:Spain|España|Espanya|Catalunya|Catalonia|United Kingdom|France|Deutschland|Italy|Italia)$/i, "")
-    .replace(/,\s*\d{4,5}\s+([^,]+)/, ", $1")
-    .replace(/,\s*\d{4,5}/, "")
-    .replace(/,\s*(?:Barcelonès|Gironès|Vallès [^,]+|Baix Llobregat|Maresme|Comunitat de Madrid|Andalucía|Valencia)$/i, "")
-    .trim();
-
-  // Deduplicate repeated tokens (e.g. "Barcelona, Barcelonès, Barcelona" -> "Barcelona")
-  const parts = cleaned.split(",").map((p) => p.trim()).filter(Boolean);
-  const deduped: string[] = [];
-  for (const p of parts) {
-    if (!deduped.some((existing) => existing.toLowerCase() === p.toLowerCase())) {
-      deduped.push(p);
-    }
-  }
-
-  if (deduped.length > 2) {
-    return `${deduped[0]}, ${deduped[deduped.length - 1]}`;
-  }
-  return deduped.join(", ") || formattedAddress;
+  return shortAddress(formattedAddress) || city || "";
 }
+
+/** The structured address Nominatim returns with `addressdetails=1`. */
+export type NominatimAddress = Record<string, string | undefined>;
+
+/**
+ * "Street, number, town" from Nominatim. Its `display_name` is one long list (name, number, street,
+ * neighbourhood, district, city, county, province, region…): shortening that text to its first and
+ * last parts left "Honest Greens, Catalunya" for every branch of a chain.
+ */
+export function nominatimShortAddress(address: NominatimAddress | undefined, displayName: string): string {
+  if (!address) return cleanShortAddress(displayName);
+  const street = address.road ?? address.pedestrian ?? address.square ?? address.footway ?? address.path ?? address.place;
+  const town = address.city ?? address.town ?? address.village ?? address.municipality ?? address.hamlet;
+  const area = address.neighbourhood ?? address.quarter ?? address.suburb ?? address.city_district;
+  const streetWithNumber = street && address.house_number ? `${street}, ${address.house_number}` : street;
+  const parts = [streetWithNumber ?? area, town].filter(Boolean);
+  return parts.length > 0 ? shortAddress(parts.join(", ")) : cleanShortAddress(displayName);
+}
+
+/** A Geoapify venue's address without the venue's own name, which `formatted` starts with. */
+function geoapifyVenueAddress(props: {
+  name?: string;
+  formatted?: string;
+  address_line1?: string;
+  address_line2?: string;
+  street?: string;
+  housenumber?: string;
+  city?: string;
+}): string {
+  const text = props.address_line1 === props.name && props.address_line2 ? props.address_line2 : props.formatted;
+  return cleanShortAddress(text, props.street, props.housenumber, props.city);
+}
+
+/** Beyond this distance a result only counts if the search clearly asks for that place. */
+const NEARBY_KM = 150;
+
+/** Geoapify and Nominatim score how well known a place is, 0–1: Girona 0.64, Vic 0.59, a hamlet 0.1–0.55. */
+const WELL_KNOWN_IMPORTANCE = 0.6;
+/** Above this, a distant place is a real town and not a hamlet that happens to share the name. */
+const TOWN_IMPORTANCE = 0.35;
+/** Photon gives the kind of place instead of a score. */
+const PHOTON_IMPORTANCE: Record<string, number> = { city: WELL_KNOWN_IMPORTANCE, town: TOWN_IMPORTANCE };
 
 function isHttpsUrl(value: unknown): boolean {
   if (typeof value !== "string") return false;
@@ -460,7 +484,7 @@ async function fetchOverpassRestaurants(
         const elemLon = el.lon ?? el.center?.lon;
         if (typeof elemLat !== "number" || typeof elemLon !== "number") continue;
 
-        const streetAddress = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(" ");
+        const streetAddress = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(", ");
         const locality = tags["addr:city"] || tags["addr:town"] || tags["addr:village"] || "";
         const fullAddress = [streetAddress, locality, tags["addr:postcode"], tags["addr:country"]].filter(Boolean).join(", ");
 
@@ -491,7 +515,7 @@ async function fetchOverpassRestaurants(
         results.push({
           id: `osm-${el.type.charAt(0).toUpperCase()}-${el.id}`,
           name: tags.name,
-          address: fullAddress || locality || tags["addr:country"] || "",
+          address: shortAddress(fullAddress),
           latitude: elemLat,
           longitude: elemLon,
           websiteUrl,
@@ -784,8 +808,7 @@ export async function restaurantRoutes(
       const commaParts = query.split(",").map((part) => part.trim()).filter(Boolean);
       const hasExplicitCity = Boolean(request.query.near?.trim() || commaParts.length > 1 || inferredTextNear);
       
-      const isWithinLocation = (candLat: number, candLon: number, isLocality: boolean = false): boolean => {
-        if (isLocality) return true;
+      const isWithinLocation = (candLat: number, candLon: number): boolean => {
         if (parsedBbox) {
           const [minLon, minLat, maxLon, maxLat] = parsedBbox;
           return candLon >= minLon && candLat >= minLat && candLon <= maxLon && candLat <= maxLat;
@@ -799,8 +822,32 @@ export async function restaurantRoutes(
             Math.cos(candLat * (Math.PI / 180)) *
             Math.sin(dLon / 2) ** 2;
         const distKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        return isGenericQuery ? distKm <= radiusKm : distKm <= 150;
+        return isGenericQuery ? distKm <= radiusKm : distKm <= NEARBY_KM;
       };
+
+      const normalizeText = (value: string) =>
+        value.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
+
+      const isNear = (candLat: number, candLon: number): boolean =>
+        haversineMeters(latitude, longitude, candLat, candLon) <= NEARBY_KM * 1000;
+
+      /**
+       * Whether a town answers the search: a well-known one ("Londres" → London), or one with exactly
+       * that name. Providers match loosely: "pizza" also returns the Italian villages of Pizzale and
+       * Pizzarosto, "sushi" a hamlet in India and "burger" Bürger, in Switzerland.
+       */
+      const isRequestedLocality = (name: string, lat: number, lon: number, importance: number): boolean => {
+        if (importance >= WELL_KNOWN_IMPORTANCE) return true;
+        const hasThatName = normalizeText(name) === normalizeText(query) || normalizeText(name) === normalizeText(commaParts[0] ?? query);
+        return hasThatName && (!hasLocation || isNear(lat, lon) || importance >= TOWN_IMPORTANCE);
+      };
+
+      const keepLocality = (name: string, lat: number, lon: number, importance: number): boolean =>
+        !hasLocation || hasExplicitCity || isNear(lat, lon) || isRequestedLocality(name, lat, lon, importance);
+
+      // Loosely matching towns nearby. They do not answer a search by themselves, so they wait
+      // here while the other providers look for restaurants.
+      let nearbyTowns: RestaurantCandidate[] = [];
 
       let inferredNear: string | undefined;
       let geoapifyQuery = query;
@@ -961,285 +1008,12 @@ export async function restaurantRoutes(
       const validGeoapifyCategories =
         "catering.restaurant,catering.cafe,catering.fast_food,catering.ice_cream,catering.bar,catering.pub,catering.food_court,catering.biergarten,commercial.food_and_drink.bakery";
 
-      if (geoapifyKey && Date.now() > geoapifyDisabledUntil) {
-        // If specific name search: use Autocomplete endpoint for high precision POI keyword search
-        // If spatial search: use Places endpoint with circle filter
-        const isSpatialSearch = Boolean(parsedBbox) || (hasLocation && (isGenericQuery || Boolean(request.query.radius)));
-        const url = new URL(
-          isSpatialSearch
-            ? "https://api.geoapify.com/v2/places"
-            : "https://api.geoapify.com/v1/geocode/autocomplete",
-        );
-
-        if (isSpatialSearch) {
-          url.searchParams.set("categories", validGeoapifyCategories);
-          if (parsedBbox) {
-            url.searchParams.set("filter", `rect:${parsedBbox[0]},${parsedBbox[1]},${parsedBbox[2]},${parsedBbox[3]}`);
-          } else {
-            url.searchParams.set("filter", `circle:${longitude},${latitude},${radiusMeters}`);
-            url.searchParams.set("bias", `proximity:${longitude},${latitude}`);
-          }
-          url.searchParams.set("limit", request.query.autocomplete === "true" ? "8" : "100");
-        } else {
-          url.searchParams.set("text", query);
-          if (hasLocation && !inferredNear && !hasExplicitCity) {
-            url.searchParams.set("bias", `proximity:${longitude},${latitude}`);
-          }
-          url.searchParams.set("limit", request.query.autocomplete === "true" ? "8" : "20");
-        }
-        url.searchParams.set("apiKey", geoapifyKey);
-
-        try {
-          const response = await fetch(url.toString(), {
-            headers: {
-              Accept: "application/json",
-            },
-            signal: AbortSignal.timeout(3_500),
-          });
-
-          if (
-            response.status === 429 ||
-            response.status === 401 ||
-            response.status === 403
-          ) {
-            geoapifyDisabledUntil = Date.now() + 60 * 60_000;
-            request.log.warn(
-              { status: response.status },
-              "Geoapify quota exceeded or key invalid; disabling for 1h",
-            );
-          }
-
-          if (response.ok) {
-            const payload = (await response.json()) as {
-              features?: Array<{
-                properties?: {
-                  place_id?: string;
-                  name?: string;
-                  formatted?: string;
-                  address_line1?: string;
-                  address_line2?: string;
-                  city?: string;
-                  street?: string;
-                  housenumber?: string;
-                  postcode?: string;
-                  country?: string;
-                  website?: string;
-                  contact?: { phone?: string; website?: string };
-                  opening_hours?: string;
-                  categories?: string[];
-                  category?: string;
-                  result_type?: string;
-                  datasource?: {
-                    raw?: {
-                      opening_hours?: string;
-                    };
-                  };
-                  catering?: {
-                    cuisine?: string;
-                    opening_hours?: string;
-                    diet?: {
-                      vegan?: boolean;
-                      vegetarian?: boolean;
-                      gluten_free?: boolean;
-                    };
-                  };
-                };
-                geometry?: {
-                  type: "Point";
-                  coordinates: [number, number]; // [lon, lat]
-                };
-              }>;
-            };
-
-            const candidates: RestaurantCandidate[] = (payload.features ?? [])
-              .filter((f) => {
-                const props = f.properties;
-                const coords = f.geometry?.coordinates;
-                if (!props?.name || !coords || coords.length < 2 || !Number.isFinite(coords[1]) || !Number.isFinite(coords[0])) {
-                  return false;
-                }
-
-                // Only allow dining establishments or geographic localities (cities/towns/neighborhoods)
-                const cats = props.categories ?? (props.category ? [props.category] : []);
-                const nameStr = String(props.name);
-                const nameLower = nameStr.toLowerCase();
-                const hasDiningNameKeyword = [
-                  "restaurant", "restaurante", "cafe", "cafè", "café", "cafeteria", "bar", "pub",
-                  "bistro", "bistrot", "bakery", "forn", "panaderia", "pizzeria", "burger", "sushi",
-                  "tapas", "taverna", "taberna", "cerveceria", "gelateria", "ice cream", "heladeria",
-                  "vegan", "vegà", "vegano", "vegetarian", "vegetarià", "vegetariano", "pa torrat"
-                ].some((kw) => nameLower.includes(kw));
-
-                const isDining =
-                  cats.some((c) => c.startsWith("catering") || c.startsWith("commercial.food_and_drink")) ||
-                  props.catering !== undefined ||
-                  hasDiningNameKeyword;
-
-                const isLocality =
-                  props.result_type === "city" ||
-                  props.result_type === "locality" ||
-                  props.result_type === "suburb" ||
-                  props.result_type === "administrative" ||
-                  cats.includes("administrative");
-
-                const isNonDiningAmenity =
-                  cats.some((c) =>
-                    c.includes("police") ||
-                    c.includes("school") ||
-                    c.includes("bank") ||
-                    c.includes("parking") ||
-                    c.includes("industrial")
-                  );
-
-                if (!isWithinLocation(coords[1], coords[0], isLocality)) return false;
-
-                if ((!isDining && !isLocality) || (isNonDiningAmenity && !isDining)) {
-                  return false;
-                }
-                return true;
-              })
-              .map((f) => {
-                const props = f.properties!;
-                const lon = f.geometry!.coordinates[0];
-                const lat = f.geometry!.coordinates[1];
-                const placeId = props.place_id || `${lat}-${lon}`;
-                const website = props.website || props.contact?.website;
-                let websiteUrl: string | undefined;
-                try {
-                  if (website) {
-                    const parsed = new URL(
-                      website.startsWith("http") ? website : `https://${website}`,
-                    );
-                    if (["http:", "https:"].includes(parsed.protocol)) {
-                      websiteUrl = parsed.toString();
-                    }
-                  }
-                } catch {
-                  websiteUrl = undefined;
-                }
-
-                const categories = Array.isArray(props.categories) ? props.categories : [];
-                const isLocality =
-                  props.result_type === "city" ||
-                  props.result_type === "locality" ||
-                  props.result_type === "suburb" ||
-                  props.result_type === "administrative" ||
-                  categories.includes("administrative");
-
-                const isVegan =
-                  Boolean(props.catering?.diet?.vegan) ||
-                  categories.includes("catering.restaurant.vegan") ||
-                  categories.includes("diet.vegan");
-                const isVegetarian =
-                  Boolean(props.catering?.diet?.vegetarian) ||
-                  categories.includes("catering.restaurant.vegetarian") ||
-                  categories.includes("diet.vegetarian");
-
-                const tags = new Set<string>();
-                if (isLocality) {
-                  tags.add("city");
-                } else {
-                  if (isVegan) tags.add("vegan");
-                  if (isVegetarian) tags.add("vegetarian");
-                  for (const cat of categories) {
-                    if (cat.includes("restaurant")) tags.add("restaurant");
-                    if (cat.includes("cafe") || cat.includes("bakery")) tags.add("cafe_bakery");
-                    if (cat.includes("italian") || cat.includes("pizza")) tags.add("italian");
-                    if (cat.includes("asian") || cat.includes("japanese") || cat.includes("chinese")) tags.add("asian");
-                    if (cat.includes("mediterranean") || cat.includes("tapas")) tags.add("mediterranean");
-                    if (cat.includes("burger") || cat.includes("fast_food")) tags.add("burger");
-                    if (cat.includes("ice_cream")) tags.add("ice_cream");
-                    if (cat.includes("indian")) tags.add("indian");
-                    if (cat.includes("gluten_free")) tags.add("gluten_free");
-                  }
-                }
-
-                const openingHoursStr =
-                  props.opening_hours ||
-                  props.catering?.opening_hours ||
-                  props.datasource?.raw?.opening_hours;
-
-                return {
-                  id: `geoapify-${placeId}`,
-                  name: String(props.name).trim(),
-                  address: cleanShortAddress(
-                    props.formatted || props.address_line2,
-                    props.street,
-                    props.housenumber,
-                    props.city,
-                  ),
-                  latitude: lat,
-                  longitude: lon,
-                  websiteUrl,
-                  mapUrl: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`,
-                  provider: "geoapify" as const,
-                  cuisine: props.catering?.cuisine,
-                  tags: Array.from(tags),
-                  isVegan: isVegan || undefined,
-                  isVegetarian: isVegetarian || undefined,
-                  openingHours: openingHoursStr,
-                  isOpenNow: evaluateOpeningHours(openingHoursStr),
-                  placeType: isLocality ? ("city" as const) : ("restaurant" as const),
-                };
-              });
-
-            if (candidates.length > 0) {
-              let overpassExtras: RestaurantCandidate[] = [];
-              if (isSpatialSearch && parsedBbox) {
-                try {
-                  overpassExtras = await fetchOverpassRestaurants(
-                    hasLocation ? latitude : (parsedBbox[1] + parsedBbox[3]) / 2,
-                    hasLocation ? longitude : (parsedBbox[0] + parsedBbox[2]) / 2,
-                    radiusMeters,
-                    parsedBbox,
-                  );
-                } catch {
-                  // Optional enrichment
-                }
-              }
-              const basePool = isSpatialSearch
-                ? [
-                    ...CURATED_RESTAURANTS.filter((r) => isWithinLocation(r.latitude, r.longitude)).map((r) => ({
-                      ...r,
-                      isOpenNow: evaluateOpeningHours(r.openingHours),
-                    })),
-                    ...candidates,
-                    ...overpassExtras,
-                  ]
-                : candidates;
-              const deduplicated = deduplicateRestaurants(basePool);
-              const ranked = rankAndCapRestaurants(
-                deduplicated,
-                query,
-                isGenericQuery,
-                geoapifyQuery,
-                inferredNear,
-              );
-
-              restaurantSearchCache.set(cacheKey, {
-                expiresAt: Date.now() + 15 * 60_000,
-                results: ranked,
-              });
-              return ranked;
-            }
-          }
-        } catch (error) {
-          request.log.warn(
-            { error },
-            "Geoapify restaurant search failed; using OpenStreetMap",
-          );
-        }
-      }
-
-      const normalizeText = (str: string) =>
-        str.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
-
       const normQuery = normalizeText(query);
       const queryParts = query.split(",").map((p) => p.trim()).filter(Boolean);
       const searchHead = normalizeText(queryParts[0] ?? query);
 
       // 1. Check curated catalog for instant high-confidence matches and local proximity
-      const curatedMatches = CURATED_RESTAURANTS.filter((r) => {
+      const allCuratedMatches = CURATED_RESTAURANTS.filter((r) => {
         const rName = normalizeText(r.name);
         const rAddr = normalizeText(r.address);
 
@@ -1270,6 +1044,338 @@ export async function restaurantRoutes(
         ...r,
         isOpenNow: evaluateOpeningHours(r.openingHours),
       }));
+
+      // From Barcelona, "pizza" must not answer with a pizzeria in Copenhagen. A distant place only
+      // counts when the search gives its full name or its town ("Berlin", "vegan berlin").
+      const asksForCurated = (r: RestaurantCandidate): boolean => {
+        if (isWithinLocation(r.latitude, r.longitude)) return true;
+        const rName = normalizeText(r.name);
+        const rAddr = normalizeText(r.address);
+        if (normQuery.includes(rName)) return true;
+        const wordsOutsideName = normQuery.split(/[\s,]+/).filter((w) => w.length > 2 && !rName.includes(w));
+        return wordsOutsideName.length > 0 && wordsOutsideName.every((w) => rAddr.includes(w));
+      };
+      const curatedMatches = allCuratedMatches.filter(asksForCurated);
+      // Shown only when nothing else matches: a half-typed name of a place in another city.
+      const distantCurated = allCuratedMatches.filter(
+        (r) => !asksForCurated(r) && normalizeText(r.name).startsWith(normQuery),
+      );
+
+      if (geoapifyKey && Date.now() > geoapifyDisabledUntil) {
+        // If specific name search: use Autocomplete endpoint for high precision POI keyword search
+        // If spatial search: use Places endpoint with circle filter
+        const isSpatialSearch = Boolean(parsedBbox) || (hasLocation && (isGenericQuery || Boolean(request.query.radius)));
+        const url = new URL(
+          isSpatialSearch
+            ? "https://api.geoapify.com/v2/places"
+            : "https://api.geoapify.com/v1/geocode/autocomplete",
+        );
+
+        if (isSpatialSearch) {
+          url.searchParams.set("categories", validGeoapifyCategories);
+          if (parsedBbox) {
+            url.searchParams.set("filter", `rect:${parsedBbox[0]},${parsedBbox[1]},${parsedBbox[2]},${parsedBbox[3]}`);
+          } else {
+            url.searchParams.set("filter", `circle:${longitude},${latitude},${radiusMeters}`);
+            url.searchParams.set("bias", `proximity:${longitude},${latitude}`);
+          }
+          url.searchParams.set("limit", request.query.autocomplete === "true" ? "8" : "100");
+        } else {
+          url.searchParams.set("text", query);
+          if (hasLocation && !inferredNear && !hasExplicitCity) {
+            url.searchParams.set("bias", `proximity:${longitude},${latitude}`);
+          }
+          url.searchParams.set("limit", request.query.autocomplete === "true" ? "8" : "20");
+        }
+        url.searchParams.set("apiKey", geoapifyKey);
+
+        // The autocomplete endpoint matches the start of a name and prefers towns, so "pizza" or
+        // "sushi" bring no restaurant. This endpoint finds restaurants nearby with the word in the name.
+        const placesByNameUrl = new URL("https://api.geoapify.com/v2/places");
+        placesByNameUrl.searchParams.set("categories", validGeoapifyCategories);
+        placesByNameUrl.searchParams.set("name", query);
+        placesByNameUrl.searchParams.set("filter", `circle:${longitude},${latitude},10000`);
+        placesByNameUrl.searchParams.set("bias", `proximity:${longitude},${latitude}`);
+        placesByNameUrl.searchParams.set("limit", request.query.autocomplete === "true" ? "8" : "20");
+        placesByNameUrl.searchParams.set("apiKey", geoapifyKey);
+        const requests = [url];
+        if (!isSpatialSearch && hasLocation && !hasExplicitCity) requests.push(placesByNameUrl);
+
+        try {
+          for (const requestUrl of requests) {
+            const response = await fetch(requestUrl.toString(), {
+              headers: {
+                Accept: "application/json",
+              },
+              signal: AbortSignal.timeout(3_500),
+            });
+
+            if (
+              response.status === 429 ||
+              response.status === 401 ||
+              response.status === 403
+            ) {
+              geoapifyDisabledUntil = Date.now() + 60 * 60_000;
+              request.log.warn(
+                { status: response.status },
+                "Geoapify quota exceeded or key invalid; disabling for 1h",
+              );
+              break;
+            }
+
+            if (response.ok) {
+              const payload = (await response.json()) as {
+                features?: Array<{
+                  properties?: {
+                    place_id?: string;
+                    name?: string;
+                    formatted?: string;
+                    address_line1?: string;
+                    address_line2?: string;
+                    city?: string;
+                    street?: string;
+                    housenumber?: string;
+                    postcode?: string;
+                    state?: string;
+                    country?: string;
+                    website?: string;
+                    contact?: { phone?: string; website?: string };
+                    opening_hours?: string;
+                    categories?: string[];
+                    category?: string;
+                    result_type?: string;
+                    rank?: { importance?: number };
+                    datasource?: {
+                      raw?: {
+                        opening_hours?: string;
+                        cuisine?: string;
+                        "diet:vegan"?: string;
+                        "diet:vegetarian"?: string;
+                      };
+                    };
+                    catering?: {
+                      cuisine?: string;
+                      opening_hours?: string;
+                      diet?: {
+                        vegan?: boolean;
+                        vegetarian?: boolean;
+                        gluten_free?: boolean;
+                      };
+                    };
+                  };
+                  geometry?: {
+                    type: "Point";
+                    coordinates: [number, number]; // [lon, lat]
+                  };
+                }>;
+              };
+
+              const candidates: RestaurantCandidate[] = (payload.features ?? [])
+                .filter((f) => {
+                  const props = f.properties;
+                  const coords = f.geometry?.coordinates;
+                  if (!props?.name || !coords || coords.length < 2 || !Number.isFinite(coords[1]) || !Number.isFinite(coords[0])) {
+                    return false;
+                  }
+
+                  // Only allow dining establishments or geographic localities (cities/towns/neighborhoods)
+                  const cats = props.categories ?? (props.category ? [props.category] : []);
+                  const nameStr = String(props.name);
+                  const nameLower = nameStr.toLowerCase();
+                  const hasDiningNameKeyword = [
+                    "restaurant", "restaurante", "cafe", "cafè", "café", "cafeteria", "bar", "pub",
+                    "bistro", "bistrot", "bakery", "forn", "panaderia", "pizzeria", "burger", "sushi",
+                    "tapas", "taverna", "taberna", "cerveceria", "gelateria", "ice cream", "heladeria",
+                    "vegan", "vegà", "vegano", "vegetarian", "vegetarià", "vegetariano", "pa torrat"
+                  ].some((kw) => nameLower.includes(kw));
+
+                  const isDining =
+                    cats.some((c) => c.startsWith("catering") || c.startsWith("commercial.food_and_drink")) ||
+                    props.catering !== undefined ||
+                    hasDiningNameKeyword;
+
+                  const isLocality =
+                    props.result_type === "city" ||
+                    props.result_type === "locality" ||
+                    props.result_type === "suburb" ||
+                    props.result_type === "administrative" ||
+                    cats.includes("administrative");
+
+                  const isNonDiningAmenity =
+                    cats.some((c) =>
+                      c.includes("police") ||
+                      c.includes("school") ||
+                      c.includes("bank") ||
+                      c.includes("parking") ||
+                      c.includes("industrial")
+                    );
+
+                  if (isLocality && !isDining) {
+                    return keepLocality(nameStr, coords[1], coords[0], props.rank?.importance ?? 0);
+                  }
+                  if (!isWithinLocation(coords[1], coords[0])) return false;
+
+                  if ((!isDining && !isLocality) || (isNonDiningAmenity && !isDining)) {
+                    return false;
+                  }
+                  return true;
+                })
+                .map((f) => {
+                  const props = f.properties!;
+                  const lon = f.geometry!.coordinates[0];
+                  const lat = f.geometry!.coordinates[1];
+                  const placeId = props.place_id || `${lat}-${lon}`;
+                  const website = props.website || props.contact?.website;
+                  let websiteUrl: string | undefined;
+                  try {
+                    if (website) {
+                      const parsed = new URL(
+                        website.startsWith("http") ? website : `https://${website}`,
+                      );
+                      if (["http:", "https:"].includes(parsed.protocol)) {
+                        websiteUrl = parsed.toString();
+                      }
+                    }
+                  } catch {
+                    websiteUrl = undefined;
+                  }
+
+                  const categories = Array.isArray(props.categories) ? props.categories : [];
+                  const isLocality =
+                    props.result_type === "city" ||
+                    props.result_type === "locality" ||
+                    props.result_type === "suburb" ||
+                    props.result_type === "administrative" ||
+                    props.category === "administrative" ||
+                    categories.includes("administrative");
+
+                  // Geoapify turns OpenStreetMap's diet:vegan=yes ("has vegan options") and =only into
+                  // the same flag. Only =only, or a curated place, is a 100 % vegan one.
+                  const raw = props.datasource?.raw;
+                  const known = isLocality
+                    ? undefined
+                    : inferTagsAndVegan({
+                        name: String(props.name),
+                        cuisine: raw?.cuisine ?? props.catering?.cuisine,
+                        vegan: raw?.["diet:vegan"],
+                        vegetarian: raw?.["diet:vegetarian"],
+                        latitude: lat,
+                        longitude: lon,
+                      });
+                  const isVegan = Boolean(known?.isVegan);
+                  const isVegetarian = Boolean(known?.isVegetarian);
+                  const hasVeganOptions =
+                    Boolean(props.catering?.diet?.vegan) ||
+                    categories.some((cat) => cat === "vegan" || cat.endsWith(".vegan"));
+
+                  const tags = new Set<string>();
+                  if (isLocality) {
+                    tags.add("city");
+                  } else {
+                    if (isVegan) tags.add("vegan");
+                    else if (hasVeganOptions) tags.add("vegan_options");
+                    if (isVegetarian) tags.add("vegetarian");
+                    for (const cat of categories) {
+                      if (cat.includes("restaurant")) tags.add("restaurant");
+                      if (cat.includes("cafe") || cat.includes("bakery")) tags.add("cafe_bakery");
+                      if (cat.includes("italian") || cat.includes("pizza")) tags.add("italian");
+                      if (cat.includes("asian") || cat.includes("japanese") || cat.includes("chinese")) tags.add("asian");
+                      if (cat.includes("mediterranean") || cat.includes("tapas")) tags.add("mediterranean");
+                      if (cat.includes("burger") || cat.includes("fast_food")) tags.add("burger");
+                      if (cat.includes("ice_cream")) tags.add("ice_cream");
+                      if (cat.includes("indian")) tags.add("indian");
+                      if (cat.includes("gluten_free")) tags.add("gluten_free");
+                    }
+                  }
+
+                  const openingHoursStr =
+                    props.opening_hours ||
+                    props.catering?.opening_hours ||
+                    props.datasource?.raw?.opening_hours;
+
+                  return {
+                    id: `geoapify-${placeId}`,
+                    name: String(props.name).trim(),
+                    address: isLocality
+                      ? townWithArea(String(props.name).trim(), props.state, props.country)
+                      : geoapifyVenueAddress(props),
+                    latitude: lat,
+                    longitude: lon,
+                    websiteUrl,
+                    mapUrl: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`,
+                    provider: "geoapify" as const,
+                    cuisine: props.catering?.cuisine,
+                    tags: Array.from(tags),
+                    isVegan: isVegan || undefined,
+                    isVegetarian: isVegetarian || undefined,
+                    openingHours: openingHoursStr,
+                    isOpenNow: evaluateOpeningHours(openingHoursStr),
+                    placeType: isLocality ? ("city" as const) : ("restaurant" as const),
+                  };
+                });
+
+              const importanceById = new Map(
+                (payload.features ?? []).map((f) => [`geoapify-${f.properties?.place_id}`, f.properties?.rank?.importance ?? 0]),
+              );
+              const answersSearch =
+                isSpatialSearch ||
+                !hasLocation ||
+                hasExplicitCity ||
+                candidates.some(
+                  (c) =>
+                    c.placeType !== "city" ||
+                    isRequestedLocality(c.name, c.latitude, c.longitude, importanceById.get(c.id) ?? 0),
+                );
+              if (!answersSearch) nearbyTowns = [...nearbyTowns, ...candidates];
+
+              if (candidates.length > 0 && answersSearch) {
+                let overpassExtras: RestaurantCandidate[] = [];
+                if (isSpatialSearch && parsedBbox) {
+                  try {
+                    overpassExtras = await fetchOverpassRestaurants(
+                      hasLocation ? latitude : (parsedBbox[1] + parsedBbox[3]) / 2,
+                      hasLocation ? longitude : (parsedBbox[0] + parsedBbox[2]) / 2,
+                      radiusMeters,
+                      parsedBbox,
+                    );
+                  } catch {
+                    // Optional enrichment
+                  }
+                }
+                const basePool = isSpatialSearch
+                  ? [
+                      ...CURATED_RESTAURANTS.filter((r) => isWithinLocation(r.latitude, r.longitude)).map((r) => ({
+                        ...r,
+                        isOpenNow: evaluateOpeningHours(r.openingHours),
+                      })),
+                      ...candidates,
+                      ...overpassExtras,
+                    ]
+                  : [...curatedMatches, ...candidates, ...nearbyTowns];
+                const deduplicated = deduplicateRestaurants(basePool);
+                const ranked = rankAndCapRestaurants(
+                  deduplicated,
+                  query,
+                  isGenericQuery,
+                  geoapifyQuery,
+                  inferredNear,
+                );
+
+                restaurantSearchCache.set(cacheKey, {
+                  expiresAt: Date.now() + 15 * 60_000,
+                  results: ranked,
+                });
+                return ranked;
+              }
+            }
+          }
+        } catch (error) {
+          request.log.warn(
+            { error },
+            "Geoapify restaurant search failed; using OpenStreetMap",
+          );
+        }
+      }
 
       // 2. Spatial Overpass API query for generic area discovery
       if (isGenericQuery && (hasLocation || parsedBbox) && !hasExplicitCity) {
@@ -1303,6 +1409,7 @@ export async function restaurantRoutes(
 
       // 3. Query Photon (Komoot OSM POI engine with universal coverage and soft proximity ranking)
       const photonResults: RestaurantCandidate[] = [];
+      let photonAnswered = false;
       try {
         const photonUrl = new URL("https://photon.komoot.io/api/");
         const cleanQuery = isGenericQuery && !hasExplicitCity
@@ -1327,7 +1434,10 @@ export async function restaurantRoutes(
           },
           signal: AbortSignal.timeout(6_000),
         });
-        if (photonRes.ok) {
+        if (!photonRes.ok) {
+          request.log.warn({ status: photonRes.status }, "Photon search refused, trying fallback providers");
+        } else {
+          photonAnswered = true;
           const photonData = (await photonRes.json()) as {
             features?: Array<{
               properties?: {
@@ -1360,7 +1470,7 @@ export async function restaurantRoutes(
             const isDining = (p.osm_key === "amenity" || p.osm_key === "shop" || p.osm_key === "catering") && diningValues.has(p.osm_value ?? "");
             const isLocality = (p.osm_key === "place" || p.osm_key === "boundary") && ["city", "town", "village", "suburb", "municipality", "borough"].includes(p.osm_value ?? "");
             if (!isDining && !isLocality) continue;
-            if (!isWithinLocation(lat, lon, isLocality)) continue;
+            if (isLocality ? !keepLocality(p.name, lat, lon, PHOTON_IMPORTANCE[p.osm_value ?? ""] ?? 0) : !isWithinLocation(lat, lon)) continue;
 
             const streetAddress = [p.street, p.housenumber].filter(Boolean).join(" ");
             const locality = p.city || p.town || p.village;
@@ -1382,7 +1492,9 @@ export async function restaurantRoutes(
             photonResults.push({
               id: `osm-${p.osm_type ?? "N"}-${p.osm_id ?? Math.floor(Math.random() * 1e8)}`,
               name: p.name,
-              address: cleanShortAddress(fullAddress, p.street, p.housenumber, locality),
+              address: isLocality
+                ? townWithArea(p.name, p.state, p.country)
+                : cleanShortAddress(fullAddress, p.street, p.housenumber, locality),
               latitude: lat,
               longitude: lon,
               mapUrl: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`,
@@ -1400,9 +1512,14 @@ export async function restaurantRoutes(
         request.log.warn({ photonErr }, "Photon search failed, trying fallback providers");
       }
 
-      // If we got results from Photon or curated, return them directly without calling Nominatim
-      if (photonResults.length > 0 || curatedMatches.length > 0) {
-        const combined = [...curatedMatches, ...photonResults];
+      // If we got results from Photon or curated, return them directly without calling Nominatim.
+      // When Photon did not answer, a curated match alone would hide every other restaurant.
+      const curatedIsExact = curatedMatches.some((r) => normalizeText(r.name) === normQuery);
+      if (
+        photonResults.length > 0 ||
+        (curatedMatches.length > 0 && (photonAnswered || curatedIsExact || request.query.autocomplete === "true"))
+      ) {
+        const combined = [...curatedMatches, ...photonResults, ...nearbyTowns];
         const deduplicated = deduplicateRestaurants(combined);
         const ranked = rankAndCapRestaurants(
           deduplicated,
@@ -1420,7 +1537,7 @@ export async function restaurantRoutes(
 
       // If autocomplete is requested, avoid hitting public Nominatim
       if (request.query.autocomplete === "true") {
-        return [];
+        return nearbyTowns.length > 0 ? nearbyTowns : distantCurated;
       }
 
       // 4. Fallback to OpenStreetMap Nominatim
@@ -1469,6 +1586,8 @@ export async function restaurantRoutes(
           lon: string;
           type?: string;
           category?: string;
+          importance?: number;
+          address?: NominatimAddress;
           extratags?: {
             website?: string;
             "contact:website"?: string;
@@ -1507,7 +1626,16 @@ export async function restaurantRoutes(
           .filter((item) => {
             const isDining = diningTypes.has(item.type ?? "") || (item.category === "amenity" && diningTypes.has(item.type ?? ""));
             const isLocality = localityTypes.has(item.type ?? "") || item.category === "place" || item.category === "boundary";
-            return isDining || isLocality;
+            if (isDining) return isWithinLocation(Number(item.lat), Number(item.lon));
+            return (
+              isLocality &&
+              keepLocality(
+                item.name ?? "",
+                Number(item.lat),
+                Number(item.lon),
+                item.importance ?? 0,
+              )
+            );
           })
           .map((item) => {
             const isLocality = localityTypes.has(item.type ?? "") || item.category === "place" || item.category === "boundary";
@@ -1535,7 +1663,9 @@ export async function restaurantRoutes(
             return {
               id: `${item.osm_type}-${item.osm_id}`,
               name: item.name?.trim() || item.display_name.split(",")[0]?.trim() || query,
-              address: cleanShortAddress(item.display_name),
+              address: isLocality
+                ? townWithArea(item.name?.trim() || item.display_name.split(",")[0]?.trim() || query, item.address?.state, item.address?.country)
+                : nominatimShortAddress(item.address, item.display_name),
               latitude: Number(item.lat),
               longitude: Number(item.lon),
               websiteUrl,
@@ -1551,9 +1681,8 @@ export async function restaurantRoutes(
             };
           });
 
-        const allResults = [...curatedMatches, ...photonResults, ...nominatimCandidates]
-          .filter((item) => isWithinLocation(item.latitude, item.longitude, item.placeType === "city"));
-        const finalResults = deduplicateRestaurants(allResults);
+        const matches = [...curatedMatches, ...nominatimCandidates, ...nearbyTowns];
+        const finalResults = deduplicateRestaurants(matches.length > 0 ? matches : distantCurated);
         const rankedResults = rankAndCapRestaurants(
           finalResults,
           query,
@@ -1569,8 +1698,9 @@ export async function restaurantRoutes(
         return rankedResults;
       } catch (error) {
         request.log.warn({ error }, "Restaurant search failed");
-        if (photonResults.length > 0 || curatedMatches.length > 0) {
-          const fallback = deduplicateRestaurants([...curatedMatches, ...photonResults]);
+        const known = [...curatedMatches, ...nearbyTowns];
+        if (known.length > 0 || distantCurated.length > 0) {
+          const fallback = deduplicateRestaurants(known.length > 0 ? known : distantCurated);
           return rankAndCapRestaurants(
             fallback,
             query,
@@ -1653,6 +1783,7 @@ export async function restaurantRoutes(
             lon: string;
             category?: string;
             type?: string;
+            address?: NominatimAddress;
             extratags?: Record<string, string>;
           }>;
 
@@ -1679,7 +1810,7 @@ export async function restaurantRoutes(
             const candidate: RestaurantCandidate = {
               id: `${item.osm_type}-${item.osm_id}`,
               name: item.name?.trim() || item.display_name.split(",")[0]?.trim() || cleanId,
-              address: cleanShortAddress(item.display_name),
+              address: nominatimShortAddress(item.address, item.display_name),
               latitude: Number(item.lat),
               longitude: Number(item.lon),
               websiteUrl,
@@ -1720,6 +1851,11 @@ export async function restaurantRoutes(
                 properties?: {
                   name?: string;
                   formatted?: string;
+                  address_line1?: string;
+                  address_line2?: string;
+                  street?: string;
+                  housenumber?: string;
+                  city?: string;
                   lat?: number;
                   lon?: number;
                   categories?: string[];
@@ -1744,7 +1880,7 @@ export async function restaurantRoutes(
               const candidate: RestaurantCandidate = {
                 id: cleanId,
                 name: feat.name || cleanId,
-                address: cleanShortAddress(feat.formatted),
+                address: geoapifyVenueAddress(feat),
                 latitude: feat.lat,
                 longitude: feat.lon,
                 websiteUrl,

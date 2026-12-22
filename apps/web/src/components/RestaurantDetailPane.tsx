@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import { t, tx, useLanguage } from "../i18n";
 import { formatOpeningHours } from "../utils/openingHours";
-import { evaluateOpeningHours } from "@vegan-tools/domain";
+import { evaluateOpeningHours, shortAddress } from "@vegan-tools/domain";
 import { getDirectionsUrl } from "../utils/navigation";
 import { getTransitEstimate, type TransitEstimate } from "../utils/transit";
 import { saveCachedRestaurant } from "../utils/restaurantCache";
@@ -86,27 +86,6 @@ export function getDietBadge(restaurant: RestaurantCandidate): {
     };
   }
   return undefined;
-}
-
-function formatDisplayAddress(address: string): string {
-  if (!address) return "";
-  const cleaned = address
-    .replace(/,\s*(?:Spain|España|Espanya|Catalunya|Catalonia|United Kingdom|France|Deutschland|Italy|Italia)$/i, "")
-    .replace(/,\s*\d{4,5}\s+([^,]+)/, ", $1")
-    .replace(/,\s*\d{4,5}/, "")
-    .replace(/,\s*(?:Barcelonès|Gironès|Vallès [^,]+|Baix Llobregat|Maresme|Comunitat de Madrid|Andalucía|Valencia)$/i, "")
-    .trim();
-
-  // Deduplicate repeated tokens (e.g. "Barcelona, Barcelonès, Barcelona" -> "Barcelona")
-  const parts = cleaned.split(",").map((p) => p.trim()).filter(Boolean);
-  const deduped: string[] = [];
-  for (const p of parts) {
-    if (!deduped.some((existing) => existing.toLowerCase() === p.toLowerCase())) {
-      deduped.push(p);
-    }
-  }
-
-  return deduped.join(", ") || address;
 }
 
 // Extract cuisine tags from restaurant cuisine, tags, notes or name (each distinct category gets its own tag)
@@ -272,6 +251,7 @@ export function RestaurantDetailPane({
 }) {
   const language = useLanguage();
   const { user } = useAuth();
+  const openStatus = evaluateOpeningHours(restaurant.openingHours);
   const [transit, setTransit] = useState<TransitEstimate>();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -362,7 +342,7 @@ export function RestaurantDetailPane({
     const shareUrl = `${window.location.origin}/restaurant/${encodeURIComponent(restaurant.id)}`;
     const shareData = {
       title: `${restaurant.name} | Vegan Tools`,
-      text: `${restaurant.name}${restaurant.address ? ` - ${restaurant.address}` : ""}`,
+      text: `${restaurant.name}${restaurant.address ? ` - ${shortAddress(restaurant.address)}` : ""}`,
       url: shareUrl,
     };
     if (typeof navigator !== "undefined" && navigator.share) {
@@ -385,7 +365,7 @@ export function RestaurantDetailPane({
   const handleCopyAddress = async () => {
     if (!restaurant.address) return;
     try {
-      await navigator.clipboard.writeText(formatDisplayAddress(restaurant.address));
+      await navigator.clipboard.writeText(shortAddress(restaurant.address));
       setCopiedAddress(true);
       setTimeout(() => setCopiedAddress(false), 2000);
     } catch {
@@ -459,7 +439,7 @@ export function RestaurantDetailPane({
             title={tx("Copy address")}
           >
             <MapPin aria-hidden="true" style={{ flexShrink: 0 }} />
-            <span style={{ flex: 1 }}>{formatDisplayAddress(restaurant.address)}</span>
+            <span style={{ flex: 1 }}>{shortAddress(restaurant.address)}</span>
             <span style={{ fontSize: "0.76rem", color: copiedAddress ? "var(--green)" : "var(--muted)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
               {copiedAddress ? (
                 <>
@@ -478,6 +458,11 @@ export function RestaurantDetailPane({
           <div className="detail-info-row detail-hours-row">
             <Clock aria-hidden="true" />
             <span>
+              {openStatus !== undefined && (
+                <strong className={`detail-hours-status ${openStatus ? "open" : "closed"}`}>
+                  {openStatus ? tx("Open now") : tx("Closed now")}
+                </strong>
+              )}
               {formatOpeningHours(restaurant.openingHours, language).map((line) => (
                 <span key={line} style={{ display: "block" }}>{line}</span>
               ))}
@@ -690,6 +675,12 @@ export function RestaurantDetailPane({
 
         <AuthDialog
           isOpen={showAuthModal}
+          title={pendingAuthAction === "edit" ? tx("Sign in to edit this place") : tx("Sign in to save this place")}
+          subtitle={
+            pendingAuthAction === "edit"
+              ? tx("Your corrections help the whole community.")
+              : tx("Keep your places in lists and find them again.")
+          }
           onClose={() => {
             setShowAuthModal(false);
             setPendingAuthAction(null);

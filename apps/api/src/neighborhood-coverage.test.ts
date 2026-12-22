@@ -170,8 +170,9 @@ describe("Neighborhood Restaurant Coverage (Vila de Gràcia, Barcelona)", () => 
       const pizzaPlace = results.find((r) => r.name === "Pizzeria Gràcia Bio");
       expect(pizzaPlace).toBeDefined();
       expect(pizzaPlace?.openingHours).toBe("Mo-Su 13:00-16:00, 20:00-23:30");
-      expect(pizzaPlace?.tags).toContain("vegan");
-      expect(pizzaPlace?.tags).toContain("vegetarian");
+      // Geoapify's diet flag means "has vegan options": a pizzeria is not a vegan place for it.
+      expect(pizzaPlace?.tags).toContain("vegan_options");
+      expect(pizzaPlace?.tags).not.toContain("vegan");
       expect(pizzaPlace?.tags).toContain("italian");
     } finally {
       if (prevKey !== undefined) {

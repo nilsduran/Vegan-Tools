@@ -253,12 +253,15 @@ export const FEATURED_CITY_HUBS: FeaturedCityHub[] = [
   },
 ];
 
+/** Beyond this distance a hub is another region, and its name would be a false location. */
+const CITY_HUB_REACH_KM = 120;
+
 /**
- * Snaps any coordinate to the closest major city hub with curated vegan dining spots.
+ * The closest city hub with curated vegan dining spots, or `undefined` when none is within reach:
+ * somebody in Marseille is not in the Baix Empordà.
  */
-export function findClosestCityHub(latitude: number, longitude: number): FeaturedCityHub {
-  const fallback = FEATURED_CITY_HUBS[0]!;
-  let closest: FeaturedCityHub = fallback;
+export function findClosestCityHub(latitude: number, longitude: number): FeaturedCityHub | undefined {
+  let closest: FeaturedCityHub | undefined;
   let minDistance = Infinity;
 
   for (const hub of FEATURED_CITY_HUBS) {
@@ -277,6 +280,6 @@ export function findClosestCityHub(latitude: number, longitude: number): Feature
     }
   }
 
-  return closest;
+  return minDistance <= CITY_HUB_REACH_KM ? closest : undefined;
 }
 

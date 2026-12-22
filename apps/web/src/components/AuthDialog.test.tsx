@@ -18,7 +18,7 @@ describe("AuthDialog Component", () => {
   });
 
   it("renders login form by default and allows switching to signup and reset", () => {
-    const { container } = render(
+    render(
       <AuthProvider>
         <AuthDialog isOpen={true} onClose={vi.fn()} />
       </AuthProvider>
@@ -41,7 +41,7 @@ describe("AuthDialog Component", () => {
     fireEvent.click(resetTab);
 
     // Password field should not be visible in reset mode
-    expect(container.querySelector("#auth-password")).toBeNull();
+    expect(document.querySelector("#auth-password")).toBeNull();
     expect(screen.getByRole("button", { name: /Enviar enllaç de recuperació|Send reset instructions/i })).toBeDefined();
   });
 
@@ -81,7 +81,7 @@ describe("AuthDialog Component", () => {
   });
 
   it("displays validation error when submitting incomplete login form", async () => {
-    const { container } = render(
+    render(
       <AuthProvider>
         <AuthDialog isOpen={true} onClose={vi.fn()} />
       </AuthProvider>
@@ -91,7 +91,7 @@ describe("AuthDialog Component", () => {
     const emailInput = screen.getByLabelText(/Correu electrònic|Email/i);
     fireEvent.change(emailInput, { target: { value: "test@exemple.cat" } });
 
-    const form = container.querySelector("form")!;
+    const form = document.querySelector("form")!;
     fireEvent.submit(form);
 
     await waitFor(() => {

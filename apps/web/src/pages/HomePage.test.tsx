@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { HomePage, extractNeighborhood } from "./HomePage";
 import { setLanguage } from "../i18n";
+import * as api from "../api";
 
 describe("HomePage Spotlight Cards", () => {
   afterEach(() => {
@@ -54,5 +55,45 @@ describe("extractNeighborhood", () => {
 
   it("keeps the neighbourhood of a Barcelona address", () => {
     expect(extractNeighborhood("Carrer de València, 204, Eixample, 08011 Barcelona")).toBe("Eixample");
+  });
+});
+
+describe("HomePage city", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    setLanguage("en");
+    vi.spyOn(api, "getCuratedRestaurants").mockResolvedValue([]);
+    vi.spyOn(api, "getRecentRestaurantMenus").mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  const renderHome = () => render(<MemoryRouter><HomePage /></MemoryRouter>);
+
+  it("does not call a distant place by the name of the closest featured city", async () => {
+    vi.spyOn(api, "getApproximateLocation").mockResolvedValue({ latitude: 43.2965, longitude: 5.3698, city: "Marseille" });
+    renderHome();
+    expect(await screen.findByRole("button", { name: "Change city: Marseille" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Featured in Barcelona" })).toBeDefined();
+  });
+
+  it("remembers the chosen city, and forgets it when asked to use the location", async () => {
+    vi.spyOn(api, "getApproximateLocation").mockResolvedValue({ latitude: 41.39, longitude: 2.17, city: "Barcelona" });
+    renderHome();
+    fireEvent.click(await screen.findByRole("button", { name: "Change city: Barcelona" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Berlin/ }));
+    expect(screen.getByRole("button", { name: "Change city: Berlin" })).toBeDefined();
+
+    cleanup();
+    renderHome();
+    fireEvent.click(screen.getByRole("button", { name: "Change city: Berlin" }));
+    expect(screen.getByRole("link", { name: /See all on map/ }).getAttribute("href")).toMatch(/near=52/);
+    fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
+    expect(await screen.findByRole("button", { name: "Change city: Barcelona" })).toBeDefined();
+    expect(localStorage.getItem("vegan-tools-city")).toBeNull();
   });
 });
