@@ -11,7 +11,7 @@ import { tx } from "../i18n";
  * Until the click, nothing is requested from YouTube: zero tracking, and the
  * resources page stays light.
  */
-export function VideoEmbed({ videoId, title }: { videoId: string; title: string }) {
+export function VideoEmbed({ videoId, title, length }: { videoId: string; title: string; length?: string }) {
   const [playing, setPlaying] = useState(false);
 
   if (playing) {
@@ -30,8 +30,10 @@ export function VideoEmbed({ videoId, title }: { videoId: string; title: string 
       <span className="video-facade-play" aria-hidden="true">
         <Play />
       </span>
-      <span className="video-facade-label">{tx("Play video")}</span>
-      <span className="sr-only">{title}</span>
+      <span className="video-facade-label">{length ?? tx("Play video")}</span>
+      <span className="sr-only">
+        {tx("Play video")}: {title}
+      </span>
       <span className="video-facade-note">{tx("Loads YouTube")}</span>
     </button>
   );

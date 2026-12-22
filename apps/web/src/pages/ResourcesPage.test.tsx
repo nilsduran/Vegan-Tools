@@ -1,100 +1,100 @@
 // @vitest-environment jsdom
-import { describe, expect, it, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ResourcesPage } from "./ResourcesPage";
 import { setLanguage } from "../i18n";
 
+const renderPage = (language: "ca" | "en") => {
+  setLanguage(language);
+  return render(
+    <MemoryRouter>
+      <ResourcesPage />
+    </MemoryRouter>,
+  );
+};
+
+const links = (container: HTMLElement) =>
+  [...container.querySelectorAll<HTMLAnchorElement>("a[href^='http']")].map((link) => link.href);
+
 describe("ResourcesPage", () => {
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
   });
 
-  it("renders single-page main headings and hero content in Catalan", () => {
-    setLanguage("ca");
-    render(
-      <MemoryRouter>
-        <ResourcesPage />
-      </MemoryRouter>,
-    );
+  it("opens with the statement, and its jump links lead to sections that exist", () => {
+    const { container } = renderPage("ca");
+    expect(screen.getByRole("heading", { level: 1, name: "Algú, no alguna cosa." })).toBeDefined();
 
-    expect(
-      screen.getByRole("heading", {
-        name: /Recursos/i,
-      }),
-    ).toBeDefined();
-
-    // In-page navigation links within the quick nav
-    const quickNav = screen.getByRole("navigation", { name: /Sections|Seccions/i });
-    expect(quickNav).toBeDefined();
-    expect(screen.getByRole("link", { name: /^Per què$/i })).toBeDefined();
-    expect(screen.getByRole("link", { name: /Vídeos/i })).toBeDefined();
-    expect(screen.getByRole("link", { name: /Llibres/i })).toBeDefined();
-    expect(screen.getByRole("link", { name: /Guia pràctica/i })).toBeDefined();
-    expect(screen.getByRole("link", { name: /Història/i })).toBeDefined();
+    const jumps = within(screen.getByRole("navigation", { name: "Seccions" })).getAllByRole("link");
+    expect(jumps.length).toBeGreaterThan(2);
+    for (const jump of jumps) expect(container.querySelector(jump.getAttribute("href")!)).not.toBeNull();
   });
 
-  it("renders all sections on the same page with videos, books, supplements, and thinkers", () => {
-    setLanguage("ca");
-    render(
-      <MemoryRouter>
-        <ResourcesPage />
-      </MemoryRouter>,
-    );
+  it("plays the guessing game to the end, right or wrong, and starts again", () => {
+    renderPage("ca");
+    const guess = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
-    // Section 1: Per què (3 pillars: animals, planet, health + The Vegan Society definition)
-    expect(screen.getAllByText(/The Vegan Society/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Pels Animals/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Pel Planeta/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Per la Salut/i).length).toBeGreaterThan(0);
+    guess("El porc"); // wrong: it is the sheep
+    expect(screen.getByText("Sorpresa.")).toBeDefined();
+    expect(screen.getByRole("link", { name: "Nature, 2001" })).toBeDefined();
+    guess("Següent");
+    guess("El borinot");
+    expect(screen.getByText("L'has encertat.")).toBeDefined();
+    guess("Següent");
+    guess("El porc");
+    guess("Següent");
+    guess("El peix");
+    guess("I doncs?");
 
-    // Section 2: Vídeos (embedded iframes + 4 documentaries)
-    expect(screen.getAllByText(/Mai no tornaràs a mirar la teva vida/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/1 Vegà vs 20 Menjadors de carn/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Em vaig fer vegà de broma/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/La veritat: per què em vaig fer vegana/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Dominion/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Blackfish/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Seaspiracy/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/The Game Changers/i).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Earthlings/i)).toBeNull(); // Earthlings removed (4 docs total)
-
-    // Section 3: Llibres (4 books total) & Buy Amazon links with disclosure
-    expect(screen.getAllByText(/Animal Liberation Now/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/The Sexual Politics of Meat/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Why We Love Dogs, Eat Pigs/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/This Is Vegan Propaganda/i).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Philosophers on Animals/i)).toBeNull(); // Philosophers on Animals removed
-    expect(screen.queryByText(/Aphro-ism/i)).toBeNull(); // Aphro-ism removed
-    expect(screen.getAllByText(/Comprar a Amazon/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Com a afiliat d'Amazon/i).length).toBeGreaterThan(0);
-
-    // Section 4: Practical (Supplements, Cosmetics, Directories, Textiles)
-    expect(screen.getAllByText(/Vegan Vitality/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Cruelty-Free Kitty/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Leaping Bunny Program/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Good On You/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/vegancheatsheet.org/i).length).toBeGreaterThan(0);
-
-    // Section 5: Història
-    expect(screen.getAllByText(/Elsie Shrigley/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Carol J. Adams/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Melanie Joy/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Jack Symes/i).length).toBeGreaterThan(0);
+    expect(screen.getByText("Cap d'ells no hauria de passar una prova per merèixer viure.")).toBeDefined();
+    guess("Torna a jugar");
+    expect(screen.getByText("1 / 4")).toBeDefined();
   });
 
-  it("renders in English when language is en", () => {
-    setLanguage("en");
-    render(
-      <MemoryRouter>
-        <ResourcesPage />
-      </MemoryRouter>,
-    );
+  it("offers videos, documentaries with a content warning, and books with the affiliate notice", () => {
+    renderPage("ca");
+    expect(screen.getByRole("button", { name: /Em vaig fer vegà de broma/ })).toBeDefined();
 
-    expect(screen.getByRole("link", { name: "Why" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "Videos" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "Books" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "Practical" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "History" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Un vespre/ }));
+    for (const title of ["Dominion", "Blackfish", "Seaspiracy", "The Game Changers"]) {
+      expect(screen.getByRole("heading", { name: title })).toBeDefined();
+    }
+    expect(screen.getAllByText("Conté imatges reals d'animals que pateixen.")).toHaveLength(3);
+
+    fireEvent.click(screen.getByRole("button", { name: /Uns quants dies/ }));
+    expect(screen.getByRole("heading", { name: "The Sexual Politics of Meat" })).toBeDefined();
+    expect(screen.getByText(/Com a afiliat d'Amazon/)).toBeDefined();
+  });
+
+  it("compares the farmland in use today and eating plants", () => {
+    renderPage("en");
+    expect(screen.getByRole("img", { name: "10 of 40 fields in use; 30 free" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(screen.getByRole("img", { name: "40 of 40 fields in use" })).toBeDefined();
+  });
+
+  it("requests no images or players from third parties, and drops the links that died", () => {
+    const { container } = renderPage("en");
+    const seen = links(container);
+    for (const name of [/An evening/, /A few days/]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      seen.push(...links(container));
+    }
+    expect(container.querySelectorAll("img, iframe")).toHaveLength(0);
+    // Expired domain, now a pirate streaming site; and two Amazon pages that no longer exist.
+    expect(seen.join(" ")).not.toMatch(/blackfishmovie\.com|1785044243|B07DY7F868/);
+    expect(seen.every((url) => url.startsWith("https://"))).toBe(true);
+  });
+
+  it("has every text translated into Catalan", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    renderPage("ca");
+    for (const name of [/Un vespre/, /Uns quants dies/, "Avui"]) fireEvent.click(screen.getByRole("button", { name }));
+    for (const name of ["El porc", "Següent", "El porc", "Següent", "El porc", "Següent", "El porc", "I doncs?"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+    }
+    expect(warn.mock.calls.filter(([message]) => String(message).includes("[i18n]"))).toEqual([]);
   });
 });

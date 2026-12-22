@@ -1,53 +1,414 @@
 /**
  * @file ResourcesPage.tsx
- * @description Single-page educational and practical resource hub for veganism:
- * Ethics, environmental science, evidence-based nutrition, history & thinkers,
- * embedded documentary videos, books with purchase/affiliate links, practical diet,
- * supplements, clothing, and cruelty-free cosmetics.
+ * @description One page to understand veganism: a short guessing game about what animals can do, one
+ * question to think about, what would change on the land, things to watch or read by the time you have,
+ * a short history and how to start.
+ *
+ * Every figure links to its source. No photographs, posters or covers: see docs/decisions.md (2026-12-22).
  */
 
 import { useState } from "react";
-import {
-  ArrowLeft,
-  Cat,
-  ChevronDown,
-  ExternalLink,
-  Globe2,
-  Heart,
-  Leaf,
-  Rabbit,
-  ShieldCheck,
-  Shirt,
-  ShoppingBag,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, MapPin, ScanLine } from "lucide-react";
 import { Link } from "react-router-dom";
+import { AnimalFace, type AnimalKind } from "../components/AnimalFace";
+import { VideoEmbed } from "../components/VideoEmbed";
 import { tx } from "../i18n";
 import { useDocumentHead } from "../utils/seo";
-import { VideoEmbed } from "../components/VideoEmbed";
+import "./ResourcesPage.css";
+
+function Out({ href, children, className = "res-link" }: { href: string; children: React.ReactNode; className?: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+      <span>{children}</span>
+      <ExternalLink size={14} aria-hidden="true" />
+    </a>
+  );
+}
+
+// ── Guess who ───────────────────────────────────────────────────────────
+
+const GUESSES: { kind: AnimalKind; name: string }[] = [
+  { kind: "pig", name: "The pig" },
+  { kind: "fish", name: "The fish" },
+  { kind: "sheep", name: "The sheep" },
+  { kind: "bumblebee", name: "The bumblebee" },
+];
+
+const ROUNDS: { answer: AnimalKind; clue: string; reveal: string; source: string; href: string }[] = [
+  {
+    answer: "sheep",
+    clue: "Remembers 50 companions by their faces, even after two years.",
+    reveal: "The sheep. How many faces from school could you still put a name to?",
+    source: "Nature, 2001",
+    href: "https://www.nature.com/articles/35102669",
+  },
+  {
+    answer: "bumblebee",
+    clue: "Rolls little wooden balls for no reward. One individual did it 117 times.",
+    reveal: "The bumblebee. And the young ones play more than the old ones. Sound familiar?",
+    source: "Queen Mary University, 2022",
+    href: "https://www.qmul.ac.uk/news/latest-news/2022/se/first-ever-study-shows-bumble-bees-play.html",
+  },
+  {
+    answer: "pig",
+    clue: "Learned to move the cursor of a video game with a joystick.",
+    reveal: "The pig. With the snout, on a joystick made for hands.",
+    source: "Frontiers in Psychology, 2021",
+    href: "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2021.631755/full",
+  },
+  {
+    answer: "fish",
+    clue: "Sees a mark on its own body in the mirror and tries to rub it off.",
+    reveal: "The fish: a cleaner wrasse. We used to think almost only great apes could do that.",
+    source: "PLOS Biology, 2022",
+    href: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001529",
+  },
+];
+
+function GuessWho() {
+  const [round, setRound] = useState(0);
+  const [picked, setPicked] = useState<AnimalKind | null>(null);
+  const current = ROUNDS[round];
+
+  if (!current) {
+    return (
+      <div className="guess guess-end" aria-live="polite">
+        <p className="guess-moral">{tx("None of them should have to pass a test to deserve to live.")}</p>
+        <p>
+          {tx("And yet hundreds of millions of animals are killed for food every day. Each one was someone.")}{" "}
+          <Out href="https://ourworldindata.org/how-many-animals-get-slaughtered-every-day">Our World in Data</Out>
+        </p>
+        <button type="button" className="guess-again" onClick={() => setRound(0)}>
+          {tx("Play again")}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="guess">
+      <p className="guess-count">
+        {round + 1} / {ROUNDS.length}
+      </p>
+      <p className="guess-clue">{tx(current.clue)}</p>
+      <div className="guess-options">
+        {GUESSES.map(({ kind, name }) => {
+          const state = !picked ? "" : kind === current.answer ? "is-answer" : kind === picked ? "is-miss" : "is-off";
+          return (
+            <button
+              key={kind}
+              type="button"
+              className={`guess-option ${state}`}
+              disabled={picked !== null}
+              onClick={() => setPicked(kind)}
+            >
+              <AnimalFace kind={kind} />
+              <span>{tx(name)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="guess-reveal" aria-live="polite">
+        {picked ? (
+          <>
+            <p>
+              <strong>{picked === current.answer ? tx("You got it.") : tx("Surprise.")}</strong> {tx(current.reveal)}{" "}
+              <Out href={current.href}>{current.source}</Out>
+            </p>
+            <button
+              type="button"
+              className="res-button"
+              onClick={() => {
+                setPicked(null);
+                setRound(round + 1);
+              }}
+            >
+              <span>{round + 1 < ROUNDS.length ? tx("Next one") : tx("And so?")}</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </>
+        ) : (
+          <p className="guess-hint">{tx("Who do you think it is?")}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Farmland ────────────────────────────────────────────────────────────
+
+const PLOTS = 40;
+
+function Farmland() {
+  const [plant, setPlant] = useState(true);
+  return (
+    <section id="land" className="res-section res-land">
+      <div>
+        <h2>{tx("Three out of every four fields could rest")}</h2>
+        <p>
+          {tx(
+            "If the whole world ate plants, we would need 75% less farmland. The area set free would be as big as North America and Brazil together.",
+          )}{" "}
+          <Out href="https://ourworldindata.org/land-use-diets">Our World in Data</Out>
+        </p>
+        <div className="res-toggle" role="group" aria-label={tx("Farmland")}>
+          <button type="button" aria-pressed={!plant} onClick={() => setPlant(false)}>
+            {tx("Today")}
+          </button>
+          <button type="button" aria-pressed={plant} onClick={() => setPlant(true)}>
+            {tx("Eating plants")}
+          </button>
+        </div>
+      </div>
+      <div
+        className="land-grid"
+        role="img"
+        aria-label={plant ? tx("10 of 40 fields in use; 30 free") : tx("40 of 40 fields in use")}
+      >
+        {Array.from({ length: PLOTS }, (_, index) => {
+          const free = plant && index % 4 !== 1;
+          return (
+            <svg key={index} className={`illustration land-plot ${free ? "is-free" : ""}`} viewBox="0 0 40 40" aria-hidden="true">
+              <rect width="40" height="40" rx="7" />
+              {free ? (
+                <g>
+                  <path d="M20 35v-9" stroke="#6b4a33" strokeWidth="3.5" strokeLinecap="round" />
+                  <path d={index % 3 ? "M20 5 32 28H8Z" : "M20 7a11 11 0 1 1 0 22 11 11 0 0 1 0-22Z"} fill="#7fc894" />
+                </g>
+              ) : (
+                <path d="M9 9v22M16.5 9v22M24 9v22M31 9v22" stroke="#a9762c" strokeWidth="2.5" strokeLinecap="round" />
+              )}
+            </svg>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ── Watch and read ──────────────────────────────────────────────────────
+
+const VIDEOS = [
+  {
+    id: "Hcb6_44OjIo",
+    title: "i went vegan as a joke... it changed me",
+    by: "kodekai",
+    length: "23 min",
+    hook: "It started as a joke. It stopped being one.",
+  },
+  {
+    id: "Z3u7hXpOm58",
+    title: "You Will Never Look at Your Life in the Same Way Again",
+    by: "Ed Winters",
+    length: "32 min",
+    hook: "The talk to send to whoever tells you “I could never”.",
+  },
+  {
+    id: "KRF41taqVUI",
+    title: "The Truth: Why I Went Vegan",
+    by: "UnJaded Jade",
+    length: "21 min",
+    hook: "Someone explaining, without preaching, why she changed her mind.",
+  },
+  {
+    id: "tsNBKKRXqI4",
+    title: "1 Vegan vs 20 Meat Eaters",
+    by: "Jubilee",
+    length: "1 h 38 min",
+    hook: "Philosopher Jack Symes and every objection from every family dinner, one after another.",
+  },
+];
+
+const FILMS = [
+  {
+    title: "Dominion",
+    year: 2018,
+    length: "120 min",
+    hook: "What farms and slaughterhouses would rather you didn't see.",
+    hard: true,
+    href: "https://watchdominion.org/",
+    action: "Watch Free",
+  },
+  {
+    title: "Blackfish",
+    year: 2013,
+    length: "83 min",
+    hook: "The orca Tilikum, and what a show costs the one who performs it.",
+    hard: true,
+    href: "https://en.wikipedia.org/wiki/Blackfish_(film)",
+    action: "About the film",
+  },
+  {
+    title: "Seaspiracy",
+    year: 2021,
+    length: "89 min",
+    hook: "He set out to film plastic in the sea and ended up looking at the nets.",
+    hard: true,
+    href: "https://www.netflix.com/title/81014008",
+    action: "Netflix",
+  },
+  {
+    title: "The Game Changers",
+    year: 2018,
+    length: "86 min",
+    hook: "For whoever still asks you where you get your protein. Elite athletes answer.",
+    hard: false,
+    href: "https://gamechangersmovie.com/",
+    action: "Official site",
+  },
+];
+
+const BOOKS = [
+  {
+    title: "Animal Liberation Now",
+    by: "Peter Singer",
+    year: "1975 / 2023",
+    hook: "The book that made the word “speciesism” famous.",
+    asin: "0063226707",
+  },
+  {
+    title: "Why We Love Dogs, Eat Pigs, and Wear Cows",
+    by: "Melanie Joy",
+    year: "2009",
+    hook: "Why a dog has a name and a pig has a price.",
+    asin: "1573244619",
+  },
+  {
+    title: "The Sexual Politics of Meat",
+    by: "Carol J. Adams",
+    year: "1990",
+    hook: "What do sexism and a plate of meat have in common? More than it seems.",
+    asin: "1501312839",
+  },
+  {
+    title: "This Is Vegan Propaganda",
+    by: "Ed Winters",
+    year: "2022",
+    hook: "An answer for almost everything, with the sources at hand.",
+    asin: "1785043765",
+  },
+];
+
+type Shelf = "videos" | "films" | "books";
+
+const SHELVES: { id: Shelf; time: string; what: string }[] = [
+  { id: "videos", time: "A while", what: "Videos" },
+  { id: "films", time: "An evening", what: "Documentaries" },
+  { id: "books", time: "A few days", what: "Books" },
+];
+
+function WatchAndRead() {
+  const [shelf, setShelf] = useState<Shelf>("videos");
+  return (
+    <section id="watch" className="res-section">
+      <h2>{tx("How much time do you have?")}</h2>
+      <div className="shelf-tabs" role="group" aria-label={tx("How much time do you have?")}>
+        {SHELVES.map(({ id, time, what }) => (
+          <button key={id} type="button" aria-pressed={shelf === id} onClick={() => setShelf(id)}>
+            <strong>{tx(time)}</strong>
+            <span>{tx(what)}</span>
+          </button>
+        ))}
+      </div>
+
+      {shelf === "videos" && (
+        <div className="shelf shelf-videos">
+          {VIDEOS.map(({ id, title, by, length, hook }) => (
+            <article key={id} className="shelf-item">
+              <div className="video-frame">
+                <VideoEmbed videoId={id} title={tx(title)} length={length} />
+              </div>
+              <h3>{tx(title)}</h3>
+              <p>{tx(hook)}</p>
+              <p className="shelf-by">{by}</p>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {shelf === "films" && (
+        <div className="shelf shelf-films">
+          {FILMS.map(({ title, year, length, hook, hard, href, action }) => (
+            <article key={title} className="shelf-item film">
+              <h3>{title}</h3>
+              <p className="shelf-by">
+                {year} · {length}
+              </p>
+              <p>{tx(hook)}</p>
+              {hard && <p className="film-warning">{tx("Contains real footage of animals suffering.")}</p>}
+              <Out href={href}>{action === "Netflix" ? action : tx(action)}</Out>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {shelf === "books" && (
+        <>
+          <div className="shelf shelf-books">
+            {BOOKS.map(({ title, by, year, hook, asin }) => (
+              <article key={asin} className="shelf-item book">
+                <div className="book-cover">
+                  <h3>{title}</h3>
+                  <p>{by}</p>
+                </div>
+                <p>{tx(hook)}</p>
+                <p className="shelf-by">{year}</p>
+                <Out href={`https://www.amazon.com/dp/${asin}?tag=vegantools-20`}>Amazon</Out>
+              </article>
+            ))}
+          </div>
+          <p className="res-note">
+            {tx("Try your library first.")}{" "}
+            {tx(
+              "As an Amazon Associate I earn from qualifying purchases. This means that if you click on an affiliate link and make a purchase, we may receive a small commission at no additional cost to you.",
+            )}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+// ── History ─────────────────────────────────────────────────────────────
+
+const HISTORY: { when: string; what: string }[] = [
+  {
+    when: "c. 500 BCE",
+    what: "Pythagoras preaches kindness towards every species. In India, Jainism makes doing no harm, ahimsa, its first rule.",
+  },
+  {
+    when: "11th century",
+    what: "In Syria, the blind poet al-Ma'arri gives up meat, fish, milk, eggs and honey. Bees, he writes, do not make it for others.",
+  },
+  {
+    when: "1944",
+    what: "Six people in England look for a word. They reject “dairyban”, “vitan” and “benevore”. “Vegan” wins. Phew.",
+  },
+  { when: "1970", what: "Richard Ryder writes “speciesism” in a leaflet. Five years later, Peter Singer takes it around the world." },
+  { when: "2001", what: "Melanie Joy names what had no name because it seemed normal: carnism." },
+  {
+    when: "2024",
+    what: "In New York, scientists and philosophers sign that ignoring the possible consciousness of a fish or an insect is irresponsible.",
+  },
+  { when: "Today", what: "You, reading this." },
+];
+
+// ── Page ────────────────────────────────────────────────────────────────
+
+const CROWD: AnimalKind[] = ["hen", "cow", "pig", "sheep", "bumblebee"];
 
 export function ResourcesPage() {
   useDocumentHead({
-    title: tx("Resources & Philosophy"),
+    title: tx("Resources: someone, not something"),
     description: tx(
-      "A complete, evidence-based guide to veganism: philosophy, animal liberation history, embedded documentaries, books, practical nutrition, cruelty-free cosmetics, and directories.",
+      "What animals can do, what would change if we stopped using them, and where to start: videos, documentaries, books and practical advice.",
     ),
     path: "/resources",
     type: "article",
   });
 
-  // State to track collapsed sections (default: all expanded)
-  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
-
-  const toggleSection = (sectionId: string) => {
-    setCollapsedSections((prev) => ({
-      ...prev,
-      [sectionId]: !prev[sectionId],
-    }));
-  };
-
   return (
     <div className="page resources-page">
-      {/* Back Navigation */}
       <nav className="values-nav" aria-label={tx("Navigation")}>
         <Link to="/" className="values-back-link">
           <ArrowLeft size={16} aria-hidden="true" />
@@ -55,895 +416,131 @@ export function ResourcesPage() {
         </Link>
       </nav>
 
-      {/* Hero Header */}
-      <header className="resources-hero">
-        <h1 className="values-title">{tx("Resources")}</h1>
-        <p className="values-lead">
-          {tx(
-            "A complete, evidence-based guide to veganism: philosophy, animal liberation history, embedded documentaries, books, practical nutrition, cruelty-free cosmetics, and directories.",
-          )}
-        </p>
-
-        {/* In-page jump navigation (History moved to bottom, Art removed) */}
-        <nav className="resources-quick-nav" aria-label={tx("Sections")}>
-          <a href="#why" className="quick-nav-link">
-            {tx("Why")}
-          </a>
-          <a href="#videos" className="quick-nav-link">
-            {tx("Videos")}
-          </a>
-          <a href="#books" className="quick-nav-link">
-            {tx("Books")}
-          </a>
-          <a href="#practical" className="quick-nav-link">
-            {tx("Practical")}
-          </a>
-          <a href="#history" className="quick-nav-link">
-            {tx("History")}
-          </a>
+      <header className="res-hero">
+        <p className="res-eyebrow">{tx("Resources")}</p>
+        <h1>{tx("Someone, not something.")}</h1>
+        <p className="res-hero-lead">{tx("Four surprises, one question and a few good ways to go on.")}</p>
+        <nav className="res-jump" aria-label={tx("Sections")}>
+          <a href="#guess">{tx("Play")}</a>
+          <a href="#watch">{tx("Watch and read")}</a>
+          <a href="#history">{tx("History")}</a>
+          <a href="#start">{tx("Getting started")}</a>
         </nav>
+        <div className="res-crowd">
+          {CROWD.map((kind) => (
+            <AnimalFace key={kind} kind={kind} />
+          ))}
+        </div>
       </header>
 
-      <div className="resources-single-page-content">
-        {/* =========================================================
-            SECTION 1: PER QUÈ / WHY
-           ========================================================= */}
-        <section id="why" className="resources-section">
-          <button
-            type="button"
-            className="section-collapse-header"
-            onClick={() => toggleSection("why")}
-            aria-expanded={!collapsedSections["why"]}
-            aria-controls="content-why"
-          >
-            <ChevronDown
-              className={`collapse-chevron ${collapsedSections["why"] ? "collapsed" : ""}`}
-              size={24}
-              aria-hidden="true"
-            />
-            <div className="section-heading-wrap">
-              <h2>{tx("Why")}</h2>
-            </div>
-          </button>
+      <section id="guess" className="res-section">
+        <h2>{tx("Guess who")}</h2>
+        <GuessWho />
+      </section>
 
-          <div
-            id="content-why"
-            className={`resources-section-content ${collapsedSections["why"] ? "collapsed" : ""}`}
-          >
-            {/* The Vegan Society Official Definition */}
-            <blockquote className="the-vegan-society-definition">
-              <p>
-                &ldquo;{tx(
-                  "Veganism is a philosophy and way of living which seeks to exclude—as far as is possible and practicable—all forms of exploitation of, and cruelty to, animals for food, clothing or any other purpose; and by extension, promotes the development and use of animal-free alternatives for the benefit of animals, humans and the environment. In dietary terms it denotes the practice of dispensing with all products derived wholly or partly from animals.",
-                )}&rdquo;
-              </p>
-              <cite>— The Vegan Society (1979)</cite>
-            </blockquote>
-
-            <p className="section-intro-text why-core-statement">
-              {tx(
-                "Veganism is fundamentally about animal liberation and justice for non-human animals, not merely a personal diet.",
-              )}
-            </p>
-
-            {/* 3 Pillars Image Cards: Animals (1st / Left), Planet (2nd / Middle), Health (3rd / Right) */}
-            <div className="why-visual-grid">
-              {/* Pillar 1: For the Animals (First / Left) */}
-              <article className="why-pillar-card">
-                <div className="why-pillar-img-wrap">
-                  <img
-                    src="https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=700&q=85"
-                    alt={tx("Animals living peacefully at an animal sanctuary")}
-                    loading="lazy"
-                  />
-                  <div className="why-pillar-badge badge-animals">
-                    <Heart size={14} aria-hidden="true" />
-                    <span>{tx("For the Animals")}</span>
-                  </div>
-                </div>
-                <div className="why-pillar-content">
-                  <h3>{tx("For the Animals")}</h3>
-                  <p>
-                    {tx(
-                      "Animals possess subjective experience, form emotional bonds, feel joy and pain, and have an innate desire to live in freedom. Over 80 billion land animals and an estimated 1 to 2.8 trillion marine animals are killed every year for human consumption. Veganism recognizes animals as sentient individuals with their own moral worth, not commodities.",
-                    )}
-                  </p>
-                  <div className="why-pillar-highlight">
-                    <strong>{tx("Sentience & Moral Worth")}:</strong> {tx("Animals are someone, not something. Their lives matter to them.")}
-                  </div>
-                </div>
-              </article>
-
-              {/* Pillar 2: For the Planet (Middle) */}
-              <article className="why-pillar-card">
-                <div className="why-pillar-img-wrap">
-                  <img
-                    src="https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=700&q=85"
-                    alt={tx("Lush natural forest ecosystem")}
-                    loading="lazy"
-                  />
-                  <div className="why-pillar-badge badge-planet">
-                    <Leaf size={14} aria-hidden="true" />
-                    <span>{tx("For the Planet")}</span>
-                  </div>
-                </div>
-                <div className="why-pillar-content">
-                  <h3>{tx("For the Planet")}</h3>
-                  <p>
-                    {tx(
-                      "Animal agriculture is a leading driver of global deforestation, freshwater depletion, habitat destruction, and greenhouse gas emissions. According to the landmark Oxford University study (Poore & Nemecek, Science, 2018), moving to a plant-based diet can reduce an individual's food carbon footprint by up to 73% and free up 75% of global farmland.",
-                    )}
-                  </p>
-                  <div className="why-pillar-highlight">
-                    <strong>Science (2018):</strong> {tx("Up to 73% reduction in dietary carbon footprint and 75% less farmland needed.")}
-                  </div>
-                </div>
-              </article>
-
-              {/* Pillar 3: For Health (Right) */}
-              <article className="why-pillar-card">
-                <div className="why-pillar-img-wrap">
-                  <img
-                    src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=700&q=85"
-                    alt={tx("Nutrient-rich whole plant foods and vegetables")}
-                    loading="lazy"
-                  />
-                  <div className="why-pillar-badge badge-health">
-                    <ShieldCheck size={14} aria-hidden="true" />
-                    <span>{tx("For Health")}</span>
-                  </div>
-                </div>
-                <div className="why-pillar-content">
-                  <h3>{tx("For Health")}</h3>
-                  <p>
-                    {tx(
-                      "Major public health and dietetic institutions, including the British National Health Service (NHS) and the Academy of Nutrition and Dietetics, state that appropriately planned vegan diets are nutritionally adequate and suitable for all stages of life. Large epidemiological cohorts observe that dietary patterns rich in whole plant foods are associated with lower risks of cardiovascular disease and certain chronic conditions when accompanied by reliable Vitamin B12 intake.",
-                    )}
-                  </p>
-                  <div className="why-pillar-highlight">
-                    <strong>NHS & JAHA:</strong> {tx("Nutritionally adequate across all life stages when well-planned; observational associations with lower cardiovascular and chronic disease risk.")}
-                  </div>
-                  <p className="why-pillar-disclaimer">
-                    {tx("Informational and educational purposes only. This platform does not provide medical or personalized nutritional advice. Always consult a qualified healthcare professional regarding individual health conditions or changes in diet.")}
-                  </p>
-                </div>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        {/* =========================================================
-            SECTION 2: VÍDEOS / VIDEOS (Videos & Documentaries)
-           ========================================================= */}
-        <section id="videos" className="resources-section">
-          <button
-            type="button"
-            className="section-collapse-header"
-            onClick={() => toggleSection("videos")}
-            aria-expanded={!collapsedSections["videos"]}
-            aria-controls="content-videos"
-          >
-            <ChevronDown
-              className={`collapse-chevron ${collapsedSections["videos"] ? "collapsed" : ""}`}
-              size={24}
-              aria-hidden="true"
-            />
-            <div className="section-heading-wrap">
-              <h2>{tx("Videos")}</h2>
-            </div>
-          </button>
-
-          <div
-            id="content-videos"
-            className={`resources-section-content ${collapsedSections["videos"] ? "collapsed" : ""}`}
-          >
-            <p className="section-intro-text">
-              {tx(
-                "Watch impactful speeches, discussions, and acclaimed investigative documentaries exposing animal agriculture and exploring ethical solutions.",
-              )}
-            </p>
-
-            {/* Embedded Videos: 4 videos in 2x2 grid */}
-            <h3 className="resources-subsection-title">{tx("Featured Videos & Talks")}</h3>
-            <div className="video-embeds-grid">
-              {/* Video 1: Earthling Ed */}
-              <article className="video-embed-card">
-                <div className="video-responsive-wrapper">
-                  <VideoEmbed videoId="Z3u7hXpOm58" title="You Will Never Look at Your Life in the Same Way Again — Earthling Ed" />
-                </div>
-                <div className="video-card-info">
-                  <h4>{tx("You Will Never Look at Your Life in the Same Way Again")}</h4>
-                  <p>
-                    {tx(
-                      "Ed Winters gives one of the most compelling and empathetic philosophical lectures on animal rights and everyday choices.",
-                    )}
-                  </p>
-                  <span className="media-badge">32 min • Earthling Ed</span>
-                </div>
-              </article>
-
-              {/* Video 2: Jubilee Surrounded */}
-              <article className="video-embed-card">
-                <div className="video-responsive-wrapper">
-                  <VideoEmbed videoId="tsNBKKRXqI4" title="1 Vegan vs 20 Meat Eaters — Jubilee ft. Jack Symes" />
-                </div>
-                <div className="video-card-info">
-                  <h4>{tx("1 Vegan vs 20 Meat Eaters")}</h4>
-                  <p>
-                    {tx(
-                      "Philosopher Jack Symes addresses common carnist objections, cognitive dissonance, and cultural habits in an open dialogue.",
-                    )}
-                  </p>
-                  <span className="media-badge">1h 38 min • Jubilee</span>
-                </div>
-              </article>
-
-              {/* Video 3: kodekai */}
-              <article className="video-embed-card">
-                <div className="video-responsive-wrapper">
-                  <VideoEmbed videoId="Hcb6_44OjIo" title="i went vegan as a joke... it changed me — kodekai" />
-                </div>
-                <div className="video-card-info">
-                  <h4>{tx("i went vegan as a joke... it changed me")}</h4>
-                  <p>
-                    {tx(
-                      "A relatable personal journey starting with humor and skepticism that led to a profound, permanent lifestyle and ethical change.",
-                    )}
-                  </p>
-                  <span className="media-badge">23 min • kodekai</span>
-                </div>
-              </article>
-
-              {/* Video 4: UnJaded Jade */}
-              <article className="video-embed-card">
-                <div className="video-responsive-wrapper">
-                  <VideoEmbed videoId="KRF41taqVUI" title="The Truth: Why I Went Vegan — UnJaded Jade" />
-                </div>
-                <div className="video-card-info">
-                  <h4>{tx("The Truth: Why I Went Vegan")}</h4>
-                  <p>
-                    {tx(
-                      "An honest, grounded reflection on social dynamics, overcoming cognitive dissonance, and sustainable everyday plant-based living.",
-                    )}
-                  </p>
-                  <span className="media-badge">21 min • UnJaded Jade</span>
-                </div>
-              </article>
-            </div>
-
-            {/* Visual Documentaries Posters Grid */}
-            <h3 className="resources-subsection-title">{tx("Essential Documentaries")}</h3>
-            <div className="doc-posters-grid">
-              {/* Dominion */}
-              <article className="doc-poster-card">
-                <div className="doc-poster-img-wrap">
-                  <img
-                    src="/images/posters/dominion.jpg"
-                    alt="Dominion Documentary Poster"
-                    className="doc-poster-img"
-                    loading="lazy"
-                  />
-                  <span className="doc-poster-year">2018</span>
-                </div>
-                <div className="doc-poster-info">
-                  <h4>Dominion</h4>
-                  <p>
-                    {tx(
-                      "Comprehensive Australian documentary utilizing drones and hidden cameras to expose six facets of human animal exploitation.",
-                    )}
-                  </p>
-                  <a
-                    href="https://watchdominion.org"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="doc-watch-btn"
-                  >
-                    <span>{tx("Watch Free")}</span>
-                    <ExternalLink size={14} aria-hidden="true" />
-                  </a>
-                </div>
-              </article>
-
-              {/* Blackfish */}
-              <article className="doc-poster-card">
-                <div className="doc-poster-img-wrap">
-                  <img
-                    src="/images/posters/blackfish.jpg"
-                    alt="Blackfish Documentary Poster"
-                    className="doc-poster-img"
-                    loading="lazy"
-                  />
-                  <span className="doc-poster-year">2013</span>
-                </div>
-                <div className="doc-poster-info">
-                  <h4>Blackfish</h4>
-                  <p>
-                    {tx(
-                      "The psychological and physical toll of marine animal captivity, centered on orca Tilikum and SeaWorld's exploitation.",
-                    )}
-                  </p>
-                  <a
-                    href="https://www.blackfishmovie.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="doc-watch-btn"
-                  >
-                    <span>{tx("Learn More")}</span>
-                    <ExternalLink size={14} aria-hidden="true" />
-                  </a>
-                </div>
-              </article>
-
-              {/* Seaspiracy */}
-              <article className="doc-poster-card">
-                <div className="doc-poster-img-wrap">
-                  <img
-                    src="/images/posters/seaspiracy.jpg"
-                    alt="Seaspiracy Documentary Poster"
-                    className="doc-poster-img"
-                    loading="lazy"
-                  />
-                  <span className="doc-poster-year">2021</span>
-                </div>
-                <div className="doc-poster-info">
-                  <h4>Seaspiracy</h4>
-                  <p>
-                    {tx(
-                      "Exposes commercial fishing industry destruction, bycatch, plastic pollution from nets, and unsustainable ocean practices.",
-                    )}
-                  </p>
-                  <a
-                    href="https://www.seaspiracy.org"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="doc-watch-btn"
-                  >
-                    <span>Netflix</span>
-                    <ExternalLink size={14} aria-hidden="true" />
-                  </a>
-                </div>
-              </article>
-
-              {/* The Game Changers */}
-              <article className="doc-poster-card">
-                <div className="doc-poster-img-wrap">
-                  <img
-                    src="/images/posters/the-game-changers.jpg"
-                    alt="The Game Changers Poster"
-                    className="doc-poster-img"
-                    loading="lazy"
-                  />
-                  <span className="doc-poster-year">2018</span>
-                </div>
-                <div className="doc-poster-info">
-                  <h4>The Game Changers</h4>
-                  <p>
-                    {tx(
-                      "Follows elite athletes, Olympians, and scientists dispelling myths regarding animal protein, human performance, and recovery.",
-                    )}
-                  </p>
-                  <a
-                    href="https://gamechangersmovie.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="doc-watch-btn"
-                  >
-                    <span>{tx("Learn More")}</span>
-                    <ExternalLink size={14} aria-hidden="true" />
-                  </a>
-                </div>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        {/* =========================================================
-            SECTION 3: LLIBRES / BOOKS (Real covers, cover-dominant)
-           ========================================================= */}
-        <section id="books" className="resources-section">
-          <button
-            type="button"
-            className="section-collapse-header"
-            onClick={() => toggleSection("books")}
-            aria-expanded={!collapsedSections["books"]}
-            aria-controls="content-books"
-          >
-            <ChevronDown
-              className={`collapse-chevron ${collapsedSections["books"] ? "collapsed" : ""}`}
-              size={24}
-              aria-hidden="true"
-            />
-            <div className="section-heading-wrap">
-              <h2>{tx("Books")}</h2>
-            </div>
-          </button>
-
-          <div
-            id="content-books"
-            className={`resources-section-content ${collapsedSections["books"] ? "collapsed" : ""}`}
-          >
-            <p className="section-intro-text">
-              {tx(
-                "Foundational texts and contemporary philosophy on animal liberation, feminist ecocriticism, and moral reasoning.",
-              )}
-            </p>
-
-            <div className="books-grid">
-              {/* Book 1: Animal Liberation */}
-              <article className="book-visual-card">
-                <div className="book-cover-wrap">
-                  <img
-                    src="/images/books/animal-liberation.jpg"
-                    alt="Animal Liberation by Peter Singer book cover"
-                    className="book-cover-img"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="book-details">
-                  <h4 className="book-title">Animal Liberation Now</h4>
-                  <p className="book-author">Peter Singer (1975 / 2023)</p>
-                  <p className="book-desc">
-                    {tx(
-                      "The canonical philosophical treatise that popularized speciesism and sparked the modern animal rights movement.",
-                    )}
-                  </p>
-                  <div className="book-actions">
-                    <a
-                      href="https://www.amazon.com/dp/0063226707?tag=vegantools-20"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-amazon-buy"
-                    >
-                      <ShoppingBag size={14} aria-hidden="true" />
-                      <span>{tx("Buy on Amazon")}</span>
-                    </a>
-                  </div>
-                </div>
-              </article>
-
-              {/* Book 2: The Sexual Politics of Meat */}
-              <article className="book-visual-card">
-                <div className="book-cover-wrap">
-                  <img
-                    src="/images/books/sexual-politics-of-meat.jpg"
-                    alt="The Sexual Politics of Meat by Carol J. Adams book cover"
-                    className="book-cover-img"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="book-details">
-                  <h4 className="book-title">The Sexual Politics of Meat</h4>
-                  <p className="book-author">Carol J. Adams (1990)</p>
-                  <p className="book-desc">
-                    {tx(
-                      "A feminist-vegetarian critical theory examining the interconnected oppression of women and non-human animals through the absent referent.",
-                    )}
-                  </p>
-                  <div className="book-actions">
-                    <a
-                      href="https://www.amazon.com/dp/1501312839?tag=vegantools-20"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-amazon-buy"
-                    >
-                      <ShoppingBag size={14} aria-hidden="true" />
-                      <span>{tx("Buy on Amazon")}</span>
-                    </a>
-                  </div>
-                </div>
-              </article>
-
-              {/* Book 3: Why We Love Dogs, Eat Pigs, and Wear Cows */}
-              <article className="book-visual-card">
-                <div className="book-cover-wrap">
-                  <img
-                    src="/images/books/why-we-love-dogs.jpg"
-                    alt="Why We Love Dogs, Eat Pigs, and Wear Cows by Melanie Joy book cover"
-                    className="book-cover-img"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="book-details">
-                  <h4 className="book-title">Why We Love Dogs, Eat Pigs...</h4>
-                  <p className="book-author">Dr. Melanie Joy (2009)</p>
-                  <p className="book-desc">
-                    {tx(
-                      "Introduces the concept of carnism: the invisible belief system conditioning us to eat certain animals while loving others.",
-                    )}
-                  </p>
-                  <div className="book-actions">
-                    <a
-                      href="https://www.amazon.com/dp/1573244619?tag=vegantools-20"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-amazon-buy"
-                    >
-                      <ShoppingBag size={14} aria-hidden="true" />
-                      <span>{tx("Buy on Amazon")}</span>
-                    </a>
-                  </div>
-                </div>
-              </article>
-
-              {/* Book 4: This Is Vegan Propaganda */}
-              <article className="book-visual-card">
-                <div className="book-cover-wrap">
-                  <img
-                    src="/images/books/this-is-vegan-propaganda.jpg"
-                    alt="This Is Vegan Propaganda by Ed Winters book cover"
-                    className="book-cover-img"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="book-details">
-                  <h4 className="book-title">This Is Vegan Propaganda</h4>
-                  <p className="book-author">Ed Winters (2022)</p>
-                  <p className="book-desc">
-                    {tx(
-                      "An indispensable, meticulously referenced guide covering climate change, antibiotic resistance, and ethical obligations.",
-                    )}
-                  </p>
-                  <div className="book-actions">
-                    <a
-                      href="https://www.amazon.com/dp/1785044243?tag=vegantools-20"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-amazon-buy"
-                    >
-                      <ShoppingBag size={14} aria-hidden="true" />
-                      <span>{tx("Buy on Amazon")}</span>
-                    </a>
-                  </div>
-                </div>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        {/* =========================================================
-            SECTION 4: GUIA PRÀCTICA / PRACTICAL (With Product Image)
-           ========================================================= */}
-        <section id="practical" className="resources-section">
-          <button
-            type="button"
-            className="section-collapse-header"
-            onClick={() => toggleSection("practical")}
-            aria-expanded={!collapsedSections["practical"]}
-            aria-controls="content-practical"
-          >
-            <ChevronDown
-              className={`collapse-chevron ${collapsedSections["practical"] ? "collapsed" : ""}`}
-              size={24}
-              aria-hidden="true"
-            />
-            <div className="section-heading-wrap">
-              <h2>{tx("Practical")}</h2>
-            </div>
-          </button>
-
-          <div
-            id="content-practical"
-            className={`resources-section-content ${collapsedSections["practical"] ? "collapsed" : ""}`}
-          >
-            <p className="section-intro-text">
-              {tx(
-                "Actionable everyday guidance: essential supplements, cruelty-free personal care certifications, ethical textiles, and tools.",
-              )}
-            </p>
-
-            {/* Essential Supplement Spotlight with Product Image */}
-            <div className="supplement-product-card">
-              <div className="supplement-img-wrap">
-                <img
-                  src="https://m.media-amazon.com/images/I/716DLZjX8NL.jpg"
-                  alt="Vegan Vitality Multivitamins & Minerals Packaging"
-                  className="supplement-product-img"
-                  loading="lazy"
-                />
-              </div>
-              <div className="supplement-info-wrap">
-                <div className="supplement-badge">{tx("Essential Daily Supplement")}</div>
-                <h3>Vegan Vitality Multivitamins & Minerals</h3>
-                <p className="supplement-desc">
-                  {tx(
-                    "High-potency formula specifically engineered for vegans. Contains active Vitamin B12 (methylcobalamin), Vitamin D3 (from lichen), Iodine, Zinc, and Selenium in one daily tablet.",
-                  )}
-                </p>
-                <ul className="supplement-points">
-                  <li>
-                    <strong>Vitamin B12:</strong> {tx("Vital for nervous system and red blood cells.")}
-                  </li>
-                  <li>
-                    <strong>Vitamin D3:</strong> {tx("Plant-origin lichen D3 for bone and immune health.")}
-                  </li>
-                  <li>
-                    <strong>Iodine & Zinc:</strong> {tx("Thyroid metabolism and skin cell turnover.")}
-                  </li>
-                </ul>
-                <div className="supplement-actions">
-                  <a
-                    href="https://www.amazon.com/dp/B07DY7F868?tag=vegantools-20"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-amazon-buy"
-                  >
-                    <ShoppingBag size={15} aria-hidden="true" />
-                    <span>{tx("Buy on Amazon")}</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <div className="practical-subsections-grid">
-              {/* Cruelty-Free Cosmetics */}
-              <div className="practical-card">
-                <h3>{tx("Cruelty-Free Cosmetics & Personal Care")}</h3>
-                <p>
-                  {tx(
-                    "Not all vegan cosmetics are cruelty-free (they may be sold in regions requiring animal tests), and not all cruelty-free products are vegan (they may contain beeswax, lanolin, or carmine).",
-                  )}
-                </p>
-                <ul className="practical-list">
-                  <li>
-                    <Rabbit size={16} className="practical-bullet-icon" aria-hidden="true" />
-                    <div>
-                      <strong>Leaping Bunny:</strong> {tx("Gold standard worldwide certification requiring independent audits.")}
-                    </div>
-                  </li>
-                  <li>
-                    <Cat size={16} className="practical-bullet-icon" aria-hidden="true" />
-                    <div>
-                      <strong>Cruelty-Free Kitty:</strong> {tx("Independently vetted directory of verified cruelty-free cosmetic brands.")}
-                    </div>
-                  </li>
-                  <li>
-                    <ShieldCheck size={16} className="practical-bullet-icon" aria-hidden="true" />
-                    <div>
-                      <strong>{tx("Independent Audits")}:</strong> {tx("Check certification seals or vetted directories rather than self-declared animal test policies.")}
-                    </div>
-                  </li>
-                </ul>
-                <div className="practical-card-links">
-                  <a
-                    href="https://www.crueltyfreekitty.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="practical-link"
-                  >
-                    <Cat size={14} aria-hidden="true" />
-                    <span>Cruelty-Free Kitty</span>
-                    <ExternalLink size={13} aria-hidden="true" />
-                  </a>
-                  <a
-                    href="https://www.leapingbunny.org"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="practical-link"
-                  >
-                    <Rabbit size={14} aria-hidden="true" />
-                    <span>Leaping Bunny Program</span>
-                    <ExternalLink size={13} aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
-
-              {/* Ethical Clothing & Materials */}
-              <div className="practical-card">
-                <h3>{tx("Clothing & Textiles")}</h3>
-                <p>
-                  {tx(
-                    "Vegan fashion rejects leather, wool, silk, down feathers, and fur in favor of innovative, cruelty-free alternatives.",
-                  )}
-                </p>
-                <ul className="practical-list">
-                  <li>
-                    <Shirt size={16} className="practical-bullet-icon" aria-hidden="true" />
-                    <div>
-                      <strong>Good On You:</strong> {tx("Leading independent ethical directory rating thousands of fashion brands across animal welfare, planet, and labor.")}
-                    </div>
-                  </li>
-                  <li>
-                    <ShieldCheck size={16} className="practical-bullet-icon" aria-hidden="true" />
-                    <div>
-                      <strong>PETA-Approved Vegan:</strong> {tx("Certification verifying entire garments, footwear, and accessories contain zero animal products.")}
-                    </div>
-                  </li>
-                </ul>
-                <div className="practical-card-links">
-                  <a
-                    href="https://goodonyou.eco"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="practical-link"
-                  >
-                    <Shirt size={14} aria-hidden="true" />
-                    <span>Good On You</span>
-                    <ExternalLink size={13} aria-hidden="true" />
-                  </a>
-                  <a
-                    href="https://www.peta.org/living/personal-care-clothing/peta-approved-vegan-apparel-accessories/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="practical-link"
-                  >
-                    <ShieldCheck size={14} aria-hidden="true" />
-                    <span>PETA-Approved Vegan</span>
-                    <ExternalLink size={13} aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
-
-              {/* Comprehensive Databases & Guides */}
-              <div className="practical-card">
-                <h3>{tx("Directories & Cheatsheets")}</h3>
-                <p>
-                  {tx(
-                    "Community-curated databases providing answers for every aspect of plant-based living.",
-                  )}
-                </p>
-                <div className="directory-buttons-stack">
-                  <a
-                    href="https://veganhealth.org"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="dir-button"
-                  >
-                    <Globe2 size={18} className="dir-button-icon" aria-hidden="true" />
-                    <div className="dir-button-text">
-                      <strong className="dir-button-title">VeganHealth.org</strong>
-                      <span className="dir-button-sub">{tx("Evidence-based clinical nutrient recommendations by registered dietitians")}</span>
-                    </div>
-                  </a>
-                  <a
-                    href="https://vegancheatsheet.org"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="dir-button"
-                  >
-                    <Globe2 size={18} className="dir-button-icon" aria-hidden="true" />
-                    <div className="dir-button-text">
-                      <strong className="dir-button-title">vegancheatsheet.org</strong>
-                      <span className="dir-button-sub">{tx("Hundreds of scientific studies, debates, guides & recipes")}</span>
-                    </div>
-                  </a>
-                  <a
-                    href="https://veganuary.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="dir-button"
-                  >
-                    <Globe2 size={18} className="dir-button-icon" aria-hidden="true" />
-                    <div className="dir-button-text">
-                      <strong className="dir-button-title">Veganuary Starter Kit</strong>
-                      <span className="dir-button-sub">{tx("Free 31-day meal plans, grocery shopping lists & tips")}</span>
-                    </div>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* =========================================================
-            SECTION 5: HISTÒRIA / HISTORY (Moved to bottom)
-           ========================================================= */}
-        <section id="history" className="resources-section">
-          <button
-            type="button"
-            className="section-collapse-header"
-            onClick={() => toggleSection("history")}
-            aria-expanded={!collapsedSections["history"]}
-            aria-controls="content-history"
-          >
-            <ChevronDown
-              className={`collapse-chevron ${collapsedSections["history"] ? "collapsed" : ""}`}
-              size={24}
-              aria-hidden="true"
-            />
-            <div className="section-heading-wrap">
-              <h2>{tx("History")}</h2>
-            </div>
-          </button>
-
-          <div
-            id="content-history"
-            className={`resources-section-content ${collapsedSections["history"] ? "collapsed" : ""}`}
-          >
-            <p className="section-intro-text">
-              {tx(
-                "From ancient philosophical roots to modern moral theory, compassion for non-human animals has evolved through centuries of rigorous debate.",
-              )}
-            </p>
-
-            <div className="history-timeline">
-              {/* Event 1: Antiquity */}
-              <div className="timeline-item">
-                <div className="timeline-marker" />
-                <div className="timeline-content">
-                  <span className="timeline-date">c. 500 BCE</span>
-                  <h4>{tx("Antiquity & Ahimsa")}</h4>
-                  <p>
-                    {tx(
-                      "Pythagoras in ancient Greece advocated respect for all living beings, while Jainism and early Buddhist traditions developed the doctrine of Ahimsa (non-violence towards all sentient creatures).",
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              {/* Event 2: Coining of Veganism */}
-              <div className="timeline-item">
-                <div className="timeline-marker" />
-                <div className="timeline-content">
-                  <span className="timeline-date">1944</span>
-                  <h4>{tx("Coining of 'Vegan' — Donald Watson & Elsie Shrigley")}</h4>
-                  <p>
-                    {tx(
-                      "In November 1944 in Leicester (UK), Donald Watson, Elsie Shrigley, and four friends founded The Vegan Society, coining the word 'vegan' using the first three and last two letters of 'vegetarian'.",
-                    )}
-                  </p>
-                  <blockquote className="timeline-quote">
-                    "{tx(
-                      "Veganism is a philosophy and way of living which seeks to exclude—as far as is possible and practicable—all forms of exploitation of, and cruelty to, animals for food, clothing or any other purpose; and by extension, promotes the development and use of animal-free alternatives for the benefit of animals, humans and the environment. In dietary terms it denotes the practice of dispensing with all products derived wholly or partly from animals.",
-                    )}"
-                    <footer>— The Vegan Society Definition</footer>
-                  </blockquote>
-                </div>
-              </div>
-
-              {/* Event 3: Animal Liberation */}
-              <div className="timeline-item">
-                <div className="timeline-marker" />
-                <div className="timeline-content">
-                  <span className="timeline-date">1975</span>
-                  <h4>{tx("Animal Liberation & Utilitarianism — Peter Singer")}</h4>
-                  <p>
-                    {tx(
-                      "Publication of 'Animal Liberation' introduced rigorous utilitarian ethics against speciesism: if a being suffers, there can be no moral justification for refusing to take that suffering into consideration.",
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              {/* Event 4: Feminist Ecocriticism & Carnism */}
-              <div className="timeline-item">
-                <div className="timeline-marker" />
-                <div className="timeline-content">
-                  <span className="timeline-date">1990 – 2009</span>
-                  <h4>{tx("Feminist Ecocriticism & Carnism — Adams & Joy")}</h4>
-                  <p>
-                    {tx(
-                      "Carol J. Adams published 'The Sexual Politics of Meat' (1990), demonstrating how patriarchal culture reduces animals and marginalized bodies to consumable parts. In 2009, social psychologist Dr. Melanie Joy coined 'Carnism' to explain the invisible ideology that conditions us to consume animals.",
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              {/* Event 5: Contemporary Debate */}
-              <div className="timeline-item">
-                <div className="timeline-marker" />
-                <div className="timeline-content">
-                  <span className="timeline-date">{tx("Present")}</span>
-                  <h4>{tx("Modern Debate & Epistemology — Ed Winters & Jack Symes")}</h4>
-                  <p>
-                    {tx(
-                      "Contemporary advocates like Ed Winters ('Earthling Ed') and philosophers like Jack Symes engage public discourse through street epistemology, academic publications, and university debates.",
-                    )}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* Amazon Affiliate Legal Disclaimer */}
-      <footer className="amazon-affiliate-disclaimer">
+      <section id="question" className="res-question">
+        <blockquote>
+          <p>
+            {tx("The question is not, Can they reason? nor, Can they talk? but,")} <em>{tx("Can they suffer?")}</em>
+          </p>
+          <footer>
+            Jeremy Bentham, 1789 · <Out href="https://www.utilitarianism.com/jeremybentham.html">{tx("Source")}</Out>
+          </footer>
+        </blockquote>
         <p>
           {tx(
-            "As an Amazon Associate I earn from qualifying purchases. This means that if you click on an affiliate link and make a purchase, we may receive a small commission at no additional cost to you.",
-          )}
+            "Veganism is taking the answer seriously: not using animals for food, clothing or anything else, as far as is possible and practicable.",
+          )}{" "}
+          <Out href="https://www.vegansociety.com/go-vegan/definition-veganism">{tx("The Vegan Society's definition")}</Out>
         </p>
-      </footer>
+      </section>
+
+      <Farmland />
+
+      <WatchAndRead />
+
+      <section id="history" className="res-section">
+        <h2>{tx("An old idea with a young name")}</h2>
+        <ol className="res-history">
+          {HISTORY.map(({ when, what }) => (
+            <li key={when}>
+              <span className="res-when">{/^\d+$/.test(when) ? when : tx(when)}</span>
+              <p>{tx(what)}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="res-note">
+          {tx("To check it:")} <Out href="https://www.vegansociety.com/about-us/history">The Vegan Society</Out>
+          <Out href="https://en.wikipedia.org/wiki/Al-Ma%27arri">al-Ma'arri</Out>
+          <Out href="https://en.wikipedia.org/wiki/Speciesism">{tx("Speciesism")}</Out>
+          <Out href="https://en.wikipedia.org/wiki/Carnism">{tx("Carnism")}</Out>
+          <Out href="https://sites.google.com/nyu.edu/nydeclaration/declaration">{tx("New York Declaration")}</Out>
+        </p>
+      </section>
+
+      <section id="start" className="res-section">
+        <h2>{tx("And tomorrow morning?")}</h2>
+        <div className="res-start">
+          <article>
+            <h3>{tx("B12: the one you can't skip")}</h3>
+            <p>
+              {tx(
+                "No plant provides it reliably. A supplement or fortified foods, and that's it. For adults, a well-planned vegan diet can be nutritionally adequate.",
+              )}
+            </p>
+            <Out href="https://veganhealth.org/vitamin-b12/">{tx("How much to take")}</Out>
+            <Out href="https://pubmed.ncbi.nlm.nih.gov/39923894/">{tx("Dietitians' position, 2025")}</Out>
+          </article>
+          <article>
+            <h3>{tx("“Vegan” and “cruelty-free” are not the same")}</h3>
+            <p>
+              {tx(
+                "One is about what's inside; the other, about whether it was tested on animals. A lipstick can be one and not the other.",
+              )}
+            </p>
+            <Out href="https://www.leapingbunny.org/">Leaping Bunny</Out>
+            <Out href="https://www.crueltyfreekitty.com/">Cruelty-Free Kitty</Out>
+          </article>
+          <article>
+            <h3>{tx("The wardrobe can wait")}</h3>
+            <p>{tx("You don't have to empty it today. When something wears out, look for one without leather, wool, silk, down or fur.")}</p>
+            <Out href="https://goodonyou.eco/">Good On You</Out>
+            <Out href="https://petaapprovedvegan.peta.org/">PETA-Approved Vegan</Out>
+          </article>
+          <article>
+            <h3>{tx("Nobody starts knowing how")}</h3>
+            <p>{tx("Veganuary sends you an email a day for a month. The cheat sheet has an answer for the brother-in-law.")}</p>
+            <Out href="https://veganuary.com/try-vegan/">Veganuary</Out>
+            <Out href="https://vegancheatsheet.org/">Vegan Cheat Sheet</Out>
+          </article>
+        </div>
+        <p className="res-note">
+          {tx("This is general information, not medical advice. If you are pregnant, have a health condition or it is for a child, talk to a dietitian.")}
+        </p>
+      </section>
+
+      <section className="res-close">
+        <h2>{tx("They already live as someone")}</h2>
+        <p>{tx("In these two sanctuaries in Catalonia, animals have a name and get to grow old. Meet them, and lend them a hand if you can.")}</p>
+        <div className="res-close-links">
+          <Out className="res-sanctuary" href="https://fundacionsantuariogaia.org/">
+            <strong>Santuari Gaia</strong> Camprodon
+          </Out>
+          <Out className="res-sanctuary" href="https://fundacionelhogar.org/">
+            <strong>El Hogar</strong> L'Esquirol
+          </Out>
+        </div>
+        <div className="res-close-tools">
+          <Link to="/map" className="res-button">
+            <MapPin size={16} aria-hidden="true" />
+            <span>{tx("Find dinner for tonight")}</span>
+          </Link>
+          <Link to="/scanner" className="res-button">
+            <ScanLine size={16} aria-hidden="true" />
+            <span>{tx("Scan what's in the cupboard")}</span>
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

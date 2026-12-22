@@ -10,6 +10,16 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-22 — Recursos: «Algú, no alguna cosa»
+
+- **Encàrrec.** Millorar el contingut i el disseny de `/resources`: «ha de fer reflexionar, inspirar, però sobretot no avorrir». **(Nils)** Els punts següents són deduïts i pendents del seu vistiplau.
+- **Continua sent una sola pàgina, i més curta**: de 1.570 a uns 670 mots, i de 16.500 a uns 7.100 px al mòbil. Comença amb un joc de quatre preguntes i no amb la definició, que ara és un enllaç. Vídeos, documentals i llibres (els mateixos dotze) es trien segons el temps que es té.
+- **Sense fotos, cartells ni portades**: dibuixos propis. La portada de *Why We Love Dogs…* mostra carn i el cartell de *Seaspiracy*, una xarxa plena de peixos, contra l'espai segur de `values.md`; a més, les imatges d'Unsplash i d'Amazon enviaven la IP del visitant només d'obrir la pàgina. Els documentals amb imatges dures ara ho avisen.
+- **Dades corregides amb la font**: la definició actual de The Vegan Society és de 1988, no de 1979; «carnisme» és de 2001, no de 2009; i la posició de 2025 de l'Academy of Nutrition and Dietetics només parla d'adults que no estan embarassats ni alleten, no de «totes les etapes de la vida».
+- **Enllaços**: `blackfishmovie.com` ha caducat i ara porta a un web pirata de futbol. El suplement Vegan Vitality ja no és a amazon.com: s'ha tret, i la B12 s'explica sense marca. Els llibres conserven l'enllaç d'afiliat, sense botó taronja.
+
+---
+
 ## 2026-12-22 — Un tauler local per saber qui fa què
 
 - **Encàrrec.** Un organitzador comú perquè els xats en paral·lel no dupliquin feina. **(Nils, transmès per una altra sessió)** Avui dos xats han fet els mateixos arranjaments en dues branques.
