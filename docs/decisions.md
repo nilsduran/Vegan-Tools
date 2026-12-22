@@ -122,6 +122,20 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-11-28 — Pre-anàlisi de cartes de Barcelona i prioritats fins a la beta
+
+- **Prioritat fins a la beta: el producte.** Les arrencades en fred de l'API, reclutar 20 persones de prova i els perfils de Liberapay i GitHub Sponsors passen a «Aparcat». **(Nils)**
+- **Pre-analitzar 100–500 cartes de Barcelona**, prioritzant els locals oberts, vegans, populars i de Sant Gervasi. És una prioritat, no una restricció. **(Nils)**
+- **Popularitat: no hi ha dada gratuïta.** OpenStreetMap no té ressenyes. Com a aproximació, `eval/menu-priorities.json` recull els noms de JustVeg, Plantspack i mitjans; cada llista on surt un local suma punts (`npm run preanalyze:menus`). Descartats: GastroRanking (el seu «vegà» és una etiqueta genèrica), HappyCow i Google Places (sense API utilitzable o amb termes que impedeixen desar-ne el contingut). **(deduït)**
+- **Els directoris queden desfasats.** Rasoterra ha tancat (Time Out, abril del 2026, llegit només en un fragment de cerca) i JustVeg encara el llista. L'script exclou els tancats de la llista `closed` o amb etiquetes de cessament a OSM, i amb `--check-sites` baixa de posició els webs que no responen (no n'hi ha prou com a prova: 30 de 119 no responien, entre ells locals que sembla que són oberts). **(deduït)**
+- **Comprovació de tancat amb Gemini i cerca de Google** (`--check-open`, `--open-cache` per reprendre-ho). Un local només s'exclou si Gemini diu «tancat» **i** cita almenys una font; sense font, queda com a desconegut. Provat amb 3 locals oberts; el camí «tancat» només el cobreix un test unitari perquè la quota gratuïta es va exhaurir (429) a la quarta consulta. Amb el pla gratuït cal repartir-ho en diversos dies. **(Nils ho va triar; la implementació és deduïda)**
+- **Abast real: uns 250 llocs.** OSM dona uns 250 llocs vegans o nomenats a les llistes, pocs de Sant Gervasi. Arribar a 500 vol dir afegir «amb opcions veganes» o ampliar el barri. **(deduït)**
+- **Franquícies: sense decidir.** Proposta: una carta per marca (`brand:wikidata`) amb excepció si un local té font pròpia, i l'avís «pot variar segons el local». Mentrestant l'script les deixa apart i no n'analitza cap (`--include-chains` per afegir-les). **(Nils ho ha plantejat; la proposta és deduïda)**
+- **Corregit: falsos «vegà» per `diet:vegan=yes`.** La ruta de cerca convertia `diet:vegan=yes` (que vol dir *té opcions veganes*) en `isVegan`, i l'analitzador (`menu-analyzer.ts`) força cada plat a «vegà» quan hi ha `isVegan`: un local amb opcions veganes podia sortir amb tota la carta «vegana». El codi vigent és el del 21-12-2026. **Les cartes ja desades a la memòria cau de Supabase amb `isVegan` per aquest motiu continuen erronis**: cal revisar-les o esborrar-les. **(deduït; en Nils ho va demanar corregir)**
+- **Risc detectat, sense corregir: la memòria cau no troba les cartes.** Es desa per `id`. Si la cerca troba el local amb Geoapify (`geoapify-…`), no troba la carta pre-analitzada amb l'id d'OSM (`osm-N-…`). Cal una clau secundària (nom i coordenades) abans de pre-analitzar de debò. **(deduït)**
+
+---
+
 ## 2026-11-24 — Codis d'Amazon i cosmètics mal classificats
 
 - **Fase 0 complerta.** Les migracions `202611220001_account_deletion.sql` i `202611220002_usage_counters.sql` estan aplicades a Supabase (comprovat amb una consulta al SQL Editor: taula, funció i les tres claus foranes amb `on delete set null`). El bloc «Ara» del roadmap queda buit. **(comprovat per en Nils)**
