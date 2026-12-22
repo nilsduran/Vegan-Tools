@@ -53,6 +53,32 @@ export function hasIngredientData(product: ProductResult): boolean {
 }
 
 /**
+ * The records found, without waiting for databases that cannot add anything: Open Facts
+ * files each barcode in one database only (the others answer "product found with a
+ * different product type"), so the first product found is the only one. Beauty Facts
+ * sometimes takes 3 s to say it does not have a food.
+ */
+export function firstRecords(
+  lookups: Array<Promise<ProductResult | undefined>>,
+  onError: (error: unknown) => void = () => {},
+): Promise<ProductResult[]> {
+  return new Promise((resolve) => {
+    let pending = lookups.length;
+    if (pending === 0) resolve([]);
+    for (const lookup of lookups) {
+      lookup
+        .then((record) => {
+          if (record) resolve([record]);
+        }, onError)
+        .finally(() => {
+          pending -= 1;
+          if (pending === 0) resolve([]);
+        });
+    }
+  });
+}
+
+/**
  * Picks the record to answer with. Records with ingredient data win; among them the
  * most restrictive verdict wins (precaution). Without data, the first record found
  * (food, beauty, products, in that order) only provides the product's identity.
