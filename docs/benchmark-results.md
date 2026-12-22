@@ -6,14 +6,15 @@
 
 - **Escàner per codi de barres** (`GET /v1/products/:gtin`): classificador de domini sobre el text d'ingredients d'Open Food Facts, corregit per les etiquetes d'anàlisi d'OFF (`non-vegetarian`, `non-vegan`, `vegan`). El resultat mai és `definitive`.
 - **Etiqueta fotografiada o escrita**: el web classifica en local amb el mateix codi (`apps/web/src/api.ts`, `assurance: "label_based"`).
-- **Cartes de restaurant**: Gemini; no passen per aquí.
+- **Cartes de restaurant**: les llegeix Gemini; els plats que dona per vegans passen després per aquest classificador (`apps/api/src/menu-verification.ts`), que només pot rebaixar-los.
 - **Model ONNX**: retirat del repositori el 2026-11-16 (vegeu més avall). Tampoc hi ha cap fallback a Gemini en aquest flux; Gemini només fa l'OCR.
 
 ## Com funciona ara el classificador
 
 1. **Diccionari escrit a mà** (`ingredient-dictionary.ts`, 32 entrades): ingredients amb explicació, número E i substitucions.
 2. **Lèxic d'Open Food Facts** (`animal-lexicon.ts` + `data/animal-lexicon.json`): 2.521 termes de carn i peix i 1.725 de lactis, ous i abelles, en català, castellà, anglès, francès, alemany i italià. Es regenera amb `npm run build:lexicon`.
-3. **Sense coincidències**: `probably_vegan` no definitiu. Només una declaració vegana verificada o l'etiqueta `vegan` d'OFF donen `vegan`.
+3. **Paraules de carta escrites a mà** (`menu-terms.ts`, des de la versió `2026.12.2`): talls, embotits, peix, formatges, postres i plats en català i castellà que el lèxic no coneix.
+4. **Sense coincidències**: `probably_vegan` no definitiu. Només una declaració vegana verificada o l'etiqueta `vegan` d'OFF donen `vegan`.
 
 ## Mesures
 
@@ -40,6 +41,20 @@ Abans fallava en alemany (4/5 amb carn) i italià (3/4). Aquest conjunt és ara 
 ### Comprovació amb 44 exemples nous
 
 Etiquetes escrites després de construir el lèxic, sense mirar-ne el resultat abans: 41 de 44 correctes a la primera (fallaven «Leberwurst», «vongole» i «yoghurt»). Corregits després amb una regla per a compostos alemanys, una per a plurals i les variants de «iogurt».
+
+### Paraules de cartes catalanes i castellanes (22-12-2026, versió `2026.12.2`)
+
+Llista de 2.674 termes escrita abans de mirar el classificador, cadascun sol i dins de tres frases:
+
+| | `2026.12.1` | `2026.12.2` |
+|---|---|---|
+| Sempre animal (1.987) llegit com a vegà | 1.212 (61 %) | 190 (10 %) |
+| Plats que solen portar-ne (687) llegits com a vegans | 515 (75 %) | 65 (9 %) |
+| Plats i ingredients vegans (592) marcats | 46 | 12 |
+
+- La llista va servir per escriure els termes, així que no és una prova independent. Amb 129 plats escrits després, sense mirar-ne el resultat abans: 65 es llegien com a vegans amb la versió anterior i 33 amb la nova. Els que faltaven s'han afegit després.
+- Els 190 que queden són gairebé tots paraules amb un altre sentit («daurada», «moll», «redondo», «paté» i el francès «pâte»); moltes es reconeixen amb el seu context («molls fregits»).
+- «Dubtós» no canvia res a les cartes: la segona mirada només rebaixa un plat si hi troba un ingredient clarament animal.
 
 ### Rendiment
 
