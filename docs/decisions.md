@@ -10,6 +10,16 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-22 — Destacats a l'inici i direcció de disseny
+
+- **A l'inici (portada i mapa sense cerca) només surten els destacats**, amb un màxim de 20 per ciutat a les grans. Substitueix el límit de 10. **(Nils)** Per això els 5 locals de Barcelona i els 6 de Copenhaguen que ja eren al catàleg passen a destacats. **(deduït)**
+- **Tots els destacats han de tenir imatge.** **(Nils)** Ho comproven un test i `audit:pins`.
+- **L'anell daurat del pin es manté**: vol dir «destacat», i al principi el porten tots. Un pin verd sense anell és un local vegà trobat en cercar. **(deduït)**
+- **Ampliar el catàleg, també amb locals no 100 % vegans**, va al roadmap i no es fa ara. **(Nils)**
+- **Disseny**: de quatre propostes (A Afinat, B Parada de mercat, C Etiqueta, D Cartell), en Nils prefereix l'A, amb marge per explorar-la. **(Nils)**
+
+---
+
 ## 2026-12-22 — Privacitat, límits, tancaments i memòria cau de cartes
 
 - **Encàrrec.** Resoldre els tres punts de privacitat i seguretat i deixar a punt la preanàlisi de cartes. **(Nils)**
