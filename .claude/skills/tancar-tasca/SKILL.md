@@ -50,4 +50,6 @@ Atura't aquí. Explica què ha canviat, què s'ha comprovat i què no, i **pregu
 
 El permís per a una cosa no val per a l'altra, ni per a la tasca següent. La descripció de la PR diu què canvia, per què i com s'ha comprovat, també sense atribució.
 
+Quan la PR estigui fusionada, o si abandones la feina, allibera la tasca del tauler: `npm run feina -- deixa`.
+
 Després de fusionar: Render desplega `main` sol. Executa el workflow «Production smoke test» (o `npm run smoke:api` amb `API_URL`) quan hagi acabat el desplegament, i treu el worktree si era només per a aquesta tasca i no hi queda res sense desar.

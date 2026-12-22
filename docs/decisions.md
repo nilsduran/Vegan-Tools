@@ -10,6 +10,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-22 — Un tauler local per saber qui fa què
+
+- **Encàrrec.** Un organitzador comú perquè els xats en paral·lel no dupliquin feina. **(Nils, transmès per una altra sessió)** Avui dos xats han fet els mateixos arranjaments en dues branques.
+- **`npm run feina`** (`scripts/feina.mjs`): el roadmap diu què cal fer; el tauler, qui ho fa ara. És un fitxer dins del directori de git compartit pels worktrees, perquè una còpia per branca no serveix per coordinar-se. Només veu aquest ordinador. **(deduït)**
+- **Una tasca que xoca amb una altra no s'agafa** si no s'hi posa `--igualment`; els xocs amb branques o canvis sense commit només avisen, perquè hi ha branques velles. Caduca quan la branca es fusiona o desapareix. **(deduït)**
+
+---
+
 ## 2026-12-22 — Procediments compartits, dependències vigilades i comprovació de producció
 
 - **Encàrrec.** Tancar els buits d'una revisió del projecte, tot gratuït i senzill. **(Nils)** Els detalls següents són deduïts.
