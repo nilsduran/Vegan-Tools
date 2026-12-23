@@ -164,7 +164,7 @@ Photos, links, product and brand searches, labels and menus share one fallback p
 
 ### Reviews & Community
 - `GET /v1/restaurants/:restaurantId/reviews` — Fetch paginated reviews and leaf score statistics.
-- `POST /v1/restaurants/:restaurantId/reviews` — Submit or update an authenticated review (1–5 leaves).
+- `POST /v1/restaurants/:restaurantId/reviews` — Submit or update an authenticated review (0.5–5 leaves).
 - `DELETE /v1/restaurants/:restaurantId/reviews` — Delete a user's own review.
 - `GET /v1/users/me/export` — Everything stored about the signed-in user (reviews, visits, Top 4).
 - `DELETE /v1/users/me` — Delete the signed-in user's reviews, visits, Top 4 and Supabase Auth account.
@@ -256,8 +256,9 @@ What "good enough to ship" means, and which check enforces each part. `npm run c
 | Layer | Tool | Catches | Runs in |
 | :--- | :--- | :--- | :--- |
 | Unit and component | Vitest (+ jsdom) | Logic, rendering, error states of one component | `npm test`, CI `Tests` |
+| Database contract | Vitest + embedded Postgres (`real-schema.test.ts`) | A store writing a column, type or relation that the migrations do not have | `npm test` |
 | Golden classification set | Vitest (`golden-benchmark.test.ts`) | Any animal product read as vegan; classifier speed | `npm test` |
-| End to end | Playwright (`e2e/`) | Real browser flows on a **desktop** and a **mobile** (Pixel 7, touch) profile, the scanner through a fake camera, speed budgets | `npm run test:e2e`, CI `E2E` |
+| End to end | Playwright (`e2e/`) | Real browser flows on a **desktop** and a **mobile** (Pixel 7, touch) profile, the scanner through a fake camera, speed budgets, new accessibility failures (axe) | `npm run test:e2e`, CI `E2E` |
 | Live providers | `npm run smoke:api` | Deployed API and provider keys work | Before a deploy, by hand |
 | Real-world scans | `npm run eval:scan`, `npm run eval:menus` | Real barcodes, links and cosmetics brands (`eval/scan-cases.json`); real menus vs look-alikes (`eval/menu-links.json`). Spend Gemini quota | By hand, against an API without Supabase |
 | Camera frames | `scripts/bench-barcode-formats.ts`, `scripts/read-frame.ts` | Reader speed per format; why a saved real frame is or is not read | By hand |
