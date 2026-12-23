@@ -6,6 +6,7 @@
  */
 
 import { useState, useId, type MouseEvent, type KeyboardEvent } from "react";
+import { tx } from "../i18n";
 
 interface LeafRatingProps {
   /** Numeric rating between 0 and 5 (supports 0.5 increments) */
@@ -193,9 +194,10 @@ export function LeafRating({
       }}
       role={interactive ? "slider" : "img"}
       aria-label={ariaLabel ?? `${displayScore} / ${max}`}
-      aria-valuemin={interactive ? 0.5 : undefined}
+      aria-valuemin={interactive ? 0 : undefined}
       aria-valuemax={interactive ? max : undefined}
       aria-valuenow={interactive ? displayScore : undefined}
+      aria-valuetext={interactive ? (displayScore > 0 ? `${displayScore} / ${max}` : tx("Not rated")) : undefined}
       tabIndex={interactive ? 0 : undefined}
       onKeyDown={handleKeyDown}
       onMouseLeave={() => interactive && setHoverValue(null)}

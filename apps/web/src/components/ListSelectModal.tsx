@@ -9,6 +9,7 @@ import {
   type UserRestaurantList,
 } from "../utils/userLists";
 import { tx } from "../i18n";
+import { useDialog } from "../utils/dialog";
 
 interface ListSelectModalProps {
   isOpen: boolean;
@@ -37,6 +38,8 @@ export function ListSelectModal({
     }
   }, [isOpen]);
 
+  const dialogRef = useDialog(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const handleToggle = (listId: string) => {
@@ -59,6 +62,8 @@ export function ListSelectModal({
     <div
       className="auth-dialog-backdrop"
       onClick={onClose}
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="list-modal-title"
@@ -68,7 +73,7 @@ export function ListSelectModal({
         onClick={(e) => e.stopPropagation()}
         style={{ maxWidth: "400px", width: "92%", padding: "1.1rem 1.15rem" }}
       >
-        <header
+        <div
           style={{
             display: "flex",
             alignItems: "center",
@@ -94,7 +99,7 @@ export function ListSelectModal({
           >
             <X size={18} aria-hidden="true" />
           </button>
-        </header>
+        </div>
 
         <div className="list-select-items" style={{ display: "flex", flexDirection: "column", gap: "0.35rem", maxHeight: "260px", overflowY: "auto", margin: "0.35rem 0" }}>
           {lists.map((list) => {
@@ -103,6 +108,7 @@ export function ListSelectModal({
               <button
                 key={list.id}
                 type="button"
+                aria-pressed={inList}
                 onClick={() => handleToggle(list.id)}
                 style={{
                   display: "flex",
@@ -118,7 +124,7 @@ export function ListSelectModal({
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", minWidth: 0 }}>
-                  <span style={{ fontSize: "1rem", lineHeight: 1 }}>
+                  <span aria-hidden="true" style={{ fontSize: "1rem", lineHeight: 1 }}>
                     {list.id === "liked" ? "💖" : list.id === "want_to_go" ? "🔖" : "📁"}
                   </span>
                   <strong style={{ fontSize: "0.88rem", color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -157,6 +163,7 @@ export function ListSelectModal({
               <input
                 type="text"
                 placeholder={tx("List title")}
+                aria-label={tx("List title")}
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 required

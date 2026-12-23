@@ -15,6 +15,7 @@ import { useTheme } from "./theme";
 import { OnboardingModal } from "./components/OnboardingModal";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { RECIPES_ENABLED } from "./features";
+import { Announcer } from "./utils/announce";
 
 /** An address that matches no page used to show an empty screen. */
 function NotFoundPage() {
@@ -53,7 +54,7 @@ function PageLoader() {
   return (
     <div className="page-loading-skeleton" role="status" aria-live="polite">
       <div className="page-loading-spinner" />
-      <span className="sr-only">Carregant…</span>
+      <span className="sr-only">{tx("Loading…")}</span>
     </div>
   );
 }
@@ -129,6 +130,7 @@ export function App() {
     <AuthProvider>
       <ScrollToTop />
       <OnboardingGate />
+      <Announcer />
       <div className={`app-shell${native ? " native-app" : ""}`}>
         <header className="site-header">
           <NavLink to="/" className="brand">

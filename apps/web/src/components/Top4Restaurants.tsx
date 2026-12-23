@@ -131,11 +131,11 @@ export function Top4Restaurants() {
   const slots = [0, 1, 2, 3];
 
   return (
-    <div className="top4-card" aria-label={tx("Favorite restaurants")}>
+    <div className="top4-card" role="group" aria-label={tx("Favorite restaurants")}>
       <div className="top4-header">
         <div className="top4-title-wrap">
           <Star size={18} className="top4-star-icon" fill="currentColor" aria-hidden="true" />
-          <h3 className="top4-title">{tx("Favourite restaurants")}</h3>
+          <h2 className="top4-title">{tx("Favourite restaurants")}</h2>
         </div>
         <button
           type="button"
@@ -161,6 +161,11 @@ export function Top4Restaurants() {
                 onClick={() => setIsEditing(true)}
                 role="button"
                 tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" && event.key !== " ") return;
+                  event.preventDefault();
+                  setIsEditing(true);
+                }}
                 aria-label={tx("Add favorite restaurant")}
               >
                 <div className="top4-slot-empty-content">
@@ -201,7 +206,7 @@ export function Top4Restaurants() {
                   className="top4-slot-remove-btn"
                   onClick={() => handleRemove(place.id)}
                   title={tx("Remove")}
-                  aria-label={tx("Remove")}
+                  aria-label={`${tx("Remove")}: ${place.name}`}
                 >
                   <X size={14} />
                 </button>
@@ -220,6 +225,7 @@ export function Top4Restaurants() {
                 type="text"
                 className="top4-search-input"
                 placeholder={tx("Search restaurant name…")}
+                aria-label={tx("Search restaurant name…")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 autoFocus

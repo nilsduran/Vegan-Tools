@@ -445,7 +445,7 @@ export function RestaurantMenuPage() {
                 accept="application/pdf,image/jpeg,image/png,image/webp"
                 multiple
                 disabled={isUploadingMenuFiles}
-                style={{ display: "none" }}
+                className="sr-only"
                 onChange={(e) => {
                   const files = [...(e.target.files ?? [])];
                   if (files.length > 0) void handleCustomFileUpload(files);

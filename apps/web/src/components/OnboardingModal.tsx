@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, User, X } from "lucide-react";
 import { setLanguage, tx, useLanguage } from "../i18n";
 import { useLifestyle, type LifestyleIdentity } from "../lifestyle";
 import { useAuth, type AuthUser } from "../auth";
+import { useDialog } from "../utils/dialog";
 import { FlagCatalonia, FlagUK } from "./FlagIcons";
 import {
   VeganBadgeIcon,
@@ -37,6 +38,22 @@ export function OnboardingModal({
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const handleSkip = () => {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(`vegan_tools_onboarding_done_${user.id}`, "true");
+    }
+    onClose();
+  };
+
+  const dialogRef = useDialog(isOpen, handleSkip);
+
+  // The button that changes the step goes away with it: without this the focus
+  // would be lost and a screen reader would not read the new question.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+  }, [step, dialogRef]);
+
   if (!isOpen) return null;
 
   const handleFinish = async () => {
@@ -65,16 +82,11 @@ export function OnboardingModal({
     }
   };
 
-  const handleSkip = () => {
-    if (typeof localStorage !== "undefined") {
-      localStorage.setItem(`vegan_tools_onboarding_done_${user.id}`, "true");
-    }
-    onClose();
-  };
-
   return (
     <div className="auth-dialog-backdrop" onClick={handleSkip} role="presentation">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="auth-dialog-modal onboarding-modal-card"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -117,7 +129,7 @@ export function OnboardingModal({
         </div>
 
         {errorMsg && (
-          <div className="auth-alert error" style={{ marginBottom: "1rem" }}>
+          <div className="auth-alert error" role="alert" style={{ marginBottom: "1rem" }}>
             {errorMsg}
           </div>
         )}
@@ -125,19 +137,21 @@ export function OnboardingModal({
         {/* Step 1: Language */}
         {step === 1 && (
           <div>
-            <header className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
-              <div style={{ fontSize: "1.8rem", marginBottom: "0.3rem" }}>🌍</div>
+            <div className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
+              <div aria-hidden="true" style={{ fontSize: "1.8rem", marginBottom: "0.3rem" }}>🌍</div>
               <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "1.3rem" }}>
                 {tx("Choose your preferred language")}
               </h2>
               <p style={{ margin: 0, color: "var(--muted, #64748b)", fontSize: "0.88rem", lineHeight: 1.45 }}>
                 {tx("Select your language for restaurant menus, ingredient scans, and community reviews.")}
               </p>
-            </header>
+            </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "1.5rem" }}>
               <button
                 type="button"
+                lang="en"
+                aria-pressed={language === "en"}
                 onClick={() => {
                   setLanguage("en");
                 }}
@@ -165,6 +179,8 @@ export function OnboardingModal({
 
               <button
                 type="button"
+                lang="ca"
+                aria-pressed={language === "ca"}
                 onClick={() => {
                   setLanguage("ca");
                 }}
@@ -206,15 +222,15 @@ export function OnboardingModal({
         {/* Step 2: Username */}
         {step === 2 && (
           <div>
-            <header className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
-              <div style={{ fontSize: "1.8rem", marginBottom: "0.3rem" }}>👤</div>
+            <div className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
+              <div aria-hidden="true" style={{ fontSize: "1.8rem", marginBottom: "0.3rem" }}>👤</div>
               <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "1.3rem" }}>
                 {tx("Choose your username")}
               </h2>
               <p style={{ margin: 0, color: "var(--muted, #64748b)", fontSize: "0.88rem", lineHeight: 1.45 }}>
                 {tx("This name will identify your visits, Top 4 favorites, and community reviews.")}
               </p>
-            </header>
+            </div>
 
             <form
               onSubmit={(e: FormEvent) => {
@@ -227,6 +243,9 @@ export function OnboardingModal({
               <div className="auth-field" style={{ marginBottom: "1.5rem" }}>
                 <input
                   type="text"
+                  autoComplete="username"
+                  aria-labelledby="onboarding-title"
+                  aria-describedby="onboarding-username-hint"
                   required
                   autoFocus
                   value={chosenUsername}
@@ -245,7 +264,7 @@ export function OnboardingModal({
                     boxSizing: "border-box",
                   }}
                 />
-                <span style={{ display: "block", marginTop: "0.35rem", fontSize: "0.76rem", color: "var(--muted, #64748b)" }}>
+                <span id="onboarding-username-hint" style={{ display: "block", marginTop: "0.35rem", fontSize: "0.76rem", color: "var(--muted, #64748b)" }}>
                   {tx("Letters, numbers, underscores and dots. 3 to 25 characters.")}
                 </span>
               </div>
@@ -277,15 +296,15 @@ export function OnboardingModal({
         {/* Step 3: Dietary Preference */}
         {step === 3 && (
           <div>
-            <header className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
-              <div style={{ fontSize: "1.8rem", marginBottom: "0.3rem" }}>🌱</div>
+            <div className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
+              <div aria-hidden="true" style={{ fontSize: "1.8rem", marginBottom: "0.3rem" }}>🌱</div>
               <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "1.3rem" }}>
                 {tx("What is your dietary preference?")}
               </h2>
               <p style={{ margin: 0, color: "var(--muted, #64748b)", fontSize: "0.88rem", lineHeight: 1.45 }}>
                 {tx("Helps personalize restaurant reviews and menu recommendations.")}
               </p>
-            </header>
+            </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", marginBottom: "1.5rem" }}>
               {[
@@ -313,6 +332,7 @@ export function OnboardingModal({
                   <button
                     key={id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedLifestyle(id)}
                     style={{
                       display: "flex",

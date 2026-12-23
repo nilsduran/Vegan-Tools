@@ -10,6 +10,19 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-23 — Còpies de seguretat a mà, provades cada vegada
+
+- **Encàrrec.** Una manera senzilla i provada de copiar les dades de producció i restaurar-les. **(Nils, transmès per una altra sessió)** Els detalls següents són **(deduït)**.
+- **`npm run backup`** ([`backup.md`](./backup.md)): un script de Node amb la mateixa clau secreta que l'API. Descartats la CLI de Supabase (demana Docker engegat i la contrasenya de la base de dades) i `pg_dump` (s'ha d'instal·lar, i també la demana); cap dels dos copia els fitxers d'Storage.
+- **Una còpia només és bona si s'ha pogut restaurar.** En acabar, l'script la restaura en un Postgres incrustat i buit, amb les migracions del repositori, i compara totes les files. Si falta res, la carpeta queda marcada com a incompleta i no es pot restaurar.
+- **Restaurar no esborra res**: torna a posar el que falta o ha canviat, i deixa el que és nou. Qui ha esborrat el compte després de la còpia no torna, ni les seves dades, si no es demana (només cal en un projecte nou).
+- **Les contrasenyes no es copien** (l'API de Supabase no les dona). Amb Google s'entra igual; amb contrasenya, cal fer-ne una de nova.
+- **Taules noves: cal un `grant` explícit a `service_role`.** Des del 30-10-2026 Supabase no els dona accés sol, i sense això l'API rep «permission denied». `usage_counters` és del novembre: probablement no ha comptat mai res a producció; ho arregla la migració `202612230101_backup_restore.sql`. Un test falla si una taula nova no té el permís o no és a la còpia.
+- **Pendent d'en Nils**: la pàgina de privacitat promet «eliminació permanent», però un compte esborrat continua a les còpies fins que s'esborren (la guia proposa tres mesos).
+- **Comprovat** només amb dades inventades i un Supabase simulat. Falta la primera còpia real, que fa en Nils.
+
+---
+
 ## 2026-12-22 — Spikes: aportacions que no es desaven, CI, paraules catalanes i accessibilitat
 
 - **Encàrrec.** Buscar temes importants que no fossin a cap tasca en marxa i resoldre'ls. **(Nils)** La tria i la resta de punts són **(deduït)**.

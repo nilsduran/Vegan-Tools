@@ -128,7 +128,7 @@ Public browser variables must use the `VITE_` prefix and must never contain a Su
 Before deploying:
 
 1. Run `npm run check`.
-2. Apply Supabase migrations in filename order and verify RLS policies before exposing write routes.
+2. Back up the data (`npm run backup`, see [`docs/backup.md`](./docs/backup.md)), then apply Supabase migrations in filename order and verify RLS policies before exposing write routes. A new table needs an explicit `grant` to `service_role`.
 3. Confirm `GET /health` and `GET /docs` respond successfully in the deployed API.
 4. Smoke-test one public restaurant lookup and one authenticated write flow.
 5. Keep the previous deployment available until these checks pass so rollback does not require a database downgrade.

@@ -12,6 +12,8 @@ import { BrandCrueltyFree, BrandVerdictPending, useCosmeticVerdict } from "./Bra
 import { EvidenceNote } from "./EvidenceNote";
 import { IngredientFindings } from "./IngredientFindings";
 import { VerdictBadge } from "./VerdictBadge";
+import { useAnnouncement } from "../utils/announce";
+import { verdictLabel } from "../utils/verdict";
 
 const SUBJECT_LABELS: Record<ScanSubject, string> = {
   ingredient_label: "Ingredient label",
@@ -34,6 +36,13 @@ export function UniversalResult({ result }: { result: UniversalScanResult }) {
   const fromRules = result.assurance === "label_based";
   const cosmeticBrand = result.subject === "cosmetic" ? result.brand : undefined;
   const combined = useCosmeticVerdict(result.verdict, result.reason, cosmeticBrand);
+  const context = isDietarySubject(result.subject) ? "diet" : "general";
+  const reason = fromRules && !combined.testsOnAnimals ? localizeGeneratedText(combined.reason, language) : combined.reason;
+  useAnnouncement(
+    combined.waiting
+      ? undefined
+      : [result.title, verdictLabel(combined.verdict, context), reason].filter(Boolean).join(". "),
+  );
   if (combined.waiting) {
     return (
       <article className="product-result universal-result">
@@ -49,18 +58,14 @@ export function UniversalResult({ result }: { result: UniversalScanResult }) {
   const concerns = combined.testsOnAnimals ? [] : result.concerns;
   return (
     <article className="product-result universal-result">
-      <VerdictBadge banner verdict={combined.verdict} context={isDietarySubject(result.subject) ? "diet" : "general"} />
+      <VerdictBadge banner verdict={combined.verdict} context={context} />
       <div className="product-result-body">
         <div className="universal-result-badges">
           <span className="product-category-chip">{tx(SUBJECT_LABELS[result.subject])}</span>
         </div>
         {result.title && <h2>{result.title}</h2>}
         {result.brand && <p className="muted">{result.brand}</p>}
-        {combined.reason && (
-          <p className="result-reason">
-            {fromRules && !combined.testsOnAnimals ? localizeGeneratedText(combined.reason, language) : combined.reason}
-          </p>
-        )}
+        {reason && <p className="result-reason">{reason}</p>}
         {concerns.length > 0 && (
           <ul className="universal-concerns">
             {concerns.map((concern) => <li key={concern}>{concern}</li>)}
