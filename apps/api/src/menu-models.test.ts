@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GeminiMenuAnalyzer } from "./menu-analyzer.js";
-import { CAREFUL_MENU_MODELS, MENU_MODELS } from "./gemini-models.js";
 import { MemoryRepository } from "./store.js";
 
 afterEach(() => {
@@ -23,11 +22,8 @@ async function firstModelFor(photos: number) {
 }
 
 describe("model that reads a menu", () => {
-  it("uses the cheapest one for a single photo", async () => {
-    expect(await firstModelFor(1)).toBe(MENU_MODELS[0]);
-  });
-
-  it("uses the careful one for several photos, where the cheapest skipped dishes", async () => {
-    expect(await firstModelFor(2)).toBe(CAREFUL_MENU_MODELS[0]);
+  it("is the one that does not stop halfway, with one photo or several", async () => {
+    expect(await firstModelFor(1)).toBe("gemini-3.5-flash-lite");
+    expect(await firstModelFor(2)).toBe("gemini-3.5-flash-lite");
   });
 });

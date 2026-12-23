@@ -16,7 +16,7 @@ import {
   type MenuDraft,
 } from "@vegan-tools/domain";
 import { generateWithFallback } from "./gemini.js";
-import { CAREFUL_MENU_MODELS, MENU_MODELS } from "./gemini-models.js";
+import { MENU_MODELS, MENU_REVIEW_MODELS } from "./gemini-models.js";
 import { verifyVeganDishes, type DishReview, type DishToReview } from "./menu-verification.js";
 
 interface Upload {
@@ -163,10 +163,9 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
       },
     };
 
-    const models = options?.highAccuracy || uploads.length > 1 ? CAREFUL_MENU_MODELS : MENU_MODELS;
     const response = await generateWithFallback(ai, request, {
       feature: "menu",
-      models,
+      models: MENU_MODELS,
       // The route gives up after 180 s; a long menu takes 20 to 40 s to write.
       budgetMs: 170_000,
       attemptTimeoutMs: 120_000,
@@ -318,7 +317,7 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
     // focused AI review. It can only lower a verdict.
     return verifyVeganDishes(result, {
       isVegan: options?.isVegan,
-      review: (dishes) => reviewVeganDishes(ai, dishes, models),
+      review: (dishes) => reviewVeganDishes(ai, dishes),
     });
   }
 }
@@ -435,7 +434,7 @@ function demoMenu(
 }
 
 /** AI review of only the dishes called vegan: hidden animal ingredients typical of each dish. */
-async function reviewVeganDishes(ai: GoogleGenAI, dishes: DishToReview[], models: string[]): Promise<DishReview[]> {
+async function reviewVeganDishes(ai: GoogleGenAI, dishes: DishToReview[]): Promise<DishReview[]> {
   const prompt = `You double-check restaurant dishes that were classified as vegan, for ethical vegans.
 For each dish, judge whether it is likely to contain an animal-derived ingredient that its name or description does not state but that this kind of dish commonly contains in restaurants (for example meat or fish stock in rice, soups and risotto; butter or lard in pastry, bread or sauces; egg in fresh pasta, batter or mayonnaise; cheese in pesto; honey in dressings; fish sauce or shrimp paste in South-East Asian dishes; anchovies in Caesar dressing; gelatine in desserts).
 risk: "none" when nothing typical is a concern, "possible" when some restaurants make it with an animal ingredient, "likely" when most do.
@@ -466,7 +465,7 @@ Dishes (JSON): ${JSON.stringify(dishes.slice(0, 80))}`;
     },
   }, {
     feature: "menu_review",
-    models: models.slice(0, 2),
+    models: MENU_REVIEW_MODELS,
     budgetMs: 45_000,
     attemptTimeoutMs: 30_000,
     hedgeAfterMs: 15_000,
