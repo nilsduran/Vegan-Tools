@@ -17,6 +17,8 @@ import { expect, mockJson, test } from "./support/app";
  */
 interface Known {
   rule: string;
+  /** axe only measures it on some machines (fonts decide whether it is in view), so it may be missing. */
+  sometimes?: boolean;
   /** Matches the failing elements. */
   selector: string;
   why: string;
@@ -34,7 +36,7 @@ const KNOWN: Record<string, Known[]> = {
   "sign-in dialog": [
     { rule: "color-contrast", selector: ".auth-mode-tabs button", why: "#64748b on #f1f5f9, 4.34:1" },
     { rule: "color-contrast", selector: ".auth-divider span", why: "#94a3b8 on white, 2.56:1" },
-    { rule: "color-contrast", selector: ".auth-privacy-note", why: "#94a3b8 on white, 2.56:1" },
+    { rule: "color-contrast", selector: ".auth-privacy-note", why: "#94a3b8 on white, 2.56:1", sometimes: true },
     { rule: "color-contrast", selector: ".auth-field button, .auth-form + div button", why: "#059669 on white, 3.76:1" },
     { rule: "target-size", selector: ".auth-field button", why: "«Forgot password?» is 19 px high and touches the field" },
   ],
@@ -71,7 +73,7 @@ async function expectAccessible(page: Page, name: string) {
   }
   expect(unexpected, `new accessibility failures (${name})`).toEqual([]);
   expect(
-    known.filter((entry) => !seen.has(entry)).map((entry) => `${entry.rule}: ${entry.selector}`),
+    known.filter((entry) => !entry.sometimes && !seen.has(entry)).map((entry) => `${entry.rule}: ${entry.selector}`),
     `no longer failing: delete these lines from KNOWN["${name}"]`,
   ).toEqual([]);
 }
