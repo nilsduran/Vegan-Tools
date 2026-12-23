@@ -35,22 +35,20 @@
     "audit:restaurant-taxonomy": "tsx scripts/audit-restaurant-taxonomy-coverage.ts",
     "check:secrets": "node scripts/check-bundle-secrets.mjs",
     "smoke:api": "node scripts/smoke-api.mjs",
+    "feina": "node scripts/feina.mjs",
     "check": "npm run typecheck && npm test && npm run audit:pins && npm run build && npm run check:secrets && npm run test:e2e",
     "clean": "node scripts/clean.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
     "@types/node": "^22.15.0",
-    "concurrently": "^9.1.2",
+    "concurrently": "^10.1.0",
     "playwright": "^1.62.1",
     "typescript": "~5.8.3",
     "vitest": "^4.1.11"
   },
   "overrides": {
     "tinypool": "^2.1.2",
-    "@fastify/static": "^10.1.5",
-    "vite": "^7.3.8",
-    "tar": "^8.1.12",
-    "plist": "^5.0.1"
+    "@fastify/static": "^10.1.5"
   }
 }

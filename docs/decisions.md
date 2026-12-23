@@ -16,7 +16,26 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Tancaments**: calen dos comptes. **Productes**: una aportació no pot fer un veredicte més permissiu. **(deduït)**
 - **Ubicació**: s'ha tret `ip-api.com`; sense capçaleres de l'hoster, Barcelona. **(deduït)**
 - **Originals pujats**: l'esborrat només s'activa amb `MENU_SOURCE_RETENTION_DAYS`, perquè no es pot desfer. **(deduït)**
-- **Pendent**: capçaleres HSTS i anti-marcs del web (tauler de Render) i 4 avisos moderats d'`npm audit` (`glob`, `minimatch`) sense versió arreglada compatible.
+- **Pendent**: capçaleres HSTS i anti-marcs del web (tauler de Render). Els avisos d’`npm audit` que queden són els de l’entrada de dependències.
+
+## 2026-12-22 — Un tauler local per saber qui fa què
+
+- **Encàrrec.** Un organitzador comú perquè els xats en paral·lel no dupliquin feina. **(Nils, transmès per una altra sessió)** Avui dos xats han fet els mateixos arranjaments en dues branques.
+- **`npm run feina`** (`scripts/feina.mjs`): el roadmap diu què cal fer; el tauler, qui ho fa ara. És un fitxer dins del directori de git compartit pels worktrees, perquè una còpia per branca no serveix per coordinar-se. Només veu aquest ordinador. **(deduït)**
+- **Una tasca que xoca amb una altra no s'agafa** si no s'hi posa `--igualment`; els xocs amb branques o canvis sense commit només avisen, perquè hi ha branques velles. Caduca quan la branca es fusiona o desapareix. **(deduït)**
+- **Es mostra sol en començar cada sessió de Claude Code** (hook `SessionStart` a `.claude/settings.json`), i la regla per fer-lo servir és a `AGENTS.md`. **(Nils ho ha aprovat)**
+
+---
+
+## 2026-12-22 — Procediments compartits, dependències vigilades i comprovació de producció
+
+- **Encàrrec.** Tancar els buits d'una revisió del projecte, tot gratuït i senzill. **(Nils)** Els detalls següents són deduïts.
+- **Tres skills a `.claude/skills/`** (`eval-ia`, `tancar-tasca`, `local-curat`): només el procediment; les regles continuen a `AGENTS.md`. `.gemini/rules` hi remet, perquè en part el contradeia. De `.claude` no es versionen els worktrees, `settings.local.json` ni `launch.json` (té rutes locals).
+- **Dependabot**: una PR agrupada al mes per a npm i una per a GitHub Actions; les versions majors d'npm, a part. Les alertes de seguretat s'activen a GitHub, no en aquest fitxer.
+- **`npm audit fix`** sense `--force`: de 22 avisos a 8, cap de crític. Els 8 demanen versions majors i venen de `@capacitor/cli` (`tar`, `plist`), `vite-plugin-pwa` i `@fastify/static` (`glob`, `minimatch`). `--force` baixaria Capacitor a la 0.0.113. npm no passava Vite de 7.3.6 a 7.3.8, i s'ha canviat l'entrada del `package-lock.json` a mà.
+- **Producció es comprova dos cops al dia i a mà** (`production-smoke.yml`). L'script espera fins a 150 s que l'API es desperti, i no serveix per mantenir-la desperta. Només mira `/health` i `/`: no detecta errors de Gemini, Geoapify ni Supabase.
+
+---
 
 ## 2026-12-22 — Velocitat del veredicte de productes i de l'anàlisi de cartes
 
