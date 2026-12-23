@@ -164,7 +164,7 @@ Photos, links, product and brand searches, labels and menus share one fallback p
 
 ### Reviews & Community
 - `GET /v1/restaurants/:restaurantId/reviews` — Fetch paginated reviews and leaf score statistics.
-- `POST /v1/restaurants/:restaurantId/reviews` — Submit or update an authenticated review (1–5 leaves).
+- `POST /v1/restaurants/:restaurantId/reviews` — Submit or update an authenticated review (0.5–5 leaves).
 - `DELETE /v1/restaurants/:restaurantId/reviews` — Delete a user's own review.
 - `GET /v1/users/me/export` — Everything stored about the signed-in user (reviews, visits, Top 4).
 - `DELETE /v1/users/me` — Delete the signed-in user's reviews, visits, Top 4 and Supabase Auth account.

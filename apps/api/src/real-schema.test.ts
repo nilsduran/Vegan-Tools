@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { RestaurantReview, RestaurantVisitLog } from "@vegan-tools/domain";
+import { createReviewRequestSchema, type RestaurantReview, type RestaurantVisitLog } from "@vegan-tools/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { SupabaseRestaurantReviewStore } from "./restaurant-review-store.js";
 import { SupabaseRestaurantVisitStore } from "./restaurant-visit-store.js";
@@ -226,6 +226,17 @@ describe("Supabase stores on the real schema", () => {
     expect(reviews).toHaveLength(1);
     expect(reviews[0]!.leavesScore).toBe(4.5);
     expect(stats.averageLeaves).toBe(4.5);
+  });
+
+  it.each([0.5, 1, 4.5, 5])("accepts a review of %s leaves, from the request to the table", async (leavesScore) => {
+    expect(createReviewRequestSchema.safeParse({ leavesScore }).success).toBe(true);
+    const store = new SupabaseRestaurantReviewStore(client);
+    await store.saveReview(review({ leavesScore }));
+    expect((await store.getReviews("node-123")).reviews[0]!.leavesScore).toBe(leavesScore);
+  });
+
+  it.each([0, 5.5])("the table rejects a review of %s leaves", async (leavesScore) => {
+    await expect(new SupabaseRestaurantReviewStore(client).saveReview(review({ leavesScore }))).rejects.toThrow();
   });
 
   it("creates, updates and publishes a menu", async () => {
