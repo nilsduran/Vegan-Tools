@@ -184,6 +184,12 @@ const exactGeneratedCa: Record<string, string> = {
     "Open Food Facts el classifica com un ingredient procedent d'un animal sacrificat.",
   "Open Food Facts lists this as an animal-derived ingredient (dairy, egg or bee product).":
     "Open Food Facts el classifica com un ingredient d'origen animal (lacti, ou o producte de les abelles).",
+  "This is meat, fish, seafood or another product from a slaughtered animal.":
+    "És carn, peix, marisc o un altre producte d'un animal sacrificat.",
+  "This is, or is made with, a dairy, egg or bee product.":
+    "És un lacti, ou o producte de les abelles, o en porta.",
+  "This usually has an animal ingredient, although plant-based versions exist.":
+    "Sol portar algun ingredient d'origen animal, tot i que n'hi ha versions vegetals.",
   "No trustworthy product evidence was found. Scan the current ingredient label.":
     "No s'ha trobat cap informació fiable del producte. Escaneja l'etiqueta d'ingredients actual.",
   "This is an unprocessed fruit or vegetable.":
