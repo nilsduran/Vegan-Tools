@@ -4,6 +4,7 @@
  * Provides in-memory implementation for tests/offline and Supabase SDK implementation for cloud sync.
  */
 
+import { randomUUID } from "node:crypto";
 import type { RestaurantCandidate, RestaurantVisitLog } from "@vegan-tools/domain";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseClient } from "./supabase.js";
@@ -101,9 +102,12 @@ interface SupabaseVisitRow {
   updated_at: string;
 }
 
+/** Postgres error code for a row that clashes with a unique index. */
+const UNIQUE_VIOLATION = "23505";
+
+/** Failures are thrown, never hidden: the app keeps the entry on the device and tries again. */
 export class SupabaseRestaurantVisitStore implements RestaurantVisitStore {
   private readonly client: SupabaseClient;
-  private readonly memoryFallback = new MemoryRestaurantVisitStore();
 
   constructor(clientOrUrl: SupabaseClient | string, secretKey?: string) {
     if (typeof clientOrUrl === "string") {
@@ -135,24 +139,25 @@ export class SupabaseRestaurantVisitStore implements RestaurantVisitStore {
   }
 
   async getUserVisits(userId: string): Promise<RestaurantVisitLog[]> {
-    try {
-      const { data, error } = await this.client
-        .from("restaurant_visits")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false });
-
-      if (error || !data || data.length === 0) {
-        return this.memoryFallback.getUserVisits(userId);
-      }
-
-      return (data as SupabaseVisitRow[]).map((r) => this.rowToVisit(r));
-    } catch {
-      return this.memoryFallback.getUserVisits(userId);
-    }
+    const { data, error } = await this.client
+      .from("restaurant_visits")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(`Failed to read visits: ${error.message}`);
+    return (data as SupabaseVisitRow[]).map((r) => this.rowToVisit(r));
   }
 
-  async saveVisit(visit: RestaurantVisitLog): Promise<RestaurantVisitLog> {
+  async saveVisit(input: RestaurantVisitLog): Promise<RestaurantVisitLog> {
+    // The id comes from the app and the upsert matches on it alone: an id that is
+    // already someone else's gets a new one instead of overwriting their entry.
+    const { data: owner } = await this.client
+      .from("restaurant_visits")
+      .select("user_id")
+      .eq("id", input.id)
+      .maybeSingle()
+      .then((result) => result, () => ({ data: null }));
+    const visit = owner && owner.user_id !== input.userId ? { ...input, id: randomUUID() } : input;
     const payload: Partial<SupabaseVisitRow> = {
       id: visit.id,
       user_id: visit.userId,
@@ -168,81 +173,61 @@ export class SupabaseRestaurantVisitStore implements RestaurantVisitStore {
       updated_at: new Date().toISOString(),
     };
 
-    try {
-      const { data, error } = await this.client
-        .from("restaurant_visits")
-        .upsert(payload)
-        .select()
-        .single();
+    const { data, error } = await this.client
+      .from("restaurant_visits")
+      .upsert(payload)
+      .select()
+      .single();
+    if (error?.code === UNIQUE_VIOLATION && visit.visitDate) return this.joinVisit(payload, visit.visitDate);
+    if (error) throw new Error(`Failed to save visit: ${error.message}`);
+    return this.rowToVisit(data as SupabaseVisitRow);
+  }
 
-      if (error || !data) {
-        console.warn(
-          `[SupabaseRestaurantVisitStore] Supabase error (${error?.message}). Using in-memory fallback.`,
-        );
-        return this.memoryFallback.saveVisit(visit);
-      }
-
-      return this.rowToVisit(data as SupabaseVisitRow);
-    } catch (error) {
-      console.warn(
-        `[SupabaseRestaurantVisitStore] Network error (${error instanceof Error ? error.message : String(error)}). Using in-memory fallback.`,
-      );
-      return this.memoryFallback.saveVisit(visit);
-    }
+  /** One entry per place and day: the same visit logged from another device updates the first one. */
+  private async joinVisit(payload: Partial<SupabaseVisitRow>, visitDate: string): Promise<RestaurantVisitLog> {
+    const { id, ...changes } = payload;
+    const { data, error } = await this.client
+      .from("restaurant_visits")
+      .update(changes)
+      .eq("user_id", payload.user_id)
+      .eq("restaurant_id", payload.restaurant_id)
+      .eq("visit_date", visitDate)
+      .select()
+      .single();
+    if (error) throw new Error(`Failed to save visit: ${error.message}`);
+    // An entry moved to that day now lives in the other one.
+    await this.deleteVisit(id!, payload.user_id!);
+    return this.rowToVisit(data as SupabaseVisitRow);
   }
 
   async deleteVisit(visitId: string, userId: string): Promise<boolean> {
-    try {
-      const { data, error } = await this.client
-        .from("restaurant_visits")
-        .delete()
-        .eq("id", visitId)
-        .eq("user_id", userId)
-        .select();
-
-      const deletedFromSupabase = !error && Array.isArray(data) && data.length > 0;
-      const deletedFromMemory = await this.memoryFallback.deleteVisit(visitId, userId);
-      return deletedFromSupabase || deletedFromMemory;
-    } catch {
-      return this.memoryFallback.deleteVisit(visitId, userId);
-    }
+    const { data, error } = await this.client
+      .from("restaurant_visits")
+      .delete()
+      .eq("id", visitId)
+      .eq("user_id", userId)
+      .select();
+    if (error) throw new Error(`Failed to delete visit: ${error.message}`);
+    return data.length > 0;
   }
 
   async getUserTop4(userId: string): Promise<RestaurantCandidate[]> {
-    try {
-      const { data, error } = await this.client
-        .from("user_top4")
-        .select("restaurants")
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (error || !data) {
-        return this.memoryFallback.getUserTop4(userId);
-      }
-
-      return Array.isArray(data.restaurants) ? (data.restaurants as RestaurantCandidate[]) : [];
-    } catch {
-      return this.memoryFallback.getUserTop4(userId);
-    }
+    const { data, error } = await this.client
+      .from("user_top4")
+      .select("restaurants")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) throw new Error(`Failed to read Top 4: ${error.message}`);
+    return Array.isArray(data?.restaurants) ? (data.restaurants as RestaurantCandidate[]) : [];
   }
 
   async saveUserTop4(userId: string, restaurants: RestaurantCandidate[]): Promise<void> {
-    const list = restaurants.slice(0, 4);
-    try {
-      const { error } = await this.client
-        .from("user_top4")
-        .upsert({
-          user_id: userId,
-          restaurants: list,
-          updated_at: new Date().toISOString(),
-        });
-
-      if (error) {
-        await this.memoryFallback.saveUserTop4(userId, list);
-      }
-    } catch {
-      await this.memoryFallback.saveUserTop4(userId, list);
-    }
+    const { error } = await this.client.from("user_top4").upsert({
+      user_id: userId,
+      restaurants: restaurants.slice(0, 4),
+      updated_at: new Date().toISOString(),
+    });
+    if (error) throw new Error(`Failed to save Top 4: ${error.message}`);
   }
 
   async deleteUserData(userId: string): Promise<number> {
@@ -254,8 +239,7 @@ export class SupabaseRestaurantVisitStore implements RestaurantVisitStore {
     if (visits.error) throw new Error(`Failed to delete visits: ${visits.error.message}`);
     const top4 = await this.client.from("user_top4").delete().eq("user_id", userId);
     if (top4.error) throw new Error(`Failed to delete Top 4: ${top4.error.message}`);
-    const memoryCount = await this.memoryFallback.deleteUserData(userId);
-    return Math.max(visits.data?.length ?? 0, memoryCount);
+    return visits.data?.length ?? 0;
   }
 }
 

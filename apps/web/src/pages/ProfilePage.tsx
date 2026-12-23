@@ -444,7 +444,7 @@ export function ProfilePage() {
                             type="button"
                             onClick={() => {
                               if (confirm(tx("Are you sure you want to delete this visit?"))) {
-                                deleteVisitLog(log.id, user.id);
+                                deleteVisitLog(log.id, user.id, token || undefined);
                               }
                             }}
                             title={tx("Delete visit")}

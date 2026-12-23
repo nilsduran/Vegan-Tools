@@ -8,14 +8,14 @@
  */
 
 import { INGREDIENT_DICTIONARY, type IngredientDefinition } from "./ingredient-dictionary.js";
-import { findLikelyMisreadings, scanAnimalTerms, toLexiconTerm } from "./animal-lexicon.js";
+import { findLikelyMisreadings, scanAnimalTerms, toLexiconTerm, type AnimalTermMatch } from "./animal-lexicon.js";
 import type {
   Assurance,
   DietVerdict,
   IngredientFinding,
 } from "./schemas.js";
 
-export const CLASSIFIER_VERSION = "2026.12.1";
+export const CLASSIFIER_VERSION = "2026.12.2";
 
 function normalizeText(value: string): string {
   return value
@@ -53,7 +53,22 @@ export function lookupIngredients(text: string): IngredientFinding[] {
   });
 }
 
-const overlaps = (a: string, b: string) => a === b || a.includes(b) || b.includes(a);
+const containsTerm = (text: string, term: string) => ` ${text} `.includes(` ${term} `);
+/** Whole words only: "mousse" does not overlap "ou" (egg). */
+const overlaps = (a: string, b: string) => containsTerm(a, b) || containsTerm(b, a);
+
+const MATCH_REASONS: Record<AnimalTermMatch["source"], Record<AnimalTermMatch["status"], string>> = {
+  open_food_facts: {
+    non_vegetarian: "Open Food Facts lists this as an ingredient from a slaughtered animal.",
+    vegetarian: "Open Food Facts lists this as an animal-derived ingredient (dairy, egg or bee product).",
+    ambiguous: "",
+  },
+  hand_written: {
+    non_vegetarian: "This is meat, fish, seafood or another product from a slaughtered animal.",
+    vegetarian: "This is, or is made with, a dairy, egg or bee product.",
+    ambiguous: "This usually has an animal ingredient, although plant-based versions exist.",
+  },
+};
 
 /**
  * Merges the hand-written dictionary with the Open Food Facts animal lexicon:
@@ -68,17 +83,19 @@ function mergeWithAnimalLexicon(text: string, dictionary: IngredientFinding[]): 
     const namesPlantProduct = shielded.some((term) => overlaps(term, alias));
     return !namesPlantProduct || matches.some(({ term }) => overlaps(term, alias));
   });
-  const keptAliases = kept.map((finding) => toLexiconTerm(finding.matchedAlias));
+  const alreadyFound = (match: AnimalTermMatch) =>
+    kept.some((finding) =>
+      overlaps(match.term, toLexiconTerm(finding.matchedAlias)) &&
+      // "ous de lluç" (roe) says more than the "ous" (egg) inside it.
+      !(match.status === "non_vegetarian" && finding.status !== "non_vegetarian"));
   const added = matches
-    .filter(({ term }) => !keptAliases.some((alias) => overlaps(term, alias)))
-    .map(({ term, status }): IngredientFinding => ({
-      id: `off:${term}`,
+    .filter((match) => !alreadyFound(match))
+    .map(({ term, status, source }): IngredientFinding => ({
+      id: `${source === "open_food_facts" ? "off" : "menu"}:${term}`,
       name: term.charAt(0).toUpperCase() + term.slice(1),
       matchedAlias: term,
       status,
-      reason: status === "non_vegetarian"
-        ? "Open Food Facts lists this as an ingredient from a slaughtered animal."
-        : "Open Food Facts lists this as an animal-derived ingredient (dairy, egg or bee product).",
+      reason: MATCH_REASONS[source][status],
       substitutions: [],
     }));
   return [...kept, ...added];
@@ -127,11 +144,14 @@ function declaresPlantOrigin(normalizedText: string, alias: string): boolean {
   }
 }
 
-/** Dual-origin ingredients whose label states a plant source are not doubtful. */
+/**
+ * Dual-origin ingredients whose label states a plant source are not doubtful. Dishes
+ * ("flam de coco") are settled in animal-lexicon.ts: a plant flavour does not make them vegan.
+ */
 function resolveDeclaredPlantOrigins(text: string, findings: IngredientFinding[]): IngredientFinding[] {
   const normalized = normalizeText(text);
   return findings.map((finding) =>
-    finding.status === "ambiguous" && declaresPlantOrigin(normalized, finding.matchedAlias)
+    finding.status === "ambiguous" && !finding.id.startsWith("menu:") && declaresPlantOrigin(normalized, finding.matchedAlias)
       ? {
           ...finding,
           status: "vegan",
@@ -165,7 +185,7 @@ export function getIngredientDefinition(id: string): IngredientDefinition | unde
 
 export function splitTraces(text: string): { ingredients: string; traces: string[] } {
   const tracePattern =
-    /(?:may (?:also )?contain(?: traces of)?|traces? of|manufactured (?:in a facility|on equipment)[^.:;]*|made in a (?:factory|facility)[^.:;]*|packed in a facility[^.:;]*|pot contenir(?: traces de)?|traces? de|elaborat en una (?:fàbrica|línia|instal·lació)[^.:;]*|puede contener(?: trazas de)?|trazas? (?:de|posibles)|posibles trazas de|fabricado en[^.:;]*|kann (?:produktionsbedingt )?spuren (?:enthalten )?von|spuren von|hergestellt in einem betrieb[^.:;]*|peut contenir(?: des traces d[e'])?|traces? (?:d[e']|éventuelles d[e'])|fabriqué dans un atelier[^.:;]*|pu[oò] contenere(?: tracce di)?|tracce di)\s*:?\s*([^.;)]*?)(?:\s+enthalten)?(?=[.;)]|$)/gi;
+    /(?:may (?:also )?contain(?: traces of)?|traces? of|manufactured (?:in a facility|on equipment)[^.:;]*|made in a (?:factory|facility)[^.:;]*|packed in a facility[^.:;]*|pot contenir(?: traces de)?|traces? de|(?:elaborat|fabricat|envasat) en una (?:fàbrica|línia|instal·lació)[^.:;]*|puede contener(?: trazas de)?|trazas? (?:de|posibles)|posibles trazas de|fabricado en[^.:;]*|kann (?:produktionsbedingt )?spuren (?:enthalten )?von|spuren von|hergestellt in einem betrieb[^.:;]*|peut contenir(?: des traces d[e'])?|traces? (?:d[e']|éventuelles d[e'])|fabriqué dans un atelier[^.:;]*|pu[oò] contenere(?: tracce di)?|tracce di)\s*:?\s*([^.;)]*?)(?:\s+enthalten)?(?=[.;)]|$)/gi;
   const traces: string[] = [];
   const ingredients = text.replace(tracePattern, (full, captured: string) => {
     const value = (captured || full)

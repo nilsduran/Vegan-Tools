@@ -116,7 +116,7 @@ export class SupabaseMenuSourceStore implements MenuSourceStore {
           "Content-Type": upload.mimetype,
           "x-upsert": "false",
         }),
-        body: upload.buffer,
+        body: upload.buffer as Buffer<ArrayBuffer>,
       });
       if (!response.ok) {
         throw new Error(`Supabase menu source upload failed (${response.status}).`);
@@ -127,6 +127,45 @@ export class SupabaseMenuSourceStore implements MenuSourceStore {
         url: `/v1/menu-sources/${menuId}/${storedName}`,
       };
     }));
+  }
+
+  /** Deletes the originals uploaded before the given date; returns how many. */
+  async purgeOlderThan(cutoff: Date): Promise<number> {
+    type Entry = { name: string; id: string | null; created_at: string | null };
+    const list = async (prefix: string, offset: number) => {
+      const response = await fetch(new URL(`/storage/v1/object/list/${this.bucket}`, this.url), {
+        method: "POST",
+        headers: this.headers({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ prefix, limit: 1_000, offset }),
+      });
+      if (!response.ok) throw new Error(`Supabase menu source list failed (${response.status}).`);
+      return (await response.json()) as Entry[];
+    };
+    const listAll = async (prefix: string) => {
+      const entries: Entry[] = [];
+      for (let page: Entry[] = await list(prefix, 0); page.length > 0; page = await list(prefix, entries.length)) {
+        entries.push(...page);
+        if (page.length < 1_000) break;
+      }
+      return entries;
+    };
+
+    const expired: string[] = [];
+    // Folders (one per menu) come back without an id.
+    for (const folder of (await listAll("")).filter((entry) => !entry.id)) {
+      for (const file of await listAll(folder.name)) {
+        if (file.created_at && new Date(file.created_at) < cutoff) expired.push(`${folder.name}/${file.name}`);
+      }
+    }
+    for (let start = 0; start < expired.length; start += 100) {
+      const response = await fetch(new URL(`/storage/v1/object/${this.bucket}`, this.url), {
+        method: "DELETE",
+        headers: this.headers({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ prefixes: expired.slice(start, start + 100) }),
+      });
+      if (!response.ok) throw new Error(`Supabase menu source delete failed (${response.status}).`);
+    }
+    return expired.length;
   }
 
   async read(menuId: string, storedName: string) {

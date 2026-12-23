@@ -7,6 +7,9 @@
  * - Optional visit date: defaults to current date (YYYY-MM-DD), but can be unset for dateless visits.
  * - Star rating distribution histogram computation (0.5 to 5.0 in 10 half-star bins).
  * - "Top 4 Favorite Restaurants" pinned showcase.
+ *
+ * The diary lives on the device first. Each change is noted as pending until the account has it,
+ * so an entry made while the API is asleep or offline is sent the next time the diary opens.
  */
 
 import { useState, useEffect } from "react";
@@ -19,6 +22,7 @@ import {
   saveUserTop4Api,
 } from "../api";
 import { saveCachedRestaurants } from "./restaurantCache";
+import { generateSafeUUID } from "./uuid";
 
 export interface RestaurantVisitLog {
   id: string;
@@ -45,6 +49,7 @@ export interface RatingHistogramBin {
 }
 
 const STORAGE_DIARY_PREFIX = "vegan_tools_diary_";
+const STORAGE_PENDING_PREFIX = "vegan_tools_diary_pending_";
 const STORAGE_TOP4_PREFIX = "vegan_tools_top4_";
 
 const DIARY_UPDATED_EVENT = "vegan_tools_diary_updated";
@@ -58,6 +63,50 @@ function getTop4Key(userId: string): string {
   return `${STORAGE_TOP4_PREFIX}${userId}_v1`;
 }
 
+function getPendingKey(userId: string): string {
+  return `${STORAGE_PENDING_PREFIX}${userId}_v1`;
+}
+
+/** The database only takes UUIDs. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type PendingChange = "save" | "delete";
+
+/** Changes the account does not have yet, by visit id. */
+function getPendingChanges(userId: string): Record<string, PendingChange> {
+  try {
+    return JSON.parse(localStorage.getItem(getPendingKey(userId)) ?? "{}") as Record<string, PendingChange>;
+  } catch {
+    return {};
+  }
+}
+
+function setPendingChange(userId: string, visitId: string, change: PendingChange | undefined): void {
+  const { [visitId]: _previous, ...others } = getPendingChanges(userId);
+  localStorage.setItem(getPendingKey(userId), JSON.stringify(change ? { ...others, [visitId]: change } : others));
+}
+
+/**
+ * Entries from before December 2026 have ids the database rejected, so the account never got them.
+ * Done when reading, so that no screen ever holds an old id.
+ */
+function renewOldIds(userId: string, logs: RestaurantVisitLog[]): RestaurantVisitLog[] {
+  if (logs.every((log) => UUID.test(log.id))) return logs;
+  const renewed = logs.map((log) => {
+    if (UUID.test(log.id)) return log;
+    const id = generateSafeUUID();
+    setPendingChange(userId, id, "save");
+    return { ...log, id };
+  });
+  localStorage.setItem(getDiaryKey(userId), JSON.stringify(renewed));
+  return renewed;
+}
+
+function storeDiaryLogs(userId: string, logs: RestaurantVisitLog[], detail: Record<string, unknown> = {}): void {
+  localStorage.setItem(getDiaryKey(userId), JSON.stringify(logs));
+  window.dispatchEvent(new CustomEvent(DIARY_UPDATED_EVENT, { detail: { userId, ...detail } }));
+}
+
 export function getDiaryLogs(userId?: string): RestaurantVisitLog[] {
   if (!userId || typeof window === "undefined" || !window.localStorage) return [];
   try {
@@ -65,7 +114,7 @@ export function getDiaryLogs(userId?: string): RestaurantVisitLog[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      return parsed.sort((a, b) => {
+      return renewOldIds(userId, parsed).sort((a, b) => {
         // Entries with dates first, sorted descending
         if (a.visitDate && b.visitDate) {
           return new Date(b.visitDate).getTime() - new Date(a.visitDate).getTime();
@@ -143,7 +192,7 @@ export function saveVisitLog(input: SaveVisitLogInput, token?: string): Restaura
     logs[existingIndex] = updatedLog;
   } else {
     updatedLog = {
-      id: input.id || `visit_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      id: input.id || generateSafeUUID(),
       userId: input.userId,
       restaurantId: input.restaurantId,
       restaurantName: input.restaurantName,
@@ -163,53 +212,82 @@ export function saveVisitLog(input: SaveVisitLogInput, token?: string): Restaura
   }
 
   if (typeof window !== "undefined" && window.localStorage) {
-    localStorage.setItem(getDiaryKey(input.userId), JSON.stringify(logs));
-    window.dispatchEvent(
-      new CustomEvent(DIARY_UPDATED_EVENT, { detail: { userId: input.userId, log: updatedLog } }),
-    );
-  }
-
-  // Transparently sync with cloud backend if authenticated
-  if (token) {
-    saveUserVisitApi(
-      {
-        id: updatedLog.id,
-        userId: updatedLog.userId,
-        restaurantId: updatedLog.restaurantId,
-        restaurantName: updatedLog.restaurantName,
-        restaurantAddress: updatedLog.restaurantAddress,
-        restaurantImage: updatedLog.restaurantImage,
-        cuisine: updatedLog.cuisine,
-        visitDate: updatedLog.visitDate,
-        rating: updatedLog.rating,
-        notes: updatedLog.notes ?? "",
-        dishesTried: updatedLog.dishesTried ?? [],
-        tags: updatedLog.tags ?? [],
-      },
-      token,
-    ).catch((err) => {
-      console.warn("Could not sync visit log to cloud:", err);
-    });
+    setPendingChange(input.userId, updatedLog.id, "save");
+    storeDiaryLogs(input.userId, logs, { log: updatedLog });
+    if (token) void sendVisit(updatedLog, token);
   }
 
   return updatedLog;
+}
+
+/** Saves one visit to the account. If it fails, it stays pending for the next sync. */
+async function sendVisit(log: RestaurantVisitLog, token: string): Promise<void> {
+  const { userId } = log;
+  try {
+    const saved = await saveUserVisitApi(
+      {
+        id: log.id,
+        userId,
+        restaurantId: log.restaurantId,
+        restaurantName: log.restaurantName,
+        restaurantAddress: log.restaurantAddress,
+        restaurantImage: log.restaurantImage,
+        cuisine: log.cuisine,
+        visitDate: log.visitDate,
+        rating: log.rating,
+        notes: log.notes ?? "",
+        dishesTried: log.dishesTried ?? [],
+        tags: log.tags ?? [],
+      },
+      token,
+    );
+    const logs = getDiaryLogs(userId);
+    const current = logs.find((l) => l.id === log.id);
+    if (!current) {
+      // Deleted here while it was being saved.
+      setPendingChange(userId, saved.id, "delete");
+      return;
+    }
+    if (current.updatedAt !== log.updatedAt) return; // Edited meanwhile: that change is still pending.
+    setPendingChange(userId, log.id, undefined);
+    if (saved.id !== log.id) {
+      // The account already had this place and day, logged from another device.
+      storeDiaryLogs(
+        userId,
+        logs.filter((l) => l.id !== saved.id).map((l) => (l === current ? { ...l, id: saved.id } : l)),
+      );
+    }
+  } catch (err) {
+    console.warn("Could not sync visit log to cloud:", err);
+  }
+}
+
+async function sendVisitDeletion(id: string, userId: string, token: string): Promise<void> {
+  try {
+    await deleteUserVisitApi(id, userId, token);
+    setPendingChange(userId, id, undefined);
+  } catch (err) {
+    console.warn("Could not sync visit deletion to cloud:", err);
+  }
+}
+
+async function sendPendingChanges(userId: string, token: string): Promise<void> {
+  const logs = getDiaryLogs(userId);
+  for (const [id, change] of Object.entries(getPendingChanges(userId))) {
+    const log = logs.find((l) => l.id === id);
+    if (change === "delete") await sendVisitDeletion(id, userId, token);
+    else if (log) await sendVisit(log, token);
+    else setPendingChange(userId, id, undefined);
+  }
 }
 
 export function deleteVisitLog(id: string, userId: string, token?: string): void {
   if (!userId) return;
   const logs = getDiaryLogs(userId).filter((l) => l.id !== id);
   if (typeof window !== "undefined" && window.localStorage) {
-    localStorage.setItem(getDiaryKey(userId), JSON.stringify(logs));
-    window.dispatchEvent(
-      new CustomEvent(DIARY_UPDATED_EVENT, { detail: { userId, deletedId: id } }),
-    );
-  }
-
-  // Transparently sync deletion with cloud backend if authenticated
-  if (token) {
-    deleteUserVisitApi(id, userId, token).catch((err) => {
-      console.warn("Could not sync visit deletion to cloud:", err);
-    });
+    setPendingChange(userId, id, UUID.test(id) ? "delete" : undefined);
+    storeDiaryLogs(userId, logs, { deletedId: id });
+    if (token && UUID.test(id)) void sendVisitDeletion(id, userId, token);
   }
 }
 
@@ -217,6 +295,7 @@ export function deleteVisitLog(id: string, userId: string, token?: string): void
 export function clearLocalDiaryData(userId: string): void {
   try {
     localStorage.removeItem(getDiaryKey(userId));
+    localStorage.removeItem(getPendingKey(userId));
     localStorage.removeItem(getTop4Key(userId));
   } catch {
     // Storage unavailable (private mode): nothing to clear.
@@ -277,6 +356,7 @@ export async function syncUserDiaryFromCloud(userId: string, token?: string | nu
   if (!userId || typeof window === "undefined" || !window.localStorage) return [];
   if (!token) return getDiaryLogs(userId);
   try {
+    await sendPendingChanges(userId, token);
     const rawCloudVisits = await Promise.resolve(fetchUserVisits(userId, token));
     const cloudVisits = Array.isArray(rawCloudVisits) ? rawCloudVisits : [];
     if (cloudVisits.length === 0) return getDiaryLogs(userId);
@@ -287,15 +367,20 @@ export async function syncUserDiaryFromCloud(userId: string, token?: string | nu
       localMap.set(log.id, log);
     }
 
+    // What is still pending here is newer than what the account has.
+    const pending = getPendingChanges(userId);
     let modified = false;
     for (const remote of cloudVisits) {
+      if (pending[remote.id]) continue;
       const existing = localMap.get(remote.id);
       if (!existing) {
         localMap.set(remote.id, remote);
         modified = true;
       } else {
         if (new Date(remote.updatedAt).getTime() > new Date(existing.updatedAt).getTime()) {
-          localMap.set(remote.id, remote);
+          // Tags and photos are only kept on the device.
+          const tags = remote.tags?.length ? remote.tags : existing.tags;
+          localMap.set(remote.id, { ...existing, ...remote, tags });
           modified = true;
         }
       }
