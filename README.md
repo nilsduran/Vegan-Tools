@@ -7,7 +7,7 @@
 - 🍃 **Leaves Rating & Dining Diary**: Track visits, review dishes with a 0.5–5.0 leaf rating system, log meals ordered, and sync across devices.
 - 📖 **Plant-Based Cookbook & Cook Mode**: Explore authentic recipes with culinary tags (e.g. `🌶️ Picant`), step-by-step interactive **Cook Mode** with timers, and an AI-powered Recipe Veganizer.
 - 🔍 **Product Scanner ("Is this vegan?")**: Instant barcode lookup via Open Food Facts and camera-assisted OCR label checking with deterministic ingredient classification.
-- 📚 **Evidence-Led Resources**: Educational guides covering ethics, evidence-based nutrition ([VeganHealth.org](https://veganhealth.org)), documentaries, and sanctuary directories.
+- 📚 **Evidence-Led Resources**: Educational guides covering ethics, evidence-based nutrition ([VeganHealth.org](https://veganhealth.org)), documentaries, and effective animal advocacy organisations.
 - 🌐 **Bilingual (Catalan & English)**: Complete UI, classification, and recipe content localized in both Catalan and English.
 
 Live website: [vegantools.org](https://vegantools.org)
@@ -49,7 +49,7 @@ Live website: [vegantools.org](https://vegantools.org)
 - **Label photo OCR**: Photograph ingredient lists directly for instant offline/unlisted product verification.
 
 ### 📚 6. Resources & Ethical Manifesto
-- **Comprehensive knowledge base**: Structured guides on nutrition, ethical philosophy, recommended documentaries, literature, and animal sanctuaries.
+- **Comprehensive knowledge base**: Structured guides on nutrition, ethical philosophy, recommended documentaries, literature, and effective animal advocacy organisations.
 - **Strict ethical charter**: Adheres to the core tenets in [`docs/values.md`](docs/values.md) — anti-speciesism, safe space policy (zero images of animal exploitation), and zero-tracking privacy.
 
 ---

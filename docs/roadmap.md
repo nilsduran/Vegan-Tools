@@ -41,7 +41,7 @@ Backlog viu en tres blocs: **Ara** (màxim 5 ítems), **Després** (ordenat) i *
    - Resolt el 21-12-2026: paraules catalanes d'origen animal que no reconeixia (gambes, musclos, sípia, pop, sobrassada, fuet, llonganissa, conill, mató, brossa, albúmina…), més la L-cisteïna com a dubtosa (classificador `2026.12.1`).
    - Resolt el 22-12-2026: repàs de paraules de carta en català i castellà (classificador `2026.12.2`). En una llista a part de 130 plats amb ingredients animals, els que sortien «probablement vegà» passen de 51 a 5, i les que faltaven s'hi han afegit després. Queden paraules que soles no diuen prou («paella», «brou», «pizza», «paté»), i decidir si un plat dubtós per a les regles ha de baixar també a les cartes, on avui només compten les paraules segures.
 4. 🟠 **Pre-analitzar 100 cartes de Barcelona** perquè la primera visita trobi contingut a la memòria cau.
-5. 🟡 **Perfils de Liberapay i GitHub Sponsors** enllaçats des de `/about` (vegeu [`funding/funding-options.md`](./funding/funding-options.md)).
+5. 🟡 **Perfils de Liberapay i GitHub Sponsors** *(ajornat fins que hi hagi usuaris a qui demanar diners; decisió d'en Nils, 22-12-2026)*, enllaçats des de `/about` i des de `/resources`, al costat de les entitats recomanades (vegeu [`funding/funding-options.md`](./funding/funding-options.md)).
 6. 🟡 **Reclutar 20 persones de prova** i fer 5 converses de feedback abans de planificar la fase 2.
 7. 🟢 **Acabar la seguretat als taulers**: executar la migració `202612220001_closure_reports.sql` a Supabase, afegir HSTS i `X-Frame-Options` al lloc estàtic de Render i decidir si s'activa `MENU_SOURCE_RETENTION_DAYS=30`.
    - 🟠 Fer que les edicions de fitxes i els restaurants afegits els vegi tothom, amb límits per compte i un historial que permeti desfer-los (vegeu `decisions.md`, 22-12-2026). Avui no surten del dispositiu de qui els fa, encara que l'app digui «actualitzat». Va després de la branca `fix/privacy-and-menu-cache`, que canvia els mateixos fitxers.
@@ -60,22 +60,21 @@ Backlog viu en tres blocs: **Ara** (màxim 5 ítems), **Després** (ordenat) i *
 14. 🟡 **Glossari d'additius i ingredients** (`/glossari`), generat des de `ingredient-dictionary.ts`: contingut indexable i offline.
 15. 🟡 **Instagram (`@vegan_tools`)**: publicar contingut i després enllaçar-lo al peu, a la capçalera i a `/recursos`.
 16. 🟡 **Adhesius QR «Verificat per Vegan Tools»** per a locals 100 % vegans.
-17. 🟠 **Capa de santuaris i refugis al mapa** (`type: "sanctuary"`), amb pin propi, filtre i fitxa orientada a visita respectuosa, donacions i apadrinament.
-18. 🟠 **Taxonomia de tags i filtres, segona fase**: separar categories gastronòmiques d'atributs, unificar sinònims i aplicar-ho a dades, filtres i etiquetes (auditoria feta amb `npm run audit:cuisine-tags`).
-19. 🟡 **Capa «Desats» al mapa** per a la llista «Vull anar-hi», amb sincronització al compte i accés des del perfil.
-20. 🟠 **Accessibilitat (WCAG 2.2 AA): el que queda de l'auditoria del 22-12-2026**. Ja fet: diàlegs amb teclat, veredicte llegit en veu alta, noms i encapçalaments, i una prova que falla si apareix un error nou.
+17. 🟠 **Taxonomia de tags i filtres, segona fase**: separar categories gastronòmiques d'atributs, unificar sinònims i aplicar-ho a dades, filtres i etiquetes (auditoria feta amb `npm run audit:cuisine-tags`).
+18. 🟡 **Capa «Desats» al mapa** per a la llista «Vull anar-hi», amb sincronització al compte i accés des del perfil.
+19. 🟠 **Accessibilitat (WCAG 2.2 AA): el que queda de l'auditoria del 22-12-2026**. Ja fet: diàlegs amb teclat, veredicte llegit en veu alta, noms i encapçalaments, i una prova que falla si apareix un error nou.
     - 🟢 Obrir un restaurant de la llista de resultats amb el teclat: avui és un `<li onClick>` i no s'hi pot arribar (`MenuReaderPage.tsx`). És l'únic error que impedeix fer servir el mapa.
     - 🟢 `useDialog` a `EditRestaurantModal`.
     - 🟡 Canvis que es veuen, pendents que en Nils els validi: contrast de grisos i verds, botons petits (esborrar la cerca, «Has oblidat la contrasenya?»), enllaç per saltar al contingut.
     - 🟡 Tema fosc: té textos gairebé invisibles. Arreglar-lo o no oferir-lo a la beta.
     - 🟡 Pins del mapa sense nom, llista de locals abans de cercar, i una prova amb un lector de pantalla de veritat (escenari exploratori G).
-21. 🟠 **Racionalització de proveïdors de cerca** (`restaurant-search.ts`): de 4 proveïdors a un flux primari/secundari, mesurant cobertura abans i després.
-22. 🟡 **Unificar `AddRestaurantModal` i `EditRestaurantModal`** en un sol formulari.
-23. 🟠 **Mapa ràpid al mòbil** *(proposta, pendent que en Nils la validi: canvia el motor del mapa; cal tornar a mesurar quan s'apliqui l'ordre de fons preferit del 22-11-2026, perquè amb CARTO o Geoapify primer MapLibre només es carrega com a reserva)* (`RestaurantMap.tsx`, `MenuReaderPage.tsx`): en un mòbil de gamma mitjana el mapa triga uns 5 s a aparèixer i el fons uns 9 s (objectiu: 3 s). La pàgina `/map` descarrega 665 kB de JavaScript, i 290 kB són MapLibre. Passar a MapLibre sol (treure Leaflet, ~43 kB, i el pont `@maplibre/maplibre-gl-leaflet` 0.1.x) i mirar per què el contenidor del mapa espera. Cal reescriure pins, agrupació i finestres emergents, i provar-ho a mòbil.
-24. 🟡 **Portada més lleugera** *(proposta, pendent que en Nils la validi)*: LCP de 3,7 s en un mòbil de gamma mitjana (objectiu: 2,5 s). Al paquet inicial hi ha el client de Supabase (diàleg d'inici de sessió), el classificador i les cartes curades, i la portada no els necessita per pintar-se.
+20. 🟠 **Racionalització de proveïdors de cerca** (`restaurant-search.ts`): de 4 proveïdors a un flux primari/secundari, mesurant cobertura abans i després.
+21. 🟡 **Unificar `AddRestaurantModal` i `EditRestaurantModal`** en un sol formulari.
+22. 🟠 **Mapa ràpid al mòbil** *(proposta, pendent que en Nils la validi: canvia el motor del mapa; cal tornar a mesurar quan s'apliqui l'ordre de fons preferit del 22-11-2026, perquè amb CARTO o Geoapify primer MapLibre només es carrega com a reserva)* (`RestaurantMap.tsx`, `MenuReaderPage.tsx`): en un mòbil de gamma mitjana el mapa triga uns 5 s a aparèixer i el fons uns 9 s (objectiu: 3 s). La pàgina `/map` descarrega 665 kB de JavaScript, i 290 kB són MapLibre. Passar a MapLibre sol (treure Leaflet, ~43 kB, i el pont `@maplibre/maplibre-gl-leaflet` 0.1.x) i mirar per què el contenidor del mapa espera. Cal reescriure pins, agrupació i finestres emergents, i provar-ho a mòbil.
+23. 🟡 **Portada més lleugera** *(proposta, pendent que en Nils la validi)*: LCP de 3,7 s en un mòbil de gamma mitjana (objectiu: 2,5 s). Al paquet inicial hi ha el client de Supabase (diàleg d'inici de sessió), el classificador i les cartes curades, i la portada no els necessita per pintar-se.
 
 ### Fase 3 — Sostenibilitat
-25. 🟠 **Sol·licituds a EA Animal Welfare Fund i ACE Movement Grants** amb dades d'ús reals de les fases 1 i 2.
+24. 🟠 **Sol·licituds a EA Animal Welfare Fund i ACE Movement Grants** amb dades d'ús reals de les fases 1 i 2.
 
 ---
 
@@ -95,7 +94,6 @@ Sense data. No és una prohibició: es puja a «Després» quan tingui sentit.
 - 🔵 Hubs curats fora de Catalunya: es mantenen els existents i només se n'afegeixen a petició d'en Nils (Copenhaguen, 2026-12-04).
 - 🔵 Horaris en segon pla per reactivar «Obert ara» (cobertura > 90 %).
 - 🔵 Sincronització opcional amb OpenStreetMap (OAuth 2.0).
-- 🔵 Capa d'esdeveniments i jornades a santuaris.
 - 🔵 Rajoles de Barcelona en local (PMTiles).
 
 **Perfil i comunitat**

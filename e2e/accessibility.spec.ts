@@ -31,7 +31,6 @@ const KNOWN: Record<string, Known[]> = {
     { rule: "target-size", selector: ".search-clear-btn", why: "29 x 21 px; the minimum is 24 x 24" },
   ],
   resources: [
-    { rule: "color-contrast", selector: ".amazon-affiliate-disclaimer p", why: "#94a3b8 on the page, 2.47:1; the minimum is 4.5:1" },
   ],
   "sign-in dialog": [
     { rule: "color-contrast", selector: ".auth-mode-tabs button", why: "#64748b on #f1f5f9, 4.34:1" },
