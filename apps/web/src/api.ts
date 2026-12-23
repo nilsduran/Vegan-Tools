@@ -67,7 +67,18 @@ function normalizeMenuError(menu: MenuDraft): MenuDraft {
   return menu;
 }
 
+let authToken: string | null = null;
+
+/** The signed-in account's token (set by AuthProvider), sent with every request. */
+export function setAuthToken(token: string | null) {
+  authToken = token;
+}
+
 async function checkedFetch(input: string, init?: RequestInit): Promise<Response> {
+  // Only on writes: on a GET it would add a preflight round trip for nothing.
+  if (authToken && init?.method && init.method !== "GET") {
+    init = { ...init, headers: { Authorization: `Bearer ${authToken}`, ...(init?.headers as Record<string, string> | undefined) } };
+  }
   let response: Response;
   const url = `${API_URL}${input}`;
   try {

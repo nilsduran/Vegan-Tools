@@ -23,6 +23,44 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-23 — Còpies de seguretat a mà, provades cada vegada
+
+- **Encàrrec.** Una manera senzilla i provada de copiar les dades de producció i restaurar-les. **(Nils, transmès per una altra sessió)** Els detalls següents són **(deduït)**.
+- **`npm run backup`** ([`backup.md`](./backup.md)): un script de Node amb la mateixa clau secreta que l'API. Descartats la CLI de Supabase (demana Docker engegat i la contrasenya de la base de dades) i `pg_dump` (s'ha d'instal·lar, i també la demana); cap dels dos copia els fitxers d'Storage.
+- **Una còpia només és bona si s'ha pogut restaurar.** En acabar, l'script la restaura en un Postgres incrustat i buit, amb les migracions del repositori, i compara totes les files. Si falta res, la carpeta queda marcada com a incompleta i no es pot restaurar.
+- **Restaurar no esborra res**: torna a posar el que falta o ha canviat, i deixa el que és nou. Qui ha esborrat el compte després de la còpia no torna, ni les seves dades, si no es demana (només cal en un projecte nou).
+- **Les contrasenyes no es copien** (l'API de Supabase no les dona). Amb Google s'entra igual; amb contrasenya, cal fer-ne una de nova.
+- **Taules noves: cal un `grant` explícit a `service_role`.** Des del 30-10-2026 Supabase no els dona accés sol, i sense això l'API rep «permission denied». `usage_counters` és del novembre: probablement no ha comptat mai res a producció; ho arregla la migració `202612230101_backup_restore.sql`. Un test falla si una taula nova no té el permís o no és a la còpia.
+- **Pendent d'en Nils**: la pàgina de privacitat promet «eliminació permanent», però un compte esborrat continua a les còpies fins que s'esborren (la guia proposa tres mesos).
+- **Comprovat** només amb dades inventades i un Supabase simulat. Falta la primera còpia real, que fa en Nils.
+
+---
+
+## 2026-12-22 — Spikes: aportacions que no es desaven, CI, paraules catalanes i accessibilitat
+
+- **Encàrrec.** Buscar temes importants que no fossin a cap tasca en marxa i resoldre'ls. **(Nils)** La tria i la resta de punts són **(deduït)**.
+- **Cap visita del diari no s'havia desat mai al compte**: l'app creava ids com `visit_1734…` i la columna només accepta UUID. Tampoc les ressenyes amb mitja fulla (la columna era un enter d'1 a 5, i l'app puntua de 0,5 a 5). L'API amagava l'error, en feia una còpia en memòria i responia que tot anava bé. Comprovat amb les migracions en un Postgres incrustat, no a producció.
+- **Un magatzem de Supabase no fa veure que ha desat.** Si falla, l'API respon amb error. El diari viu primer al dispositiu, i cada canvi queda pendent fins que el compte el té; així també es recuperen les visites antigues. Les etiquetes i les fotos d'una visita encara es queden només al dispositiu.
+- **Els magatzems es proven amb un Postgres de debò** (`real-schema.test.ts`, PGlite, només per a tests): és el quart error d'aquesta mena que els magatzems en memòria no podien veure. Tota taula on la gent escrigui hi necessita un cas.
+- **Les correccions de restaurants les veu tothom: només hi ha una versió de cada fitxa.** Les contribucions s'han de limitar perquè una persona amb mala fe no ho pugui destrossar tot, i en Nils anirà fent còpies de seguretat de tant en tant. **(Nils)** Encara no està fet: avui editar una fitxa o afegir un local només canvia el dispositiu de qui ho fa. Dels locals del mapa el servidor ho descarta, i dels curats ho desa però no ho llegeix ningú.
+- **Forma proposada per a les correccions (deduït, per validar)**: cada canvi es desa com una entrada nova amb autor i data, i la fitxa n'és la suma; així es pot desfer un canvi, o tots els d'un compte, sense recórrer a una còpia de seguretat. Límit diari per compte. Pujar un local a «100 % vegà» o tancar-lo demana dues persones; baixar-lo, una.
+- **CI**: Chromium s'instal·la sense `--with-deps`. La imatge ja té les biblioteques; `apt` només hi afegia fonts, i un mirall lent va gastar els 20 minuts d'una execució. Descartat desar el navegador a la memòria cau: es baixa en uns 10 s.
+- **Versions majors**: TypeScript 7 ja compila amb els tipus d'ara. `jsdom` ha d'anar a l'arrel, al costat de Vitest, que és qui el carrega. La CLI de Capacitor 9 es descarta: demana Node 24 i les apps natives estan aparcades. Les PR de Dependabot de totes dues s'han tancat el 23-12-2026; les de GitHub Actions i `concurrently` s'han fusionat. **(Nils ho ha delegat)**
+- **Classificador `2026.12.2`**: les paraules de carta en català i castellà són en una llista escrita a mà (`menu-terms.ts`), perquè el lèxic d'Open Food Facts descriu productes envasats. Un plat que només a vegades porta ingredients animals (croquetes, canelons) surt com a dubtós, mai «no vegà». Les paraules que xoquen amb una altra llengua («be», «raps») només compten amb context.
+- **Accessibilitat: tot diàleg nou fa servir `useDialog`** (`utils/dialog.ts`: el focus hi entra i no en surt, Escape el tanca i el focus torna on era), i un resultat que surt lluny del focus es llegeix amb `useAnnouncement`. Falta `EditRestaurantModal`, que altres branques estan canviant.
+- **`e2e/accessibility.spec.ts` falla si apareix un problema nou** (axe, tema clar i perfil mòbil). Porta una llista de 7 errors acceptats que només es pot escurçar. Axe no ho veu tot: que la llista de resultats no es pot obrir amb el teclat va sortir recorrent la pàgina amb el tabulador, no de l'eina.
+- **Pendent d'en Nils: els canvis d'accessibilitat que es veuen** (grisos i verds més foscos, botons de 24 px com a mínim, enllaç per saltar al contingut) i el tema fosc, que té textos gairebé invisibles. Vegeu el punt 20 del roadmap.
+
+---
+
+## 2026-12-22 — Seguretat: què necessita compte
+- **Modificar res que vegin els altres demana compte** (correccions i notes de cartes publicades, pujades que entren a la memòria compartida). Sense compte es continua podent llegir i analitzar cartes. **(Nils va demanar arreglar-ho tot; el criteri és la recomanació de l'auditoria)**
+- **Cartes llegides sense compte**: es comparteixen només si surten del web que el servidor ja coneix d'aquell restaurant. Si l'API s'acaba de despertar i no el coneix, no es comparteix. **(deduït)**
+- **Tancaments**: calen dos comptes. **Productes**: una aportació no pot fer un veredicte més permissiu. **(deduït)**
+- **Ubicació**: s'ha tret `ip-api.com`; sense capçaleres de l'hoster, Barcelona. **(deduït)**
+- **Originals pujats**: l'esborrat només s'activa amb `MENU_SOURCE_RETENTION_DAYS`, perquè no es pot desfer. **(deduït)**
+- **Pendent**: capçaleres HSTS i anti-marcs del web (tauler de Render). Els avisos d’`npm audit` que queden són els de l’entrada de dependències.
+
 ## 2026-12-22 — Un tauler local per saber qui fa què
 
 - **Encàrrec.** Un organitzador comú perquè els xats en paral·lel no dupliquin feina. **(Nils, transmès per una altra sessió)** Avui dos xats han fet els mateixos arranjaments en dues branques.

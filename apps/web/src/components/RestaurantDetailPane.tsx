@@ -30,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { t, tx, useLanguage } from "../i18n";
+import { useAnnouncement } from "../utils/announce";
 import { formatOpeningHours } from "../utils/openingHours";
 import { evaluateOpeningHours, shortAddress } from "@vegan-tools/domain";
 import { getDirectionsUrl } from "../utils/navigation";
@@ -373,6 +374,8 @@ export function RestaurantDetailPane({
     }
   };
 
+  useAnnouncement(copiedAddress ? tx("Address copied!") : copiedShare ? tx("Copied!") : undefined);
+
   const directionsUrl = getDirectionsUrl(restaurant);
 
   return (
@@ -434,7 +437,15 @@ export function RestaurantDetailPane({
         {restaurant.address && (
           <div
             className="detail-info-row clickable-address-row"
+            role="button"
+            tabIndex={0}
+            aria-label={`${tx("Copy address")}: ${shortAddress(restaurant.address)}`}
             onClick={handleCopyAddress}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              void handleCopyAddress();
+            }}
             style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: "0.5rem" }}
             title={tx("Copy address")}
           >
@@ -535,6 +546,7 @@ export function RestaurantDetailPane({
             onClick={handleToggleLiked}
             title={tx("Liked")}
             aria-label={tx("Liked")}
+            aria-pressed={isLikedState}
             style={{
               flex: 1,
               display: "flex",
@@ -559,6 +571,7 @@ export function RestaurantDetailPane({
             onClick={handleToggleWantToGo}
             title={tx("Want to go")}
             aria-label={tx("Want to go")}
+            aria-pressed={isWantToGoState}
             style={{
               flex: 1,
               display: "flex",

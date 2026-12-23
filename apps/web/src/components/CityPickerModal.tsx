@@ -9,6 +9,7 @@ import { useState, useEffect, useRef } from "react";
 import { Check, Crosshair, LoaderCircle, MapPin, Search, X } from "lucide-react";
 import { FEATURED_CITY_HUBS, type FeaturedCityHub } from "@vegan-tools/domain";
 import { tx } from "../i18n";
+import { useDialog } from "../utils/dialog";
 
 export interface SelectedCity {
   name: string;
@@ -181,6 +182,8 @@ export function CityPickerModal({
     };
   }, [searchQuery]);
 
+  const dialogRef = useDialog(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const normalizedCurrent = currentCity.trim().toLowerCase();
@@ -218,6 +221,8 @@ export function CityPickerModal({
     <div
       className="auth-dialog-backdrop"
       onClick={onClose}
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="city-picker-title"
@@ -236,7 +241,7 @@ export function CityPickerModal({
         </button>
 
         <header className="auth-dialog-header" style={{ marginBottom: "1.2rem" }}>
-          <div className="auth-dialog-leaf-badge">📍</div>
+          <div className="auth-dialog-leaf-badge" aria-hidden="true">📍</div>
           <h2 id="city-picker-title" style={{ fontSize: "1.35rem", margin: "0.4rem 0 0.2rem" }}>
             {tx("Select city")}
           </h2>
@@ -278,6 +283,7 @@ export function CityPickerModal({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={tx("Search city")}
+            aria-label={tx("Search city")}
             autoFocus
             style={{
               width: "100%",
