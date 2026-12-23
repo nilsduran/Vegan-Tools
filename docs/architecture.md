@@ -146,7 +146,7 @@ Photos, links, product and brand searches, labels and menus share one fallback p
 
 ### Restaurants & Discovery
 - `GET /health` — Health check endpoint (`200 OK`).
-- `GET /v1/location/approximate` — Location from the hosting edge's geo headers, or Barcelona. The visitor's IP is never sent to a third party.
+- `GET /v1/location/approximate` — Approximate location from the hosting proxy's headers, or Barcelona. The visitor's IP is never sent to a third party.
 - `GET /v1/restaurants/curated` — Featured curated restaurants sorted by user distance.
 - `GET /v1/restaurants/search` — Search restaurants by name, keywords, radius, and coordinates.
 - `POST /v1/restaurants/resolve` — Resolve place identity and verified official website via AI search grounding.
@@ -231,7 +231,7 @@ When evaluating product packages, barcode registries, and restaurant menus, sour
 - **One account is not enough** to close a place (two are needed) or to make a product verdict more permissive.
 - **Text from outside is never HTML**: restaurant names come from OpenStreetMap. The production web build also carries a Content Security Policy (`vite.config.ts`).
 - **Downloaded HTML** is parsed with linear-time helpers (`html-scan.ts`) and capped while it downloads.
-- **Rate limits** count the address set by the edge (`client-address.ts`), never `X-Forwarded-For`. If the API leaves Render, change it there.
+- **Rate limits** count the address set by the edge (`client-ip.ts`), never `X-Forwarded-For`. If the API leaves Render, change it there.
 
 ---
 

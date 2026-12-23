@@ -40,10 +40,13 @@ export interface VenueStore {
   getCuratedVenues(hub?: string): Promise<VenueRecord[]>;
   saveVenue(venue: VenueRecord, actorId: string, eventType: string, evidence?: string): Promise<void>;
   markVenueClosed(venueId: string, actorId: string, reason: string, evidence?: string): Promise<void>;
+  /** One person's report hides nothing; the venue closes when a second person agrees. */
+  reportVenueClosed(venueId: string, actorId: string, reason: string): Promise<{ closed: boolean }>;
   isTombstone(id: string, name?: string): Promise<boolean>;
-  /** Records one account's closure report; returns how many accounts have reported it. */
-  reportClosure(venueId: string, userId: string): Promise<number>;
 }
+
+const CLOSURE_REPORTS_NEEDED = 2;
+const CLOSURE_REPORT_DAYS = 180;
 
 export class MemoryVenueStore implements VenueStore {
   private venues = new Map<string, VenueRecord>();
@@ -68,12 +71,6 @@ export class MemoryVenueStore implements VenueStore {
         version: 1,
       });
     }
-  }
-
-  async reportClosure(venueId: string, userId: string): Promise<number> {
-    const reporters = this.closureReports.get(venueId) ?? new Set<string>();
-    this.closureReports.set(venueId, reporters.add(userId));
-    return reporters.size;
   }
 
   async getVenue(id: string): Promise<VenueRecord | undefined> {
@@ -120,7 +117,7 @@ export class MemoryVenueStore implements VenueStore {
 
   async getCuratedVenues(hub?: string): Promise<VenueRecord[]> {
     return Array.from(this.venues.values()).filter(
-      (v) => v.isFeatured && v.status === "verified_active" && (!hub || v.cityHub === hub),
+      (v) => v.isFeatured && v.isVegan && v.status === "verified_active" && (!hub || v.cityHub === hub),
     );
   }
 
@@ -144,6 +141,16 @@ export class MemoryVenueStore implements VenueStore {
       actor: actorId,
       timestamp: new Date().toISOString(),
     });
+  }
+
+  async reportVenueClosed(venueId: string, actorId: string, reason: string) {
+    if (await this.isTombstone(venueId)) return { closed: true };
+    const reporters = this.closureReports.get(venueId) ?? new Set<string>();
+    reporters.add(actorId);
+    this.closureReports.set(venueId, reporters);
+    if (reporters.size < CLOSURE_REPORTS_NEEDED) return { closed: false };
+    await this.markVenueClosed(venueId, actorId, reason);
+    return { closed: true };
   }
 
   async markVenueClosed(
@@ -174,27 +181,16 @@ export class MemoryVenueStore implements VenueStore {
   }
 }
 
+/** Only 100 % vegan places can be featured, whatever the stored row says. */
+function isFeaturedRow(row: { is_featured?: boolean; classification?: string }): boolean {
+  return row.is_featured === true && row.classification === "100_percent_vegan";
+}
+
 export class SupabaseVenueStore implements VenueStore {
   constructor(
     private readonly client: SupabaseClient,
     private readonly fallback: VenueStore = new MemoryVenueStore(),
   ) {}
-
-  async reportClosure(venueId: string, userId: string): Promise<number> {
-    try {
-      const saved = await this.client
-        .from("venue_closure_reports")
-        .upsert({ venue_id: venueId, user_id: userId });
-      const counted = await this.client
-        .from("venue_closure_reports")
-        .select("user_id", { count: "exact", head: true })
-        .eq("venue_id", venueId);
-      if (!saved.error && !counted.error && typeof counted.count === "number") return counted.count;
-    } catch {
-      // Table not there yet or database unreachable: count in this process.
-    }
-    return this.fallback.reportClosure(venueId, userId);
-  }
 
   async getVenue(id: string): Promise<VenueRecord | undefined> {
     try {
@@ -218,7 +214,7 @@ export class SupabaseVenueStore implements VenueStore {
         tags: data.tags,
         isVegan: data.classification === "100_percent_vegan",
         isVegetarian: data.classification === "vegetarian",
-        isFeatured: data.is_featured,
+        isFeatured: isFeaturedRow(data),
         status: data.status,
         version: data.version,
         rating: data.rating,
@@ -294,7 +290,7 @@ export class SupabaseVenueStore implements VenueStore {
         tags: row.tags,
         isVegan: row.classification === "100_percent_vegan",
         isVegetarian: row.classification === "vegetarian",
-        isFeatured: row.is_featured,
+        isFeatured: isFeaturedRow(row),
         status: row.status,
         version: row.version,
         rating: row.rating,
@@ -329,7 +325,7 @@ export class SupabaseVenueStore implements VenueStore {
         latitude: venue.latitude,
         longitude: venue.longitude,
         classification: venue.isVegan ? "100_percent_vegan" : venue.isVegetarian ? "vegetarian" : "veg_friendly",
-        is_featured: venue.isFeatured ?? false,
+        is_featured: venue.isFeatured === true && venue.isVegan === true,
         status: venue.status,
         cuisine_type: venue.cuisine || "mediterranean",
         tags: venue.tags || [],
@@ -351,6 +347,29 @@ export class SupabaseVenueStore implements VenueStore {
     } catch {
       await this.fallback.saveVenue(venue, actorId, eventType, evidence);
     }
+  }
+
+  async reportVenueClosed(venueId: string, actorId: string, reason: string) {
+    if (await this.isTombstone(venueId)) return { closed: true };
+    try {
+      // One row per person and place, with no foreign key: most places are not in "venues".
+      const { error } = await this.client
+        .from("venue_closure_reports")
+        .upsert({ venue_id: venueId, user_id: actorId, created_at: new Date().toISOString() });
+      if (error) return this.fallback.reportVenueClosed(venueId, actorId, reason);
+
+      const since = new Date(Date.now() - CLOSURE_REPORT_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      const { data, error: readError } = await this.client
+        .from("venue_closure_reports")
+        .select("user_id")
+        .eq("venue_id", venueId)
+        .gte("created_at", since);
+      if (readError || (data ?? []).length < CLOSURE_REPORTS_NEEDED) return { closed: false };
+    } catch {
+      return this.fallback.reportVenueClosed(venueId, actorId, reason);
+    }
+    await this.markVenueClosed(venueId, actorId, reason);
+    return { closed: true };
   }
 
   async markVenueClosed(

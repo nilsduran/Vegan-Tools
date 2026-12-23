@@ -10,6 +10,16 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-23 — Fusió de contribucions, seguretat i privacitat
+
+- **Encàrrec.** Ajuntar les tres branques, que canviaven els mateixos fitxers. **(Nils)** El criteri de cada punt és **(deduït)**.
+- **Tancar un local**: dues persones en 180 dies, amb els avisos a `venue_closure_reports`, que no depèn de la taula `venues`. Substitueix el que diu l'entrada de privacitat: els avisos dels locals del mapa ja no es perden quan l'API es reinicia. El tancament en si, per a aquests locals, encara és només en memòria.
+- **Mentre no s'executi la migració `202612220001`, els avisos de tancament només són en memòria.** Cal executar-la abans de desplegar.
+- **Límits de peticions**: `CF-Connecting-IP` només compta a Render (variable `RENDER`); fora d'allà la podria escriure el client. En IPv6 es compta per xarxa /64.
+- **Un sol compte no pot pujar un local a vegà o vegetarià**, només baixar-lo.
+
+---
+
 ## 2026-12-22 — Spikes: aportacions que no es desaven, CI, paraules catalanes i accessibilitat
 
 - **Encàrrec.** Buscar temes importants que no fossin a cap tasca en marxa i resoldre'ls. **(Nils)** La tria i la resta de punts són **(deduït)**.
@@ -23,7 +33,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Classificador `2026.12.2`**: les paraules de carta en català i castellà són en una llista escrita a mà (`menu-terms.ts`), perquè el lèxic d'Open Food Facts descriu productes envasats. Un plat que només a vegades porta ingredients animals (croquetes, canelons) surt com a dubtós, mai «no vegà». Les paraules que xoquen amb una altra llengua («be», «raps») només compten amb context.
 - **Accessibilitat: tot diàleg nou fa servir `useDialog`** (`utils/dialog.ts`: el focus hi entra i no en surt, Escape el tanca i el focus torna on era), i un resultat que surt lluny del focus es llegeix amb `useAnnouncement`. Falta `EditRestaurantModal`, que altres branques estan canviant.
 - **`e2e/accessibility.spec.ts` falla si apareix un problema nou** (axe, tema clar i perfil mòbil). Porta una llista de 7 errors acceptats que només es pot escurçar. Axe no ho veu tot: que la llista de resultats no es pot obrir amb el teclat va sortir recorrent la pàgina amb el tabulador, no de l'eina.
-- **Pendent d'en Nils: els canvis d'accessibilitat que es veuen** (grisos i verds més foscos, botons de 24 px com a mínim, enllaç per saltar al contingut) i el tema fosc, que té textos gairebé invisibles. Vegeu el punt 20 del roadmap.
+- **Pendent d'en Nils: els canvis d'accessibilitat que es veuen** (grisos i verds més foscos, botons de 24 px com a mínim, enllaç per saltar al contingut) i el tema fosc, que té textos gairebé invisibles. Vegeu el punt d'accessibilitat del roadmap.
 
 ---
 
@@ -56,6 +66,38 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-22 — Destacats a l'inici i direcció de disseny
+
+- **A l'inici (portada i mapa sense cerca) només surten els destacats**, amb un màxim de 20 per ciutat a les grans. Substitueix el límit de 10. **(Nils)** Per això els 5 locals de Barcelona i els 6 de Copenhaguen que ja eren al catàleg passen a destacats. **(deduït)**
+- **Tots els destacats han de tenir imatge.** **(Nils)** Ho comproven un test i `audit:pins`.
+- **L'anell daurat del pin es manté**: vol dir «destacat», i al principi el porten tots. Un pin verd sense anell és un local vegà trobat en cercar. **(deduït)**
+- **Ampliar el catàleg, també amb locals no 100 % vegans**, va al roadmap i no es fa ara. **(Nils)**
+- **Disseny**: de quatre propostes (A Afinat, B Parada de mercat, C Etiqueta, D Cartell), en Nils prefereix l'A, amb marge per explorar-la. De les quatre variants de l'A (Lletra, Color, Forma, Fotografia), les que més li agraden són Lletra i Fotografia, amb més pes de Lletra. **(Nils)**
+- **De les combinacions, la preferida és «Mana la lletra»**, sobretot l'inici del mòbil. Condicions: títols més petits; pins amb icona, mai amb fotos de plats; la carta plat per plat, més semblant a les propostes anteriors que al quadrat de color; i «Comprendre el veganisme» en poc espai vertical. **(Nils)**
+- **Segona volta**: la carta va amb targetes; «Comprendre el veganisme» és només un títol que porta a la pàgina; els destacats són daurats i prou, sense estrella. **(Nils)** Si els destacats són daurats, els pins vegetarians no poden ser ambre. **(deduït)** Les icones de cuina es revisen (emojis, de línia o pròpies): per decidir.
+- **Tercera volta dels pins**: el daurat ha de semblar una resplendor, no un groc pla, i no s'ha de confondre amb «vegetarià»; menys colors i una llegenda senzilla; el local obert només es fa més gran, sense canviar de color; la puntuació s'ha de veure. A l'ordinador, els destacats s'alineen amb la resta. A l'escàner, la paraula «Vegetarià» va marcada com amb un retolador groc. **(Nils)** Proposta: un sol verd, ple si és vegà, mig ple si és vegetarià i buit si no ho és, i «Carta mixta» en lloc de «Amb opcions veganes». **(deduït, per confirmar)** Les categories de cuina s'estudien en una sessió a part.
+- **Quarta volta dels pins**: vora daurada amb una resplendor suau; puntuació centrada; tots de la mateixa mida menys l'obert; tres colors diferents per a vegà, vegetarià i la resta (descartats el ple/mig/buit i el segon to); icones en color, emojis o pròpies, quan hi hagi les cuines. La fulla partida per a «vegetarià» no convenç. **(Nils)**
+- **Cinquena volta**: la puntuació va a la base del pin, sota la icona i sobre la punta; el color, per decidir. Les banderes, més juntes. **(Nils)** Els tres botons de l'inici no poden ser franges de colors diferents enganxades: mesuraven igual (64 px), però la separació clara es fonia amb el verd clar i el del mig semblava més gruixut. **(comprovat)**
+- **Sisena volta**: el brot per a «vegetarià» (gairebé segur); puntuació blanca o del color del pin, més petita i sempre dins del pin, visible només en fer zoom; 11 px entre banderes. Els botons de l'inici encara no: cap de les caixes amb icona no fa «wow». **(Nils)**
+- **Setena volta**: puntuació blanca i mitjana, amb la icona en un cercle i el número en una càpsula a sota (descartats l'envolupant convexa i el pin blanc interior); un punt més de brillantor i ombra als destacats. De l'inici, s'itera sobre «El resultat a la vista» (l'escàner gran i dos de petits, amb dibuixos); descartats el codi de barres gegant, «On ets?» i «Damunt la taula». **(Nils)**
+- **Colors de vegetarià i carta mixta**: per triar. Mesurat: cap taronja no s'allunya alhora del verd i del daurat (fosc, s'acosta al verd amb daltonisme; clar, al daurat), i el lila sí. **(comprovat)**
+- **Un destacat ha de ser 100 % vegà.** **(Nils)** Ja ho comprovaven un test i `audit:pins` per als locals curats; ara l'API tampoc accepta com a destacat un local de la base de dades que no ho sigui.
+- **Vegetarià ja no porta la llet ratllada**, que volia dir el contrari: porta l'ou, com ja feia la carta. **(Nils assenyala l'error; la icona és deduïda)**
+- **Títol de la portada: «És vegà?»** en lloc de «Què vols menjar avui?», que era massa restrictiu i feia pensar en un cercador de restaurants com HappyCow. **(Nils demana el canvi)** «És vegà?» no el va convèncer. Ara és «El dia a dia vegà, més fàcil», que surt als mockups que ha donat per bons. **(deduït)**
+
+---
+
+## 2026-12-22 — Privacitat, límits, tancaments i memòria cau de cartes
+
+- **Encàrrec.** Resoldre els tres punts de privacitat i seguretat i deixar a punt la preanàlisi de cartes. **(Nils)**
+- **La IP ja no surt de l'API.** S'ha tret `ip-api.com`. Qui no dona permís d'ubicació ni tria ciutat comença a Barcelona. **(deduït, era una de les opcions del roadmap)**
+- **Els límits de peticions compten per `CF-Connecting-IP`**, que posa Cloudflare davant de Render, i no per `X-Forwarded-For`, que escriu el client. Comprovat en viu: canviar `X-Forwarded-For` posava el comptador a zero, i enviar un `CF-Connecting-IP` propi dona 403. En IPv6 es compta per xarxa /64. Si algun dia l'API surt de darrere de Cloudflare, cal revisar `client-ip.ts`. **(comprovat)**
+- **Tancar un restaurant demana dues persones** en 180 dies. Qui ho indica deixa de veure'l al seu dispositiu. Els locals que no són a la taula `venues` (la majoria dels d'OpenStreetMap) només guarden els avisos en memòria, fins que l'API es reinicia. Per desfer un tancament: a Supabase, tornar `venues.status` a `verified_active` i esborrar la fila de `venue_external_mappings`. **(deduït)**
+- **La memòria cau compartida de cartes no havia funcionat mai a producció**: es llegien dues columnes que no existeixen (`payload`, `saved_at`) i l'error quedava amagat. Les 12 cartes més recents donaven 404. Ara es llegeixen bé i els errors surten al registre. **(comprovat)**
+- **Una carta es troba encara que el local vingui d'un altre proveïdor**: mateix nom i a menys de 300 m, la mateixa regla que els locals curats. Una altra botiga de la mateixa cadena no hi coincideix. **(deduït)**
+- **No se serveixen cartes desades abans del 22-12-2026 d'un local marcat vegà o vegetarià que no sigui curat**: podien tenir tots els plats marcats com a vegans per error. **(deduït)**
+
+---
 ## 2026-12-22 — Velocitat del veredicte de productes i de l'anàlisi de cartes
 
 - **Encàrrec.** Millorar la velocitat dels dos colls d'ampolla: saber si una cosa és vegana, i l'anàlisi de la carta. **(Nils)** La resta de punts són **(deduït)**.
@@ -64,6 +106,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Un codi de barres només és en una base d'Open Facts**: es respon amb la primera que el té, sense esperar les altres.
 - **Gemini saturat o sense quota** (`gemini.ts`): sense quota es passa al model següent de seguida; si un model triga massa, se n'engega un altre alhora i guanya el primer. Pot gastar una petició més.
 - **Fotos de més de 700 kB** es redueixen al dispositiu abans d'enviar-les (2048 px; 3072 px les cartes). El codi de barres es busca abans a la foto sencera amb els formats habituals, i després a una còpia reduïda amb tots.
+
 
 ## 2026-12-22 — Adreces curtes, fotos i ronda de disseny
 - **Adreces**: sempre «Carrer, número, població», amb una sola funció (`shortAddress`, a `packages/domain`). Mai «Catalunya, Espanya» ni una ciutat repetida, en cap idioma. **(Nils)** Tampoc codi postal, comarca ni barri. **(deduït)** A l'enllaç d'indicacions s'hi envia l'adreça sencera, que no es veu.
@@ -174,6 +217,20 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Mida i forma uniformes**: viatges d'una persona que travessen diverses funcionalitats, 6–8 passos, ~10 minuts, la mateixa plantilla, més quatre criteris transversals automàtics. Previstos: A (fet), B carta pròpia i publicar-la, C escàner, D sortir a menjar i apuntar-ho, E aportar un restaurant, F primera visita i compte, G teclat i lector de pantalla. **(Nils va demanar més escenaris i interacció entre funcionalitats; la llista és deduïda)**
 - **Res no es desa**: API en memòria que mai es reutilitza, perfil de navegador net i guarda que bloqueja qualsevol altra escriptura. **(Nils)**
 - **Primeres troballes de l'escenari A** (dades de prova, escriptori i mòbil), encara sense corregir: un error de JavaScript `getZoom` de `null` en obrir una carta des del mapa (el pont MapLibre–Leaflet, a la part que `guardBridgeTransitions` no cobreix); i el botó Enrere del navegador no tanca la carta, perquè la vista de carta no és una entrada de l'historial i Enrere només treu el filtre. **(deduït)**
+
+---
+
+## 2026-11-28 — Pre-anàlisi de cartes de Barcelona i prioritats fins a la beta
+
+- **Prioritat fins a la beta: el producte.** Les arrencades en fred de l'API, reclutar 20 persones de prova i els perfils de Liberapay i GitHub Sponsors passen a «Aparcat». **(Nils)**
+- **Pre-analitzar 100–500 cartes de Barcelona**, prioritzant els locals oberts, vegans, populars i de Sant Gervasi. És una prioritat, no una restricció. **(Nils)**
+- **Popularitat: no hi ha dada gratuïta.** OpenStreetMap no té ressenyes. Com a aproximació, `eval/menu-priorities.json` recull els noms de JustVeg, Plantspack i mitjans; cada llista on surt un local suma punts (`npm run preanalyze:menus`). Descartats: GastroRanking (el seu «vegà» és una etiqueta genèrica), HappyCow i Google Places (sense API utilitzable o amb termes que impedeixen desar-ne el contingut). **(deduït)**
+- **Els directoris queden desfasats.** Rasoterra ha tancat (Time Out, abril del 2026, llegit només en un fragment de cerca) i JustVeg encara el llista. L'script exclou els tancats de la llista `closed` o amb etiquetes de cessament a OSM, i amb `--check-sites` baixa de posició els webs que no responen (no n'hi ha prou com a prova: 30 de 119 no responien, entre ells locals que sembla que són oberts). **(deduït)**
+- **Comprovació de tancat amb Gemini i cerca de Google** (`--check-open`, `--open-cache` per reprendre-ho). Un local només s'exclou si Gemini diu «tancat» **i** cita almenys una font; sense font, queda com a desconegut. Provat amb 3 locals oberts; el camí «tancat» només el cobreix un test unitari perquè la quota gratuïta es va exhaurir (429) a la quarta consulta. Amb el pla gratuït cal repartir-ho en diversos dies. **(Nils ho va triar; la implementació és deduïda)**
+- **Abast real: uns 250 llocs.** OSM dona uns 250 llocs vegans o nomenats a les llistes, pocs de Sant Gervasi. Arribar a 500 vol dir afegir «amb opcions veganes» o ampliar el barri. **(deduït)**
+- **Franquícies: sense decidir.** Proposta: una carta per marca (`brand:wikidata`) amb excepció si un local té font pròpia, i l'avís «pot variar segons el local». Mentrestant l'script les deixa apart i no n'analitza cap (`--include-chains` per afegir-les). **(Nils ho ha plantejat; la proposta és deduïda)**
+- **Corregit: falsos «vegà» per `diet:vegan=yes`.** La ruta de cerca convertia `diet:vegan=yes` (que vol dir *té opcions veganes*) en `isVegan`, i l'analitzador (`menu-analyzer.ts`) força cada plat a «vegà» quan hi ha `isVegan`: un local amb opcions veganes podia sortir amb tota la carta «vegana». El codi vigent és el del 21-12-2026. **Les cartes ja desades a la memòria cau de Supabase amb `isVegan` per aquest motiu continuen erronis**: cal revisar-les o esborrar-les. **(deduït; en Nils ho va demanar corregir)**
+- **Risc detectat (corregit el 22-12-2026): la memòria cau no troba les cartes.** Es desa per `id`. Si la cerca troba el local amb Geoapify (`geoapify-…`), no troba la carta pre-analitzada amb l'id d'OSM (`osm-N-…`). Cal una clau secundària (nom i coordenades) abans de pre-analitzar de debò. **(deduït)**
 
 ---
 

@@ -176,7 +176,7 @@
     "cuisine": "pizza",
     "tags": ["vegan", "pizza", "italian"],
     "isVegan": true,
-    "isFeatured": false,
+    "isFeatured": true,
     "rating": 4.3,
     "openingHours": "Mo-Su 16:00-21:00",
     "imageUrl": "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=800&q=80"
@@ -193,7 +193,7 @@
     "cuisine": "fast_food",
     "tags": ["vegan", "fast_food", "burrito", "breakfast", "takeaway"],
     "isVegan": true,
-    "isFeatured": false,
+    "isFeatured": true,
     "rating": 4.3,
     "openingHours": "Mo-Fr 09:00-19:00; Sa 10:00-17:00; Su 10:00-16:00",
     "imageUrl": "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=800&q=80"
@@ -210,7 +210,7 @@
     "cuisine": "cafe_bakery",
     "tags": ["vegan", "cafe_bakery", "coffee", "pastries"],
     "isVegan": true,
-    "isFeatured": false,
+    "isFeatured": true,
     "rating": 4.7,
     "openingHours": "We-Fr 08:00-17:00; Sa-Su 10:00-16:00",
     "imageUrl": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80"
@@ -227,7 +227,7 @@
     "cuisine": "bowls",
     "tags": ["vegan", "bowls", "community", "pay_as_you_can"],
     "isVegan": true,
-    "isFeatured": false,
+    "isFeatured": true,
     "rating": 4.9,
     "openingHours": "Su 17:00-20:00",
     "imageUrl": "https://images.unsplash.com/photo-1511690743698-d9d85f2fbf38?auto=format&fit=crop&w=800&q=80"
@@ -244,7 +244,7 @@
     "cuisine": "mexican",
     "tags": ["vegan", "mexican", "street_food", "takeaway"],
     "isVegan": true,
-    "isFeatured": false,
+    "isFeatured": true,
     "rating": 4.6,
     "openingHours": "Tu-Su 12:00-18:00",
     "imageUrl": "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=800&q=80"
@@ -260,7 +260,7 @@
     "cuisine": "italian",
     "tags": ["vegan", "italian", "pizza", "pasta"],
     "isVegan": true,
-    "isFeatured": false,
+    "isFeatured": true,
     "imageUrl": "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=800&q=80"
   }
 ]

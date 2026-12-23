@@ -22,7 +22,7 @@ import {
   type RestaurantWebsiteFinder,
   isPlausibleOfficialWebsite,
 } from "../restaurant-website-finder.js";
-import type { RestaurantMenuCache } from "../restaurant-menu-cache.js";
+import type { CachedRestaurantMenu, RestaurantMenuCache } from "../restaurant-menu-cache.js";
 import { CURATED_MENUS } from "../curated-menus.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 import { usageCounters } from "../usage-counters.js";
@@ -609,10 +609,13 @@ export async function restaurantRoutes(
         mapUrl: "",
         provider: "curated",
       };
-      const cached = await restaurantMenuCache.get(dummyCandidate).catch((error: unknown) => {
+      let cached: CachedRestaurantMenu | undefined;
+      try {
+        cached = await restaurantMenuCache.get(dummyCandidate);
+        if (!cached && rawId !== cleanId) cached = await restaurantMenuCache.get({ ...dummyCandidate, id: rawId });
+      } catch (error) {
         request.log.warn({ error }, "Shared menu cache read failed");
-        return undefined;
-      });
+      }
       usageCounters.increment(cached?.menu ? "menus.cache.hit" : "menus.cache.miss");
       if (cached?.menu) {
         reply.header("Cache-Control", "public, max-age=1800");
@@ -655,12 +658,13 @@ export async function restaurantRoutes(
       reply.header("Cache-Control", "public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400");
       const latitude = Number(request.query.latitude);
       const longitude = Number(request.query.longitude);
-      const limit = Math.min(Math.max(Number(request.query.limit) || 12, 1), 50);
+      const limit = Math.min(Math.max(Number(request.query.limit) || 20, 1), 50);
       const hasLocation =
         Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
         Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
 
-      const activeCurated = CURATED_RESTAURANTS.filter((r) => !isPermanentlyClosedVenue(r));
+      // The starting view of the home page and the map: featured places only.
+      const activeCurated = CURATED_RESTAURANTS.filter((r) => r.isFeatured && !isPermanentlyClosedVenue(r));
 
       if (!hasLocation) {
         return activeCurated.slice(0, limit).map((r) => ({
@@ -1956,19 +1960,13 @@ export async function restaurantRoutes(
 
     const venueStore = getVenueStore();
     if (edit.permanentlyClosed) {
-      // One account cannot make a place disappear for everyone.
-      if ((await venueStore.reportClosure(id, user.id)) < 2) {
-        return {
-          success: true,
-          closed: false,
-          message: "Closure reported. It applies to everyone when a second person confirms it.",
-        };
-      }
-      await venueStore.markVenueClosed(id, user.id, edit.notes || "Reported closed by community");
+      const { closed } = await venueStore.reportVenueClosed(id, user.id, edit.notes || "Reported closed by community");
       return {
         success: true,
-        closed: true,
-        message: "Restaurant marked as permanently closed and tombstoned.",
+        closed,
+        message: closed
+          ? "Restaurant marked as permanently closed."
+          : "Report saved. The restaurant closes when a second person reports it.",
       };
     }
 

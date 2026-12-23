@@ -40,42 +40,45 @@ Backlog viu en tres blocs: **Ara** (màxim 5 ítems), **Després** (ordenat) i *
    - Resolt el 22-11-2026: un origen vegetal declarat («lecitina de gira-sol», «E471 (palma)», «glicerina vegetal») ja no fa dubtós el producte (classificador `2026.11.3`).
    - Resolt el 21-12-2026: paraules catalanes d'origen animal que no reconeixia (gambes, musclos, sípia, pop, sobrassada, fuet, llonganissa, conill, mató, brossa, albúmina…), més la L-cisteïna com a dubtosa (classificador `2026.12.1`).
    - Resolt el 22-12-2026: repàs de paraules de carta en català i castellà (classificador `2026.12.2`). En una llista a part de 130 plats amb ingredients animals, els que sortien «probablement vegà» passen de 51 a 5, i les que faltaven s'hi han afegit després. Queden paraules que soles no diuen prou («paella», «brou», «pizza», «paté»), i decidir si un plat dubtós per a les regles ha de baixar també a les cartes, on avui només compten les paraules segures.
-4. 🟠 **Pre-analitzar 100 cartes de Barcelona** perquè la primera visita trobi contingut a la memòria cau.
-5. 🟡 **Perfils de Liberapay i GitHub Sponsors** enllaçats des de `/about` (vegeu [`funding/funding-options.md`](./funding/funding-options.md)).
-6. 🟡 **Reclutar 20 persones de prova** i fer 5 converses de feedback abans de planificar la fase 2.
-7. 🟢 **Acabar la seguretat als taulers**: executar la migració `202612220001_closure_reports.sql` a Supabase, afegir HSTS i `X-Frame-Options` al lloc estàtic de Render i decidir si s'activa `MENU_SOURCE_RETENTION_DAYS=30`.
-   - 🟠 Fer que les edicions de fitxes i els restaurants afegits els vegi tothom, amb límits per compte i un historial que permeti desfer-los (vegeu `decisions.md`, 22-12-2026). Avui no surten del dispositiu de qui els fa, encara que l'app digui «actualitzat».
-8. 🟠 **API sense arrencades en fred abans de la beta**: el pla gratuït de Render adorm l'API després de 15 minuts sense trànsit i la primera petició triga prop d'un minut. La RAM no és el problema (l'API ocupa uns 70 MB dels 512 MB).
-   - *Sense pagar*: Google Cloud Run (escala a zero amb arrencades d'un o dos segons; el nivell gratuït cobreix de sobres aquest trànsit). Cal un compte de facturació i un `Dockerfile`.
-   - *Pagant* (Nils no vol quotes mensuals de moment): Render Starter (~7 $/mes, no s'adorm, zero migració).
-   - Comprovar preus a les pàgines oficials abans de decidir; vegeu [`decisions.md`](./decisions.md) («Hosting i base de dades»).
-9. 🟡 **Supabase sense pauses**: de moment, el keep-alive reforçat (cada 4 hores, quatre taules). Si torna a avisar de pausa, opcions: Supabase Pro (~25 $/mes, quan es vulgui pagar) o una visita al tauler per reactivar-lo. El límit de 500 MB no és el problema: hi caben milers de cartes.
+4. 🟠 **Pre-analitzar 100–500 cartes de Barcelona** perquè la primera visita trobi contingut a la memòria cau. `npm run preanalyze:menus` (dry run per defecte) ja tria i ordena els candidats; vegeu [`decisions.md`](./decisions.md) (28-11-2026).
+   - Prioritat (no restricció): oberts, vegans, populars i de Sant Gervasi. OSM dona uns 250 llocs: per arribar a 500 cal ampliar-ho.
+   - La memòria cau ja troba les cartes (22-12-2026). Falta desplegar-ho i executar `--run` per tandes contra l'API desplegada, segons la quota de Gemini.
+   - Decidir com es tracten les franquícies (proposta: una carta per marca amb excepció per local).
+5. 🟠 **Ampliar molt el catàleg de restaurants**, també amb locals que no són 100 % vegans *(Nils, 22-12-2026)*. Avui té 130 locals en 22 zones, tots 100 % vegans.
+   - Separar **catàleg** (qualsevol local útil per a una persona vegana, amb la seva etiqueta: 100 % vegà, vegetarià, amb opcions veganes) de **destacats** (la vista inicial de la portada i el mapa). La resta del catàleg surt en cercar o en filtrar.
+   - Destacats: fins a 10 per ciutat i fins a 20 a les grans o molt grans. Avui Barcelona en té 15, Copenhaguen 16 i la resta de ciutats grans 10.
+   - Cada destacat ha de tenir imatge (ho comproven un test i `audit:pins`). Avui en tenen tots, però són d'arxiu i a 7 ciutats es repeteix la mateixa foto en dos o tres locals: calen fotos diferents i, si pot ser, del local mateix i amb permís.
+   - Per decidir: si un local que no és 100 % vegà pot arribar a ser destacat (avui no: vegeu «Decisions fermes»), i quines fonts es fan servir (les que ja tenen permís, com Spinach, BVEG i PlantsPack, i OpenStreetMap).
+   - L'anàlisi de cartes no pot suposar «local 100 % vegà» pel sol fet de ser al catàleg: avui `trustedRestaurantDiet` ho llegeix de `isVegan` i s'ha de mantenir així.
+6. 🟡 **Supabase sense pauses**: de moment, el keep-alive reforçat (cada 4 hores, quatre taules). Si torna a avisar de pausa, opcions: Supabase Pro (~25 $/mes, quan es vulgui pagar) o una visita al tauler per reactivar-lo. El límit de 500 MB no és el problema: hi caben milers de cartes.
+7. 🟢 **Acabar la seguretat als taulers**: executar les migracions `202612220001_closure_reports.sql` i `202612220002_half_leaf_reviews.sql` a Supabase, afegir HSTS i `X-Frame-Options` al lloc estàtic de Render i decidir si s'activa `MENU_SOURCE_RETENTION_DAYS=30`.
+8. 🟠 **Fer que les edicions de fitxes i els restaurants afegits els vegi tothom**, amb límits per compte i un historial que permeti desfer-los (vegeu `decisions.md`, 22-12-2026). Avui no surten del dispositiu de qui els fa, encara que l'app digui «actualitzat».
 
-10. 🟠 **Base de dades pròpia de l'escàner** *(proposta discutida amb en Nils el 23-11-2026; disseny a [`decisions.md`](./decisions.md), «Base de dades pròpia»)*: guardar productes i marques comprovats perquè una consulta repetida sigui instantània, igual i sense quota de Gemini, i una llista pròpia d'«usos animals amagats» per categoria (crin a l'arc del violí, clarificants del vi…).
-11. 🟠 **Una carta escanejada porta a la fitxa del restaurant del mapa**: avui el QR d'una taula obre el lector de cartes a part. Identificar el restaurant i obrir la seva fitxa, amb la carta veganitzada si ja la tenim.
-12. 🟡 **Lector de cartes: casos pendents** (`npm run eval:menus`, 22 enllaços a `eval/menu-links.json`): 6 de 11 cartes reals llegides i 10 de 10 no-cartes rebutjades el 24-11-2026. Fallen una carta molt llarga (més de 3 minuts d'anàlisi) i una web amb el certificat TLS mal configurat; la pàgina de Glovo no s'ha pogut mesurar.
+9. 🟠 **Base de dades pròpia de l'escàner** *(proposta discutida amb en Nils el 23-11-2026; disseny a [`decisions.md`](./decisions.md), «Base de dades pròpia»)*: guardar productes i marques comprovats perquè una consulta repetida sigui instantània, igual i sense quota de Gemini, i una llista pròpia d'«usos animals amagats» per categoria (crin a l'arc del violí, clarificants del vi…).
+10. 🟠 **Una carta escanejada porta a la fitxa del restaurant del mapa**: avui el QR d'una taula obre el lector de cartes a part. Identificar el restaurant i obrir la seva fitxa, amb la carta veganitzada si ja la tenim.
+11. 🟡 **Lector de cartes: casos pendents** (`npm run eval:menus`, 22 enllaços a `eval/menu-links.json`): 6 de 11 cartes reals llegides i 10 de 10 no-cartes rebutjades el 24-11-2026. Fallen una carta molt llarga (més de 3 minuts d'anàlisi) i una web amb el certificat TLS mal configurat; la pàgina de Glovo no s'ha pogut mesurar.
 
 ### Fase 2 — Catalunya
-13. 🟠 **Pàgines de ciutat prerenderitzades** (`/barcelona`, `/girona`, …) amb JSON-LD `Restaurant` i entrada al sitemap.
-14. 🟡 **Glossari d'additius i ingredients** (`/glossari`), generat des de `ingredient-dictionary.ts`: contingut indexable i offline.
-15. 🟡 **Instagram (`@vegan_tools`)**: publicar contingut i després enllaçar-lo al peu, a la capçalera i a `/recursos`.
-16. 🟡 **Adhesius QR «Verificat per Vegan Tools»** per a locals 100 % vegans.
-17. 🟠 **Capa de santuaris i refugis al mapa** (`type: "sanctuary"`), amb pin propi, filtre i fitxa orientada a visita respectuosa, donacions i apadrinament.
-18. 🟠 **Taxonomia de tags i filtres, segona fase**: separar categories gastronòmiques d'atributs, unificar sinònims i aplicar-ho a dades, filtres i etiquetes (auditoria feta amb `npm run audit:cuisine-tags`).
-19. 🟡 **Capa «Desats» al mapa** per a la llista «Vull anar-hi», amb sincronització al compte i accés des del perfil.
-20. 🟠 **Accessibilitat (WCAG 2.2 AA): el que queda de l'auditoria del 22-12-2026**. Ja fet: diàlegs amb teclat, veredicte llegit en veu alta, noms i encapçalaments, i una prova que falla si apareix un error nou.
+12. 🟠 **Pàgines de ciutat prerenderitzades** (`/barcelona`, `/girona`, …) amb JSON-LD `Restaurant` i entrada al sitemap.
+13. 🟡 **Glossari d'additius i ingredients** (`/glossari`), generat des de `ingredient-dictionary.ts`: contingut indexable i offline.
+14. 🟡 **Instagram (`@vegan_tools`)**: publicar contingut i després enllaçar-lo al peu, a la capçalera i a `/recursos`.
+15. 🟡 **Adhesius QR «Verificat per Vegan Tools»** per a locals 100 % vegans.
+16. 🟠 **Capa de santuaris i refugis al mapa** (`type: "sanctuary"`), amb pin propi, filtre i fitxa orientada a visita respectuosa, donacions i apadrinament.
+17. 🟠 **Taxonomia de tags i filtres, segona fase**: separar categories gastronòmiques d'atributs, unificar sinònims i aplicar-ho a dades, filtres i etiquetes (auditoria feta amb `npm run audit:cuisine-tags`).
+18. 🟡 **Capa «Desats» al mapa** per a la llista «Vull anar-hi», amb sincronització al compte i accés des del perfil.
+19. 🟠 **Accessibilitat (WCAG 2.2 AA): el que queda de l'auditoria del 22-12-2026**. Ja fet: diàlegs amb teclat, veredicte llegit en veu alta, noms i encapçalaments, i una prova que falla si apareix un error nou.
     - 🟢 Obrir un restaurant de la llista de resultats amb el teclat: avui és un `<li onClick>` i no s'hi pot arribar (`MenuReaderPage.tsx`). És l'únic error que impedeix fer servir el mapa.
     - 🟢 `useDialog` a `EditRestaurantModal`.
     - 🟡 Canvis que es veuen, pendents que en Nils els validi: contrast de grisos i verds, botons petits (esborrar la cerca, «Has oblidat la contrasenya?»), enllaç per saltar al contingut.
     - 🟡 Tema fosc: té textos gairebé invisibles. Arreglar-lo o no oferir-lo a la beta.
     - 🟡 Pins del mapa sense nom, llista de locals abans de cercar, i una prova amb un lector de pantalla de veritat (escenari exploratori G).
-21. 🟠 **Racionalització de proveïdors de cerca** (`restaurant-search.ts`): de 4 proveïdors a un flux primari/secundari, mesurant cobertura abans i després.
-22. 🟡 **Unificar `AddRestaurantModal` i `EditRestaurantModal`** en un sol formulari.
-23. 🟠 **Mapa ràpid al mòbil** *(proposta, pendent que en Nils la validi: canvia el motor del mapa; cal tornar a mesurar quan s'apliqui l'ordre de fons preferit del 22-11-2026, perquè amb CARTO o Geoapify primer MapLibre només es carrega com a reserva)* (`RestaurantMap.tsx`, `MenuReaderPage.tsx`): en un mòbil de gamma mitjana el mapa triga uns 5 s a aparèixer i el fons uns 9 s (objectiu: 3 s). La pàgina `/map` descarrega 665 kB de JavaScript, i 290 kB són MapLibre. Passar a MapLibre sol (treure Leaflet, ~43 kB, i el pont `@maplibre/maplibre-gl-leaflet` 0.1.x) i mirar per què el contenidor del mapa espera. Cal reescriure pins, agrupació i finestres emergents, i provar-ho a mòbil.
-24. 🟡 **Portada més lleugera** *(proposta, pendent que en Nils la validi)*: LCP de 3,7 s en un mòbil de gamma mitjana (objectiu: 2,5 s). Al paquet inicial hi ha el client de Supabase (diàleg d'inici de sessió), el classificador i les cartes curades, i la portada no els necessita per pintar-se.
+20. 🟠 **Racionalització de proveïdors de cerca** (`restaurant-search.ts`): de 4 proveïdors a un flux primari/secundari, mesurant cobertura abans i després.
+21. 🟡 **Unificar `AddRestaurantModal` i `EditRestaurantModal`** en un sol formulari.
+22. 🟠 **Mapa ràpid al mòbil** *(proposta, pendent que en Nils la validi: canvia el motor del mapa; cal tornar a mesurar quan s'apliqui l'ordre de fons preferit del 22-11-2026, perquè amb CARTO o Geoapify primer MapLibre només es carrega com a reserva)* (`RestaurantMap.tsx`, `MenuReaderPage.tsx`): en un mòbil de gamma mitjana el mapa triga uns 5 s a aparèixer i el fons uns 9 s (objectiu: 3 s). La pàgina `/map` descarrega 665 kB de JavaScript, i 290 kB són MapLibre. Passar a MapLibre sol (treure Leaflet, ~43 kB, i el pont `@maplibre/maplibre-gl-leaflet` 0.1.x) i mirar per què el contenidor del mapa espera. Cal reescriure pins, agrupació i finestres emergents, i provar-ho a mòbil.
+23. 🟡 **Portada més lleugera** *(proposta, pendent que en Nils la validi)*: LCP de 3,7 s en un mòbil de gamma mitjana (objectiu: 2,5 s). Al paquet inicial hi ha el client de Supabase (diàleg d'inici de sessió), el classificador i les cartes curades, i la portada no els necessita per pintar-se.
 
 ### Fase 3 — Sostenibilitat
-25. 🟠 **Sol·licituds a EA Animal Welfare Fund i ACE Movement Grants** amb dades d'ús reals de les fases 1 i 2.
+24. 🟠 **Sol·licituds a EA Animal Welfare Fund i ACE Movement Grants** amb dades d'ús reals de les fases 1 i 2.
 
 ---
 
@@ -84,6 +87,11 @@ Backlog viu en tres blocs: **Ara** (màxim 5 ítems), **Després** (ordenat) i *
 Sense data. No és una prohibició: es puja a «Després» quan tingui sentit.
 
 **Escàner i productes**
+- 🟡 **Repensar el resultat de l'escàner** *(Nils, 22-12-2026; més endavant)*: hi ha informació repetida. Als aliments n'hi ha prou de marcar en vermell els ingredients dins de la llista, sense repetir-los a part amb una creu. Cal estudiar totes les variants, perquè també hi surten roba, cosmètics, marques i activitats, que no tenen llista d'ingredients.
+- 🟠 **Avaluador de productes vegans** *(Nils, 22-12-2026)*: valorar productes fets expressament per a vegans (la Beyond Burger, un formatge vegetal, un iogurt de soja…), no aliments que ja ho són de per si (un enciam). Serviria per saber quins valen la pena, no només si són vegans.
+  - Proposta de criteris: gust, textura, preu i on es troba, amb valoracions de la comunitat com les dels restaurants. **(deduït)**
+  - Per decidir: qui avalua (la comunitat, nosaltres o tots dos), com se sap que un producte és «especialment vegà» (les categories d'alternatives vegetals d'Open Food Facts poden servir de punt de partida) i si es barreja amb l'escàner (escanejar i veure'n la nota) o té pàgina pròpia.
+  - Encaixa amb les «Alternatives veganes per a productes no vegans»: la millor alternativa seria la més ben valorada. Necessita abans la base de dades pròpia de productes.
 - 🟠 Alternatives veganes per a productes no vegans des d'Open Food Facts (la càmera ja en suggereix de forma automàtica).
 - 🟡 Llegir l'etiqueta de composició de la roba amb les regles deterministes (avui la roba es jutja per reconeixement automàtic).
 - 🔵 Historial d'escaneig sincronitzat i base de dades global de productes.
@@ -108,6 +116,11 @@ Sense data. No és una prohibició: es puja a «Després» quan tingui sentit.
 **Receptari** *(desactivat des del 22-11-2026, `apps/web/src/features.ts`)*
 - 🟡 Ampliar el receptari de 13 a 30–40 receptes amb fonts acreditades i fotografies d'Espai Segur abans de tornar-lo a activar.
 - 🔵 Fotografies pas a pas al Mode Cuina.
+
+**Fins que el producte estigui més madur** *(Nils, 28-11-2026: de moment el focus és el producte, no la beta)*
+- 🟡 Perfils de Liberapay i GitHub Sponsors enllaçats des de `/about` (vegeu [`funding/funding-options.md`](./funding/funding-options.md)).
+- 🟡 Reclutar 20 persones de prova i fer 5 converses de feedback abans de planificar la fase 2.
+- 🟠 API sense arrencades en fred (Google Cloud Run, o Render Starter si es vol pagar): vegeu [`decisions.md`](./decisions.md) («Hosting i base de dades»). Comprovar preus abans de decidir.
 
 **Plataforma**
 - 🔵 Aplicacions natives per a iOS i Android (Capacitor).
