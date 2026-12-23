@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { LogVisitModal } from "./LogVisitModal";
 import * as authModule from "../auth";
 import * as diaryModule from "../utils/diary";
@@ -91,7 +91,6 @@ describe("LogVisitModal", () => {
         restaurantId: sampleRestaurant.id,
         dishesTried: ["Roots Classic Burger", "Postre especial de la casa (fora de carta)"],
       }),
-      "test-token",
     );
   });
 
@@ -128,7 +127,99 @@ describe("LogVisitModal", () => {
       expect.objectContaining({
         visitDate: undefined,
       }),
-      "test-token",
     );
+  });
+
+  describe("telling whether it was saved", () => {
+    const openRated = (props: Partial<Parameters<typeof LogVisitModal>[0]> = {}) => {
+      const onClose = vi.fn();
+      const onSaved = vi.fn();
+      render(<LogVisitModal restaurant={sampleRestaurant} isOpen onClose={onClose} onSaved={onSaved} {...props} />);
+      fireEvent.keyDown(screen.getByRole("slider", { name: "Rating" }), { key: "ArrowRight" });
+      return { onClose, onSaved };
+    };
+    const save = () => fireEvent.click(screen.getByRole("button", { name: /Save visit/i }));
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    it("says saved, and closes, only once the account has it", async () => {
+      const send = Promise.withResolvers<boolean>();
+      vi.spyOn(diaryModule, "sendVisit").mockReturnValue(send.promise);
+      const { onClose, onSaved } = openRated();
+
+      save();
+      await pass(100);
+      expect(screen.queryByText("Saved!")).toBeNull();
+      expect(screen.getByText("Saving…")).toBeDefined();
+
+      send.resolve(true);
+      await pass(0);
+      expect(screen.getByText("Saved!")).toBeDefined();
+      await pass(600);
+      expect(onSaved).toHaveBeenCalledOnce();
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    it("says the review is not published when it could not be sent", async () => {
+      vi.spyOn(diaryModule, "sendVisit").mockResolvedValue(false);
+      const { onClose, onSaved } = openRated();
+
+      save();
+      await pass(5_000);
+      expect(screen.getByRole("alert").textContent).toMatch(/review is not published yet/);
+      expect(screen.queryByText("Saved!")).toBeNull();
+      expect(onClose).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByText("Close"));
+      expect(onSaved).toHaveBeenCalledOnce();
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    it("does not wait for a server that is waking up", async () => {
+      vi.spyOn(diaryModule, "sendVisit").mockReturnValue(new Promise(() => {}));
+      openRated();
+      save();
+      await pass(4_000);
+      expect(screen.getByRole("alert").textContent).toMatch(/not published yet/);
+    });
+
+    it("says so when the device has no space left, and keeps what was written", () => {
+      const send = vi.spyOn(diaryModule, "sendVisit");
+      vi.spyOn(diaryModule, "saveVisitLog").mockImplementation(() => {
+        throw new DOMException("full", "QuotaExceededError");
+      });
+      openRated();
+      fireEvent.change(screen.getByLabelText("Notes and review"), { target: { value: "Molt bo" } });
+      save();
+      expect(screen.getByRole("alert").textContent).toMatch(/was not saved/);
+      expect(screen.getByDisplayValue("Molt bo")).toBeDefined();
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it("asks to shorten a review the API would reject, before saving anything", () => {
+      const saveSpy = vi.spyOn(diaryModule, "saveVisitLog");
+      openRated();
+      fireEvent.change(screen.getByLabelText("Notes and review"), { target: { value: "a".repeat(501) } });
+      save();
+      expect(screen.getByRole("alert").textContent).toMatch(/500 characters/);
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    it("lets the rest of an old entry with long notes be changed, without publishing it", () => {
+      const saveSpy = vi.spyOn(diaryModule, "saveVisitLog");
+      const initialLog = {
+        id: "11111111-1111-4111-8111-111111111111",
+        userId: mockUser.id,
+        restaurantId: sampleRestaurant.id,
+        restaurantName: sampleRestaurant.name,
+        rating: 4,
+        notes: "a".repeat(600),
+        createdAt: "2026-10-01",
+        updatedAt: "2026-10-01",
+      };
+      render(<LogVisitModal restaurant={sampleRestaurant} isOpen onClose={vi.fn()} initialLog={initialLog} />);
+      save();
+      expect(screen.queryByText(/500 characters/)).toBeNull();
+      expect(saveSpy).toHaveBeenCalledWith(expect.objectContaining({ notes: initialLog.notes, review: undefined }));
+    });
   });
 });

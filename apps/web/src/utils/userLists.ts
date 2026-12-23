@@ -7,6 +7,8 @@
  * Persists instantaneously to localStorage with cloud sync capabilities.
  */
 
+import { tx } from "../i18n";
+
 export interface UserRestaurantList {
   id: string;
   title: string;
@@ -74,8 +76,9 @@ export function saveUserLists(lists: UserRestaurantList[]): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(lists));
     window.dispatchEvent(new Event("vt-user-lists-updated"));
-  } catch (err) {
-    console.warn("Failed to persist user lists:", err);
+  } catch {
+    // The lists only live here: without this, the change would seem saved until the next visit.
+    alert(tx("Your lists could not be saved: this device has no space left."));
   }
 }
 
@@ -103,18 +106,16 @@ export function toggleRestaurantInList(listId: string, restaurantId: string): bo
   const list = lists[index]!;
   const existingIdx = list.restaurantIds.indexOf(restaurantId);
 
-  let isNowInList = false;
   if (existingIdx >= 0) {
     list.restaurantIds.splice(existingIdx, 1);
-    isNowInList = false;
   } else {
     list.restaurantIds.push(restaurantId);
-    isNowInList = true;
   }
 
   list.updatedAt = new Date().toISOString();
   saveUserLists(lists);
-  return isNowInList;
+  // Read back, because it may not have been saved.
+  return isRestaurantInList(listId, restaurantId);
 }
 
 export function removeRestaurantFromList(listId: string, restaurantId: string): void {
