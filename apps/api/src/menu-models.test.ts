@@ -27,3 +27,25 @@ describe("model that reads a menu", () => {
     expect(await firstModelFor(2)).toBe("gemini-3.5-flash-lite");
   });
 });
+
+describe("dishes read", () => {
+  async function read(mimetype: string, items: object[]) {
+    vi.stubEnv("GEMINI_API_KEY", "test");
+    vi.stubEnv("GOOGLE_API_KEY", "");
+    const text = JSON.stringify({ isMenu: true, restaurantName: "Prova", originalLanguage: "ca", sections: [{ name: "Tapas", nameCa: "Tapes", items }] });
+    vi.stubGlobal("fetch", async () => Response.json({ candidates: [{ content: { role: "model", parts: [{ text }] }, finishReason: "STOP" }] }));
+    const menu = await new MemoryRepository().createMenu();
+    return new GeminiMenuAnalyzer().analyze(menu, [{ filename: "carta", mimetype, buffer: Buffer.from("x") }]);
+  }
+  const dish = { originalName: "Botifarra", name: "Sausage", nameCa: "Botifarra", description: "", descriptionCa: "", price: "9", verdict: "non_vegetarian", reason: "Pork", reasonCa: "Porc", sourcePage: 3 };
+
+  it("keep the page they are on, when the menu has pages", async () => {
+    expect((await read("application/pdf", [dish])).sections[0]!.items[0]!.sourcePage).toBe(3);
+    expect((await read("text/plain", [dish])).sections[0]!.items[0]!.sourcePage).toBeUndefined();
+    expect((await read("application/pdf", [{ ...dish, sourcePage: 0 }])).sections[0]!.items[0]!.sourcePage).toBeUndefined();
+  });
+
+  it("must exist: an empty menu is a failed reading", async () => {
+    await expect(read("application/pdf", [])).rejects.toThrow("No dishes could be read");
+  });
+});

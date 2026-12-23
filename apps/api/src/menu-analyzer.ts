@@ -193,6 +193,8 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
 
     if (parsed.isMenu === false) throw new Error(NOT_A_MENU_ERROR);
 
+    // The text of a website has no pages to point to.
+    const hasPages = uploads.some((upload) => !upload.mimetype.startsWith("text/"));
     const analyzed = menuDraftSchema.parse({
       ...menu,
       ...parsed,
@@ -285,13 +287,17 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
             modificationNote,
             modificationNoteCa,
             modifications: explicitMods,
+            sourcePage: hasPages && Number.isInteger(item.sourcePage) && Number(item.sourcePage) > 0 ? Number(item.sourcePage) : undefined,
           };
         }),
       })),
     });
+    // An empty menu is a failed reading, not a menu: it was saved and shown as ready.
+    const sectionsWithDishes = analyzed.sections.filter((section) => section.items.length > 0);
+    if (sectionsWithDishes.length === 0) throw new Error("No dishes could be read in this menu.");
     const result: MenuDraft = {
       ...analyzed,
-      sections: analyzed.sections.map((section) => ({
+      sections: sectionsWithDishes.map((section) => ({
         ...section,
         items: section.items.map((item) => {
           const displayText = menuDisplayText({
