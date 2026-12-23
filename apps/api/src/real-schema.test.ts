@@ -1,0 +1,262 @@
+/**
+ * @file real-schema.test.ts
+ * @description The Supabase stores against a real Postgres (embedded, in memory) with this repository's migrations.
+ * The in-memory stores accept anything, so a column that does not exist or an id of the wrong type only failed in
+ * production, where the error was ignored. Every table people write to needs a case here.
+ */
+
+import { readdirSync, readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createReviewRequestSchema, type RestaurantReview, type RestaurantVisitLog } from "@vegan-tools/domain";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { SupabaseRestaurantReviewStore } from "./restaurant-review-store.js";
+import { SupabaseRestaurantVisitStore } from "./restaurant-visit-store.js";
+import { SupabaseRepository } from "./store.js";
+import { UsageCounters } from "./usage-counters.js";
+
+type Row = Record<string, unknown>;
+
+const MIGRATIONS = new URL("../../../supabase/migrations/", import.meta.url);
+
+async function createDatabase(): Promise<PGlite> {
+  const db = new PGlite();
+  // What Supabase provides before the first migration.
+  await db.exec(`
+    create role anon; create role authenticated; create role service_role;
+    create schema auth;
+    create table auth.users (id uuid primary key);
+    create function auth.uid() returns uuid language sql as 'select null::uuid';
+    create function auth.role() returns text language sql as $$select 'service_role'::text$$;
+    create schema storage;
+    create table storage.buckets (
+      id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]
+    );
+    create table public.spatial_ref_sys (id int);
+  `);
+  for (const file of readdirSync(MIGRATIONS).filter((name) => name.endsWith(".sql")).sort()) {
+    const sql = readFileSync(new URL(file, MIGRATIONS), "utf8")
+      // PostGIS is not in the embedded build, and 202611180001 removes it anyway.
+      .replace(/^\s*(create|drop) extension.*$/gim, "")
+      .replace(/^\s*location geography.*$/gim, "")
+      .replace(/^.*idx_venues_location.*$/gim, "");
+    await db.exec(sql);
+  }
+  return db;
+}
+
+/** The part of Supabase's REST API (PostgREST) that the stores use, as a fetch function. */
+function restApi(db: PGlite): typeof fetch {
+  const operators: Record<string, string> = { eq: "=", neq: "<>", gte: ">=" };
+  const notFilters = ["select", "order", "limit", "on_conflict", "columns"];
+
+  return async (input, init = {}) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    const method = init.method ?? "GET";
+    const headers = new Headers(init.headers);
+    const table = url.pathname.replace("/rest/v1/", "");
+    const args: unknown[] = [];
+    const bind = (value: unknown) => {
+      // Objects only go to jsonb columns; arrays of strings may be text[], which the driver handles.
+      const json = value !== null && typeof value === "object" && !(Array.isArray(value) && value.every((v) => typeof v === "string"));
+      args.push(json ? JSON.stringify(value) : value);
+      return `$${args.length}`;
+    };
+
+    try {
+      const filters = [...url.searchParams]
+        .filter(([name]) => !notFilters.includes(name))
+        .map(([column, filter]) => {
+          const dot = filter.indexOf(".");
+          const operator = operators[filter.slice(0, dot)];
+          if (!operator) throw new Error(`Filter not supported by this test: ${filter}`);
+          return `"${column}" ${operator} ${bind(filter.slice(dot + 1))}`;
+        });
+      const where = filters.length ? ` where ${filters.join(" and ")}` : "";
+      const columns = (url.searchParams.get("select") ?? "*")
+        .split(",")
+        .map((column) => (column === "*" ? column : `"${column}"`))
+        .join(",");
+      const prefer = headers.get("prefer") ?? "";
+      const returning = prefer.includes("return=representation") ? ` returning ${columns}` : "";
+
+      let sql: string;
+      if (table.startsWith("rpc/")) {
+        const params = Object.entries(JSON.parse(String(init.body)) as Row);
+        sql = `select public.${table.slice(4)}(${params.map(([name, value]) => `${name} => ${bind(value)}`).join(",")})`;
+      } else if (method === "GET") {
+        const order = url.searchParams.get("order")?.replace(/\.(asc|desc).*/, " $1");
+        sql = `select ${columns} from public.${table}${where}${order ? ` order by ${order}` : ""}`;
+      } else if (method === "DELETE") {
+        sql = `delete from public.${table}${where}${returning}`;
+      } else {
+        const row = JSON.parse(String(init.body)) as Row;
+        const names = Object.keys(row);
+        if (method === "PATCH") {
+          sql = `update public.${table} set ${names.map((name) => `"${name}" = ${bind(row[name])}`).join(",")}`;
+          sql = `${sql}${where}${returning}`;
+        } else {
+          sql = `insert into public.${table} (${names.map((name) => `"${name}"`).join(",")})`;
+          sql += ` values (${names.map((name) => bind(row[name])).join(",")})`;
+          if (prefer.includes("merge-duplicates")) {
+            const primaryKey = await db.query<{ names: string }>(
+              `select string_agg(a.attname, ',') as names from pg_index i
+               join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
+               where i.indrelid = 'public.${table}'::regclass and i.indisprimary`,
+            );
+            const target = url.searchParams.get("on_conflict") ?? primaryKey.rows[0]!.names;
+            sql += ` on conflict (${target}) do update set ${names.map((name) => `"${name}" = excluded."${name}"`).join(",")}`;
+          }
+          sql += returning;
+        }
+      }
+
+      const { rows } = await db.query<Row>(sql, args);
+      if (!headers.get("accept")?.includes("vnd.pgrst.object")) return Response.json(rows);
+      return rows.length === 1
+        ? Response.json(rows[0])
+        : Response.json({ code: "PGRST116", message: `${rows.length} rows` }, { status: 406 });
+    } catch (error) {
+      const { code, message } = error as { code?: string; message: string };
+      return Response.json({ code, message }, { status: 400 });
+    }
+  };
+}
+
+const now = "2026-12-20T20:00:00.000Z";
+
+const visit = (changes: Partial<RestaurantVisitLog> = {}): RestaurantVisitLog => ({
+  id: "11111111-1111-4111-8111-111111111111",
+  userId: "user-1",
+  restaurantId: "node-123",
+  restaurantName: "Roots",
+  visitDate: "2026-12-20",
+  rating: 4.5,
+  notes: "Molt bo",
+  dishesTried: ["Canelons vegans"],
+  createdAt: now,
+  updatedAt: now,
+  ...changes,
+});
+
+const review = (changes: Partial<RestaurantReview> = {}): RestaurantReview => ({
+  id: "33333333-3333-4333-8333-333333333333",
+  restaurantId: "node-123",
+  userId: "user-1",
+  userName: "@user",
+  leavesScore: 4,
+  comment: "",
+  createdAt: now,
+  updatedAt: now,
+  ...changes,
+});
+
+describe("Supabase stores on the real schema", () => {
+  let db: PGlite;
+  let client: SupabaseClient;
+
+  beforeAll(async () => {
+    db = await createDatabase();
+    client = createClient("http://database.test", "test-key", {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: restApi(db) },
+    });
+  }, 60_000);
+
+  beforeEach(async () => {
+    await db.exec("truncate restaurant_visits, restaurant_reviews, user_top4, menus, usage_counters");
+  });
+
+  afterAll(async () => {
+    await db.close();
+  });
+
+  it("keeps a visit after the API restarts", async () => {
+    await new SupabaseRestaurantVisitStore(client).saveVisit(visit());
+
+    const visits = await new SupabaseRestaurantVisitStore(client).getUserVisits("user-1");
+    expect(visits).toMatchObject([{ id: visit().id, rating: 4.5, notes: "Molt bo", dishesTried: ["Canelons vegans"] }]);
+  });
+
+  it("updates the entry when the same place and day is logged from another device", async () => {
+    const store = new SupabaseRestaurantVisitStore(client);
+    await store.saveVisit(visit());
+
+    const saved = await store.saveVisit(visit({ id: "22222222-2222-4222-8222-222222222222", rating: 3, notes: "Hi he tornat" }));
+
+    expect(saved).toMatchObject({ id: visit().id, rating: 3, notes: "Hi he tornat" });
+    expect(await store.getUserVisits("user-1")).toHaveLength(1);
+  });
+
+  it("joins two entries when one is moved to the day of the other", async () => {
+    const store = new SupabaseRestaurantVisitStore(client);
+    const other = visit({ id: "22222222-2222-4222-8222-222222222222", visitDate: "2026-12-21" });
+    await store.saveVisit(visit());
+    await store.saveVisit(other);
+
+    await store.saveVisit({ ...other, visitDate: "2026-12-20", notes: "Mogut" });
+
+    expect(await store.getUserVisits("user-1")).toMatchObject([{ id: visit().id, notes: "Mogut" }]);
+  });
+
+  it("says so when a visit cannot be saved, instead of keeping it only in memory", async () => {
+    const store = new SupabaseRestaurantVisitStore(client);
+    await expect(store.saveVisit(visit({ id: "visit_1734900000000_ab12c" }))).rejects.toThrow(/uuid/);
+    expect(await store.getUserVisits("user-1")).toEqual([]);
+  });
+
+  it("deletes a visit and keeps the Top 4", async () => {
+    const store = new SupabaseRestaurantVisitStore(client);
+    await store.saveVisit(visit());
+    await store.saveUserTop4("user-1", [
+      { id: "node-123", name: "Roots", address: "Barcelona", latitude: 41, longitude: 2, mapUrl: "https://openstreetmap.org", provider: "openstreetmap" },
+    ]);
+
+    expect(await store.deleteVisit(visit().id, "user-1")).toBe(true);
+    expect(await store.getUserVisits("user-1")).toEqual([]);
+    expect(await store.getUserTop4("user-1")).toMatchObject([{ id: "node-123" }]);
+  });
+
+  it("keeps a review with half a leaf, one per person and place", async () => {
+    const store = new SupabaseRestaurantReviewStore(client);
+    await store.saveReview(review());
+    await store.saveReview(review({ id: "44444444-4444-4444-8444-444444444444", leavesScore: 4.5 }));
+
+    const { reviews, stats } = await new SupabaseRestaurantReviewStore(client).getReviews("node-123");
+    expect(reviews).toHaveLength(1);
+    expect(reviews[0]!.leavesScore).toBe(4.5);
+    expect(stats.averageLeaves).toBe(4.5);
+  });
+
+  it.each([0.5, 1, 4.5, 5])("accepts a review of %s leaves, from the request to the table", async (leavesScore) => {
+    expect(createReviewRequestSchema.safeParse({ leavesScore }).success).toBe(true);
+    const store = new SupabaseRestaurantReviewStore(client);
+    await store.saveReview(review({ leavesScore }));
+    expect((await store.getReviews("node-123")).reviews[0]!.leavesScore).toBe(leavesScore);
+  });
+
+  it.each([0, 5.5])("the table rejects a review of %s leaves", async (leavesScore) => {
+    await expect(new SupabaseRestaurantReviewStore(client).saveReview(review({ leavesScore }))).rejects.toThrow();
+  });
+
+  it("creates, updates and publishes a menu", async () => {
+    const repository = new SupabaseRepository(client);
+    const menu = await repository.createMenu();
+    await repository.setMenu({ ...menu, status: "ready" });
+    await repository.updateMenu(menu.id, menu.editToken, { restaurantName: "Roots" });
+
+    const published = await repository.publishMenu(menu.id, menu.editToken);
+    expect(await repository.getPublicMenu(published!.publicSlug!)).toMatchObject({ restaurantName: "Roots" });
+  });
+
+  it("adds up the usage counters", async () => {
+    const counters = new UsageCounters(client);
+    counters.increment("menus.cache.hit", 2);
+    await counters.flush();
+    counters.increment("menus.cache.hit");
+    await counters.flush();
+
+    const { rows } = await db.query<{ count: number }>("select count from usage_counters where metric = 'menus.cache.hit'");
+    expect(Number(rows[0]!.count)).toBe(3);
+  });
+});

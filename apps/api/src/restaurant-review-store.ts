@@ -128,9 +128,9 @@ interface SupabaseReviewRow {
   updated_at: string;
 }
 
+/** Failures are thrown, never hidden: a review kept only in memory is lost when the API restarts. */
 export class SupabaseRestaurantReviewStore implements RestaurantReviewStore {
   private readonly client: SupabaseClient;
-  private readonly memoryFallback = new MemoryRestaurantReviewStore();
 
   constructor(clientOrUrl: SupabaseClient | string, secretKey?: string) {
     if (typeof clientOrUrl === "string") {
@@ -149,7 +149,7 @@ export class SupabaseRestaurantReviewStore implements RestaurantReviewStore {
       userId: row.user_id,
       userName: row.user_name,
       userAvatarUrl: row.user_avatar_url || undefined,
-      leavesScore: row.leaves_score,
+      leavesScore: Number(row.leaves_score),
       comment: row.comment || "",
       createdAt: row.created_at,
       updatedAt: row.updated_at,
@@ -157,43 +157,27 @@ export class SupabaseRestaurantReviewStore implements RestaurantReviewStore {
   }
 
   async getReviews(restaurantId: string): Promise<RestaurantReviewsResult> {
-    try {
-      const { data, error } = await this.client
-        .from("restaurant_reviews")
-        .select("*")
-        .eq("restaurant_id", restaurantId)
-        .order("created_at", { ascending: false });
-
-      if (error || !data || data.length === 0) {
-        return this.memoryFallback.getReviews(restaurantId);
-      }
-
-      const reviews = (data as SupabaseReviewRow[]).map((r) => this.rowToReview(r));
-      return {
-        reviews,
-        stats: calculateReviewStats(reviews),
-      };
-    } catch {
-      return this.memoryFallback.getReviews(restaurantId);
-    }
+    const { data, error } = await this.client
+      .from("restaurant_reviews")
+      .select("*")
+      .eq("restaurant_id", restaurantId)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(`Failed to read reviews: ${error.message}`);
+    const reviews = (data as SupabaseReviewRow[]).map((r) => this.rowToReview(r));
+    return {
+      reviews,
+      stats: calculateReviewStats(reviews),
+    };
   }
 
   async getUserReviews(userId: string): Promise<RestaurantReview[]> {
-    try {
-      const { data, error } = await this.client
-        .from("restaurant_reviews")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false });
-
-      if (error || !data || data.length === 0) {
-        return this.memoryFallback.getUserReviews(userId);
-      }
-
-      return (data as SupabaseReviewRow[]).map((r) => this.rowToReview(r));
-    } catch {
-      return this.memoryFallback.getUserReviews(userId);
-    }
+    const { data, error } = await this.client
+      .from("restaurant_reviews")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(`Failed to read the user's reviews: ${error.message}`);
+    return (data as SupabaseReviewRow[]).map((r) => this.rowToReview(r));
   }
 
   async saveReview(review: RestaurantReview): Promise<RestaurantReview> {
@@ -209,63 +193,35 @@ export class SupabaseRestaurantReviewStore implements RestaurantReviewStore {
       updated_at: review.updatedAt,
     };
 
-    try {
-      const { data, error } = await this.client
-        .from("restaurant_reviews")
-        .upsert(payload, { onConflict: "restaurant_id,user_id" })
-        .select()
-        .single();
-
-      if (error || !data) {
-        console.warn(
-          `[SupabaseRestaurantReviewStore] Supabase error (${error?.message}). Using in-memory fallback.`,
-        );
-        return this.memoryFallback.saveReview(review);
-      }
-
-      return this.rowToReview(data as SupabaseReviewRow);
-    } catch (error) {
-      console.warn(
-        `[SupabaseRestaurantReviewStore] Network error connecting to Supabase (${error instanceof Error ? error.message : String(error)}). Using in-memory fallback.`,
-      );
-      return this.memoryFallback.saveReview(review);
-    }
+    const { data, error } = await this.client
+      .from("restaurant_reviews")
+      .upsert(payload, { onConflict: "restaurant_id,user_id" })
+      .select()
+      .single();
+    if (error) throw new Error(`Failed to save review: ${error.message}`);
+    return this.rowToReview(data as SupabaseReviewRow);
   }
 
   async deleteReview(restaurantId: string, userId: string): Promise<boolean> {
-    try {
-      const { data, error } = await this.client
-        .from("restaurant_reviews")
-        .delete()
-        .eq("restaurant_id", restaurantId)
-        .eq("user_id", userId)
-        .select();
-
-      const deletedFromSupabase = !error && Array.isArray(data) && data.length > 0;
-      const deletedFromMemory = await this.memoryFallback.deleteReview(restaurantId, userId);
-      return deletedFromSupabase || deletedFromMemory;
-    } catch {
-      return this.memoryFallback.deleteReview(restaurantId, userId);
-    }
+    const { data, error } = await this.client
+      .from("restaurant_reviews")
+      .delete()
+      .eq("restaurant_id", restaurantId)
+      .eq("user_id", userId)
+      .select();
+    if (error) throw new Error(`Failed to delete review: ${error.message}`);
+    return data.length > 0;
   }
 
   async updateAuthorUsername(userId: string, newUsername: string): Promise<number> {
     const formattedName = newUsername.startsWith("@") ? newUsername : `@${newUsername}`;
-    try {
-      const { data, error } = await this.client
-        .from("restaurant_reviews")
-        .update({ user_name: formattedName, updated_at: new Date().toISOString() })
-        .eq("user_id", userId)
-        .select();
-
-      const memoryCount = await this.memoryFallback.updateAuthorUsername(userId, newUsername);
-      if (!error && Array.isArray(data)) {
-        return Math.max(data.length, memoryCount);
-      }
-      return memoryCount;
-    } catch {
-      return this.memoryFallback.updateAuthorUsername(userId, newUsername);
-    }
+    const { data, error } = await this.client
+      .from("restaurant_reviews")
+      .update({ user_name: formattedName, updated_at: new Date().toISOString() })
+      .eq("user_id", userId)
+      .select();
+    if (error) throw new Error(`Failed to rename the review author: ${error.message}`);
+    return data.length;
   }
 
   async deleteUserReviews(userId: string): Promise<number> {
@@ -275,8 +231,7 @@ export class SupabaseRestaurantReviewStore implements RestaurantReviewStore {
       .eq("user_id", userId)
       .select("id");
     if (error) throw new Error(`Failed to delete reviews: ${error.message}`);
-    const memoryCount = await this.memoryFallback.deleteUserReviews(userId);
-    return Math.max(data?.length ?? 0, memoryCount);
+    return data?.length ?? 0;
   }
 }
 
