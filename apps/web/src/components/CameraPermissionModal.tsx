@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Camera, CameraOff, RefreshCw, X } from "lucide-react";
 import { tx, useLanguage } from "../i18n";
+import { useDialog } from "../utils/dialog";
 
 export interface CameraPermissionModalProps {
   isOpen: boolean;
@@ -26,13 +27,15 @@ export function CameraPermissionModal({
     return "auto";
   });
 
+  const dialogRef = useDialog(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const isIOS = activeTab === "ios" || (activeTab === "auto" && typeof navigator !== "undefined" && /iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase()));
   const isAndroid = activeTab === "android" || (activeTab === "auto" && typeof navigator !== "undefined" && /android/.test(navigator.userAgent.toLowerCase()));
 
   return (
-    <div className="auth-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="camera-permission-title">
+    <div ref={dialogRef} tabIndex={-1} className="auth-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="camera-permission-title">
       <div className="auth-dialog-modal camera-permission-dialog">
         <div className="auth-dialog-header">
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -63,6 +66,7 @@ export function CameraPermissionModal({
             <button
               type="button"
               className={isIOS ? "active" : ""}
+              aria-pressed={isIOS}
               onClick={() => setActiveTab("ios")}
             >
               iPhone (Safari)
@@ -70,6 +74,7 @@ export function CameraPermissionModal({
             <button
               type="button"
               className={isAndroid ? "active" : ""}
+              aria-pressed={isAndroid}
               onClick={() => setActiveTab("android")}
             >
               Android (Chrome)
@@ -77,6 +82,7 @@ export function CameraPermissionModal({
             <button
               type="button"
               className={!isIOS && !isAndroid ? "active" : ""}
+              aria-pressed={!isIOS && !isAndroid}
               onClick={() => setActiveTab("auto")}
             >
               {tx("Computer / Other")}
@@ -148,7 +154,7 @@ export function CameraPermissionModal({
                   type="file"
                   accept="image/*"
                   capture="environment"
-                  style={{ display: "none" }}
+                  className="sr-only"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) {

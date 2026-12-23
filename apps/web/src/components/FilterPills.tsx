@@ -555,8 +555,8 @@ export function FilterPills({
   const hasActiveFilters = activeFilters.length > 0;
 
   return (
-    <div className="filter-pills-container" aria-label={tx("Filter by cuisine or feature")}>
-      <div className="filter-pills-scroll" role="toolbar">
+    <div className="filter-pills-container" role="group" aria-label={tx("Filter by cuisine or feature")}>
+      <div className="filter-pills-scroll">
         {PRIMARY_FILTERS.map((f) => {
           const isActive = activeFilters.includes(f.id);
           if (f.id === "leaves_4plus") {

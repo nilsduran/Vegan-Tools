@@ -381,7 +381,7 @@ export function MenuView({
         </div>
 
         {reanalyzeError && (
-          <div className="error-banner" style={{ margin: "0.75rem auto 0", maxWidth: "600px" }}>
+          <div className="error-banner" role="alert" style={{ margin: "0.75rem auto 0", maxWidth: "600px" }}>
             {reanalyzeError}
           </div>
         )}
@@ -461,7 +461,7 @@ export function MenuView({
         </label>
       </nav>
 
-      <p className="menu-result-count">
+      <p className="menu-result-count" role="status">
         {language === "ca" ? "Es mostren" : "Showing"} <strong>{shownCount}</strong>{" "}
         {language === "ca" ? "de" : "of"} <strong>{allItems.length}</strong>{" "}
         {language === "ca" ? "plats" : "dishes"}
@@ -510,7 +510,7 @@ export function MenuView({
                           type="button"
                           className="icon-button edit-dish-button"
                           onClick={() => setEditingItem(item)}
-                          aria-label={tx("Correct dish")}
+                          aria-label={`${tx("Correct dish")}: ${displayItemName(item, displayText.name, language)}`}
                           title={tx("Correct dish or add note")}
                         >
                           <Pencil />
@@ -566,7 +566,7 @@ export function MenuView({
                         <button
                           type="button"
                           className="menu-info-button"
-                          aria-label={`${reasonOpen ? "Hide" : "Show"} classification reason for ${item.name}`}
+                          aria-label={`${tx("Show the reason")}: ${displayItemName(item, displayText.name, language)}`}
                           aria-expanded={reasonOpen}
                           onClick={() =>
                             setOpenReasons((current) => {
