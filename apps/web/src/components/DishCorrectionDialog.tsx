@@ -4,6 +4,7 @@ import { LoaderCircle, Pencil, X, Check } from "lucide-react";
 import { t, tx, useLanguage } from "../i18n";
 import { localizeGeneratedText } from "../generated-i18n";
 import { submitDishFeedback } from "../api";
+import { useDialog } from "../utils/dialog";
 
 export function DishCorrectionDialog({
   item,
@@ -46,6 +47,8 @@ export function DishCorrectionDialog({
     setError("");
   }, [item, isOpen, language]);
 
+  const dialogRef = useDialog(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -77,12 +80,12 @@ export function DishCorrectionDialog({
   };
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true">
+    <div ref={dialogRef} tabIndex={-1} className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="dish-correction-title">
       <div className="modal-card">
         <header className="modal-header">
           <div>
             <span className="modal-eyebrow">{tx("Dish correction")}</span>
-            <h2>{language === "ca" && item.nameCa ? item.nameCa : item.name}</h2>
+            <h2 id="dish-correction-title">{language === "ca" && item.nameCa ? item.nameCa : item.name}</h2>
           </div>
           <button
             type="button"
@@ -96,8 +99,9 @@ export function DishCorrectionDialog({
 
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="form-group">
-            <label>{tx("Dietary verdict")}</label>
+            <label htmlFor="dish-correction-verdict">{tx("Dietary verdict")}</label>
             <select
+              id="dish-correction-verdict"
               value={verdict}
               onChange={(e) => setVerdict(e.target.value as DietVerdict)}
             >
@@ -111,8 +115,9 @@ export function DishCorrectionDialog({
           </div>
 
           <div className="form-group">
-            <label>{tx("Practical adaptation")}</label>
+            <label htmlFor="dish-correction-adaptation">{tx("Practical adaptation")}</label>
             <select
+              id="dish-correction-adaptation"
               value={targetModification}
               onChange={(e) =>
                 setTargetModification(
@@ -127,7 +132,7 @@ export function DishCorrectionDialog({
           </div>
 
           <div className="form-group">
-            <label>
+            <label htmlFor="dish-correction-note">
               {tx("Explanation or notes")}
               <small>
                 {language === "ca"
@@ -136,6 +141,7 @@ export function DishCorrectionDialog({
               </small>
             </label>
             <textarea
+              id="dish-correction-note"
               rows={3}
               value={rawNote}
               onChange={(e) => setRawNote(e.target.value)}
@@ -147,7 +153,7 @@ export function DishCorrectionDialog({
             />
           </div>
 
-          {error && <div className="error-banner">{error}</div>}
+          {error && <div className="error-banner" role="alert">{error}</div>}
 
           <footer className="modal-footer">
             <button

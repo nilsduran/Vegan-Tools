@@ -203,9 +203,9 @@ export function ProfilePage() {
           className="profile-reviews-section profile-reviews-card"
           style={{ padding: "2.5rem 1.75rem", textAlign: "center" }}
         >
-          <h2 style={{ fontSize: "1.45rem", marginBottom: "0.5rem" }}>
+          <h1 style={{ fontSize: "1.45rem", marginBottom: "0.5rem" }}>
             {tx("Sign in to manage your reviews")}
-          </h2>
+          </h1>
           <p
             style={{
               maxWidth: "540px",

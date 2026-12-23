@@ -34,10 +34,11 @@ function isServable({ menu }: CachedRestaurantMenu): boolean {
 }
 
 /**
- * Until 2026-12-21 "has vegan options" was read as "100 % vegan", and the analyser then marked every
- * dish as vegan. Those menus are not served; the next visit analyses them again.
+ * "Has vegan options" was read as "100 % vegan", and the analyser then marked every dish as vegan. The
+ * analyser was fixed on 2026-12-21 and the label of Geoapify places on 2026-12-22 at 07:55 UTC. Menus
+ * saved before that are not served; the next visit analyses them again.
  */
-const DIET_FIX_DEPLOYED = Date.parse("2026-12-22T00:00:00Z");
+const DIET_FIX_DEPLOYED = Date.parse("2026-12-22T12:00:00Z");
 function isTrustedDiet({ restaurant, savedAt }: CachedRestaurantMenu): boolean {
   if (!restaurant.isVegan && !restaurant.isVegetarian) return true;
   return Date.parse(savedAt) >= DIET_FIX_DEPLOYED || Boolean(findCuratedVenue(restaurant.name, restaurant));

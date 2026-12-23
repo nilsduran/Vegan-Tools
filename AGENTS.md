@@ -40,7 +40,7 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
    - Optimització de paquets (code-splitting), protecció SSRF/DNS rebinding, i funcionalitats nuclears pendents (plats adaptables).
    - Requereixen disseny d'enginyeria i pla previ d'implementació.
 4. 🔵 **Nivell 4: Canvis grans o molt grans però no prioritaris** (*Expansió Futura i Llarg Termini*):
-   - Projectes de gran envergadura (unificació de base de dades SQL, mode fosc, mode cuina pas a pas, capa de santuaris, subdominis d'idioma).
+   - Projectes de gran envergadura (unificació de base de dades SQL, mode fosc, mode cuina pas a pas, subdominis d'idioma).
    - Es posposen fins a la consolidació total dels nivells 1 a 3.
 
 ---

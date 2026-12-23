@@ -10,3 +10,6 @@ create table if not exists public.venue_closure_reports (
 );
 
 alter table public.venue_closure_reports enable row level security;
+
+-- Supabase no longer grants new tables to the API by default.
+grant select, insert, update, delete on table public.venue_closure_reports to service_role;

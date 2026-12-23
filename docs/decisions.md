@@ -17,6 +17,33 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Mentre no s'executi la migració `202612220001`, els avisos de tancament només són en memòria.** Cal executar-la abans de desplegar.
 - **Límits de peticions**: `CF-Connecting-IP` només compta a Render (variable `RENDER`); fora d'allà la podria escriure el client. En IPv6 es compta per xarxa /64.
 - **Un sol compte no pot pujar un local a vegà o vegetarià**, només baixar-lo.
+- **Cartes desades de locals marcats vegans o vegetarians**: es donen per bones des del migdia (UTC) del 22-12-2026, no des de la mitjanit. L'etiqueta «100 % vegà» dels locals de Geoapify va ser errònia a `main` fins a les 07:55 UTC d'aquell dia. **(comprovat a l'historial)**
+
+---
+
+## 2026-12-22 — Recursos: «Algú, no alguna cosa»
+
+- **Encàrrec.** Millorar el contingut i el disseny de `/resources`: «ha de fer reflexionar, inspirar, però sobretot no avorrir». **(Nils)**
+- **Continua sent una sola pàgina, i més curta.** Comença amb un joc de quatre preguntes i no amb la definició, que ara és un enllaç. Vídeos, documentals i llibres (els mateixos dotze) es trien segons el temps que es té. **(deduït; Nils: «està prou bé»)** Sense frases de farciment ni enllaços interns a dalt, i les dades de la terra en un gràfic de formatget. **(Nils)**
+- **Imatges de veritat**: cartells, portades i miniatures de YouTube, no dibuixos. **(Nils)** Es serveixen des de `public/images/resources`, perquè carregar-les d'Unsplash o d'Amazon enviava la IP del visitant només d'obrir la pàgina. El cartell de *Seaspiracy* (una xarxa amb peixos) i la portada de *Why We Love Dogs…* (un entrepà o cansalada, segons l'edició) es queden, com a excepció a l'espai segur de `values.md`: és una pàgina de conscienciació, apartada de l'ús habitual, que com a molt es veurà un cop. L'excepció només val per a portades i cartells reals a `/resources`. **(Nils, transmès per una altra sessió)** Els documentals amb imatges dures ho avisen.
+- **Cap santuari a la pàgina**: els diners per als animals són escassos i no és on tenen més efecte. **(Nils)** En lloc seu, una entitat internacional i una de catalana; el tercer lloc és per a Vegan Tools. **(Nils)** Són The Humane League, recomanada per Animal Charity Evaluators, i l'Associació Vegana de Catalunya, que no ho és, i la pàgina ho diu. **(Nils, triades d'una taula de deu)** L'Associació promou santuaris al seu web, i en Nils la prefereix igualment a ADDA i FAADA. Que es comuniqui en català era un criteri per triar, no un argument per als usuaris: la pàgina no ho esmenta. **(Nils)** `values.md` passa a donar suport a entitats efectives, i surten del roadmap la capa de santuaris al mapa i la d'esdeveniments a santuaris. **(Nils, transmès per una altra sessió)** L'escàner continua tractant els santuaris com a llocs vegans: no és una qüestió de donacions.
+- **Donar a Vegan Tools**: ajornat. Encara no hi ha usuaris a qui demanar diners, i no s'afegeix cap botó de donació. **(Nils, transmès per una altra sessió)** Mentrestant, la pàgina demana que en parlis als teus amics vegans, amb un botó per compartir. **(Nils)**
+- **Fora el punt sobre drets d'autor** de `values.md`. **(Nils)**
+- **Dades corregides amb la font**: la definició actual de The Vegan Society és de 1988, no de 1979; «carnisme» és de 2001, no de 2009; i la posició de 2025 de l'Academy of Nutrition and Dietetics només parla d'adults que no estan embarassats ni alleten, no de «totes les etapes de la vida».
+- **Enllaços**: cap de trencat. **(Nils)** `blackfishmovie.com` ha caducat i ara porta a un web pirata de futbol. El suplement Vegan Vitality ja no és a amazon.com: s'ha tret, i la B12 s'explica sense marca. Quan la interfície és en català, el llibre de Melanie Joy surt amb la portada de l'edició catalana i porta a la botiga de l'Associació Vegana de Catalunya **(Nils)**; dels altres tres no s'ha trobat cap edició en català. El de Carol J. Adams porta al web de l'autora, perquè des d'aquí Amazon acabava en una cerca. Els altres conserven l'enllaç d'afiliat.
+
+---
+
+## 2026-12-23 — Còpies de seguretat a mà, provades cada vegada
+
+- **Encàrrec.** Una manera senzilla i provada de copiar les dades de producció i restaurar-les. **(Nils, transmès per una altra sessió)** Els detalls següents són **(deduït)**.
+- **`npm run backup`** ([`backup.md`](./backup.md)): un script de Node amb la mateixa clau secreta que l'API. Descartats la CLI de Supabase (demana Docker engegat i la contrasenya de la base de dades) i `pg_dump` (s'ha d'instal·lar, i també la demana); cap dels dos copia els fitxers d'Storage.
+- **Una còpia només és bona si s'ha pogut restaurar.** En acabar, l'script la restaura en un Postgres incrustat i buit, amb les migracions del repositori, i compara totes les files. Si falta res, la carpeta queda marcada com a incompleta i no es pot restaurar.
+- **Restaurar no esborra res**: torna a posar el que falta o ha canviat, i deixa el que és nou. Qui ha esborrat el compte després de la còpia no torna, ni les seves dades, si no es demana (només cal en un projecte nou).
+- **Les contrasenyes no es copien** (l'API de Supabase no les dona). Amb Google s'entra igual; amb contrasenya, cal fer-ne una de nova.
+- **Taules noves: cal un `grant` explícit a `service_role`.** Des del 30-10-2026 Supabase no els dona accés sol, i sense això l'API rep «permission denied». `usage_counters` és del novembre: probablement no ha comptat mai res a producció; ho arregla la migració `202612230101_backup_restore.sql`. Un test falla si una taula nova no té el permís o no és a la còpia.
+- **Pendent d'en Nils**: la pàgina de privacitat promet «eliminació permanent», però un compte esborrat continua a les còpies fins que s'esborren (la guia proposa tres mesos).
+- **Comprovat** només amb dades inventades i un Supabase simulat. Falta la primera còpia real, que fa en Nils.
 
 ---
 

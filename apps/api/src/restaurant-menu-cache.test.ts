@@ -199,6 +199,9 @@ describe("RestaurantMenuCache database persistence", () => {
     const row = { restaurant: place({ isVegan: true }), menu: readyMenu, updated_at: "2026-11-20T10:00:00Z" };
     cacheMap.set("osm-n-1", row);
     expect(await cache.get(place())).toBeUndefined();
+    // The label of Geoapify places was wrong until 07:55 UTC that day.
+    cacheMap.set("osm-n-1", { ...row, updated_at: "2026-12-22T06:00:00Z" });
+    expect(await cache.get(place())).toBeUndefined();
     cacheMap.set("osm-n-1", { ...row, updated_at: "2026-12-23T10:00:00Z" });
     expect(await cache.get(place())).toBeDefined();
   });

@@ -32,7 +32,9 @@ import { BarcodeCamera, readCodeFromPhoto } from "../components/BarcodeCamera";
 import { IngredientFindings } from "../components/IngredientFindings";
 import { VerdictBadge } from "../components/VerdictBadge";
 import { t, tx, useLanguage } from "../i18n";
+import { useAnnouncement } from "../utils/announce";
 import { useDocumentHead } from "../utils/seo";
+import { verdictLabel } from "../utils/verdict";
 import {
   localizeGeneratedText,
   localizeIngredientName,
@@ -72,7 +74,7 @@ function FlaggedIngredientChips({
   if (flagged.length === 0) return null;
 
   return (
-    <div className="flagged-ingredients" aria-label={tx("Ingredients")}>
+    <div className="flagged-ingredients" role="group" aria-label={tx("Ingredients")}>
       {flagged.map((finding) => {
         const open = openId === finding.id;
         return (
@@ -182,6 +184,25 @@ export function ProductScannerPage() {
   const productPhotoExtraction = useMutation({
     mutationFn: extractProductIngredientText,
   });
+
+  // The verdict appears far from the focus, so it is also read out. Photos and
+  // links are announced by UniversalResult.
+  const productContext = lookup.data && productCategory(lookup.data) !== "food" ? "general" : "diet";
+  let announcement: string | undefined;
+  if (ingredientAnalysis.data) {
+    announcement = `${verdictLabel(ingredientAnalysis.data.verdict)}. ${localizeGeneratedText(ingredientAnalysis.data.reason, language)}`;
+  } else if (lookup.data && !productVerdict.waiting) {
+    announcement = [
+      lookup.data.productName,
+      verdictLabel(productVerdict.verdict, productContext),
+      productVerdict.testsOnAnimals ? productVerdict.reason : localizeGeneratedText(lookup.data.reason, language),
+    ].filter(Boolean).join(". ");
+  } else if (photoScan.isPending) {
+    announcement = tx("Recognising the photo…");
+  } else if (routeGtin && lookup.isPending) {
+    announcement = tx("Checking product…");
+  }
+  useAnnouncement(announcement);
 
   useEffect(() => {
     if (lookup.data) {
@@ -402,7 +423,7 @@ export function ProductScannerPage() {
           <div className="loading"><LoaderCircle className="spin" />{tx("Reading label…")}</div>
         )}
         {(photoScan.error || productPhotoExtraction.error) && (
-          <div className="inline-note">
+          <div className="inline-note" role="alert">
             {tx((photoScan.error || productPhotoExtraction.error)?.message ?? "")}
           </div>
         )}
@@ -483,7 +504,7 @@ export function ProductScannerPage() {
         
         {routeGtin && lookup.error && (
           <div className="product-not-found-card">
-            <div className="error-banner">{lookup.error.message || tx("Product not found in Open Food Facts database.")}</div>
+            <div className="error-banner" role="alert">{lookup.error.message || tx("Product not found in Open Food Facts database.")}</div>
             <p className="muted">
               {language === "ca"
                 ? "Pots fer una foto a l'etiqueta d'ingredients del paquet per comprovar-lo ara mateix:"
@@ -515,7 +536,7 @@ export function ProductScannerPage() {
         {lookup.data && (
           <article className="product-result">
             {!productVerdict.waiting && (
-              <VerdictBadge banner verdict={productVerdict.verdict} context={productCategory(lookup.data) === "food" ? "diet" : "general"} />
+              <VerdictBadge banner verdict={productVerdict.verdict} context={productContext} />
             )}
             {lookup.data.imageUrl && (
               <div
@@ -697,7 +718,7 @@ export function ProductScannerPage() {
         </form>
 
         {ingredientAnalysis.error && (
-          <div className="error-banner">{ingredientAnalysis.error.message}</div>
+          <div className="error-banner" role="alert">{ingredientAnalysis.error.message}</div>
         )}
         {ingredientAnalysis.data && (
           <article className="ingredient-result">

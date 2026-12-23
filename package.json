@@ -37,15 +37,17 @@
     "check:secrets": "node scripts/check-bundle-secrets.mjs",
     "smoke:api": "node scripts/smoke-api.mjs",
     "feina": "node scripts/feina.mjs",
+    "backup": "node scripts/backup.mjs copia",
     "check": "npm run typecheck && npm test && npm run audit:pins && npm run build && npm run check:secrets && npm run test:e2e",
     "clean": "node scripts/clean.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.62.1",
     "@types/node": "^22.15.0",
     "concurrently": "^10.1.0",
     "playwright": "^1.62.1",
-    "typescript": "~5.8.3",
+    "typescript": "~7.1.2",
     "vitest": "^4.1.11"
   },
   "overrides": {

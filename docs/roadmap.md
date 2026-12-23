@@ -51,7 +51,7 @@ Backlog viu en tres blocs: **Ara** (màxim 5 ítems), **Després** (ordenat) i *
    - Per decidir: si un local que no és 100 % vegà pot arribar a ser destacat (avui no: vegeu «Decisions fermes»), i quines fonts es fan servir (les que ja tenen permís, com Spinach, BVEG i PlantsPack, i OpenStreetMap).
    - L'anàlisi de cartes no pot suposar «local 100 % vegà» pel sol fet de ser al catàleg: avui `trustedRestaurantDiet` ho llegeix de `isVegan` i s'ha de mantenir així.
 6. 🟡 **Supabase sense pauses**: de moment, el keep-alive reforçat (cada 4 hores, quatre taules). Si torna a avisar de pausa, opcions: Supabase Pro (~25 $/mes, quan es vulgui pagar) o una visita al tauler per reactivar-lo. El límit de 500 MB no és el problema: hi caben milers de cartes.
-7. 🟢 **Acabar la seguretat als taulers**: executar les migracions `202612220001_closure_reports.sql` i `202612220002_half_leaf_reviews.sql` a Supabase, afegir HSTS i `X-Frame-Options` al lloc estàtic de Render i decidir si s'activa `MENU_SOURCE_RETENTION_DAYS=30`.
+7. 🟢 **Acabar la seguretat als taulers**: executar a Supabase les migracions `202612220001_closure_reports.sql`, `202612220002_half_leaf_reviews.sql` i `202612230101_backup_restore.sql`, afegir HSTS i `X-Frame-Options` al lloc estàtic de Render i decidir si s'activa `MENU_SOURCE_RETENTION_DAYS=30`.
 8. 🟠 **Fer que les edicions de fitxes i els restaurants afegits els vegi tothom**, amb límits per compte i un historial que permeti desfer-los (vegeu `decisions.md`, 22-12-2026). Avui no surten del dispositiu de qui els fa, encara que l'app digui «actualitzat».
 
 9. 🟠 **Base de dades pròpia de l'escàner** *(proposta discutida amb en Nils el 23-11-2026; disseny a [`decisions.md`](./decisions.md), «Base de dades pròpia»)*: guardar productes i marques comprovats perquè una consulta repetida sigui instantània, igual i sense quota de Gemini, i una llista pròpia d'«usos animals amagats» per categoria (crin a l'arc del violí, clarificants del vi…).
@@ -63,22 +63,21 @@ Backlog viu en tres blocs: **Ara** (màxim 5 ítems), **Després** (ordenat) i *
 13. 🟡 **Glossari d'additius i ingredients** (`/glossari`), generat des de `ingredient-dictionary.ts`: contingut indexable i offline.
 14. 🟡 **Instagram (`@vegan_tools`)**: publicar contingut i després enllaçar-lo al peu, a la capçalera i a `/recursos`.
 15. 🟡 **Adhesius QR «Verificat per Vegan Tools»** per a locals 100 % vegans.
-16. 🟠 **Capa de santuaris i refugis al mapa** (`type: "sanctuary"`), amb pin propi, filtre i fitxa orientada a visita respectuosa, donacions i apadrinament.
-17. 🟠 **Taxonomia de tags i filtres, segona fase**: separar categories gastronòmiques d'atributs, unificar sinònims i aplicar-ho a dades, filtres i etiquetes (auditoria feta amb `npm run audit:cuisine-tags`).
-18. 🟡 **Capa «Desats» al mapa** per a la llista «Vull anar-hi», amb sincronització al compte i accés des del perfil.
-19. 🟠 **Accessibilitat (WCAG 2.2 AA): el que queda de l'auditoria del 22-12-2026**. Ja fet: diàlegs amb teclat, veredicte llegit en veu alta, noms i encapçalaments, i una prova que falla si apareix un error nou.
+16. 🟠 **Taxonomia de tags i filtres, segona fase**: separar categories gastronòmiques d'atributs, unificar sinònims i aplicar-ho a dades, filtres i etiquetes (auditoria feta amb `npm run audit:cuisine-tags`).
+17. 🟡 **Capa «Desats» al mapa** per a la llista «Vull anar-hi», amb sincronització al compte i accés des del perfil.
+18. 🟠 **Accessibilitat (WCAG 2.2 AA): el que queda de l'auditoria del 22-12-2026**. Ja fet: diàlegs amb teclat, veredicte llegit en veu alta, noms i encapçalaments, i una prova que falla si apareix un error nou.
     - 🟢 Obrir un restaurant de la llista de resultats amb el teclat: avui és un `<li onClick>` i no s'hi pot arribar (`MenuReaderPage.tsx`). És l'únic error que impedeix fer servir el mapa.
     - 🟢 `useDialog` a `EditRestaurantModal`.
     - 🟡 Canvis que es veuen, pendents que en Nils els validi: contrast de grisos i verds, botons petits (esborrar la cerca, «Has oblidat la contrasenya?»), enllaç per saltar al contingut.
     - 🟡 Tema fosc: té textos gairebé invisibles. Arreglar-lo o no oferir-lo a la beta.
     - 🟡 Pins del mapa sense nom, llista de locals abans de cercar, i una prova amb un lector de pantalla de veritat (escenari exploratori G).
-20. 🟠 **Racionalització de proveïdors de cerca** (`restaurant-search.ts`): de 4 proveïdors a un flux primari/secundari, mesurant cobertura abans i després.
-21. 🟡 **Unificar `AddRestaurantModal` i `EditRestaurantModal`** en un sol formulari.
-22. 🟠 **Mapa ràpid al mòbil** *(proposta, pendent que en Nils la validi: canvia el motor del mapa; cal tornar a mesurar quan s'apliqui l'ordre de fons preferit del 22-11-2026, perquè amb CARTO o Geoapify primer MapLibre només es carrega com a reserva)* (`RestaurantMap.tsx`, `MenuReaderPage.tsx`): en un mòbil de gamma mitjana el mapa triga uns 5 s a aparèixer i el fons uns 9 s (objectiu: 3 s). La pàgina `/map` descarrega 665 kB de JavaScript, i 290 kB són MapLibre. Passar a MapLibre sol (treure Leaflet, ~43 kB, i el pont `@maplibre/maplibre-gl-leaflet` 0.1.x) i mirar per què el contenidor del mapa espera. Cal reescriure pins, agrupació i finestres emergents, i provar-ho a mòbil.
-23. 🟡 **Portada més lleugera** *(proposta, pendent que en Nils la validi)*: LCP de 3,7 s en un mòbil de gamma mitjana (objectiu: 2,5 s). Al paquet inicial hi ha el client de Supabase (diàleg d'inici de sessió), el classificador i les cartes curades, i la portada no els necessita per pintar-se.
+19. 🟠 **Racionalització de proveïdors de cerca** (`restaurant-search.ts`): de 4 proveïdors a un flux primari/secundari, mesurant cobertura abans i després.
+20. 🟡 **Unificar `AddRestaurantModal` i `EditRestaurantModal`** en un sol formulari.
+21. 🟠 **Mapa ràpid al mòbil** *(proposta, pendent que en Nils la validi: canvia el motor del mapa; cal tornar a mesurar quan s'apliqui l'ordre de fons preferit del 22-11-2026, perquè amb CARTO o Geoapify primer MapLibre només es carrega com a reserva)* (`RestaurantMap.tsx`, `MenuReaderPage.tsx`): en un mòbil de gamma mitjana el mapa triga uns 5 s a aparèixer i el fons uns 9 s (objectiu: 3 s). La pàgina `/map` descarrega 665 kB de JavaScript, i 290 kB són MapLibre. Passar a MapLibre sol (treure Leaflet, ~43 kB, i el pont `@maplibre/maplibre-gl-leaflet` 0.1.x) i mirar per què el contenidor del mapa espera. Cal reescriure pins, agrupació i finestres emergents, i provar-ho a mòbil.
+22. 🟡 **Portada més lleugera** *(proposta, pendent que en Nils la validi)*: LCP de 3,7 s en un mòbil de gamma mitjana (objectiu: 2,5 s). Al paquet inicial hi ha el client de Supabase (diàleg d'inici de sessió), el classificador i les cartes curades, i la portada no els necessita per pintar-se.
 
 ### Fase 3 — Sostenibilitat
-24. 🟠 **Sol·licituds a EA Animal Welfare Fund i ACE Movement Grants** amb dades d'ús reals de les fases 1 i 2.
+23. 🟠 **Sol·licituds a EA Animal Welfare Fund i ACE Movement Grants** amb dades d'ús reals de les fases 1 i 2.
 
 ---
 
@@ -103,7 +102,6 @@ Sense data. No és una prohibició: es puja a «Després» quan tingui sentit.
 - 🔵 Hubs curats fora de Catalunya: es mantenen els existents i només se n'afegeixen a petició d'en Nils (Copenhaguen, 2026-12-04).
 - 🔵 Horaris en segon pla per reactivar «Obert ara» (cobertura > 90 %).
 - 🔵 Sincronització opcional amb OpenStreetMap (OAuth 2.0).
-- 🔵 Capa d'esdeveniments i jornades a santuaris.
 - 🔵 Rajoles de Barcelona en local (PMTiles).
 
 **Perfil i comunitat**
@@ -118,7 +116,7 @@ Sense data. No és una prohibició: es puja a «Després» quan tingui sentit.
 - 🔵 Fotografies pas a pas al Mode Cuina.
 
 **Fins que el producte estigui més madur** *(Nils, 28-11-2026: de moment el focus és el producte, no la beta)*
-- 🟡 Perfils de Liberapay i GitHub Sponsors enllaçats des de `/about` (vegeu [`funding/funding-options.md`](./funding/funding-options.md)).
+- 🟡 **Perfils de Liberapay i GitHub Sponsors** *(ajornat fins que hi hagi usuaris a qui demanar diners; decisió d'en Nils, 22-12-2026)*, enllaçats des de `/about` i des de `/resources`, al costat de les entitats recomanades (vegeu [`funding/funding-options.md`](./funding/funding-options.md)).
 - 🟡 Reclutar 20 persones de prova i fer 5 converses de feedback abans de planificar la fase 2.
 - 🟠 API sense arrencades en fred (Google Cloud Run, o Render Starter si es vol pagar): vegeu [`decisions.md`](./decisions.md) («Hosting i base de dades»). Comprovar preus abans de decidir.
 
