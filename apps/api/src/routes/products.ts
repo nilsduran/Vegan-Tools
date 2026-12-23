@@ -23,6 +23,18 @@ import { applyResearch, firstRecords, needsResearch, pickPrimaryRecord } from ".
 import type { IngredientExtractor } from "../ingredient-extractor.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 
+const MAX_INGREDIENTS = 20_000;
+
+/** How much a verdict warns against a product. */
+const STRICTNESS: Record<ProductResult["verdict"], number> = {
+  unknown: 0,
+  vegan: 1,
+  probably_vegan: 2,
+  probably_vegetarian: 3,
+  vegetarian: 4,
+  non_vegetarian: 5,
+};
+
 async function withTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,
@@ -51,7 +63,8 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
   const { repo, ingredientExtractor } = options;
   const verifyToken = options.verifyToken ?? createTokenVerifier();
 
-  app.get<{ Params: { gtin: string }; Querystring: { language?: string } }>("/v1/products/:gtin", async (request, reply) => {
+  // An unknown barcode costs a web search with Gemini.
+  app.get<{ Params: { gtin: string }; Querystring: { language?: string } }>("/v1/products/:gtin", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request, reply) => {
     const gtin = normalizeGtin(request.params.gtin);
     if (!isValidGtin(gtin)) {
       return reply.code(400).send({ code: "INVALID_GTIN", message: "Invalid GTIN check digit." });
@@ -117,20 +130,22 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
   app.post<{
     Params: { gtin: string };
     Body: { ingredientsText?: string; market?: string; verifiedVeganClaim?: boolean };
-  }>("/v1/products/:gtin/evidence", async (request, reply) => {
-    if (!(await authenticateRequest(request, verifyToken))) {
+  }>("/v1/products/:gtin/evidence", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (request, reply) => {
+    const user = await authenticateRequest(request, verifyToken);
+    if (!user) {
       return reply.code(401).send({ code: "AUTH_REQUIRED", message: "Sign in to submit evidence." });
     }
     const gtin = normalizeGtin(request.params.gtin);
-    if (!isValidGtin(gtin) || !request.body?.ingredientsText?.trim()) {
+    if (!isValidGtin(gtin) || !request.body?.ingredientsText?.trim() || request.body.ingredientsText.length > MAX_INGREDIENTS) {
       return reply.code(400).send({ code: "INVALID_EVIDENCE", message: "GTIN and ingredients are required." });
     }
 
-    const analysis = classifyIngredients(request.body.ingredientsText, {
-      assurance: "label_based",
-      verifiedVeganClaim: request.body.verifiedVeganClaim,
-    });
+    // The sender's word that the pack says "vegan" is not proof: only the list counts.
+    const analysis = classifyIngredients(request.body.ingredientsText, { assurance: "label_based" });
     const previous = await repo.getProduct(gtin);
+    // Nor can one account clear a product: a known verdict only gets stricter.
+    const kept = previous && STRICTNESS[analysis.verdict] < STRICTNESS[previous.verdict] ? previous : undefined;
+    request.log.info({ gtin, userId: user.id, verdict: analysis.verdict, applied: !kept }, "Product evidence received");
     const capturedAt = new Date().toISOString();
     const evidence: Evidence = {
       id: randomUUID(),
@@ -148,12 +163,12 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
       brand: previous?.brand,
       imageUrl: previous?.imageUrl,
       ingredientsImageUrl: previous?.ingredientsImageUrl,
-      verdict: analysis.verdict,
-      assurance: analysis.assurance,
-      definitive: analysis.definitive,
-      reason: analysis.reason,
-      matchedIngredients: analysis.matchedIngredients,
-      findings: analysis.findings,
+      verdict: kept?.verdict ?? analysis.verdict,
+      assurance: kept?.assurance ?? analysis.assurance,
+      definitive: kept?.definitive ?? analysis.definitive,
+      reason: kept?.reason ?? analysis.reason,
+      matchedIngredients: kept?.matchedIngredients ?? analysis.matchedIngredients,
+      findings: kept?.findings ?? analysis.findings,
       classifierVersion: analysis.classifierVersion,
       traces: analysis.traces,
       verifiedAt: capturedAt,
@@ -171,7 +186,7 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
       verifiedVegetarianClaim?: boolean;
     };
   }>("/v1/ingredients/classify", async (request, reply) => {
-    if (!request.body?.ingredientsText?.trim()) {
+    if (!request.body?.ingredientsText?.trim() || request.body.ingredientsText.length > MAX_INGREDIENTS) {
       return reply.code(400).send({
         code: "INGREDIENTS_REQUIRED",
         message: "Paste a readable ingredient list.",
@@ -213,6 +228,7 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
 
   app.post<{ Params: { gtin: string } }>(
     "/v1/products/:gtin/ingredients/extract",
+    { config: { rateLimit: { max: 15, timeWindow: "1 minute" } } },
     async (request, reply) => {
       const gtin = normalizeGtin(request.params.gtin);
       if (!isValidGtin(gtin)) {

@@ -4,6 +4,7 @@
  * Provides in-memory implementation for tests/offline and Supabase SDK implementation for cloud sync.
  */
 
+import { randomUUID } from "node:crypto";
 import type { RestaurantCandidate, RestaurantVisitLog } from "@vegan-tools/domain";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseClient } from "./supabase.js";
@@ -152,7 +153,16 @@ export class SupabaseRestaurantVisitStore implements RestaurantVisitStore {
     }
   }
 
-  async saveVisit(visit: RestaurantVisitLog): Promise<RestaurantVisitLog> {
+  async saveVisit(input: RestaurantVisitLog): Promise<RestaurantVisitLog> {
+    // The id comes from the app and the upsert matches on it alone: an id that is
+    // already someone else's gets a new one instead of overwriting their entry.
+    const { data: owner } = await this.client
+      .from("restaurant_visits")
+      .select("user_id")
+      .eq("id", input.id)
+      .maybeSingle()
+      .then((result) => result, () => ({ data: null }));
+    const visit = owner && owner.user_id !== input.userId ? { ...input, id: randomUUID() } : input;
     const payload: Partial<SupabaseVisitRow> = {
       id: visit.id,
       user_id: visit.userId,

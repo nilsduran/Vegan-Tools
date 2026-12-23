@@ -10,6 +10,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-22 — Seguretat: què necessita compte
+- **Modificar res que vegin els altres demana compte** (correccions i notes de cartes publicades, pujades que entren a la memòria compartida). Sense compte es continua podent llegir i analitzar cartes. **(Nils va demanar arreglar-ho tot; el criteri és la recomanació de l'auditoria)**
+- **Cartes llegides sense compte**: es comparteixen només si surten del web que el servidor ja coneix d'aquell restaurant. Si l'API s'acaba de despertar i no el coneix, no es comparteix. **(deduït)**
+- **Tancaments**: calen dos comptes. **Productes**: una aportació no pot fer un veredicte més permissiu. **(deduït)**
+- **Ubicació**: s'ha tret `ip-api.com`; sense capçaleres de l'hoster, Barcelona. **(deduït)**
+- **Originals pujats**: l'esborrat només s'activa amb `MENU_SOURCE_RETENTION_DAYS`, perquè no es pot desfer. **(deduït)**
+- **Pendent**: capçaleres HSTS i anti-marcs del web (tauler de Render). Els avisos d’`npm audit` que queden són els de l’entrada de dependències.
+
 ## 2026-12-22 — Un tauler local per saber qui fa què
 
 - **Encàrrec.** Un organitzador comú perquè els xats en paral·lel no dupliquin feina. **(Nils, transmès per una altra sessió)** Avui dos xats han fet els mateixos arranjaments en dues branques.

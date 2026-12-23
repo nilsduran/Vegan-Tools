@@ -1,7 +1,7 @@
 /**
  * @file location.ts
- * @description Manages IP-based approximate geolocation and edge proxy headers (Cloudflare, Vercel).
- * Provides low-latency location fallbacks so users can discover nearby restaurants without manual entry.
+ * @description Approximate location from the hosting edge's geo headers (Cloudflare, Vercel).
+ * The visitor's IP is never sent to anyone: without those headers the answer is Barcelona.
  */
 
 import type { FastifyInstance } from "fastify";
@@ -43,55 +43,6 @@ export async function locationRoutes(app: FastifyInstance) {
         city: vercelCity ? decodeURIComponent(vercelCity) : undefined,
         country: vercelCountry,
       });
-    }
-
-    // 3. Extract client IP
-    const forwarded = request.headers["x-forwarded-for"];
-    const clientIp = typeof forwarded === "string"
-      ? (forwarded.split(",")[0]?.trim() || request.ip)
-      : request.ip;
-
-    const isLocalOrPrivate =
-      !clientIp ||
-      clientIp === "127.0.0.1" ||
-      clientIp === "::1" ||
-      clientIp.startsWith("192.168.") ||
-      clientIp.startsWith("10.") ||
-      clientIp.startsWith("172.16.");
-
-    try {
-      const geoUrl = isLocalOrPrivate
-        ? "http://ip-api.com/json/?fields=status,lat,lon,city,country"
-        : `http://ip-api.com/json/${clientIp}?fields=status,lat,lon,city,country`;
-
-      const geoRes = await fetch(geoUrl, {
-        signal: AbortSignal.timeout(3000),
-        headers: { Accept: "application/json" },
-      });
-
-      if (geoRes.ok) {
-        const data = (await geoRes.json()) as {
-          status?: string;
-          lat?: number;
-          lon?: number;
-          city?: string;
-          country?: string;
-        };
-        if (
-          data.status === "success" &&
-          typeof data.lat === "number" &&
-          typeof data.lon === "number"
-        ) {
-          return reply.send({
-            latitude: data.lat,
-            longitude: data.lon,
-            city: data.city,
-            country: data.country,
-          });
-        }
-      }
-    } catch (err) {
-      request.log.warn({ err }, "IP geolocation lookup failed; using fallback");
     }
 
     // Default fallback coordinates (Barcelona center)
