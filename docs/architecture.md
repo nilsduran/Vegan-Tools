@@ -155,7 +155,7 @@ The Gemini models are not configured here: they are chosen in `apps/api/src/gemi
 ### Menus & OCR
 - `POST /v1/menus/discover` — Crawl restaurant website to extract HTML menus or PDF links.
 - `POST /v1/menus/analyses` — Start AI extraction of uploaded PDF or image menu files.
-- `GET /v1/menus/analyses/:id` — Poll extraction progress and retrieve structured draft.
+- `GET /v1/menus/analyses/:id` — Poll a menu while it is read: `stage` and the dishes so far; with `seen=N` it answers as soon as there are more than N. Dishes that may be vegan are `unknown` + `checking` until the second review ends.
 - `PATCH /v1/menus/analyses/:id` — Edit dish details, names, prices, or dietary verdicts.
 - `POST /v1/menus/:id/dishes/:dishId/feedback` — Submit community dish correction with bilingual polishing.
 - `POST /v1/menus/:id/notes` — Save restaurant community notes (`communityNotes`, `communityNotesCa`).

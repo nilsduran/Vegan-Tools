@@ -10,6 +10,18 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-23 — Els plats es veuen mentre es llegeix la carta
+
+- **Encàrrec**: mostrar els plats a mesura que arriben, segons la maqueta. **(Nils ha aprovat la maqueta)** Els detalls següents són **(deduït)**.
+- **Cap plat diu «Vegà» abans de la segona revisió.** L'API ja l'envia com a desconegut i marcat amb `checking`, i l'app hi posa «S'està comprovant»: el veredicte sense revisar no surt mai del servidor. «Vegetarià» i «No vegà» surten de seguida, perquè la revisió no els toca. En un local 100 % vegà no hi ha segona revisió i es veu «Vegà» des del principi.
+- **Les mateixes crides, instruccions i format que abans**: només es llegeix la resposta mentre s'escriu (`partial-menu.ts` en treu els plats sencers). Es va descartar revisar per seccions: confirmaria abans els vegans, però amb més crides.
+- **Una lectura a mitges no es desa ni es comparteix.** Els plats parcials són a la memòria de l'API (`menu-readings.ts`). Si es talla, el que ja es veia es queda, amb un avís i «Sense comprovar».
+- **Qui ha vist arribar els plats els continua veient tots en acabar**; els filtres s'activen llavors. Una carta ja desada s'obre com sempre, filtrada per dieta.
+- **Mesurat amb dues cartes reals (clau gratuïta, una passada)**: MadMad, primer plat a 7,0 s i final a 24,8 s; El Vergel, 12,6 s i 40,1 s. **(comprovat)** Gemini anava més lent que el dia abans; el guany és no esperar fins al final, no que la carta s'acabi abans.
+- **`E2E_PORT`** canvia el port de les proves de navegador. Amb dos xats alhora, un provava el build de l'altre sense adonar-se'n. **(comprovat)**
+
+---
+
 ## 2026-12-22 — Gemini: 5 $ de prepagament a producció, gratuït per desenvolupar
 
 - **Per què.** Les condicions de Gemini només permeten el servei de pagament en una app oberta a usuaris de la UE, i el pla gratuït ja no inclou la cerca de Google amb els models de text Gemini 3 (comprovat el 22-12-2026: 429).

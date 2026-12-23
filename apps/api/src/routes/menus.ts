@@ -15,6 +15,7 @@ import {
 } from "@vegan-tools/domain";
 import type { Repository } from "../store.js";
 import type { MenuAnalyzer } from "../menu-analyzer.js";
+import { MenuReadings } from "../menu-readings.js";
 import type { MenuDiscoverer } from "../menu-discovery.js";
 import {
   type RestaurantWebsiteFinder,
@@ -78,8 +79,8 @@ export interface MenuRoutesOptions {
 /** What a browser may send as a menu; the originals are served back with this type. */
 const MENU_UPLOAD_TYPES = /^(?:image\/(?:jpeg|png|webp|gif|heic|heif)|application\/pdf|text\/plain)$/;
 
-/** How long a poll waits for a menu that is being read (the app polls every 2 s). */
-const HOLD_POLL_MS = 1_500;
+/** How long a poll waits for more dishes (the app asks every 1.5 s, menu-polling.ts). */
+const HOLD_POLL_MS = 1_200;
 
 export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOptions) {
   const {
@@ -107,10 +108,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
   }
 
   /** Menus this process is reading now. */
-  const workInProgress = new Map<string, Promise<void>>();
-  const trackWork = (id: string, work: Promise<void>) => {
-    workInProgress.set(id, work.catch(() => {}).finally(() => workInProgress.delete(id)));
-  };
+  const readings = new MenuReadings();
 
   app.get<{ Params: { menuId: string; storedName: string } }>(
     "/v1/menu-sources/:menuId/:storedName",
@@ -268,6 +266,8 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         );
       }
     };
+    const found = { restaurantName, sourceUrl: normalizedWebsite, sourceLabel: "Restaurant website", stage: "finding" as const };
+    readings.start(draft.id, found);
     let discoveredOpeningHours: string | undefined;
     const work = withTimeout(
       discoverWithFallback(),
@@ -281,10 +281,13 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
           request.log.warn({ sourceError }, "Discovered menu source could not be saved");
           return [];
         });
+        readings.update(draft.id, { stage: "reading", sourceUrl: discovered.sourceUrl });
+        void saving.then((sourceFiles) => readings.update(draft.id, { sourceFiles }));
         return withTimeout(
           menuAnalyzer.analyze(draft, [discovered.upload], {
             ...trustedRestaurantDiet(restaurant),
             restaurantName,
+            onProgress: (progress) => readings.update(draft.id, progress),
           }),
           180_000,
           "Menu analysis took too long. Please try again.",
@@ -334,19 +337,16 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
           restaurantName,
           sourceUrl: normalizedWebsite,
           sourceLabel: "Restaurant website",
+          // The dishes already on screen stay there; an unfinished menu is not shared.
+          sections: readings.get(draft.id)?.sections ?? [],
           status: "failed",
           error: error instanceof Error
             ? error.message
             : "No readable menu was found. Upload the menu instead.",
         });
       });
-    trackWork(draft.id, work);
-    return reply.code(202).send({
-      ...draft,
-      restaurantName,
-      sourceUrl: normalizedWebsite,
-      sourceLabel: "Restaurant website",
-    });
+    readings.track(draft.id, work);
+    return reply.code(202).send({ ...draft, ...found });
   });
 
   app.post("/v1/menus/analyses", { config: { rateLimit: { max: 15, timeWindow: "1 minute" } } }, async (request, reply) => {
@@ -395,10 +395,14 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       request.log.warn({ sourceError }, "Original menu source could not be saved");
       return [];
     });
+    const progress = { restaurantName: restaurantName || restaurant?.name || "", sourceUrl, stage: "reading" as const };
+    readings.start(draft.id, progress);
+    void saving.then((sourceFiles) => readings.update(draft.id, { sourceFiles }));
     const work = withTimeout(
       menuAnalyzer.analyze(draft, uploads, {
         ...trustedRestaurantDiet(restaurant),
         restaurantName: restaurantName || restaurant?.name,
+        onProgress: (news) => readings.update(draft.id, news),
       }),
       180_000,
       "Menu analysis took too long. Please try again.",
@@ -426,12 +430,15 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         request.log.warn({ error }, "Menu analysis failed");
         await repo.setMenu({
           ...draft,
+          restaurantName: progress.restaurantName,
+          sourceUrl,
+          sections: readings.get(draft.id)?.sections ?? [],
           status: "failed",
           error: friendlyMenuError(error),
         });
       });
-    trackWork(draft.id, work);
-    return reply.code(202).send(draft);
+    readings.track(draft.id, work);
+    return reply.code(202).send({ ...draft, ...progress });
   });
 
   app.get("/v1/menus/recent", async (request) => {
@@ -443,7 +450,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     }
   });
 
-  app.get<{ Params: { id: string }; Querystring: { token?: string } }>(
+  app.get<{ Params: { id: string }; Querystring: { token?: string; seen?: string } }>(
     "/v1/menus/analyses/:id",
     async (request, reply) => {
       const token = request.query.token ?? "";
@@ -451,15 +458,11 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       if (!menu) {
         return reply.code(404).send({ code: "NOT_FOUND", message: "Menu draft not found." });
       }
-      const work = workInProgress.get(menu.id);
-      if (menu.status === "processing" && work) {
-        // The app asks every 2 s: hold the answer until just before the next question, so a
-        // menu that is finished meanwhile is seen at once.
-        const finished = await Promise.race([
-          work.then(() => true),
-          new Promise<false>((resolve) => setTimeout(() => resolve(false), HOLD_POLL_MS)),
-        ]);
-        if (finished) menu = (await repo.getMenu(menu.id, token)) ?? menu;
+      if (menu.status === "processing") {
+        // The answer waits a little for news: a finished menu or new dishes are seen at once.
+        await readings.news(menu.id, Number(request.query.seen ?? NaN), HOLD_POLL_MS);
+        const progress = readings.get(menu.id);
+        menu = progress ? { ...menu, ...progress } : (await repo.getMenu(menu.id, token)) ?? menu;
       }
       return menu;
     },

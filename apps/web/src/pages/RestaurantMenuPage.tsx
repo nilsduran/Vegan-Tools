@@ -26,13 +26,13 @@ import {
 import {
   createRestaurantMenuAnalysis,
   discoverMenuByUrl,
-  waitForMenuDraft,
   discoverRestaurantMenu,
   getRestaurantById,
   getRestaurantMenu,
   resolveRestaurant,
 } from "../api";
 import { MenuView } from "../components/MenuView";
+import { followMenuDraft } from "../menu-polling";
 import { tx, useLanguage } from "../i18n";
 import { getCachedRestaurant, saveCachedRestaurant } from "../utils/restaurantCache";
 
@@ -74,6 +74,11 @@ export function RestaurantMenuPage() {
   });
   const [loadingMenu, setLoadingMenu] = useState(!menuDraft);
   const [menuError, setMenuError] = useState<string | null>(null);
+
+  /** The dishes found so far, while the rest of the menu is read. */
+  const showDishes = (menu: MenuDraft) => {
+    if (menu.sections.length > 0) setMenuDraft(menu);
+  };
 
   // Manual URL & file fallback state
   const [customMenuUrl, setCustomMenuUrl] = useState("");
@@ -187,7 +192,7 @@ export function RestaurantMenuPage() {
             candidateWithWebsite.websiteUrl,
           );
           if (!isCancelled) {
-            const finalDraft = await waitForMenuDraft(discDraft, () => isCancelled);
+            const finalDraft = await followMenuDraft(discDraft, () => isCancelled, showDishes);
             if (!isCancelled && finalDraft.sections && finalDraft.sections.length > 0) {
               setMenuDraft(finalDraft);
               setLoadingMenu(false);
@@ -226,7 +231,7 @@ export function RestaurantMenuPage() {
     let cancelled = false;
     try {
       const res = await discoverMenuByUrl(url, restaurant?.name);
-      const finalDraft = await waitForMenuDraft(res, () => cancelled);
+      const finalDraft = await followMenuDraft(res, () => cancelled, showDishes);
       if (finalDraft.sections && finalDraft.sections.length > 0) {
         setMenuDraft(finalDraft);
       } else {
@@ -251,8 +256,9 @@ export function RestaurantMenuPage() {
     setMenuError(null);
     try {
       const res = await discoverMenuByUrl(url, restaurant?.name);
-      const finalDraft = await waitForMenuDraft(res, () => false);
-      if (finalDraft.sections && finalDraft.sections.length > 0) {
+      const finalDraft = await followMenuDraft(res, () => false);
+      // A reading cut short does not replace the whole menu on screen.
+      if (finalDraft.status !== "failed" && finalDraft.sections.length > 0) {
         setMenuDraft(finalDraft);
       } else {
         setMenuError(finalDraft.error ? tx(finalDraft.error) : tx("Finding menu on website failed."));
@@ -271,7 +277,7 @@ export function RestaurantMenuPage() {
     let cancelled = false;
     try {
       const draft = await createRestaurantMenuAnalysis(files, restaurant ?? undefined);
-      const finalDraft = await waitForMenuDraft(draft, () => cancelled);
+      const finalDraft = await followMenuDraft(draft, () => cancelled, showDishes);
       if (finalDraft.sections && finalDraft.sections.length > 0) {
         setMenuDraft(finalDraft);
       } else {
@@ -337,6 +343,7 @@ export function RestaurantMenuPage() {
           showTitle={false}
           menu={menuDraft}
           onUpdateMenu={(updated) => setMenuDraft(updated)}
+          onEditSources={menuDraft.status === "failed" ? () => setMenuDraft(null) : undefined}
           onRefreshFromSource={menuDraft.sourceUrl ? () => void handleRefreshFromSource() : undefined}
           isRefreshing={isRefreshingMenu}
         />
