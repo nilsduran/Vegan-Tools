@@ -7,6 +7,7 @@
 import type { FastifyInstance } from "fastify";
 import { classifyScannedCode, type UniversalScanResult } from "@vegan-tools/domain";
 import { downloadPublicUrl, extractVisibleText } from "../menu-discovery.js";
+import { attribute, htmlElements, openTags } from "../html-scan.js";
 import type { ScanLanguage, UniversalAnalyzer } from "../universal-analyzer.js";
 
 export interface ScanRoutesOptions {
@@ -29,14 +30,16 @@ function unavailable(error: unknown, fallback: string, options: { showMessage?: 
 }
 
 export function pageTitle(html: string): string {
-  return html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g, " ").trim().slice(0, 160) ?? "";
+  return htmlElements(html, ["title"])[0]?.content.replace(/\s+/g, " ").trim().slice(0, 160) ?? "";
 }
 
 /** Title, description and visible text of an HTML page, for the model. */
 export function pageSummary(html: string): string {
   const title = pageTitle(html);
-  const description =
-    html.match(/<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']*)["']/i)?.[1] ?? "";
+  const meta = openTags(html, ["meta"]).find((tag) =>
+    /^(?:og:)?description$/i.test(attribute(tag, "name") ?? attribute(tag, "property") ?? ""),
+  );
+  const description = (meta && attribute(meta, "content")) || "";
   return [title && `Title: ${title}`, description && `Description: ${description}`, extractVisibleText(html)]
     .filter(Boolean)
     .join("\n")
