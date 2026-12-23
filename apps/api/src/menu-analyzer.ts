@@ -16,7 +16,7 @@ import {
   type MenuDraft,
 } from "@vegan-tools/domain";
 import { generateWithFallback } from "./gemini.js";
-import { MENU_MODELS, MENU_REREAD_MODELS } from "./gemini-models.js";
+import { CAREFUL_MENU_MODELS, MENU_MODELS } from "./gemini-models.js";
 import { verifyVeganDishes, type DishReview, type DishToReview } from "./menu-verification.js";
 
 interface Upload {
@@ -163,7 +163,7 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
       },
     };
 
-    const models = options?.highAccuracy ? MENU_REREAD_MODELS : MENU_MODELS;
+    const models = options?.highAccuracy || uploads.length > 1 ? CAREFUL_MENU_MODELS : MENU_MODELS;
     const response = await generateWithFallback(ai, request, {
       feature: "menu",
       models,

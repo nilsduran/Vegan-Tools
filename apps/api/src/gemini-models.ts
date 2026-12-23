@@ -18,8 +18,11 @@ const LAST_RESORT = "gemini-3.6-flash";
 export const SCAN_MODELS = [CHEAPEST, SUCCESSOR, LAST_RESORT];
 /** Menus are long: one read with the last resort could spend a whole day's budget. */
 export const MENU_MODELS = [CHEAPEST, SUCCESSOR];
-/** Reading a menu again starts with the other model: the first would repeat its mistakes. */
-export const MENU_REREAD_MODELS = [SUCCESSOR, CHEAPEST];
+/**
+ * For reading a menu again (the first model would repeat its mistakes) and for several photos
+ * at once: with two, the cheapest stopped after 15 and 19 of 73 dishes in two of three tries.
+ */
+export const CAREFUL_MENU_MODELS = [SUCCESSOR, CHEAPEST];
 /** Google Search (websites, products, brands) and tidying up comments. */
 export const SEARCH_MODELS = [CHEAPEST, SUCCESSOR];
 export const TEXT_MODELS = [CHEAPEST, SUCCESSOR];

@@ -123,17 +123,17 @@ const plain = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/g
 const lines: string[] = [];
 const times: number[] = [];
 
-async function readMenu(buffer: Buffer, mimetype: string) {
+async function readMenu(files: Array<{ buffer: Buffer; mimetype: string }>) {
   const repo = new MemoryRepository();
   const menu = await repo.createMenu("Prova", ["carta"]);
   const started = Date.now();
-  const read = await new GeminiMenuAnalyzer().analyze(menu, [{ filename: "carta", mimetype, buffer } as never]);
+  const read = await new GeminiMenuAnalyzer().analyze(menu, files.map((file) => ({ filename: "carta", ...file })) as never);
   times.push(Date.now() - started);
   return read.sections.flatMap((section) => section.items);
 }
 
 async function knownMenu(label: string, dishes: typeof DISHES) {
-  const items = await readMenu(Buffer.from(textOf(dishes)), "text/plain");
+  const items = await readMenu([{ buffer: Buffer.from(textOf(dishes)), mimetype: "text/plain" }]);
   const tally: Record<string, number> = {};
   for (const [name, , expect] of dishes) {
     const item = items.find((candidate) => plain(candidate.originalName).includes(plain(name)));
@@ -146,9 +146,14 @@ async function knownMenu(label: string, dishes: typeof DISHES) {
 }
 
 async function realMenu() {
-  const items = await readMenu(readFileSync(resolve(root, "apps/api/test-fixtures/casa-carmen/casa-carmen-menu.pdf")), "application/pdf");
+  // Photos, because not every model reads PDFs, and one by one: with both at once some models stop halfway.
+  const items = [];
+  for (const page of [1, 2]) {
+    const buffer = readFileSync(resolve(root, `apps/api/test-fixtures/casa-carmen/casa-carmen-menu-page${page}.png`));
+    items.push(...(await readMenu([{ buffer, mimetype: "image/png" }])));
+  }
   const vegan = items.filter((item) => item.verdict === "vegan" || item.verdict === "probably_vegan");
-  lines.push(`Casa Carmen PDF: ${items.length} dishes; vegan: ${vegan.map((item) => item.originalName).join(", ") || "none"}`);
+  lines.push(`Casa Carmen photos: ${items.length} dishes of 73; vegan: ${vegan.map((item) => item.originalName).join(", ") || "none"}`);
 }
 
 async function descriptions() {
@@ -174,11 +179,11 @@ async function descriptions() {
 }
 
 const started = Date.now();
-const jobs = menusOnly ? [knownMenu("plain menu", DISHES), knownMenu("traps menu", TRAPS), realMenu()]
-  : [knownMenu("plain menu", DISHES), knownMenu("traps menu", TRAPS), realMenu(), descriptions()];
-for (const result of await Promise.allSettled(jobs)) {
-  if (result.status === "rejected") lines.push(`  failed: ${String(result.reason).slice(0, 200)}`);
-}
+const jobs = [() => knownMenu("plain menu", DISHES), () => knownMenu("traps menu", TRAPS), realMenu, ...(menusOnly ? [] : [descriptions])];
+const attempt = (job: () => Promise<void>) => job().catch((error) => void lines.push(`  failed: ${String(error).slice(0, 200)}`));
+// OpenRouter refuses simultaneous requests when the balance is low.
+if (model.includes("/")) for (const job of jobs) await attempt(job);
+else await Promise.all(jobs.map(attempt));
 console.log(`== ${model}${effort ? ` (${effort})` : ""}`);
 console.log(lines.join("\n"));
 console.log(

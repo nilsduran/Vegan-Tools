@@ -17,8 +17,8 @@ export interface GeminiRequest {
 /** Strict JSON Schema: every property is required, and the optional ones may be null. */
 export function strictSchema(schema: GeminiSchema, optional = false): Record<string, unknown> {
   const type = schema.type?.toLowerCase();
-  const result: Record<string, unknown> = { type: optional ? [type, "null"] : type };
-  if (schema.enum) result.enum = optional ? [...schema.enum, null] : schema.enum;
+  const result: Record<string, unknown> = { type };
+  if (schema.enum) result.enum = schema.enum;
   if (schema.items) result.items = strictSchema(schema.items);
   if (schema.properties) {
     result.properties = Object.fromEntries(
@@ -27,6 +27,7 @@ export function strictSchema(schema: GeminiSchema, optional = false): Record<str
     result.required = Object.keys(schema.properties);
     result.additionalProperties = false;
   }
+  if (optional) return { anyOf: [result, { type: "null" }] };
   return result;
 }
 
@@ -55,6 +56,8 @@ export function toOpenRouter(model: string, request: GeminiRequest, effort = "lo
     messages: [{ role: "user", content }],
     reasoning: { effort },
     usage: { include: true },
+    // OpenRouter sets aside the price of the longest possible answer.
+    max_tokens: 16_000,
     // Only providers that do not keep the data or train on it.
     provider: { data_collection: "deny", require_parameters: Boolean(root) },
     ...(root && { response_format: { type: "json_schema", json_schema: { name: "answer", strict: true, schema: strictSchema(root) } } }),

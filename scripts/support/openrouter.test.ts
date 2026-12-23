@@ -10,7 +10,7 @@ describe("a Gemini request answered through OpenRouter", () => {
     expect(body.messages[0]!.content).toEqual([{ type: "text", text: "FILE:\nCarta" }, { type: "text", text: "Read it" }]);
     expect(body.provider.data_collection).toBe("deny");
     expect(body.response_format!.json_schema.schema).toMatchObject({
-      properties: { list: { type: "array", items: { required: ["id", "risk"], properties: { risk: { type: ["string", "null"], enum: ["none", null] } } } } },
+      properties: { list: { type: "array", items: { required: ["id", "risk"], properties: { risk: { anyOf: [{ type: "string", enum: ["none"] }, { type: "null" }] } } } } },
     });
   });
 
