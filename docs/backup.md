@@ -47,7 +47,7 @@ Tria només les taules afectades: en una taula restaurada, els canvis bons fets 
 
 | Què s'ha fet malbé | `--taules` |
 | :--- | :--- |
-| Restaurants | `venues,venue_events,venue_external_mappings` |
+| Restaurants | `venues,venue_events,venue_external_mappings,venue_closure_reports` |
 | Ressenyes | `restaurant_reviews` |
 | Diari i Top 4 | `restaurant_visits,user_top4` |
 | Cartes | `menus,restaurant_menu_cache,fitxers` |

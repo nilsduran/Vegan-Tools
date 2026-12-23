@@ -46,6 +46,7 @@ const SEED = `
   insert into venue_events (venue_id, event_type, actor_id, payload) values
     ('roots', 'created', '${ANA}', '{}'), ('roots', 'edited', '${BIEL}', '{"name": "Roots"}'), ('fulla', 'created', '${ANA}', '{}');
   delete from venue_events where id = 2;
+  insert into venue_closure_reports (venue_id, user_id) values ('fulla', '${ANA}');
   insert into venue_external_mappings (provider, external_id, venue_id) values ('osm', 'node-1', 'roots');
   insert into restaurant_reviews (restaurant_id, user_id, user_name, leaves_score, comment) values
     ('roots', '${ANA}', '@ana', 5, 'Línia 1' || chr(10) || 'Línia 2'), ('roots', '${BIEL}', '@biel', 3, '');
