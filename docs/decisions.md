@@ -86,6 +86,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Límits de peticions**: `CF-Connecting-IP` només compta a Render (variable `RENDER`); fora d'allà la podria escriure el client. En IPv6 es compta per xarxa /64.
 - **Un sol compte no pot pujar un local a vegà o vegetarià**, només baixar-lo.
 - **Cartes desades de locals marcats vegans o vegetarians**: es donen per bones des del migdia (UTC) del 22-12-2026, no des de la mitjanit. L'etiqueta «100 % vegà» dels locals de Geoapify va ser errònia a `main` fins a les 07:55 UTC d'aquell dia. **(comprovat a l'historial)**
+## 2026-12-23 — Els errors es veuen: pàgines que no s'obren i coses que no s'han desat
+
+- **Encàrrec.** Que els errors els vegi qui fa servir l'app, i en Nils. **(Nils, transmès per una altra sessió)** Els detalls següents són **(deduït)**.
+- **Una pàgina que falla no s'emporta l'app** (`PageErrorBoundary`): la capçalera i la navegació es queden. Abans, un sol fitxer que no arribava deixava la pantalla en blanc.
+- **Recàrrega automàtica només si el servidor té una altra versió**, i un cop per versió. Es mira a `index.html`. Recarregar sempre que falla un fitxer es va descartar: sense connexió, canviaria el missatge per la pàgina d'error del navegador.
+- **La ressenya va amb la visita**: queda pendent igual que ella, i s'envia el pròxim cop que s'obre el diari, si mentrestant no se n'ha escrit una altra del mateix lloc des d'un altre dispositiu. El diàleg diu «Desat!» només quan el compte ho té tot. Si en quatre segons no ho té (l'API de Render triga fins a un minut a despertar-se), diu que queda pendent. El Top 4 també queda pendent: abans, el del compte esborrava el canvi.
+- **Sense fer**: `EditRestaurantModal` encara diu que la correcció s'ha desat encara que l'API la rebutgi. L'està canviant una altra branca, i les correccions compartides l'han de refer.
+- **Trobat de passada i pendent**: les fotos i les etiquetes d'una ressenya no es publiquen, perquè la taula no té on posar-les, i l'app no ho diu. A més, una visita amb una foto de 4 MB no cap al dispositiu: ara l'app avisa que no s'ha desat, però cal treure la foto.
 
 ---
 
