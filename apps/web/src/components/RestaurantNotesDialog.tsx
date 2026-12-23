@@ -3,6 +3,7 @@ import { Check, LoaderCircle, MessageSquareWarning, X } from "lucide-react";
 import { tx, useLanguage } from "../i18n";
 import { updateRestaurantNotes } from "../api";
 import type { MenuDraft } from "@vegan-tools/domain";
+import { useDialog } from "../utils/dialog";
 
 export function RestaurantNotesDialog({
   menuId,
@@ -23,6 +24,8 @@ export function RestaurantNotesDialog({
   const [rawNotes, setRawNotes] = useState(currentNotes || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  const dialogRef = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -45,12 +48,12 @@ export function RestaurantNotesDialog({
   };
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true">
+    <div ref={dialogRef} tabIndex={-1} className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="restaurant-notes-title">
       <div className="modal-card">
         <header className="modal-header">
           <div>
             <span className="modal-eyebrow">{tx("Restaurant warning / note")}</span>
-            <h2>{tx("Community notes")}</h2>
+            <h2 id="restaurant-notes-title">{tx("Community notes")}</h2>
           </div>
           <button
             type="button"
@@ -64,7 +67,7 @@ export function RestaurantNotesDialog({
 
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="form-group">
-            <label>
+            <label htmlFor="restaurant-notes">
               {tx("Notes that apply to the whole venue")}
               <small>
                 {language === "ca"
@@ -73,6 +76,7 @@ export function RestaurantNotesDialog({
               </small>
             </label>
             <textarea
+              id="restaurant-notes"
               rows={4}
               value={rawNotes}
               onChange={(e) => setRawNotes(e.target.value)}
@@ -84,7 +88,7 @@ export function RestaurantNotesDialog({
             />
           </div>
 
-          {error && <div className="error-banner">{error}</div>}
+          {error && <div className="error-banner" role="alert">{error}</div>}
 
           <footer className="modal-footer">
             <button
