@@ -41,11 +41,14 @@ export interface VenueStore {
   saveVenue(venue: VenueRecord, actorId: string, eventType: string, evidence?: string): Promise<void>;
   markVenueClosed(venueId: string, actorId: string, reason: string, evidence?: string): Promise<void>;
   isTombstone(id: string, name?: string): Promise<boolean>;
+  /** Records one account's closure report; returns how many accounts have reported it. */
+  reportClosure(venueId: string, userId: string): Promise<number>;
 }
 
 export class MemoryVenueStore implements VenueStore {
   private venues = new Map<string, VenueRecord>();
   private tombstones = new Set<string>();
+  private closureReports = new Map<string, Set<string>>();
   private events: Array<{ venueId: string; type: string; actor: string; timestamp: string }> = [];
 
   constructor() {
@@ -65,6 +68,12 @@ export class MemoryVenueStore implements VenueStore {
         version: 1,
       });
     }
+  }
+
+  async reportClosure(venueId: string, userId: string): Promise<number> {
+    const reporters = this.closureReports.get(venueId) ?? new Set<string>();
+    this.closureReports.set(venueId, reporters.add(userId));
+    return reporters.size;
   }
 
   async getVenue(id: string): Promise<VenueRecord | undefined> {
@@ -170,6 +179,22 @@ export class SupabaseVenueStore implements VenueStore {
     private readonly client: SupabaseClient,
     private readonly fallback: VenueStore = new MemoryVenueStore(),
   ) {}
+
+  async reportClosure(venueId: string, userId: string): Promise<number> {
+    try {
+      const saved = await this.client
+        .from("venue_closure_reports")
+        .upsert({ venue_id: venueId, user_id: userId });
+      const counted = await this.client
+        .from("venue_closure_reports")
+        .select("user_id", { count: "exact", head: true })
+        .eq("venue_id", venueId);
+      if (!saved.error && !counted.error && typeof counted.count === "number") return counted.count;
+    } catch {
+      // Table not there yet or database unreachable: count in this process.
+    }
+    return this.fallback.reportClosure(venueId, userId);
+  }
 
   async getVenue(id: string): Promise<VenueRecord | undefined> {
     try {
@@ -334,6 +359,8 @@ export class SupabaseVenueStore implements VenueStore {
     reason: string,
     evidence?: string,
   ): Promise<void> {
+    // Also kept here: most places have no row in "venues" for the database to close.
+    await this.fallback.markVenueClosed(venueId, actorId, reason, evidence);
     try {
       await this.client
         .from("venues")
@@ -359,7 +386,7 @@ export class SupabaseVenueStore implements VenueStore {
         is_blacklisted: true,
       });
     } catch {
-      await this.fallback.markVenueClosed(venueId, actorId, reason, evidence);
+      // Already closed in memory above.
     }
   }
 }

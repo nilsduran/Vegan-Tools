@@ -103,7 +103,7 @@ export function EditRestaurantModal({
 
       setSuccessMessage(
         permanentlyClosed
-          ? tx("The restaurant has been marked as permanently closed and removed from the map.")
+          ? tx("Closure reported. It is hidden for you now, and for everyone once a second person confirms it.")
           : tx("Restaurant details have been updated successfully!"),
       );
 
@@ -259,7 +259,7 @@ export function EditRestaurantModal({
                     <span>{tx("This restaurant is permanently closed")}</span>
                   </div>
                   <p style={{ margin: "0.2rem 0 0", fontSize: "0.82rem", color: "var(--text-secondary)" }}>
-                    {tx("If checked, this venue will be immediately removed from the map and searches.")}
+                    {tx("If checked, this venue is hidden for you at once, and for everyone once a second person confirms it.")}
                   </p>
                 </div>
               </label>

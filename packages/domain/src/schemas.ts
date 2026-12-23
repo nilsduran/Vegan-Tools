@@ -268,13 +268,13 @@ export type MenuPatch = z.infer<typeof menuPatchSchema>;
 
 export const dishFeedbackRequestSchema = z.object({
   verdict: dietVerdictSchema,
-  rawNote: z.string().default(""),
+  rawNote: z.string().max(1_000).default(""),
   targetModification: z.enum(["vegan", "vegetarian"]).optional(),
 });
 export type DishFeedbackRequest = z.infer<typeof dishFeedbackRequestSchema>;
 
 export const restaurantNotesRequestSchema = z.object({
-  rawNotes: z.string().default(""),
+  rawNotes: z.string().max(2_000).default(""),
 });
 export type RestaurantNotesRequest = z.infer<typeof restaurantNotesRequestSchema>;
 
@@ -365,8 +365,9 @@ export const createReviewRequestSchema = z.object({
   comment: z.string().max(500).optional().default(""),
   userName: z.string().min(1).max(60).optional(),
   userLifestyle: z.enum(["vegan", "vegetarian", "non-veg", "non_veg"]).optional(),
-  tags: z.array(z.string()).optional(),
-  photos: z.array(z.string()).optional(),
+  tags: z.array(z.string().max(60)).max(12).optional(),
+  // Shown to everyone as links and images: web addresses or inline images only.
+  photos: z.array(z.string().regex(/^(?:https:\/\/|data:image\/)/)).max(6).optional(),
 });
 export type CreateReviewRequest = z.infer<typeof createReviewRequestSchema>;
 
