@@ -63,7 +63,7 @@ export async function reviewRoutes(app: FastifyInstance, options: ReviewRoutesOp
       if (!parsed.success) {
         return reply.code(400).send({
           code: "INVALID_REVIEW",
-          message: "Invalid review content. Leaves score must be 1 to 5.",
+          message: "Invalid review content. Leaves score must be 0.5 to 5.",
           errors: parsed.error.format(),
         });
       }

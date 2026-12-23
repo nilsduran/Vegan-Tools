@@ -755,6 +755,8 @@ describe("API", () => {
     const created = await app.inject({
       method: "POST",
       url: "/v1/menus/discover",
+      // Signed in (tests accept unverified tokens): the menu is shared.
+      headers: { authorization: `Bearer x.${Buffer.from(JSON.stringify({ sub: "user-1" })).toString("base64url")}.x` },
       payload: {
         restaurantName: restaurant.name,
         websiteUrl: restaurant.websiteUrl,

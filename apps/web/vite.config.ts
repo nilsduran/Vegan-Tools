@@ -1,12 +1,44 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 // The barcode reader (ZXing, WebAssembly) is bundled: BarcodeCamera.tsx points
 // its .wasm at the local file, so scanning works offline with no CDN request.
-export default defineConfig({
+/**
+ * Content Security Policy of the production build: only our own scripts run, so
+ * injected markup cannot read the session. Images and requests stay open to
+ * https (map tiles, restaurant photos, Supabase, the API).
+ */
+function contentSecurityPolicy(mode: string): Plugin {
+  const apiUrl = loadEnv(mode, "../../", "VITE_").VITE_API_URL;
+  // Without a configured API the app calls port 3001 of its own host.
+  const api = apiUrl?.startsWith("http") ? new URL(apiUrl).origin : "http://localhost:3001 http://127.0.0.1:3001";
+  const policy = [
+    "default-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' https: data: blob: ${api}`,
+    `connect-src 'self' https: data: blob: ${api}`,
+    "font-src 'self' https: data:",
+    "media-src 'self' blob:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ");
+  return {
+    name: "content-security-policy",
+    apply: "build",
+    transformIndexHtml: () => [
+      { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: policy }, injectTo: "head-prepend" },
+    ],
+  };
+}
+
+export default defineConfig(({ mode }) => ({
   envDir: "../../",
   plugins: [
+    contentSecurityPolicy(mode),
     react(),
     VitePWA({
       registerType: "autoUpdate",
@@ -123,4 +155,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

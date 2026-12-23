@@ -12,7 +12,7 @@ export async function recipeRoutes(app: FastifyInstance) {
     "/v1/recipes/veganize",
     { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } },
     async (request, reply) => {
-      if (!request.body?.recipeText?.trim()) {
+      if (!request.body?.recipeText?.trim() || request.body.recipeText.length > 20_000) {
         return reply.code(400).send({
           code: "RECIPE_REQUIRED",
           message: "Paste a recipe with its ingredients.",

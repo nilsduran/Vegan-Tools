@@ -59,6 +59,8 @@ import { visitRoutes } from "./routes/visits.js";
 import { accountRoutes, type AuthUserDeleter } from "./routes/account.js";
 import { usageCounters } from "./usage-counters.js";
 import { scanRoutes } from "./routes/scan.js";
+import { clientAddress } from "./client-address.js";
+import { KnownRestaurants } from "./known-restaurants.js";
 import { GeminiUniversalAnalyzer, type UniversalAnalyzer } from "./universal-analyzer.js";
 
 // Re-export routes and helpers for external consumers & tests
@@ -139,12 +141,23 @@ export async function buildApp(
   const app = Fastify({
     logger: true,
     bodyLimit: 15 * 1024 * 1024,
-    trustProxy: true,
     requestIdHeader: "x-request-id",
   });
 
   app.addHook("onSend", async (request, reply) => {
     reply.header("x-request-id", request.id);
+    reply.header("x-content-type-options", "nosniff");
+    reply.header("referrer-policy", "strict-origin-when-cross-origin");
+    reply.header("strict-transport-security", "max-age=31536000; includeSubDomains");
+  });
+
+  // What the server answers about restaurants, so it can later tell their websites apart.
+  const knownRestaurants = new KnownRestaurants();
+  app.addHook("preSerialization", async (request, reply, payload) => {
+    if (request.method === "GET" && reply.statusCode === 200 && request.routeOptions.url?.startsWith("/v1/restaurants")) {
+      knownRestaurants.learn(payload);
+    }
+    return payload;
   });
 
   // Aggregate counts per route template ("/v1/menus/:id"), never the real URL.
@@ -229,6 +242,7 @@ export async function buildApp(
     await app.register(rateLimit, {
       max: deps.rateLimitMax ?? 100,
       timeWindow: "1 minute",
+      keyGenerator: clientAddress,
       allowList: (req) => {
         const url = req.url ?? "";
         return url === "/health" || url.startsWith("/docs");
@@ -292,7 +306,7 @@ export async function buildApp(
   await productRoutes(app, { repo, ingredientExtractor, verifyToken, universalAnalyzer });
   await scanRoutes(app, { analyzer: universalAnalyzer });
   await reviewRoutes(app, { reviewStore, verifyToken });
-  await restaurantRoutes(app, { restaurantWebsiteFinder, restaurantMenuCache, verifyToken });
+  await restaurantRoutes(app, { restaurantWebsiteFinder, restaurantMenuCache, verifyToken, knownRestaurants });
   await menuRoutes(app, {
     repo,
     menuAnalyzer,
@@ -302,6 +316,7 @@ export async function buildApp(
     menuSourceStore,
     dishFeedbackPolisher,
     verifyToken,
+    knownRestaurants,
   });
   await visitRoutes(app, { visitStore, verifyToken });
   await accountRoutes(app, { reviewStore, visitStore, verifyToken, deleteAuthUser: deps.deleteAuthUser });
