@@ -9,6 +9,7 @@ import type { SupabaseClient, User, Session } from "@supabase/supabase-js";
 import { normalizeUsername, validateUsername } from "@vegan-tools/domain";
 import { generateSafeUUID } from "./utils/uuid";
 import { tx } from "./i18n";
+import { setAuthToken } from "./api";
 import { refreshTheme } from "./theme";
 
 export interface AuthUser {
@@ -163,6 +164,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [token, setToken] = useState<string | null>(() => getStoredLocalSession()?.token ?? null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setAuthToken(token);
+  }, [token]);
 
   // Synchronize visual theme when authentication state changes
   useEffect(() => {

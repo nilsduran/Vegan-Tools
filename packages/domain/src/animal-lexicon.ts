@@ -3,27 +3,53 @@
  * @description Finds animal-derived ingredient names using a multilingual lexicon
  * generated from the Open Food Facts taxonomy (scripts/build-animal-lexicon.mjs).
  * It widens the coverage of the hand-written dictionary: fish species, cured
- * meats, cheeses, and German and Italian terms.
+ * meats, cheeses, and German and Italian terms. Catalan and Spanish menu words
+ * come from menu-terms.ts.
  */
 
 import lexiconData from "./data/animal-lexicon.json" with { type: "json" };
+import { INGREDIENT_DICTIONARY } from "./ingredient-dictionary.js";
+import {
+  MENU_PLANT_FILLINGS,
+  MENU_PLANT_TERMS,
+  MENU_TERM_GROUPS,
+  type MenuTermGroup,
+  type PlantReading,
+} from "./menu-terms.js";
 
 export interface AnimalTermMatch {
   term: string;
-  status: "non_vegetarian" | "vegetarian";
+  /** "ambiguous": a dish that usually carries an animal ingredient, but not always. */
+  status: "non_vegetarian" | "vegetarian" | "ambiguous";
+  source: "open_food_facts" | "hand_written";
 }
 
 const lexicon = lexiconData as { n: string[]; v: string[]; s: string[] };
 const nonVegetarianTerms = new Set(lexicon.n);
 const vegetarianTerms = new Set(lexicon.v);
-const shieldTerms = new Set(lexicon.s);
 const MAX_WORDS = 5;
 
+// Dictionary words are scanned too, so their plurals ("fuets") and plant-based
+// namesakes ("sobrassada vegana") are read like the rest.
+const handWrittenTerms = new Map<string, Omit<MenuTermGroup, "terms">>();
+for (const { aliases, status } of INGREDIENT_DICTIONARY) {
+  if (status !== "non_vegetarian" && status !== "vegetarian") continue;
+  for (const alias of aliases) handWrittenTerms.set(toLexiconTerm(alias), { status, plantReading: "qualifier" });
+}
+for (const { terms, ...known } of MENU_TERM_GROUPS) {
+  for (const term of terms) handWrittenTerms.set(toLexiconTerm(term), known);
+}
+const shieldTerms = new Set([...lexicon.s, ...MENU_PLANT_TERMS.map(toLexiconTerm)]);
+
 // "vegan cheese", "carn vegetal", "pflanzliche Wurst": the animal word names a plant-based product.
+const VEGAN_WORDS = [
+  "vegan", "vegana", "vegano", "vegans", "veganes", "veganas", "veganos", "vegane", "veganer", "vega",
+  "vegetalien", "plant",
+];
 const VEGAN_QUALIFIERS = new Set([
-  "vegan", "vegana", "vegano", "vegans", "veganes", "veganos", "vegane", "veganer", "veganes",
-  "vega", "vegetal", "vegetals", "vegetale", "vegetali", "vegetales", "vegetaux", "vegetalien",
-  "plant", "pflanzlich", "pflanzliche", "pflanzlicher", "pflanzliches",
+  ...VEGAN_WORDS,
+  "vegetal", "vegetals", "vegetale", "vegetali", "vegetales", "vegetaux",
+  "pflanzlich", "pflanzliche", "pflanzlicher", "pflanzliches",
 ]);
 
 // "llet de civada", "peanut butter", "burro di cacao": plant milks, butters and creams.
@@ -43,6 +69,11 @@ const PLANT_QUALIFIERS = new Set([
 // "carn de soja", "soy meat": meat words that name a plant protein.
 const MEAT_ANALOGUE_QUALIFIERS = new Set(["soja", "soy", "soya", "soia", "seitan", "tofu"]);
 
+const veganWords = new Set(VEGAN_WORDS);
+const dairyQualifiers = new Set([...VEGAN_QUALIFIERS, ...PLANT_QUALIFIERS]);
+const meatQualifiers = new Set([...VEGAN_QUALIFIERS, ...MEAT_ANALOGUE_QUALIFIERS]);
+const plantFillings = new Set(MENU_PLANT_FILLINGS.map(toLexiconTerm));
+
 const CONNECTORS = new Set(["de", "d", "di", "of", "du", "des", "aus"]);
 
 export interface AnimalTermScan {
@@ -52,28 +83,39 @@ export interface AnimalTermScan {
   shielded: string[];
 }
 
-function statusOf(term: string | undefined): AnimalTermMatch["status"] | undefined {
-  if (!term) return undefined;
-  if (nonVegetarianTerms.has(term)) return "non_vegetarian";
-  if (vegetarianTerms.has(term)) return "vegetarian";
+interface KnownTerm extends Omit<AnimalTermMatch, "term"> {
+  plantReading: PlantReading;
+  milkAnimal?: boolean;
+}
+
+const OFF_NON_VEGETARIAN: KnownTerm = { status: "non_vegetarian", plantReading: "qualifier", source: "open_food_facts" };
+const OFF_VEGETARIAN: KnownTerm = { status: "vegetarian", plantReading: "qualifier", source: "open_food_facts" };
+
+function lookUp(term: string): KnownTerm | undefined {
+  const handWritten = handWrittenTerms.get(term);
+  if (handWritten) return { ...handWritten, source: "hand_written" };
+  if (nonVegetarianTerms.has(term)) return OFF_NON_VEGETARIAN;
+  if (vegetarianTerms.has(term)) return OFF_VEGETARIAN;
   return undefined;
 }
 
-// The taxonomy mostly lists singulars: "honeys", "cheeses", it "vongole", "formaggi".
+// The taxonomy mostly lists singulars: "honeys", "cheeses", it "vongole", "formaggi",
+// ca "tonyines" (tonyina), "vaques" (vaca), "llagostins" (llagostí), "peixos" (peix).
 // Short words are left alone ("Eis" is not "Ei").
-function singular(token: string): string | undefined {
+function findPlural(token: string): KnownTerm | undefined {
   if (token.length < 5) return undefined;
   const stem = token.slice(0, -1);
-  const candidates = token.endsWith("es")
-    ? [stem, token.slice(0, -2)]
-    : token.endsWith("s")
-      ? [stem]
-      : token.endsWith("e")
-        ? [`${stem}a`]
-        : token.endsWith("i")
-          ? [`${stem}o`, `${stem}e`, `${token}o`]
-          : [];
-  return candidates.find((candidate) => statusOf(candidate) !== undefined);
+  if (token.endsWith("s")) {
+    const root = token.slice(0, -2);
+    const candidates = [stem];
+    if (token.endsWith("es")) candidates.push(root, `${root}a`, `${root.replace(/qu$/, "c").replace(/gu$/, "g")}a`);
+    // Not "melós" (tender), which is not the plural of "mel" (honey).
+    if (/[no]s$/.test(token) && root.length >= 4) candidates.push(root);
+    return candidates.map(lookUp).find(Boolean);
+  }
+  // Italian plurals. Hand-written words are Catalan and Spanish: "torri" is not a "torró".
+  const italian = token.endsWith("e") ? [`${stem}a`] : token.endsWith("i") ? [`${stem}o`, `${stem}e`, `${token}o`] : [];
+  return italian.map(lookUp).find((known) => known?.source === "open_food_facts");
 }
 
 // German compounds are open-ended ("Leberwurst", "Putenschinken"); the taxonomy
@@ -103,26 +145,28 @@ function toSegments(text: string): string[][] {
     .filter((tokens) => tokens.length > 0);
 }
 
-function isPlantBased(
-  tokens: string[],
-  start: number,
-  end: number,
-  status: AnimalTermMatch["status"],
-): boolean {
-  const isQualifier = (token: string | undefined) =>
-    token !== undefined &&
-    (VEGAN_QUALIFIERS.has(token) ||
-      (status === "vegetarian" ? PLANT_QUALIFIERS : MEAT_ANALOGUE_QUALIFIERS).has(token));
+function isPlantBased(tokens: string[], start: number, end: number, known: KnownTerm): boolean {
+  const qualifiers =
+    known.plantReading === "vegan_word" ? veganWords : known.status === "vegetarian" ? dairyQualifiers : meatQualifiers;
+  const isQualifier = (token: string | undefined) => token !== undefined && qualifiers.has(token);
   // "plant-based meat": skip over "based".
   const before = tokens[start - 1] === "based" ? tokens[start - 2] : tokens[start - 1];
+  // "estofat de", "pastís de": the listed word brings its own connector.
+  if (CONNECTORS.has(tokens[end - 1]!)) end -= 1;
   const after = tokens[end];
-  const afterConnector = after !== undefined && CONNECTORS.has(after) ? tokens[end + 1] : undefined;
-  return isQualifier(before) || isQualifier(after) || isQualifier(afterConnector);
+  if (isQualifier(before) || isQualifier(after)) return true;
+  if (after === undefined || !CONNECTORS.has(after)) return false;
+  const material = tokens[end + 1];
+  if (isQualifier(material)) return true;
+  if (known.plantReading === "filling" && material !== undefined && plantFillings.has(material)) return true;
+  // "truita de patates vegana": the vegan word closes the name of the dish.
+  return veganWords.has(tokens[end + 2] ?? "");
 }
 
 export function scanAnimalTerms(text: string): AnimalTermScan {
   const matches = new Map<string, AnimalTermMatch>();
   const shielded = new Set<string>();
+  const milkAnimals: string[] = [];
   for (const tokens of toSegments(text)) {
     let index = 0;
     while (index < tokens.length) {
@@ -135,21 +179,26 @@ export function scanAnimalTerms(text: string): AnimalTermScan {
           consumed = length;
           break;
         }
-        const status = statusOf(term) ??
+        const known = lookUp(term) ??
           (length === 1
-            ? statusOf(singular(term)) ?? (isGermanMeatCompound(term) ? "non_vegetarian" : undefined)
+            ? findPlural(term) ?? (isGermanMeatCompound(term) ? OFF_NON_VEGETARIAN : undefined)
             : undefined);
-        if (!status) continue;
-        if (isPlantBased(tokens, index, index + length, status)) {
+        if (!known) continue;
+        if (isPlantBased(tokens, index, index + length, known)) {
           shielded.add(term);
         } else {
-          matches.set(term, { term, status });
+          matches.set(term, { term, status: known.status, source: known.source });
+          if (known.milkAnimal) milkAnimals.push(term);
         }
         consumed = length;
         break;
       }
       index += consumed;
     }
+  }
+  // "llet de vaca", "queso de mezcla (vaca, cabra y oveja)": dairy, not beef.
+  if ([...matches.values()].some(({ status }) => status === "vegetarian")) {
+    for (const term of milkAnimals) matches.delete(term);
   }
   return { matches: [...matches.values()], shielded: [...shielded] };
 }
@@ -208,7 +257,8 @@ export function isOcrLikeVariant(word: string, term: string): boolean {
 /** Real words in label languages that are one OCR-like error away from an animal term. */
 const REAL_WORD_COLLISIONS = new Set(["roggen"]);
 
-let singleWordTerms: Array<{ term: string; status: AnimalTermMatch["status"] }> | undefined;
+type LabelTerm = Pick<AnimalTermMatch, "term" | "status">;
+let singleWordTerms: LabelTerm[] | undefined;
 
 /**
  * Words from a photographed label that look like a misread animal ingredient
@@ -217,7 +267,7 @@ let singleWordTerms: Array<{ term: string; status: AnimalTermMatch["status"] }> 
  * known (animal, plant-shield or vegan qualifier) are never reported. Only for OCR
  * text: typed text does not have reading errors.
  */
-export function findLikelyMisreadings(text: string, extraTerms: AnimalTermMatch[] = []): LikelyMisreading[] {
+export function findLikelyMisreadings(text: string, extraTerms: LabelTerm[] = []): LikelyMisreading[] {
   singleWordTerms ??= [
     ...lexicon.n.filter((term) => !term.includes(" ")).map((term) => ({ term, status: "non_vegetarian" as const })),
     ...lexicon.v.filter((term) => !term.includes(" ")).map((term) => ({ term, status: "vegetarian" as const })),
@@ -228,7 +278,7 @@ export function findLikelyMisreadings(text: string, extraTerms: AnimalTermMatch[
   for (const tokens of toSegments(text)) {
     for (const word of tokens) {
       if (word.length < 6 || found.has(word)) continue;
-      if (statusOf(word) || statusOf(singular(word)) || shieldTerms.has(word)) continue;
+      if (lookUp(word) || findPlural(word) || shieldTerms.has(word)) continue;
       if (VEGAN_QUALIFIERS.has(word) || PLANT_QUALIFIERS.has(word) || REAL_WORD_COLLISIONS.has(word)) continue;
       for (const entry of candidates) {
         if (Math.abs(entry.term.length - word.length) > 1) continue;

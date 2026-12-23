@@ -16,13 +16,14 @@ Entenem el **veganisme com una postura ètica de justícia i respecte cap a tots
 
 ### 🐾 I. Ètica Animal i Antiespecisme com a Eix Central
 - Rebutgem la visió del veganisme com una simple "dieta saludable" o una "tendència de mercat". El nostre compromís és amb l'alliberament animal i el respecte a la sintiència.
-- Visibilitzem i donem suport actiu a iniciatives sense ànim de lucre, refugis i **santuaris d'animals**.
+- Visibilitzem i donem suport actiu a **entitats sense ànim de lucre efectives**: les que canvien empreses, lleis i costums i arriben a més animals amb els pocs diners que hi ha. Les de Catalunya, que es comuniquin principalment en català.
 
 ### 🛡️ II. Espai Segur i Protegit per a la Comunitat Vegana (Safe Space)
 - L'aplicació ha de ser un refugi visual i psicològic per a la comunitat vegana.
 - **Política de Tolerància Zero amb Imatges d'Explotació Animal**:
   - Està expressament **prohibida la publicació, emmagatzematge o visualització de fotografies de cossos d'animals morts o peces de carn, peix, marisc, vísceres, lactis, formatges d'origen animal, ous o productes derivats de l'explotació**.
   - Només s'admeten imatges de **plats 100% vegetals**, begudes, postres veganes, l'espai físic o decoració del restaurant, façanes i fotografies de vida lliure en santuaris d'animals.
+  - **Única excepció**: les portades i els cartells reals dels llibres i documentals de conscienciació que recomana la pàgina de Recursos (`/resources`), encara que mostrin algun d'aquests productes. A la resta de l'aplicació, la norma no canvia.
   - Els usuaris no han d'estar exposats a imatges que atemptin contra la seva sensibilitat moral o representin violència contra els animals mentre busquen un lloc on menjar o una recepta.
 
 ### 🎯 III. Rigor i Fiabilitat (Zero Greenwashing)
@@ -55,7 +56,6 @@ Per garantir que les dades de la plataforma siguin lleugeres, ètiques i legals:
 2. **Procedència Ètica de les Imatges**:
    - **Comunitat directa**: Fotografies preses i compartides pels mateixos usuaris vegans dels plats 100% vegetals.
    - **Llicències lliures**: Recursos sota Creative Commons (Wikimedia Commons, OpenStreetMap Mapillary) o aportats pels propietaris de negocis 100% vegans.
-   - **Rebuig de contingut sota copyright privatiu**: No es fa scraping il·legal d'imatges amb drets d'autor de plataformes comercials externes.
 3. **Filtre i Moderació de Contingut**:
    - Qualsevol imatge aportada per la comunitat o extreta de la web oficial és auditada per assegurar que **no conté restes d'animals ni ingredients no vegans** abans de ser visible al públic.
 

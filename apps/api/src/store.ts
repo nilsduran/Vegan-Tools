@@ -157,11 +157,7 @@ export class SupabaseRepository implements Repository {
   }
 
   private async writeMenu(menu: MenuDraft) {
-    const { error } = await this.client
-      .from("menus")
-      .upsert({
-        id: menu.id,
-        edit_token_hash: tokenHash(menu.editToken),
+    const row = {
         status: menu.status,
         public_slug: menu.publicSlug ?? null,
         restaurant_name: menu.restaurantName,
@@ -174,7 +170,12 @@ export class SupabaseRepository implements Repository {
         original_delete_at: menu.originalDeleteAt,
         created_at: menu.createdAt,
         updated_at: new Date().toISOString(),
-      }, { onConflict: "id" });
+    };
+    const { error } = menu.editToken
+      ? await this.client
+          .from("menus")
+          .upsert({ id: menu.id, edit_token_hash: tokenHash(menu.editToken), ...row }, { onConflict: "id" })
+      : await this.client.from("menus").update(row).eq("id", menu.id);
 
     if (error) {
       throw new Error(`Supabase menu write failed: ${error.message}`);

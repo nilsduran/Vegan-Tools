@@ -7,7 +7,7 @@ describe("SupabaseMenuSourceStore", () => {
   });
 
   it("stores originals privately and reads them through the API store", async () => {
-    const objects = new Map<string, { body: Uint8Array; type: string }>();
+    const objects = new Map<string, { body: Uint8Array<ArrayBuffer>; type: string }>();
     const fetchMock = vi.fn(async (
       input: string | URL | Request,
       init: RequestInit = {},

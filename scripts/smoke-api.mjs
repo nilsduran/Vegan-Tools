@@ -1,20 +1,44 @@
 const baseUrl = (process.env.API_URL ?? "http://localhost:3001").replace(/\/+$/, "");
 
-async function check(path, expectedStatus) {
+// Render's free plan puts the API to sleep; waking it takes from 20 s to about a minute.
+// Meanwhile a request may hang, or get a 502/503, so the first check keeps trying.
+const WAKE_UP_MS = 150_000;
+const REQUEST_MS = 10_000;
+const RETRY_PAUSE_MS = 5_000;
+
+async function check(path, expectedStatus, timeoutMs = REQUEST_MS) {
   const response = await fetch(`${baseUrl}${path}`, {
     headers: { accept: "application/json" },
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
+  const body = await response.text();
   if (response.status !== expectedStatus) {
-    const body = await response.text();
     throw new Error(`${path} returned ${response.status}; expected ${expectedStatus}: ${body.slice(0, 300)}`);
   }
-  if (path === "/health" && (await response.text()) !== "ok") {
+  if (path === "/health" && body !== "ok") {
     throw new Error("/health did not return the expected body.");
   }
   console.log(`✓ ${path} (${response.status})`);
 }
 
-await check("/health", 200);
+async function wakeUp() {
+  const started = Date.now();
+  for (;;) {
+    const left = WAKE_UP_MS - (Date.now() - started);
+    try {
+      await check("/health", 200, left);
+      console.log(`  answered after ${((Date.now() - started) / 1000).toFixed(1)} s`);
+      return;
+    } catch (error) {
+      // Nothing listens on a local port: waiting will not help.
+      const refused = error.cause?.code === "ECONNREFUSED";
+      if (refused || Date.now() - started + RETRY_PAUSE_MS >= WAKE_UP_MS) throw error;
+      console.log(`  not ready (${error.message.slice(0, 120)}), trying again`);
+      await new Promise((resolve) => setTimeout(resolve, RETRY_PAUSE_MS));
+    }
+  }
+}
+
+await wakeUp();
 await check("/", 200);
 console.log(`API smoke test passed for ${baseUrl}`);

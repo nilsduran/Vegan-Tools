@@ -4,6 +4,7 @@ import { CheckCircle, KeyRound, Loader2, Mail, UserPlus, X } from "lucide-react"
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
 import { useLifestyle, type LifestyleIdentity } from "../lifestyle";
+import { useDialog } from "../utils/dialog";
 import {
   VeganBadgeIcon,
   VegetarianBadgeIcon,
@@ -65,6 +66,8 @@ export function AuthDialog({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const dialogRef = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -150,6 +153,8 @@ export function AuthDialog({
   return createPortal(
     <div className="auth-dialog-backdrop" onClick={onClose} role="presentation">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="auth-dialog-modal"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -165,8 +170,8 @@ export function AuthDialog({
           <X aria-hidden="true" />
         </button>
 
-        <header className="auth-dialog-header">
-          <div className="auth-dialog-leaf-badge">🍃</div>
+        <div className="auth-dialog-header">
+          <div className="auth-dialog-leaf-badge" aria-hidden="true">🍃</div>
           <h2 id="auth-dialog-title">
             {mode === "reset"
               ? tx("Reset password")
@@ -179,11 +184,11 @@ export function AuthDialog({
               ? tx("If the account exists, we have sent instructions to reset your password.")
               : subtitle ?? tx("Share your vegan experience to help the community.")}
           </p>
-        </header>
+        </div>
 
-        {errorMsg && <div className="auth-alert error">{errorMsg}</div>}
+        {errorMsg && <div className="auth-alert error" role="alert">{errorMsg}</div>}
         {successMsg && (
-          <div className="auth-alert success">
+          <div className="auth-alert success" role="alert">
             <CheckCircle aria-hidden="true" />
             <span>{successMsg}</span>
           </div>
@@ -259,6 +264,7 @@ export function AuthDialog({
           <button
             type="button"
             className={mode === "login" ? "active" : ""}
+            aria-pressed={mode === "login"}
             onClick={() => {
               setMode("login");
               setErrorMsg(null);
@@ -270,6 +276,7 @@ export function AuthDialog({
           <button
             type="button"
             className={mode === "signup" ? "active" : ""}
+            aria-pressed={mode === "signup"}
             onClick={() => {
               setMode("signup");
               setErrorMsg(null);
@@ -281,6 +288,7 @@ export function AuthDialog({
           <button
             type="button"
             className={mode === "reset" ? "active" : ""}
+            aria-pressed={mode === "reset"}
             onClick={() => {
               setMode("reset");
               setErrorMsg(null);
@@ -300,6 +308,8 @@ export function AuthDialog({
               <input
                 id="auth-username"
                 type="text"
+                autoComplete="username"
+                aria-describedby="auth-username-hint"
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, ""))}
@@ -307,7 +317,7 @@ export function AuthDialog({
                 minLength={3}
                 maxLength={25}
               />
-              <p style={{ margin: "0.25rem 0 0 0", fontSize: "0.76rem", color: "#64748b" }}>
+              <p id="auth-username-hint" style={{ margin: "0.25rem 0 0 0", fontSize: "0.76rem", color: "#64748b" }}>
                 {tx("This name will identify your visits, Top 4 favorites, and community reviews.")}
               </p>
             </div>
@@ -318,6 +328,7 @@ export function AuthDialog({
             <input
               id="auth-email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -353,6 +364,7 @@ export function AuthDialog({
               <input
                 id="auth-password"
                 type="password"
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -364,7 +376,10 @@ export function AuthDialog({
 
           <button type="submit" className="auth-submit-btn" disabled={loading}>
             {loading ? (
-              <Loader2 className="animate-spin" aria-hidden="true" />
+              <>
+                <Loader2 className="animate-spin" aria-hidden="true" />
+                <span className="sr-only">{tx("Loading…")}</span>
+              </>
             ) : mode === "login" ? (
               <span>{tx("Sign in")}</span>
             ) : mode === "signup" ? (
@@ -455,11 +470,11 @@ export function AuthDialog({
           )}
         </div>
 
-        <footer className="auth-dialog-footer">
+        <div className="auth-dialog-footer">
           <p className="auth-privacy-note">
             🔒 {tx("Zero tracking cookies or ad trackers. Delegated security and strict privacy compliance.")}
           </p>
-        </footer>
+        </div>
       </div>
     </div>,
     document.body,

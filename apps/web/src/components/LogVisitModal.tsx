@@ -12,6 +12,7 @@ import { submitRestaurantReview } from "../api";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
 import { useLifestyle } from "../lifestyle";
+import { useDialog } from "../utils/dialog";
 import { LeafRating } from "./LeafRating";
 import { CATEGORY_FILTERS } from "./FilterPills";
 
@@ -94,6 +95,8 @@ export function LogVisitModal({
       }
     };
   }, []);
+
+  const dialogRef = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -202,14 +205,14 @@ export function LogVisitModal({
   };
 
   return (
-    <div className="auth-dialog-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+    <div ref={dialogRef} tabIndex={-1} className="auth-dialog-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="log-visit-title">
       <div
         className="auth-dialog-modal log-visit-modal-card"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="auth-dialog-header">
           <div>
-            <h2 className="auth-dialog-title">{tx("Log a restaurant visit & review")}</h2>
+            <h2 id="log-visit-title" className="auth-dialog-title">{tx("Log a restaurant visit & review")}</h2>
             <p className="auth-dialog-subtitle">{restaurant.name}</p>
           </div>
           <button
@@ -237,6 +240,7 @@ export function LogVisitModal({
           <form onSubmit={handleSubmit} className="log-visit-form">
             {validationError && (
               <div
+                role="alert"
                 style={{
                   padding: "0.6rem 0.85rem",
                   borderRadius: "8px",
@@ -301,6 +305,7 @@ export function LogVisitModal({
                   <input
                     id="visit-date-input"
                     type="date"
+                    aria-label={tx("Visit date")}
                     className="log-visit-input"
                     value={visitDate}
                     max={todayStr}
@@ -398,7 +403,7 @@ export function LogVisitModal({
                       accept="image/jpeg,image/png,image/webp"
                       multiple
                       onChange={handlePhotoUpload}
-                      style={{ display: "none" }}
+                      className="sr-only"
                     />
                   </label>
                 )}
@@ -459,6 +464,7 @@ export function LogVisitModal({
                   type="text"
                   className="log-visit-input"
                   placeholder={tx("Type a dish name (or off-menu special)…")}
+                  aria-label={tx("Dishes")}
                   value={customDishInput}
                   onChange={(e) => setCustomDishInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -492,6 +498,7 @@ export function LogVisitModal({
                     <button
                       key={t.id}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => toggleTag(t.id)}
                       style={{
                         display: "inline-flex",

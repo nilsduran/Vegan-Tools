@@ -5,7 +5,7 @@
  */
 
 import { DailyLimitError } from "../gemini-budget.js";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import {
   dishFeedbackRequestSchema,
   menuPatchSchema,
@@ -27,6 +27,7 @@ import type { DishFeedbackPolisher } from "../dish-feedback-polisher.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 import { usageCounters } from "../usage-counters.js";
 import { trustedRestaurantDiet } from "../curated-restaurants.js";
+import { KnownRestaurants } from "../known-restaurants.js";
 
 async function withTimeout<T>(
   promise: Promise<T>,
@@ -71,7 +72,11 @@ export interface MenuRoutesOptions {
   menuSourceStore: MenuSourceStore;
   dishFeedbackPolisher: DishFeedbackPolisher;
   verifyToken?: TokenVerifier;
+  knownRestaurants?: KnownRestaurants;
 }
+
+/** What a browser may send as a menu; the originals are served back with this type. */
+const MENU_UPLOAD_TYPES = /^(?:image\/(?:jpeg|png|webp|gif|heic|heif)|application\/pdf|text\/plain)$/;
 
 /** How long a poll waits for a menu that is being read (the app polls every 2 s). */
 const HOLD_POLL_MS = 1_500;
@@ -87,6 +92,19 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     dishFeedbackPolisher,
   } = options;
   const verifyToken = options.verifyToken ?? createTokenVerifier();
+  const knownRestaurants = options.knownRestaurants ?? new KnownRestaurants();
+
+  /** The visitor's own draft, or a published menu when they are signed in. */
+  async function editableMenu(request: FastifyRequest, id: string, token = "") {
+    const own = await repo.getMenu(id, token);
+    if (own) return own;
+    const published = await repo.getPublicMenu(id);
+    if (!published) return undefined;
+    const user = await authenticateRequest(request, verifyToken);
+    if (!user) return "signin" as const;
+    request.log.info({ menuId: published.id, userId: user.id }, "Published menu edited");
+    return published;
+  }
 
   /** Menus this process is reading now. */
   const workInProgress = new Map<string, Promise<void>>();
@@ -127,6 +145,8 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     const restaurant = parsedRestaurant.success
       ? parsedRestaurant.data
       : undefined;
+    const signedIn = await authenticateRequest(request, verifyToken);
+    const known = knownRestaurants.get(restaurant?.id);
 
     // A menu someone already read is the answer: look for it before anything else,
     // above all before searching the web for the restaurant's site.
@@ -153,10 +173,11 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       } else {
         try {
           const found = await restaurantWebsiteFinder.find(
-            restaurant,
+            known ?? restaurant,
             restaurant.websiteUrl,
           );
           if (found) {
+            if (known && !known.websiteUrl) knownRestaurants.learn({ ...known, websiteUrl: found.trim() });
             websiteUrl = found.trim();
             restaurant.websiteUrl = websiteUrl;
           } else if (restaurant.websiteUrl) {
@@ -216,6 +237,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
 
     const draft = await repo.createMenu();
 
+    let crawledWebsite = normalizedWebsite;
     const discoverWithFallback = async () => {
       try {
         return await withTimeout(
@@ -226,7 +248,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       } catch (initialError) {
         if (!restaurant) throw initialError;
         const fallbackWebsite = await restaurantWebsiteFinder.find(
-          { ...restaurant, websiteUrl: undefined },
+          { ...(known ?? restaurant), websiteUrl: undefined },
           normalizedWebsite,
         );
         if (!fallbackWebsite || fallbackWebsite === normalizedWebsite) {
@@ -236,6 +258,9 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
           { rejectedWebsite: normalizedWebsite, fallbackWebsite },
           "Retrying menu discovery with a verified website",
         );
+        crawledWebsite = fallbackWebsite;
+        // Found by the server for a restaurant it knows: as good as the listed one.
+        if (known) knownRestaurants.learn({ ...known, websiteUrl: fallbackWebsite });
         return withTimeout(
           menuDiscoverer.discover(fallbackWebsite),
           25_000,
@@ -284,12 +309,19 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       })
       .then(async (result) => {
         await repo.setMenu(result);
-        if (restaurant) {
-          if (discoveredOpeningHours && !restaurant.openingHours) {
-            restaurant.openingHours = discoveredOpeningHours;
+        // Anyone may read a menu; it is shared when an account vouches for it, or
+        // when it comes from the website the server knows for this restaurant.
+        const shared = signedIn
+          ? restaurant
+          : restaurant && knownRestaurants.isOwnWebsite(restaurant.id, crawledWebsite)
+            ? knownRestaurants.get(restaurant.id)
+            : undefined;
+        if (shared) {
+          if (discoveredOpeningHours && !shared.openingHours) {
+            shared.openingHours = discoveredOpeningHours;
           }
           try {
-            await restaurantMenuCache.save(restaurant, result);
+            await restaurantMenuCache.save(shared, result);
           } catch (cacheError) {
             request.log.warn({ cacheError }, "Shared menu cache write failed");
           }
@@ -322,8 +354,11 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     let restaurantName = "";
     let sourceUrl: string | undefined;
     let restaurant: RestaurantCandidate | undefined;
+    const signedIn = await authenticateRequest(request, verifyToken);
+    let unsupported = false;
     for await (const part of request.parts()) {
       if (part.type === "file") {
+        if (!MENU_UPLOAD_TYPES.test(part.mimetype)) unsupported = true;
         uploads.push({
           filename: part.filename,
           mimetype: part.mimetype,
@@ -350,6 +385,9 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     if (uploads.length === 0) {
       return reply.code(400).send({ code: "FILES_REQUIRED", message: "Upload at least one menu file." });
     }
+    if (unsupported) {
+      return reply.code(400).send({ code: "UNSUPPORTED_FILE", message: "Upload photos, a PDF or a text file." });
+    }
 
     const draft = await repo.createMenu();
     // The originals are stored while the menu is read, not before.
@@ -374,7 +412,9 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
           sourceLabel: sourceUrl ? "Restaurant website and saved menu" : result.sourceLabel,
         };
         await repo.setMenu(completed);
-        if (restaurant) {
+        // Uploaded files can be anything: only an account makes them everyone's menu.
+        if (restaurant && signedIn) {
+          request.log.info({ restaurantId: restaurant.id, userId: signedIn.id }, "Menu upload shared");
           try {
             await restaurantMenuCache.save(restaurant, completed);
           } catch (cacheError) {
@@ -454,11 +494,12 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     Params: { id: string };
     Querystring: { token?: string; highAccuracy?: string };
   }>("/v1/menus/:id/reanalyze", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (request, reply) => {
+    const signedIn = await authenticateRequest(request, verifyToken);
     let menu = await repo.getMenu(request.params.id, request.query.token ?? "");
     if (!menu) {
       // Without the draft edit token, re-running an already public menu costs AI quota
-      // and temporarily replaces it, so it requires a verified account.
-      if (!(await authenticateRequest(request, verifyToken))) {
+      // and replaces it, so it requires a verified account.
+      if (!signedIn) {
         return reply.code(401).send({ code: "AUTH_REQUIRED", message: "Sign in to reanalyze a published menu." });
       }
       menu = await repo.getPublicMenu(request.params.id);
@@ -476,18 +517,21 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       });
     }
 
+    // A published menu stays up as it is until the new reading is ready.
+    const published = menu.status === "published";
     const processingDraft = { ...menu, status: "processing" as const, error: undefined };
-    await repo.setMenu(processingDraft);
+    if (!published) await repo.setMenu(processingDraft);
 
     try {
       const highAccuracy = request.query.highAccuracy !== "false";
-      const analyzed = await withTimeout(
+      const reading = await withTimeout(
         menuAnalyzer.analyze(processingDraft, uploads, { highAccuracy }),
         180_000,
         "Menu reanalysis took too long. Please try again.",
       );
+      const analyzed = published ? { ...reading, status: "published" as const, publicSlug: menu.publicSlug } : reading;
       await repo.setMenu(analyzed);
-      if (menu.restaurantName) {
+      if (menu.restaurantName && signedIn) {
         try {
           await restaurantMenuCache.save(
             {
@@ -509,7 +553,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     } catch (reanalysisError) {
       const errorMsg = reanalysisError instanceof Error ? reanalysisError.message : "Reanalysis failed.";
       const failedDraft = { ...menu, status: "failed" as const, error: errorMsg };
-      await repo.setMenu(failedDraft);
+      if (!published) await repo.setMenu(failedDraft);
       return reply.code(500).send({ code: "ANALYSIS_FAILED", message: errorMsg });
     }
   });
@@ -532,9 +576,9 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     }
     const { verdict, rawNote, targetModification } = parsed.data;
 
-    let menu = await repo.getMenu(request.params.id, request.query.token ?? "");
-    if (!menu) {
-      menu = await repo.getPublicMenu(request.params.id);
+    const menu = await editableMenu(request, request.params.id, request.query.token);
+    if (menu === "signin") {
+      return reply.code(401).send({ code: "AUTH_REQUIRED", message: "Sign in to correct a published menu." });
     }
     if (!menu) {
       return reply.code(404).send({ code: "NOT_FOUND", message: "Menu not found." });
@@ -607,9 +651,9 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       return reply.code(400).send({ code: "INVALID_NOTES", issues: parsed.error.issues });
     }
 
-    let menu = await repo.getMenu(request.params.id, request.query.token ?? "");
-    if (!menu) {
-      menu = await repo.getPublicMenu(request.params.id);
+    const menu = await editableMenu(request, request.params.id, request.query.token);
+    if (menu === "signin") {
+      return reply.code(401).send({ code: "AUTH_REQUIRED", message: "Sign in to add notes to a published menu." });
     }
     if (!menu) {
       return reply.code(404).send({ code: "NOT_FOUND", message: "Menu not found." });
