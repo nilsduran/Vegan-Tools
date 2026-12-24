@@ -121,6 +121,18 @@ describe("closed venues near their old address", () => {
     expect(isPermanentlyClosedVenue({ name: "Tulsi", latitude: 41.382011, longitude: 2.168789 })).toBe(true);
     expect(isPermanentlyClosedVenue({ name: "Tulsi", latitude: 51.5074, longitude: -0.1278 })).toBe(false);
   });
+
+  it("blocks a closed branch of a chain and keeps the ones that are still open", () => {
+    expect(isPermanentlyClosedVenue({ name: "Jajaja Mexicana", latitude: 40.7142, longitude: -73.9904 })).toBe(true);
+    expect(isPermanentlyClosedVenue({ name: "Jajaja Mexicana", latitude: 40.720127, longitude: -73.961577 })).toBe(false);
+    expect(isPermanentlyClosedVenue({ name: "Frea Bakery", latitude: 52.53027, longitude: 13.39201 })).toBe(false);
+  });
+
+  it("keeps every curated venue open", () => {
+    for (const venue of FEATURED_RESTAURANTS) {
+      expect(isPermanentlyClosedVenue(venue), venue.name).toBe(false);
+    }
+  });
 });
 
 describe("mangroveToStars", () => {

@@ -5,6 +5,7 @@
     "address": "Carrer de Ponent, 25, 08401 Granollers",
     "latitude": 41.6062,
     "longitude": 2.2845,
+    "websiteUrl": "https://lacookessabio.com",
     "mapUrl": "https://www.openstreetmap.org/?mlat=41.6062&mlon=2.2845#map=17/41.6062/2.2845",
     "provider": "curated",
     "cuisine": "mediterranean",

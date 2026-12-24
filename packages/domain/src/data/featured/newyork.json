@@ -1,22 +1,5 @@
 [
   {
-    "id": "nyc-cadence",
-    "name": "Cadence",
-    "address": "111 E 7th St, East Village, New York, NY 10009",
-    "latitude": 40.7265,
-    "longitude": -73.9845,
-    "websiteUrl": "https://www.overthrowhospitality.com/cadence",
-    "mapUrl": "https://www.openstreetmap.org/?mlat=40.7265&mlon=-73.9845#map=17/40.7265/-73.9845",
-    "provider": "curated",
-    "cuisine": "soul_food",
-    "tags": ["vegan", "soul_food", "southern", "fine_dining", "featured"],
-    "isVegan": true,
-    "isFeatured": true,
-    "rating": 4.9,
-    "openingHours": "Tu-Su 17:00-23:00",
-    "imageUrl": "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80"
-  },
-  {
     "id": "nyc-spicy-moon",
     "name": "Spicy Moon East Village",
     "address": "328 E 6th St, East Village, New York, NY 10003",
@@ -36,11 +19,11 @@
   {
     "id": "nyc-avant-garden",
     "name": "Avant Garden",
-    "address": "130 E 7th St, East Village, New York, NY 10009",
-    "latitude": 40.7261,
-    "longitude": -73.9840,
+    "address": "95 Avenue A, 2nd Floor, East Village, New York, NY 10009",
+    "latitude": 40.72564,
+    "longitude": -73.98401,
     "websiteUrl": "https://www.avantgardennyc.com",
-    "mapUrl": "https://www.openstreetmap.org/?mlat=40.7261&mlon=-73.9840#map=17/40.7261/-73.9840",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=40.72564&mlon=-73.98401#map=17/40.72564/-73.98401",
     "provider": "curated",
     "cuisine": "contemporary",
     "tags": ["vegan", "contemporary", "wine_bar", "fine_dining", "featured"],
@@ -100,23 +83,6 @@
     "rating": 4.9,
     "openingHours": "Mo-Su 12:00-22:00",
     "imageUrl": "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=800&q=80"
-  },
-  {
-    "id": "nyc-jajaja",
-    "name": "Jajaja Plantas Mexicana",
-    "address": "162 E Broadway, Lower East Side, New York, NY 10002",
-    "latitude": 40.7142,
-    "longitude": -73.9904,
-    "websiteUrl": "https://www.jajajamexicana.com",
-    "mapUrl": "https://www.openstreetmap.org/?mlat=40.7142&mlon=-73.9904#map=17/40.7142/-73.9904",
-    "provider": "curated",
-    "cuisine": "mexican",
-    "tags": ["vegan", "mexican", "tacos", "cocktails", "featured"],
-    "isVegan": true,
-    "isFeatured": true,
-    "rating": 4.8,
-    "openingHours": "Mo-Su 11:30-23:00",
-    "imageUrl": "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=800&q=80"
   },
   {
     "id": "nyc-slutty-vegan",
