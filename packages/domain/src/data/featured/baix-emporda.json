@@ -8,6 +8,7 @@
     "websiteUrl": "https://madonnavegan.com",
     "mapUrl": "https://www.openstreetmap.org/?mlat=41.8505&mlon=3.1290#map=17/41.8505/3.1290",
     "provider": "curated",
+    "lastChecked": "2026-12-24",
     "cuisine": "ice_cream",
     "tags": ["vegan", "ice_cream", "desserts", "artisan_gelato", "featured"],
     "isVegan": true,

@@ -16,7 +16,7 @@ Ser curat té conseqüències: el lector de cartes dona per vegans **tots** els 
 4. **Coordenades**: busca l'adreça a Photon (`https://photon.komoot.io/api/?q=…`) i comprova que el punt cau al carrer i número correctes. Photon dona `[longitud, latitud]`: no les giris.
 5. **Horari** (`openingHours`, format d'OpenStreetMap): només si les dues fonts coincideixen. Si no, treu el camp.
 6. **Foto** (`imageUrl`): mira-la amb els ulls abans de posar-la. Sense carn, peix, marisc, ous ni res que no sigui menjar o el local. Només pot semblar carn si és de debò un plat vegà del local. Hi ha una llista de fotos rebutjades a `featured-restaurants.test.ts`; no te la saltis canviant paràmetres de l'URL.
-7. **Entrada** a `packages/domain/src/data/featured/<ciutat>.json`, copiant els camps d'una de veïna: `id` únic amb el prefix de la ciutat, `provider: "curated"`, `isVegan: true`, i `mapUrl` amb les mateixes coordenades. `isFeatured` té un màxim per ciutat, que comprova `audit:pins`.
+7. **Entrada** a `packages/domain/src/data/featured/<ciutat>.json`, copiant els camps d'una de veïna: `id` únic amb el prefix de la ciutat, `provider: "curated"`, `isVegan: true`, `lastChecked` amb la data d'avui, i `mapUrl` amb les mateixes coordenades. `isFeatured` té un màxim per ciutat, que comprova `audit:pins`.
 8. **Ciutat nova**: a més del JSON, a `featured-restaurants.ts` cal importar-lo, exportar-lo, afegir-lo a `FEATURED_RESTAURANTS` i donar d'alta la ciutat a `FEATURED_CITY_HUBS`.
 
 ## Tancar-ne un
@@ -28,6 +28,10 @@ Ser curat té conseqüències: el lector de cartes dona per vegans **tots** els 
    - `KNOWN_CLOSED_VENUE_NAMES`: bloqueja el nom a tot el món, també quan un altre nom hi comença o hi acaba. Només per a noms inconfusibles.
    - `KNOWN_CLOSED_VENUE_IDS`: afegeix-hi l'`id` que tenia.
 4. Si s'ha mogut, no es tanca: corregeix adreça, coordenades i `mapUrl`. Si ja no és 100 % vegà, treu-lo del catàleg però no el marquis com a tancat.
+
+## Revisar els que ja hi són
+
+`npm run curated:oldest` mostra els deu que fa més temps que no es miren. Per a cadascun, comprova que sigui obert, que continuï sent 100 % vegà i que l'adreça i l'enllaç siguin bons. Si tot és correcte, posa la data d'avui a `lastChecked`. Si no, proposa el canvi a en Nils.
 
 ## Comprovar
 

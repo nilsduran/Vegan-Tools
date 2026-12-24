@@ -8,6 +8,7 @@
     "websiteUrl": "https://www.laluciernaga.shop",
     "mapUrl": "https://www.openstreetmap.org/?mlat=41.2785&mlon=1.9772#map=17/41.2785/1.9772",
     "provider": "curated",
+    "lastChecked": "2026-12-24",
     "cuisine": "cafe_bakery",
     "tags": ["vegan", "cafe_bakery", "gluten_free", "pastry", "artisanal", "featured"],
     "isVegan": true,
