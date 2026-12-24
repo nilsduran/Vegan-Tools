@@ -18,7 +18,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Plats i etiquetes, plegats per defecte**, perquè el formulari era massa llarg. **(Nils)** El títol de les etiquetes ja no diu que coincideixen amb els filtres del mapa, perquè no els canvien. **(deduït)**
 - **Les fulles es pinten a la dècima**: un 4,3 té la cinquena al 30 %. **(Nils)** Cada pas pinta la mateixa àrea i no la mateixa amplada, perquè per amplada el 10 % semblava buida i el 90 % plena. Se segueix triant de mitja en mitja. **(deduït)**
 - **La valoració que es toca a la fitxa passa al diàleg.** **(Nils)** Si ja hi ha una ressenya, el diàleg s'obre amb el seu text i la seva puntuació, perquè n'hi ha una per local i desar-la en blanc l'esborrava. **(deduït)**
-- **Pendent (#56)**: les etiquetes encara no arriben al compte ni es veuen enlloc. I si s'inicia sessió amb Google, la pàgina es recarrega i la valoració tocada es perd.
+- **Pendent (#56)**: les etiquetes encara no arriben al compte ni es veuen enlloc. «Edita la ressenya i visita» apunta una visita amb la data d'avui en lloc d'obrir la que ja hi havia. I si s'inicia sessió amb Google, la pàgina es recarrega i la valoració tocada es perd.
 
 ---
 
