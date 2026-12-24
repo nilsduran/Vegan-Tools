@@ -10,6 +10,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — CI més curta sense treure tests, i avisos de seguretat
+
+- **Encàrrec.** Que la CI no creixi amb els tests ni s'acosti a cap límit, però que continuï sent un paracaigudes. **(Nils)** El límit no són els minuts, il·limitats en un repositori públic, sinó 20 jobs alhora.
+- **Els tests van en paral·lel a la CI.** S'executaven un fitxer darrere l'altre. Al portàtil continuen així, perquè hi pot haver uns quants xats provant alhora. **(deduït)**
+- **La CI se salta el que un canvi no pot trencar**: tot, si només hi ha documentació o instruccions; les proves de navegador, si no toca el web ni el domini. Es fa amb `if` a cada job: amb `paths`, GitHub deixaria la PR esperant per sempre. En cas de dubte s'executa tot. **(deduït)**
+- **A `main` no es cancel·la cap execució.** Render espera que passi la CI de cada commit; si la fusió següent la cancel·lés, aquell canvi es podria quedar sense desplegar. **(deduït)**
+- **Fora `@capacitor/cli`**: 18 dels 21 avisos venien del seu `tar`, i les apps natives estan aparcades. `capacitor.config.ts` es queda, i diu com tornar-la a posar. **(deduït)**
+- **Queden dos avisos mitjans** de `minimatch`, dins de `workbox-build`: només s'executa en compilar i amb patrons nostres.
+
+---
+
 ## 2026-12-24 — Les correccions i els restaurants afegits són per a tothom
 
 - **Qualsevol compte pot fer qualsevol canvi tot sol**: tancar un local, dir que és vegà o corregir un plat cap amunt o cap avall. De moment gairebé no hi ha usuaris, i esperar una segona persona ho aturava tot. **(Nils)** Substitueix la regla dels dos comptes per tancar (22 i 23-12-2026) i la que es va aprovar per dir que un local és vegà. **S'accepta** que un sol compte pugui crear un fals «vegà» fins que es desfaci. Quan hi hagi més gent, s'ha de tornar a mirar.
