@@ -10,6 +10,26 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — Les tasques passen a issues de GitHub
+
+- **Les issues són l'única llista de feina**; `docs/roadmap.md` es queda amb objectius i fases. En Nils ha vist la llista i ha aprovat publicar-la: 39 issues, de la 40 a la 78. **(Nils)** El context es perdia entre xats en paral·lel.
+- **Quatre etiquetes**: `ara`, `després`, `aparcat` i `en curs`. **(Nils)** El nivell (1–4) va al text, i les idees llunyanes queden en una llista curta al roadmap. **(deduït)**
+- **`npm run feina` ja no té una llista pròpia.** Una issue està agafada quan una branca porta el seu número; els fitxers que toca cadascú surten de git, i no de zones escrites a mà. Substitueix el tauler del 22-12-2026. **(Nils; els detalls, deduïts)** Llegeix les issues per l'API pública, sense clau: `gh` trigava de 5 a 45 s amb l'ordinador carregat, i el ganxo d'inici en té 15. El límit són 60 consultes per hora.
+- **Cap vulnerabilitat sense corregir en una issue**: el repositori és públic. **(Nils)**
+- **Els agents pregunten abans d'obrir una issue per una idea seva**, perquè la llista no s'ompli de feina que ningú ha demanat. **(deduït)**
+- **Surten de la llista**: el pla per si Supabase es pausa (és a l'entrada del 16-11-2026), la mida de les icones de navegació (refeta el 22-12-2026) i la finestra del ping de Render. **(deduït)**
+
+---
+
+## 2026-12-24 — Un idioma que no sabem llegir no és «Probablement vegà»
+
+- **Problema**: una etiqueta fotografiada en portuguès amb «queijo, ovo, leite» sortia «Probablement vegà», i una d'alemanya amb «Eier» també. La IA només transcriu les etiquetes; el veredicte és de les regles, que no coneixien aquestes paraules. **(comprovat al codi; va sortir d'una pregunta d'en Nils sobre els idiomes)**
+- **Portuguès afegit** perquè moltes etiquetes d'aquí són en castellà i portuguès. Afegir tots els idiomes de la font es descarta: xoquen massa entre ells («polvo» és pop en portuguès i pols en castellà) i el lèxic viatja al navegador. **(deduït)**
+- **La resta d'idiomes, «Desconegut»**, amb una llista curta de paraules corrents i no amb un detector d'idioma. Un envàs en deu idiomes es llegeix pels que cobrim. **(deduït)**
+- **No es demana a la IA que jutgi les etiquetes.** Podria ajudar amb els altres idiomes, però vol canviar el prompt i avaluar-ho amb quota. **(deduït)**
+
+---
+
 ## 2026-12-24 — Branques, PR i fusió automàtica per defecte
 
 - **Una sola versió de cada cosa.** El pla, qui fa què i com es treballa estaven repartits i no quedava clara la visió global. **(Nils)** Les normes de branques i PR queden només a `AGENTS.md` §4.1; les skills hi remeten.

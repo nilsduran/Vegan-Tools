@@ -9,13 +9,14 @@
 
 import { INGREDIENT_DICTIONARY, type IngredientDefinition } from "./ingredient-dictionary.js";
 import { findLikelyMisreadings, scanAnimalTerms, toLexiconTerm, type AnimalTermMatch } from "./animal-lexicon.js";
+import { isUncoveredLanguage } from "./label-language.js";
 import type {
   Assurance,
   DietVerdict,
   IngredientFinding,
 } from "./schemas.js";
 
-export const CLASSIFIER_VERSION = "2026.12.2";
+export const CLASSIFIER_VERSION = "2026.12.3";
 
 function normalizeText(value: string): string {
   return value
@@ -328,6 +329,17 @@ export function classifyIngredients(
       "probably_vegetarian",
       `No clearly non-vegetarian ingredient was found, but the origin of ${ambiguous.map((finding) => finding.name).join(", ")} needs confirmation.`,
       ambiguous,
+      traces,
+      assurance,
+      false,
+    );
+  }
+
+  if (isUncoveredLanguage(ingredients)) {
+    return result(
+      "unknown",
+      "The ingredient list is in a language that cannot be checked yet.",
+      findings,
       traces,
       assurance,
       false,

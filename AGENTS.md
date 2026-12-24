@@ -8,8 +8,8 @@ Aquest document estableix les directrius tècniques, els principis d'arquitectur
 
 Per evitar la dispersió en múltiples fitxers obsolets o secundaris, el repositori concentra el coneixement clau en **4 pilars documentals actius**:
 
-1. 🗺️ **Full de Ruta i Backlog Prioritzat**: [`docs/roadmap.md`](./docs/roadmap.md)
-   - L'única font de veritat sobre l'estat del desenvolupament, deute tècnic i tasques pendents, organitzades en tres blocs (Ara / Després / Aparcat) i etiquetades amb els 4 nivells de priorització.
+1. 🗺️ **Full de Ruta**: [`docs/roadmap.md`](./docs/roadmap.md), i les tasques a les [issues de GitHub](https://github.com/nilsduran/Vegan-Tools/issues)
+   - El roadmap només té objectius i fases. Les issues són l'única llista de feina, amb les etiquetes `ara` (màxim 5), `després`, `aparcat` i `en curs`. El nivell de priorització (1–4) és al text de cada issue.
 2. 🏛️ **Guia d'Arquitectura i Descoberta**: [`docs/architecture.md`](./docs/architecture.md)
    - Diagrames de flux, resolució de dominis amb IA, jerarquia d'evidències i principi de màxima precaució, seguretat SSRF i referència de l'API.
 3. 💚 **Manifest Ètic i Carta de Valors**: [`docs/values.md`](./docs/values.md)
@@ -56,8 +56,9 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
 ## 📏 4. Regles de Treball i Bones Praxis
 
 1. **Branques, PR i fusió** (aquest és l'únic lloc on s'expliquen; les skills hi remeten):
-   - **Abans d'editar**: el roadmap diu què cal fer i en quin ordre; `npm run feina`, qui ho fa ara. Mira'l, agafa la tasca (`npm run feina -- agafa "títol" --zones ruta1,ruta2`) i treballa en un worktree propi. Si ja està agafada, no la facis i digues-ho a en Nils.
-   - **Una tasca, una branca, una PR cap a `main`**. La branca (`feature/*`, `fix/*`, `docs/*`) surt d'`origin/main` acabat d'actualitzar. Si pel camí surt una direcció nova:
+   - **Abans d'editar**: les issues diuen què cal fer (primer les `ara`); `npm run feina`, qui ho fa i quins fitxers toca cada branca. Treballa en un worktree propi, amb el número de la issue al nom de la branca (`fix/41-nom-curt`), i agafa-la: `npm run feina -- agafa 41`. Si ja està agafada, no la facis i digues-ho a en Nils.
+   - **Issues**: una tasca, una issue, amb «Context», «Fet quan», el nivell i una etiqueta. Crea-la quan en Nils demana o accepta la feina; si és una proposta teva, pregunta-l'hi abans. Un canvi que es fa i es fusiona el mateix dia no en necessita. Són públiques: cap clau, dada personal, cost privat ni **vulnerabilitat sense corregir**, que es diu a en Nils en privat.
+   - **Una tasca, una branca, una PR cap a `main`**. La descripció de la PR porta `Closes #41`, que tanca la issue en fusionar; si només en fa una part, `Part de #41`. La branca (`feature/*`, `fix/*`, `docs/*`) surt d'`origin/main` acabat d'actualitzar. Si pel camí surt una direcció nova:
      - amb el mateix objectiu: més commits a la mateixa branca;
      - independent: una branca nova des d'`origin/main`;
      - si depèn d'una branca encara no fusionada: espera que es fusioni. Si no pot esperar, pot sortir d'aquella branca, però només un nivell. La PR també apunta a `main` (la CI no s'executa si apunta a una altra branca) i es queda en esborrany fins que la primera hi sigui.
@@ -69,7 +70,7 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
      - un canvi visible que ni ha demanat ni ha vist;
      - qualsevol altra cosa que aquest document digui que s'ha de parlar amb ell.
    - **Commits** atòmics, amb missatges clars en català o anglès que només descriuen el canvi. Ni els commits ni les PR porten cap línia d'atribució (ni `Co-Authored-By`, ni «Generated with…» ni el nom d'un model d'IA).
-   - **Neteja**: quan la PR s'ha fusionat, o si abandones la feina, allibera la tasca (`npm run feina -- deixa`). Un cop fusionada, esborra també la branca local i el worktree. La branca remota s'esborra sola. Que una branca no tingui commits propis no vol dir que sobri: abans d'esborrar-ne una que no has creat tu, mira si el seu worktree té canvis sense desar o és en una altra branca, i si algun xat hi treballa o hi té feina pendent.
+   - **Neteja**: si abandones la feina, o la PR fusionada no tanca la issue, allibera-la (`npm run feina -- deixa`). Un cop fusionada, esborra la branca local i el worktree. La branca remota s'esborra sola. Que una branca no tingui commits propis no vol dir que sobri: abans d'esborrar-ne una que no has creat tu, mira si el seu worktree té canvis sense desar o és en una altra branca, i si algun xat hi treballa o hi té feina pendent.
 
 2. **Cicle de Verificació, Recursos i Piràmide de Tests**:
    - **Comandes selectives per no malgastar recursos (temps/CPU)**:
@@ -104,7 +105,7 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
 
 6. **Conservar el context entre sessions**:
    - Abans de tancar una sessió on s'hagi pres una decisió no òbvia (què es fa, què es descarta, per què), afegir una entrada breu a `docs/decisions.md` indicant si ho ha dit l'usuari o si és una deducció.
-   - Quan una tasca del roadmap es completa, esborrar-la de `docs/roadmap.md`; si deixa alguna cosa pendent o un motiu que calgui recordar, va al registre de decisions.
+   - Quan una tasca es completa, la PR en tanca la issue. El que quedi pendent va a una issue, no només a `docs/decisions.md`; els motius que calgui recordar, al registre de decisions. `docs/roadmap.md` només es toca si canvien els objectius o les fases, o per enllaçar una issue nova a la seva fase.
    - Si un document contradiu el codi, corregir el document a la mateixa sessió.
 
 7. **Evitar Optimitzacions Prematures (Pushback Proactiu)**:
