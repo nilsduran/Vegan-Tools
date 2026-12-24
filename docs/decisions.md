@@ -86,6 +86,18 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Límits de peticions**: `CF-Connecting-IP` només compta a Render (variable `RENDER`); fora d'allà la podria escriure el client. En IPv6 es compta per xarxa /64.
 - **Un sol compte no pot pujar un local a vegà o vegetarià**, només baixar-lo.
 - **Cartes desades de locals marcats vegans o vegetarians**: es donen per bones des del migdia (UTC) del 22-12-2026, no des de la mitjanit. L'etiqueta «100 % vegà» dels locals de Geoapify va ser errònia a `main` fins a les 07:55 UTC d'aquell dia. **(comprovat a l'historial)**
+## 2026-12-24 — GitHub avisa si la base de dades rebutja el que s'escriu
+
+- **Per què.** Les visites es van rebutjar durant mesos i la comprovació de producció continuava en verd, perquè només demanava `/` i `/health`.
+- **L'API compta cada escriptura rebutjada**, només amb el nom de la taula, a `usage_counters`. `/health/writes` escriu un comptador i falla si no pot, si no hi ha base de dades o si hi ha hagut rebuigs des d'ahir. `smoke-api.mjs` el consulta dos cops al dia i GitHub avisa per correu. **(Nils)**
+- **Es compta per sota dels magatzems** (`databaseFetch`), i no a cadascun, perquè el problema era justament el codi que ignora l'error. No es compten les lectures ni la fila que ja hi és (la mateixa visita des de dos dispositius). **(deduït)**
+- **Descartat**: un compte de prova que escrigui una visita real cada vegada. Demana una contrasenya a GitHub i deixa dades falses. **(deduït)**
+- **No veu** els errors que només passen al navegador, els que encara no ha provocat ningú, els fitxers de carta originals (Storage), ni una estona sense connexió amb Supabase entre dues comprovacions.
+- **Pot donar un avís fals** si algú envia a l'API dades mal formades a mà. S'accepta: rebutjar-les abans amagaria errors com el de les visites, que era un identificador mal format. **(deduït)**
+- **Trobat en provar-ho i pendent**: la base de dades rebutja totes les correccions dels locals que són a `venues`, perquè `city_hub` és obligatori i `saveVenue` no l'envia. En tancar un local que no hi és, també rebutja l'esdeveniment i el bloqueig. L'avís saltarà cada vegada que passi, fins que s'arregli amb les correccions compartides.
+
+---
+
 ## 2026-12-23 — Els errors es veuen: pàgines que no s'obren i coses que no s'han desat
 
 - **Encàrrec.** Que els errors els vegi qui fa servir l'app, i en Nils. **(Nils, transmès per una altra sessió)** Els detalls següents són **(deduït)**.
