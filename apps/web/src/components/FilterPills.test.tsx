@@ -55,6 +55,19 @@ describe("FilterPills consolidation and matching logic", () => {
     expect(bakeryPastry?.match(pastryPlace)).toBe(true);
   });
 
+  it("lists under 'vegan' only the places labelled as 100% vegan", () => {
+    const base = { address: "", latitude: 41.4, longitude: 2.1, mapUrl: "https://example.com", provider: "openstreetmap" } as const;
+    const places: RestaurantCandidate[] = [
+      { ...base, id: "proof", name: "Bar Manolo", isVegan: true },
+      { ...base, id: "name", name: "Plant-Based Burgers" },
+      { ...base, id: "vegetarian", name: "Restaurante Vegetariano y Vegano", isVegetarian: true },
+    ];
+    const ids = (filter: string) => filterRestaurants(places, [filter]).map((r) => r.id);
+    expect(ids("vegan")).toEqual(["proof"]);
+    expect(ids("vegetarian")).toEqual(["vegetarian"]);
+    expect(ids("vegan_options")).toEqual(["proof", "name", "vegetarian"]);
+  });
+
   it("matches ramen, noodles, udon, pho, and Asian cuisine with 'asian' filter", () => {
     const asianFilter = ALL_FILTERS.find((f) => f.id === "asian");
     expect(asianFilter).toBeDefined();

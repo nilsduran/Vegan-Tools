@@ -57,8 +57,8 @@ describe("what everyone sees after people's corrections", () => {
     expect(getRestaurantDiet(snapshot([{ name: "Vegan Manolo" }]).place(bar).restaurant)).toBeUndefined();
     const added = snapshot([{ added: true, address: "Barcelona" }], { ...bar, id: "custom-1", name: "100% Vegan Grill" });
     expect(getRestaurantDiet(added.place(added.added()[0]!).restaurant)).toBeUndefined();
-    // A place that already said so keeps it when something else is corrected.
-    expect(getRestaurantDiet(snapshot([{ openingHours: "24/7" }]).place({ ...bar, name: "Vegan Manolo" }).restaurant)).toBe("all_vegan");
+    // What the provider's own name hints at stays when something else is corrected.
+    expect(getRestaurantDiet(snapshot([{ openingHours: "24/7" }]).place({ ...bar, name: "Vegan Manolo" }).restaurant)).toBe("vegan_options");
   });
 
   it("closes a place whatever provider returns it, and not its namesakes elsewhere", () => {
