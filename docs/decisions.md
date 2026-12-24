@@ -18,6 +18,8 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Un producte vegetarià diu «No vegà» en gran**, i a sota que és vegetarià: la pregunta que fa qui escaneja és si és vegà. **(Nils, a la maqueta)**
 - **Al costat del mapa, a l'ordinador, surten els 20 destacats més propers** abans de cercar res. Amb tots, la llista era massa llarga i alentia la pàgina. **(deduït)**
 - **Tocar un local al mòbil obre la fitxa a mitja alçada**, i no sencera: així es veu on és. **(Nils, a la maqueta)**
+- **Si un ingredient animal no es pot situar a la llista, no se'n subratlla cap.** Una paraula sense marcar al costat d'altres de marcades sembla que estigui bé. **(deduït)**
+- **«Destacats a prop de…» i no «Destacats a…»** quan cap local no és a menys de 15 km de la ciutat triada. **(deduït)**
 - **Les icones de cuina són provisionals** (`utils/cuisine-glyph.ts`): falta tancar la llista de cuines.
 ## 2026-12-24 — La beta, sense fotos a les visites
 
