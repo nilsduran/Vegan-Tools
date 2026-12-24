@@ -396,10 +396,9 @@ export function MenuView({
               className="menu-sub-action-button"
               onClick={() => void handleReanalyze()}
               disabled={isReanalyzing}
-              title={tx("Re-extract dishes from the saved menu files using advanced high-accuracy AI")}
             >
               {isReanalyzing ? <LoaderCircle className="spin" /> : <RefreshCw />}
-              <span>{isReanalyzing ? tx("Reanalyzing...") : tx("Reanalyze (Pro AI)")}</span>
+              <span>{isReanalyzing ? tx("Reading the menu…") : tx("Read the menu again")}</span>
             </button>
           )}
           {onEditSources && (
