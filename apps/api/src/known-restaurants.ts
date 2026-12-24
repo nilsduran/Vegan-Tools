@@ -19,6 +19,18 @@ function host(url: string | undefined): string | undefined {
   }
 }
 
+/**
+ * The diet of the curated venue whose own domain this is. A pasted link or a QR code does not say
+ * which restaurant it belongs to. Only venues that own the whole domain count: a page inside a
+ * market's site or a social network says nothing about its neighbours.
+ */
+export function curatedWebsiteDiet(url: string): { isVegan?: boolean } {
+  const venues = CURATED_RESTAURANTS.filter(
+    ({ websiteUrl }) => websiteUrl && new URL(websiteUrl).pathname === "/" && host(websiteUrl) === host(url),
+  );
+  return venues.length > 0 && venues.every((venue) => venue.isVegan) ? { isVegan: true } : {};
+}
+
 export class KnownRestaurants {
   private readonly byId = new Map<string, RestaurantCandidate>();
 
