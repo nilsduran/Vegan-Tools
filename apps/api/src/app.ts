@@ -27,6 +27,7 @@ import {
   GoogleSearchRestaurantWebsiteFinder,
   type RestaurantWebsiteFinder,
 } from "./restaurant-website-finder.js";
+import { clientKey } from "./client-ip.js";
 import {
   MemoryRestaurantMenuCache,
   type RestaurantMenuCache,
@@ -59,7 +60,6 @@ import { visitRoutes } from "./routes/visits.js";
 import { accountRoutes, type AuthUserDeleter } from "./routes/account.js";
 import { usageCounters } from "./usage-counters.js";
 import { scanRoutes } from "./routes/scan.js";
-import { clientAddress } from "./client-address.js";
 import { KnownRestaurants } from "./known-restaurants.js";
 import { GeminiUniversalAnalyzer, type UniversalAnalyzer } from "./universal-analyzer.js";
 
@@ -242,7 +242,7 @@ export async function buildApp(
     await app.register(rateLimit, {
       max: deps.rateLimitMax ?? 100,
       timeWindow: "1 minute",
-      keyGenerator: clientAddress,
+      keyGenerator: clientKey,
       allowList: (req) => {
         const url = req.url ?? "";
         return url === "/health" || url.startsWith("/docs");

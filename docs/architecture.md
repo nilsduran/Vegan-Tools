@@ -146,7 +146,7 @@ Photos, links, product and brand searches, labels and menus share one fallback p
 
 ### Restaurants & Discovery
 - `GET /health` — Health check endpoint (`200 OK`).
-- `GET /v1/location/approximate` — Location from the hosting edge's geo headers, or Barcelona. The visitor's IP is never sent to a third party.
+- `GET /v1/location/approximate` — Approximate location from the hosting proxy's headers, or Barcelona. The visitor's IP is never sent to a third party.
 - `GET /v1/restaurants/curated` — Featured curated restaurants sorted by user distance.
 - `GET /v1/restaurants/search` — Search restaurants by name, keywords, radius, and coordinates.
 - `POST /v1/restaurants/resolve` — Resolve place identity and verified official website via AI search grounding.
@@ -196,7 +196,7 @@ In safety-critical dietary classification, **a false positive is dangerous**. De
 - **Curated catalog** (`packages/domain/src/data/featured/`): 100 % vegan by contract (`npm run audit:pins`).
 - **OpenStreetMap**: `diet:vegan=only` (or a cuisine that is just `vegan`) is a 100 % vegan place; `diet:vegan=yes` or `limited` only means vegan options (`vegan_options` tag). Same for `diet:vegetarian`.
 - **Inheriting curated data**: a search result is the curated venue only with the same name (ignoring accents and punctuation) within 300 m (`findCuratedVenue`, `apps/api/src/curated-restaurants.ts`).
-- **Menu analysis**: the "100 % vegan restaurant" context (every dish vegan, no dish review, cached for everyone) applies only to curated venues (`trustedRestaurantDiet`), never to what a client sends.
+- **Menu analysis**: the "100 % vegan restaurant" context (every dish vegan, no dish review, cached for everyone) applies only to curated venues (`trustedRestaurantDiet`), never to what a client sends. A pasted link or QR code gets it when the address is a curated venue's own domain (`curatedWebsiteDiet`).
 - **Web**: list label, detail badge and pin colour share one reading (`apps/web/src/utils/diet.ts`).
 
 ### Strict Evidence Hierarchy
@@ -231,7 +231,7 @@ When evaluating product packages, barcode registries, and restaurant menus, sour
 - **One account is not enough** to close a place (two are needed) or to make a product verdict more permissive.
 - **Text from outside is never HTML**: restaurant names come from OpenStreetMap. The production web build also carries a Content Security Policy (`vite.config.ts`).
 - **Downloaded HTML** is parsed with linear-time helpers (`html-scan.ts`) and capped while it downloads.
-- **Rate limits** count the address set by the edge (`client-address.ts`), never `X-Forwarded-For`. If the API leaves Render, change it there.
+- **Rate limits** count the address set by the edge (`client-ip.ts`), never `X-Forwarded-For`. If the API leaves Render, change it there.
 
 ---
 

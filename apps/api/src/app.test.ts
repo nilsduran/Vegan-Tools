@@ -282,7 +282,7 @@ describe("API", () => {
     await app.close();
   });
 
-  it("returns approximate location from IP or geo headers", async () => {
+  it("returns approximate location from the proxy's headers, without asking a third party", async () => {
     const app = await buildApp(new MemoryRepository());
     // Test with geo headers
     const responseWithHeaders = await app.inject({
@@ -303,15 +303,17 @@ describe("API", () => {
       country: "ES",
     });
 
-    // Test fallback without headers
+    // Without them it starts in Barcelona, and the visitor's IP goes nowhere.
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
     const responseFallback = await app.inject({
       method: "GET",
       url: "/v1/location/approximate",
+      headers: { "x-forwarded-for": "203.0.113.5" },
     });
-    expect(responseFallback.statusCode).toBe(200);
-    const body = responseFallback.json();
-    expect(typeof body.latitude).toBe("number");
-    expect(typeof body.longitude).toBe("number");
+    vi.unstubAllGlobals();
+    expect(responseFallback.json()).toMatchObject({ city: "Barcelona" });
+    expect(fetchMock).not.toHaveBeenCalled();
     await app.close();
   });
 
@@ -647,6 +649,34 @@ describe("API", () => {
       restaurantName: "Chosen Kitchen",
       sourceUrl: "https://example.com/menu.pdf",
     });
+    await app.close();
+  });
+
+  it("knows that a pasted link belongs to a curated vegan venue, but not because the client says so", async () => {
+    const contexts: Array<boolean | undefined> = [];
+    const analyzer: MenuAnalyzer = {
+      async analyze(menu, _uploads, options) {
+        contexts.push(options?.isVegan);
+        return { ...menu, status: "ready", sections: [] };
+      },
+    };
+    const discoverer: MenuDiscoverer = {
+      async discover(websiteUrl) {
+        return { sourceUrl: websiteUrl, upload: { filename: "menu.txt", mimetype: "text/plain", buffer: Buffer.from("menu") } };
+      },
+    };
+    const app = await buildApp(new MemoryRepository(), analyzer, undefined, discoverer);
+    const steakhouse = { id: "osm-N-1", name: "Steakhouse", address: "", latitude: 41.39, longitude: 2.17, provider: "openstreetmap", mapUrl: "https://www.openstreetmap.org/", isVegan: true };
+    for (const payload of [
+      { websiteUrl: "https://www.madmadvegan.com" },
+      { websiteUrl: "https://example.com/" },
+      { websiteUrl: "https://www.madmadvegan.com", restaurant: steakhouse },
+    ]) {
+      const created = await app.inject({ method: "POST", url: "/v1/menus/discover", payload });
+      expect(created.statusCode).toBe(202);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    expect(contexts).toEqual([true, undefined, undefined]);
     await app.close();
   });
 
