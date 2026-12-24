@@ -2087,8 +2087,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   height: 20px;
   padding: 0 0.3rem;
   border-radius: 999px;
-  background: var(--green, #047857);
-  color: #fff;
+  background: var(--green);
+  color: var(--bg-card);
   font-size: 0.75rem;
 }
 
@@ -3304,6 +3304,12 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 [data-theme="dark"] .auth-dialog-modal {
   background: var(--bg-card);
   border: 1px solid var(--line);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .log-visit-label,
+[data-theme="dark"] .log-visit-checkbox-label,
+[data-theme="dark"] .log-visit-fold > summary {
   color: var(--text-primary);
 }
 
