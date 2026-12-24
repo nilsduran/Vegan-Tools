@@ -10,6 +10,16 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — El disseny nou a l'app: inici, mapa, carta i escàner
+
+- **Encàrrec**: aplicar les maquetes aprovades («no acaba de ser perfecte, però és un bon primer disseny»). **(Nils)** La resta de pantalles ja tenen els colors i les lletres nous; la seva distribució va en altres PR.
+- **Una sola base**: `tokens.css` té els colors, les lletres, set mides i dos radis; cap altre fitxer no n'ha de definir de propis. El tema fosc només canvia les variables, i per això s'han pogut esborrar gairebé totes les regles de tema fosc per component. **(deduït)**
+- **Els estils d'una pantalla van en un fitxer seu** (`map.css`, `carta.css`, `result.css`, `HomePage.css`), que importa el component que els fa servir. `styles.css` i `menu.css` es van buidant a mesura que es refà cada pantalla. **(deduït)**
+- **Un producte vegetarià diu «No vegà» en gran**, i a sota que és vegetarià: la pregunta que fa qui escaneja és si és vegà. **(Nils, a la maqueta)**
+- **Al costat del mapa, a l'ordinador, surten els 20 destacats més propers** abans de cercar res. Amb tots, la llista era massa llarga i alentia la pàgina. **(deduït)**
+- **Tocar un local al mòbil obre la fitxa a mitja alçada**, i no sencera: així es veu on és. **(Nils, a la maqueta)**
+- **Les icones de cuina són provisionals** (`utils/cuisine-glyph.ts`): falta tancar la llista de cuines.
+
 ## 2026-12-24 — Les correccions i els restaurants afegits són per a tothom
 
 - **Qualsevol compte pot fer qualsevol canvi tot sol**: tancar un local, dir que és vegà o corregir un plat cap amunt o cap avall. De moment gairebé no hi ha usuaris, i esperar una segona persona ho aturava tot. **(Nils)** Substitueix la regla dels dos comptes per tancar (22 i 23-12-2026) i la que es va aprovar per dir que un local és vegà. **S'accepta** que un sol compte pugui crear un fals «vegà» fins que es desfaci. Quan hi hagi més gent, s'ha de tornar a mirar.

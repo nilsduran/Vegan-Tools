@@ -148,8 +148,8 @@
   margin-top: clamp(3.25rem, 8vw, 5.5rem);
   padding: clamp(2.25rem, 7vw, 4.5rem) clamp(1.25rem, 6vw, 4.5rem);
   border-radius: var(--R);
-  background: var(--veg);
-  color: var(--warn-text);
+  background: var(--lime);
+  color: var(--on-lime);
 }
 
 .res-question blockquote { margin: 0; }

@@ -140,7 +140,8 @@ describe("ProductScannerPage Form UI", () => {
     });
 
     expect(await screen.findByText("Nutella")).toBeDefined();
-    expect(screen.getByText("Vegetarian", { selector: ".verdict" })).toBeDefined();
+    expect(screen.getByText("Not vegan", { selector: ".verdict--banner" })).toBeDefined();
+    expect(screen.getByText("Vegetarian", { selector: ".result-reason mark" })).toBeDefined();
   });
 
   it("handles QR/barcode camera detection event", async () => {

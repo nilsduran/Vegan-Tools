@@ -157,5 +157,6 @@
   .map-search-area-wrapper { top: 122px; }
   .map-floating-controls { bottom: 26px; }
   .map-view-hero:has(.snap-half:not(.is-empty)) .map-floating-controls { bottom: calc(65% + 12px); }
+  .map-view-hero:has(.snap-half:not(.is-empty)) .map-tool-button:not(:first-child) { display: none; }
   .restaurant-map-container .leaflet-control-zoom { display: none; }
 }

@@ -481,7 +481,7 @@ export function RestaurantMap({
         !(selectedRestaurant.latitude === 0 && selectedRestaurant.longitude === 0)
       ) {
         // On a phone the sheet covers the lower half: the pin goes to the middle of what is left.
-        const covered = window.matchMedia?.("(max-width: 768px)").matches ? map.getSize().y * 0.22 : 0;
+        const covered = window.matchMedia?.("(max-width: 768px)").matches ? map.getSize().y * 0.18 : 0;
         const point = map.project([selectedRestaurant.latitude, selectedRestaurant.longitude], 16);
         map.flyTo(map.unproject([point.x, point.y + covered], 16), 16, { duration: 0.8 });
       }
