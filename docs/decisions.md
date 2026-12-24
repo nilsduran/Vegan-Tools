@@ -18,6 +18,51 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — Revisió dels 130 locals curats: en queden 100
+
+- **Encàrrec.** Trobar quins locals curats han tancat, s'han mogut o ja no són vegans, i decidir-ho amb una taula. En Nils ha aprovat totes les propostes. **(Nils)** Fonts consultades els dies 23 i 24-12-2026. La base són la guia Spinach («Fully vegan», que no mostra els locals tancats que s'hi van buscar) i, a Barcelona, Barcelona Veg Friendly; la resta, el web de cada local i premsa local. HappyCow, Tripadvisor i Wanderlog s'han fet servir per saber si un local és obert, on és i si és vegà, sense copiar-ne valoracions ni textos; per a Cat Tuong, Bloom Sushi i part de Pequín són l'única font.
+- **Tancats (17)**, a `closed-venues.ts` amb la posició de l'adreça que tenien, perquè les altres botigues d'una cadena continuïn sortint:
+  - Girona: Bionèctar ([HappyCow](https://www.happycow.net/reviews/bionectar-girona-33551/74418) i web caigut).
+  - Berlín: [Frea](https://www.frea.de), [Kopps](https://kopps-berlin.de) i Cat Tuong ([HappyCow](https://www.happycow.net/reviews/cat-tuong-berlin-53569), [Wanderlog](https://wanderlog.com/place/details/1176653/cat-tuong)). Cat Tuong és el menys segur: hi ha una ressenya del 27-6-2026.
+  - París: Bloom Sushi, rue Jouffroy d'Abbans ([HappyCow](https://www.happycow.net/reviews/bloom-sushi-paris-311626), Wanderlog).
+  - Los Angeles: [Shojin Downtown](https://www.timeout.com/los-angeles/restaurants/shojin-organic-natural) i [Burgerlords](https://www.timeout.com/los-angeles/restaurants/burgerlords).
+  - Nova York: [Cadence](https://www.theinfatuation.com/new-york/reviews/cadence-east-village) i Jajaja d'East Broadway ([HappyCow](https://www.happycow.net/reviews/jajaja-new-york-city-91051), [MapQuest](https://www.mapquest.com/us/new-york/jajaja-mexicana-376619300)).
+  - Toronto: [Planta Yorkville i Planta Queen](https://www.blogto.com/eat_drink/2026/05/planta-toronto-closed/), [La Bartola](https://www.blogto.com/eat_drink/2025/02/la-bartola-toronto-closing/), [Odd Burger](https://www.blogto.com/eat_drink/2025/07/odd-burger-closing-toronto/), [The Hogtown Vegan](https://www.blogto.com/eat_drink/2026/09/hogtown-vegan-toronto-closed/) i [Parka](https://www.blogto.com/eat_drink/2023/12/parka-food-co-closed).
+  - Tòquio: [2foods Shibuya Loft](https://www.businessinsider.jp/article/297370/) i [Great Lakes](https://tabelog.com/en/tokyo/A1305/A130503/13242716/).
+- **Trets perquè no són 100 % vegans o cap font no ho diu (11)**, sense marcar-los com a tancats: [Vedang](https://www.speisekarte.de/berlin/restaurant/vedang_plant_burger_mall_of_berlin/speisekarte), [Chay Viet](https://www.berlin-vegan.de/rezension/chay-viet/), [Just What I Kneaded](https://www.justwhatikneadedbakery.com), [Gia](https://www.saveur.com/culture/toronto-vegan-restaurants/) i, a Pequín, [Pure Lotus](https://www.happycow.net/reviews/pure-lotus-beijing-3934), [Gong De Lin i The Veggie Table](https://www.guangzhoudaytrips.com/vegetarian-restaurants-in-beijing/), [Tianchumiaoxiang](https://www.happycow.net/reviews/tianchu-miaoxiang-beijing-3265), [QingChun Perma](https://www.thebeijinger.com/blog/2025/09/25/vegetarian-and-vegan-friendly-chinese-restaurants-beijing-0), [Ye Bo Zhai](https://www.diningcity.cn/en/beijing/116289_ye_bo_zhai_gong_ting_su_shi) i [Blossom](https://versently.com/blog/best-vegetarian-restaurants-in-beijing).
+- **Trets perquè no n'hi ha rastre a l'adreça que teníem (2)**: Greta de Girona ([el seu web](https://www.restaurantgreta.com) només diu Barcelona i Sant Cugat) i What The Pitta de Soho. Tampoc no es marquen com a tancats: no hi ha dues fonts. S'han esborrat les cartes curades de Greta de Girona i de Bionèctar.
+- **Adreça o nom corregits (13)**: [B12](https://www.b12restaurant.cat/), The Vegan Corner, Greta de Sant Cugat, [Temple of Seitan](https://www.templeofseitan.co.uk/locations), En Root, [Unity Diner](https://www.unitydiner.co.uk), Purezza, [Doomie's](https://www.doomiesrestaurants.com), [Avant Garden](https://www.avantgardennyc.com), [Vege Tiger](https://www.happycow.net/reviews/suhu-beijing-119699), [DuLi](https://www.happycow.net/reviews/duli-plant-based-restaurant-beijing-457909), [chaochao.](https://www.happycow.net/reviews/chaochao-vegan-food-and-natural-wine-bar-beijing-447637) i The Farm Cafe, que ara es diu [Marugoto Vegan Dining Asakusa](https://veganmania.jp/en/places/vegan-131). Els `id` no canvien. A Purezza, Unity Diner i The Vegan Corner només estava malament el número. Photon no responia: les posicions són de Nominatim, i a Tòquio, del geocodificador oficial del Japó. El punt de chaochao. és al seu carrer, però no s'ha pogut situar el número 47.
+- **Enllaços**: 22 locals més amb l'enllaç corregit, afegit o tret. S'ha tret el de Moo Moo, Satdha, En Root i Marugoto, perquè no n'hi ha cap que funcioni.
+- **Horaris dels locals moguts o reanomenats**: es queden els d'Avant Garden (dues fonts iguals) i els nous de B12 (el seu web i Spinach; divendres no coincideixen en l'hora de tancar i s'hi ha posat la més curta, les 23 h). Als altres s'ha tret el camp. **(deduït, regla de `local-curat`)**
+- **Aujourd'hui Demain (París)** es queda, tot i que ara només és botiga amb menjar per emportar; el restaurant és Présent. **(Nils)** Toronto i Pequín es queden amb tres locals cadascuna. **(Nils)**
+- **Perquè la llista no torni a envellir**: cada local té `lastChecked` (la data de l'última revisió), i `npm run curated:oldest` mostra els que fa més temps que no es miren. No avisa sol. **(Nils)** `audit:pins` falla si falta la data. **(deduït)** La data no vol dir que s'hagin revisat l'horari ni el punt del mapa.
+- **Per tornar a mirar**: El Gat Vegà de Manresa (cap activitat datada de 2026), Moo Moo de Copenhaguen (gelateria de temporada, web suspès) i el web de La Perra Verde.
+- **No revisat**: els horaris i la posició dels altres locals. Comparats amb Spinach, almenys set punts més són entre 400 m i 1 km lluny: Vöner, Satdha, Maciel's, La Veggiesseria, La Luciérnaga, La Cookessa i Madonna Palamós.
+- **Producció**: `scripts/sync-venues-to-supabase.mjs` no s'ha executat. La còpia de la base de dades encara té els locals antics, però el mapa surt del catàleg del codi. L'API pública no té cap carta desada amb l'`id` dels 11 locals que no són 100 % vegans (comprovat el 24-12-2026), que s'haurien llegit donant per vegans tots els plats.
+- **Límits coneguts, d'abans d'aquest canvi**: Tianchumiaoxiang continuarà sortint com a vegà si ve d'OpenStreetMap, on té `diet:vegan=only`; i qui havia obert la fitxa d'un local tret en conserva la còpia al navegador.
+
+---
+
+## 2026-12-24 — Les tasques passen a issues de GitHub
+
+- **Les issues són l'única llista de feina**; `docs/roadmap.md` es queda amb objectius i fases. En Nils ha vist la llista i ha aprovat publicar-la: 39 issues, de la 40 a la 78. **(Nils)** El context es perdia entre xats en paral·lel.
+- **Quatre etiquetes**: `ara`, `després`, `aparcat` i `en curs`. **(Nils)** El nivell (1–4) va al text, i les idees llunyanes queden en una llista curta al roadmap. **(deduït)**
+- **`npm run feina` ja no té una llista pròpia.** Una issue està agafada quan una branca porta el seu número; els fitxers que toca cadascú surten de git, i no de zones escrites a mà. Substitueix el tauler del 22-12-2026. **(Nils; els detalls, deduïts)** Llegeix les issues per l'API pública, sense clau: `gh` trigava de 5 a 45 s amb l'ordinador carregat, i el ganxo d'inici en té 15. El límit són 60 consultes per hora.
+- **Cap vulnerabilitat sense corregir en una issue**: el repositori és públic. **(Nils)**
+- **Els agents pregunten abans d'obrir una issue per una idea seva**, perquè la llista no s'ompli de feina que ningú ha demanat. **(deduït)**
+- **Surten de la llista**: el pla per si Supabase es pausa (és a l'entrada del 16-11-2026), la mida de les icones de navegació (refeta el 22-12-2026) i la finestra del ping de Render. **(deduït)**
+
+---
+
+## 2026-12-24 — Un idioma que no sabem llegir no és «Probablement vegà»
+
+- **Problema**: una etiqueta fotografiada en portuguès amb «queijo, ovo, leite» sortia «Probablement vegà», i una d'alemanya amb «Eier» també. La IA només transcriu les etiquetes; el veredicte és de les regles, que no coneixien aquestes paraules. **(comprovat al codi; va sortir d'una pregunta d'en Nils sobre els idiomes)**
+- **Portuguès afegit** perquè moltes etiquetes d'aquí són en castellà i portuguès. Afegir tots els idiomes de la font es descarta: xoquen massa entre ells («polvo» és pop en portuguès i pols en castellà) i el lèxic viatja al navegador. **(deduït)**
+- **La resta d'idiomes, «Desconegut»**, amb una llista curta de paraules corrents i no amb un detector d'idioma. Un envàs en deu idiomes es llegeix pels que cobrim. **(deduït)**
+- **No es demana a la IA que jutgi les etiquetes.** Podria ajudar amb els altres idiomes, però vol canviar el prompt i avaluar-ho amb quota. **(deduït)**
+
+---
+
 ## 2026-12-24 — Branques, PR i fusió automàtica per defecte
 
 - **Una sola versió de cada cosa.** El pla, qui fa què i com es treballa estaven repartits i no quedava clara la visió global. **(Nils)** Les normes de branques i PR queden només a `AGENTS.md` §4.1; les skills hi remeten.

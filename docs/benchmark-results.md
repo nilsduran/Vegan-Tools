@@ -12,7 +12,7 @@
 ## Com funciona ara el classificador
 
 1. **Diccionari escrit a mà** (`ingredient-dictionary.ts`, 32 entrades): ingredients amb explicació, número E i substitucions.
-2. **Lèxic d'Open Food Facts** (`animal-lexicon.ts` + `data/animal-lexicon.json`): 2.521 termes de carn i peix i 1.725 de lactis, ous i abelles, en català, castellà, anglès, francès, alemany i italià. Es regenera amb `npm run build:lexicon`.
+2. **Lèxic d'Open Food Facts** (`animal-lexicon.ts` + `data/animal-lexicon.json`): 2.740 termes de carn i peix i 1.827 de lactis, ous i abelles, en català, castellà, anglès, francès, alemany, italià i portuguès, i alguns en gallec. Es regenera amb `npm run build:lexicon`.
 3. **Paraules de carta escrites a mà** (`menu-terms.ts`, des de la versió `2026.12.2`): talls, embotits, peix, formatges, postres i plats en català i castellà que el lèxic no coneix.
 4. **Sense coincidències**: `probably_vegan` no definitiu. Només una declaració vegana verificada o l'etiqueta `vegan` d'OFF donen `vegan`.
 
@@ -55,6 +55,21 @@ Llista de 2.674 termes escrita abans de mirar el classificador, cadascun sol i d
 - La llista va servir per escriure els termes, així que no és una prova independent. Amb 129 plats escrits després, sense mirar-ne el resultat abans: 65 es llegien com a vegans amb la versió anterior i 33 amb la nova. Els que faltaven s'han afegit després.
 - Els 190 que queden són gairebé tots paraules amb un altre sentit («daurada», «moll», «redondo», «paté» i el francès «pâte»); moltes es reconeixen amb el seu context («molls fregits»).
 - «Dubtós» no canvia res a les cartes: la segona mirada només rebaixa un plat si hi troba un ingredient clarament animal.
+
+### Idiomes de les etiquetes (24-12-2026, versió `2026.12.3`)
+
+Ingredients solts d'origen animal que es llegien com a vegans:
+
+| Idioma | `2026.12.2` | `2026.12.3` |
+|---|---|---|
+| Portuguès | 115 de 158 | 4 |
+| Italià | 30 de 849 | 3 |
+| Gallec | 42 de 65 | 30 |
+| Català, castellà, anglès, francès i alemany | 44 de 3.552 | 30 |
+
+- Cap ingredient vegetal d'aquests idiomes ha passat a sortir marcat.
+- **La taula surt de la mateixa font que el lèxic**, i per això no veia l'error més greu: la font té un sol nom per idioma, i «Eier» (ous), «Hähnchen», «Sahne» o «uovo» no hi eren. Es van trobar amb una llista a mà de 336 paraules corrents en set idiomes: en faltaven 19 de 63 en alemany, 14 de 55 en italià i 6 de 54 en francès.
+- **En la resta d'idiomes**, una llista sencera ara surt «Desconegut» si conté alguna paraula corrent (sucre, sal, llet…) o un altre alfabet. Una paraula solta en neerlandès o polonès encara pot sortir «Probablement vegà».
 
 ### Rendiment
 
