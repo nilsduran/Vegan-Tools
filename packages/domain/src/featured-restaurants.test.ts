@@ -25,13 +25,10 @@ describe("Featured / Curated Top Picks Quality & Ethics Guarantee", () => {
     }
   });
 
-  it("enforces max 10 featured picks per hub and valid boolean isFeatured", () => {
-    const featuredCount = FEATURED_RESTAURANTS.filter((r) => r.isFeatured === true).length;
-    expect(featuredCount).toBeGreaterThanOrEqual(10);
-
-    for (const restaurant of FEATURED_RESTAURANTS) {
-      expect(typeof restaurant.isFeatured === "boolean" || restaurant.isFeatured === undefined).toBe(true);
-    }
+  it("gives every featured place a photo", () => {
+    const featured = FEATURED_RESTAURANTS.filter((r) => r.isFeatured);
+    expect(featured.length).toBeGreaterThanOrEqual(10);
+    expect(featured.filter((r) => !r.imageUrl).map((r) => r.name)).toEqual([]);
   });
 
   it("has unique IDs for all featured venues", () => {

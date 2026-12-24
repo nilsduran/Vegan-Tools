@@ -8,8 +8,8 @@ Aquest document estableix les directrius tècniques, els principis d'arquitectur
 
 Per evitar la dispersió en múltiples fitxers obsolets o secundaris, el repositori concentra el coneixement clau en **4 pilars documentals actius**:
 
-1. 🗺️ **Full de Ruta i Backlog Prioritzat**: [`docs/roadmap.md`](./docs/roadmap.md)
-   - L'única font de veritat sobre l'estat del desenvolupament, deute tècnic i tasques pendents, organitzades en tres blocs (Ara / Després / Aparcat) i etiquetades amb els 4 nivells de priorització.
+1. 🗺️ **Full de Ruta**: [`docs/roadmap.md`](./docs/roadmap.md), i les tasques a les [issues de GitHub](https://github.com/nilsduran/Vegan-Tools/issues)
+   - El roadmap només té objectius i fases. Les issues són l'única llista de feina, amb les etiquetes `ara` (màxim 5), `després`, `aparcat` i `en curs`. El nivell de priorització (1–4) és al text de cada issue.
 2. 🏛️ **Guia d'Arquitectura i Descoberta**: [`docs/architecture.md`](./docs/architecture.md)
    - Diagrames de flux, resolució de dominis amb IA, jerarquia d'evidències i principi de màxima precaució, seguretat SSRF i referència de l'API.
 3. 💚 **Manifest Ètic i Carta de Valors**: [`docs/values.md`](./docs/values.md)
@@ -55,14 +55,25 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
 
 ## 📏 4. Regles de Treball i Bones Praxis
 
-1. **Polítiques de Git**:
-   - `main` està protegida a GitHub: no s'hi pot pujar directament (tampoc com a administrador). Tot entra per una PR, i només es pot fusionar quan passen els cinc jobs de la CI (Typecheck, Tests, Audits, Production build, E2E).
-   - Flux: branca (`feature/*`, `fix/*`, `docs/*`) → commits atòmics → `git push -u origin <branca>` → `gh pr create` → esperar la CI → `gh pr merge --merge`. La branca remota s'esborra sola en fusionar.
-   - Pujar una branca i obrir la PR és una acció visible: cal el vistiplau d'en Nils, igual que per fusionar-la.
-   - Fusió automàtica: amb el vistiplau d'en Nils per fusionar, es pot fer `gh pr merge --auto --merge` just després de crear la PR; GitHub la fusiona sola quan passa la CI i no la fusiona si falla. Activar-la equival a fusionar, així que també necessita el seu vistiplau.
-   - Mantenir commits atòmics amb missatges clars i descriptius en català o anglès.
-   - Els commits i les PR no porten cap línia d'atribució (ni `Co-Authored-By`, ni «Generated with…» ni el nom d'un model d'IA). Els missatges només descriuen el canvi.
-   - **Coordinació entre sessions**: el roadmap diu què cal fer i en quin ordre; `npm run feina`, qui ho fa ara. Abans d'editar, mira'l, agafa la tasca (`npm run feina -- agafa "títol" --zones ruta1,ruta2`) i treballa en un worktree propi, amb una branca des d'`origin/main`. Si ja està agafada, no la facis i digues-ho a en Nils. PR petites d'un sol tema, al dia amb `main` en començar i abans de la PR.
+1. **Branques, PR i fusió** (aquest és l'únic lloc on s'expliquen; les skills hi remeten):
+   - **Abans d'editar**: les issues diuen què cal fer (primer les `ara`); `npm run feina`, qui ho fa i quins fitxers toca cada branca. S'executa sol en començar cada xat i posa al dia la carpeta si és a `main` i no té canvis; si diu que han canviat les instruccions, torna-les a llegir. Treballa en un worktree propi, amb el número de la issue al nom de la branca (`fix/41-nom-curt`), i agafa-la: `npm run feina -- agafa 41`. Si ja està agafada, no la facis i digues-ho a en Nils.
+   - **Issues**: una tasca, una issue, amb «Context», «Fet quan», el nivell i una etiqueta. Crea-la quan en Nils demana o accepta la feina; si és una proposta teva, pregunta-l'hi abans. Un canvi que es fa i es fusiona el mateix dia no en necessita. Són públiques: cap clau, dada personal, cost privat ni **vulnerabilitat sense corregir**, que es diu a en Nils en privat.
+   - **Una tasca, una branca, una PR cap a `main`**. La descripció de la PR porta `Closes #41`, que tanca la issue en fusionar; si només en fa una part, `Part de #41`. La branca (`feature/*`, `fix/*`, `docs/*`) surt d'`origin/main` acabat d'actualitzar, no del `main` local: `git fetch` i `git switch -c fix/41-nom-curt origin/main`. Si pel camí surt una direcció nova:
+     - amb el mateix objectiu: més commits a la mateixa branca;
+     - independent: una branca nova des d'`origin/main`;
+     - si depèn d'una branca encara no fusionada: espera que es fusioni. Si no pot esperar, pot sortir d'aquella branca, però només un nivell. La PR també apunta a `main` (la CI no s'executa si apunta a una altra branca) i es queda en esborrany fins que la primera hi sigui.
+   - **Errors petits, agrupats**: els de la mateixa zona van en una sola branca i PR, amb un commit per error, i es tanca el mateix dia. Si un es complica, surt del grup perquè no aturi els altres. Els urgents (un fals «vegà», dades perdudes, seguretat) van sols. Si en trobes un mentre fas una altra cosa, no obris cap branca ni xat per a ell: si és de la mateixa zona, va a la teva branca en un commit a part; si no, digues-ho a en Nils i anirà al proper grup.
+   - **Màxim quatre feines obertes, com a avís**: una feina oberta és una branca amb commits que encara no són a `main` (les de Dependabot no compten), o una issue `en curs`. `npm run feina` avisa si n'hi ha més. Abans de començar-ne una altra, digues-ho a en Nils i proposa quina es pot tancar (skill `organitzar`); si vol continuar igualment, continua. Un error urgent no espera.
+   - **Branca al dia**: integra `main` a la teva branca (`git fetch` i `git merge origin/main`) quan reprens la feina i just abans d'obrir la PR o de marcar-la com a llesta. Resol-hi els conflictes, torna a passar les comprovacions del que hagi canviat i puja-ho. Amb `merge` i no amb `rebase`, perquè la branca ja és pujada i un altre xat la pot tenir.
+   - **PR en esborrany des del primer commit, sense demanar permís**: `git push -u origin <branca>` i `gh pr create --draft --base main`. Així tothom veu la feina i n'hi ha còpia fora de l'ordinador. El repositori és públic: abans de pujar res, comprova que no hi ha claus, dades ni rutes personals, i no hi expliquis cap vulnerabilitat sense corregir.
+   - **Fusió automàtica per defecte, sense demanar permís**: quan la feina està acabada, revisada (skill `tancar-tasca`) i al dia amb `main`, `gh pr ready` i `gh pr merge --auto --merge`. `main` està protegida: no s'hi pot pujar directament (tampoc com a administrador) i GitHub només fusiona si passen els cinc jobs de la CI (Typecheck, Tests, Audits, Production build, E2E). Render desplega `main` sol.
+   - **Excepció: quan falta una cosa que només pot fer o decidir en Nils**, perquè la CI no ho veu. La PR es queda en esborrany, la descripció ho diu en un apartat «Abans de fusionar» i se li demana. Si dubtes, és una excepció. Són:
+     - una migració de Supabase per executar;
+     - una variable o un ajust a Render, Supabase o un altre servei;
+     - un canvi visible que ni ha demanat ni ha vist;
+     - qualsevol altra cosa que aquest document digui que s'ha de parlar amb ell.
+   - **Commits** atòmics, amb missatges clars en català o anglès que només descriuen el canvi. Ni els commits ni les PR porten cap línia d'atribució (ni `Co-Authored-By`, ni «Generated with…» ni el nom d'un model d'IA).
+   - **Neteja**: si abandones la feina, o la PR fusionada no tanca la issue, allibera-la (`npm run feina -- deixa`). Un cop fusionada, esborra la branca local i el worktree. La branca remota s'esborra sola. Que una branca no tingui commits propis no vol dir que sobri: abans d'esborrar-ne una que no has creat tu, mira si el seu worktree té canvis sense desar o és en una altra branca, i si algun xat hi treballa o hi té feina pendent.
 
 2. **Cicle de Verificació, Recursos i Piràmide de Tests**:
    - **Comandes selectives per no malgastar recursos (temps/CPU)**:
@@ -73,7 +84,7 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
      - `npm test`: Suite unitària ràpida amb repositoris en memòria per validar la lògica interna del codi sense consumir quota externa.
      - `npm run test:e2e`: proves de navegador (Playwright) en un perfil d'escriptori i un de mòbil, amb l'escàner a través d'una càmera simulada i els pressupostos de velocitat. Necessita el build (`npm run build`) i, la primera vegada, `npx playwright install chromium`.
      - `npm run explore`: escenaris exploratoris amb una persona al circuit (navegador visible i lent, criteris de codi i de persona, informe). No és al CI ni a `npm run check`; s'executa a petició d'en Nils i només els de la zona que s'està tocant (`--area`). Res no es desa fora d'una sandbox en memòria. Vegeu [`docs/exploratory.md`](./docs/exploratory.md).
-     - `npm run smoke:api`: comprovació real de l'API desplegada i dels proveïdors abans de desplegar.
+     - `npm run smoke:api`: comprovació real de l'API desplegada: que respon i que la base de dades accepta el que s'hi escriu.
    - **Estàndard de qualitat i velocitat**: [`docs/architecture.md` §8](./docs/architecture.md). Qualsevol funcionalitat que faci servir la càmera, la geolocalització o fitxers necessita una prova E2E als dos perfils; simular el component dins d'una prova de pàgina no compta. Si un canvi fa passar una ruta del seu pressupost de JavaScript, s'apuja el pressupost al mateix canvi i se n'explica el motiu.
    - **Abans de finalitzar la sessió o concloure una fase sencera**, executar la suite completa:
      ```bash
@@ -97,7 +108,7 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
 
 6. **Conservar el context entre sessions**:
    - Abans de tancar una sessió on s'hagi pres una decisió no òbvia (què es fa, què es descarta, per què), afegir una entrada breu a `docs/decisions.md` indicant si ho ha dit l'usuari o si és una deducció.
-   - Quan una tasca del roadmap es completa, esborrar-la de `docs/roadmap.md`; si deixa alguna cosa pendent o un motiu que calgui recordar, va al registre de decisions.
+   - Quan una tasca es completa, la PR en tanca la issue. El que quedi pendent va a una issue, no només a `docs/decisions.md`; els motius que calgui recordar, al registre de decisions. `docs/roadmap.md` només es toca si canvien els objectius o les fases, o per enllaçar una issue nova a la seva fase.
    - Si un document contradiu el codi, corregir el document a la mateixa sessió.
 
 7. **Evitar Optimitzacions Prematures (Pushback Proactiu)**:

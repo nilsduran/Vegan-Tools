@@ -9,11 +9,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createReviewRequestSchema, type RestaurantReview, type RestaurantVisitLog } from "@vegan-tools/domain";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { databaseFetch, onRejectedWrite } from "./database-fetch.js";
 import { SupabaseRestaurantReviewStore } from "./restaurant-review-store.js";
 import { SupabaseRestaurantVisitStore } from "./restaurant-visit-store.js";
 import { SupabaseRepository } from "./store.js";
 import { UsageCounters } from "./usage-counters.js";
+import { SupabaseVenueStore } from "./venue-store.js";
 
 type Row = Record<string, unknown>;
 
@@ -47,7 +49,7 @@ async function createDatabase(): Promise<PGlite> {
 
 /** The part of Supabase's REST API (PostgREST) that the stores use, as a fetch function. */
 function restApi(db: PGlite): typeof fetch {
-  const operators: Record<string, string> = { eq: "=", neq: "<>", gte: ">=" };
+  const operators: Record<string, string> = { eq: "=", neq: "<>", gte: ">=", like: "like" };
   const notFilters = ["select", "order", "limit", "on_conflict", "columns"];
 
   return async (input, init = {}) => {
@@ -159,12 +161,16 @@ describe("Supabase stores on the real schema", () => {
     db = await createDatabase();
     client = createClient("http://database.test", "test-key", {
       auth: { persistSession: false, autoRefreshToken: false },
-      global: { fetch: restApi(db) },
+      global: { fetch: databaseFetch },
     });
   }, 60_000);
 
+  beforeEach(() => {
+    vi.stubGlobal("fetch", restApi(db));
+  });
+
   beforeEach(async () => {
-    await db.exec("truncate restaurant_visits, restaurant_reviews, user_top4, menus, usage_counters");
+    await db.exec("truncate restaurant_visits, restaurant_reviews, user_top4, menus, usage_counters, venue_closure_reports");
   });
 
   afterAll(async () => {
@@ -239,6 +245,39 @@ describe("Supabase stores on the real schema", () => {
     await expect(new SupabaseRestaurantReviewStore(client).saveReview(review({ leavesScore }))).rejects.toThrow();
   });
 
+  describe("closing a place", () => {
+    const ana = "55555555-5555-4555-8555-555555555555";
+    const biel = "66666666-6666-4666-8666-666666666666";
+    // A new store each time, as after the API restarts: nothing is left in memory.
+    const report = (person: string, place = "node-123") => new SupabaseVenueStore(client).reportVenueClosed(place, person, "closed");
+    const reports = async () => (await db.query("select * from venue_closure_reports")).rows;
+
+    beforeEach(async () => {
+      await db.query("insert into auth.users (id) values ($1), ($2) on conflict do nothing", [ana, biel]);
+    });
+
+    it("needs two people, also for a map place and after the API restarts", async () => {
+      expect(await report(ana)).toEqual({ closed: false });
+      expect(await report(ana)).toEqual({ closed: false });
+      expect(await reports()).toHaveLength(1);
+      expect(await report(biel, "node-999")).toEqual({ closed: false });
+      expect(await report(biel)).toEqual({ closed: true });
+    });
+
+    it("forgets a report after 180 days", async () => {
+      await report(ana);
+      await db.exec("update venue_closure_reports set created_at = now() - interval '181 days'");
+      expect(await report(biel)).toEqual({ closed: false });
+      expect(await report(ana)).toEqual({ closed: true });
+    });
+
+    it("deletes a person's reports with their account", async () => {
+      await report(ana);
+      await db.query("delete from auth.users where id = $1", [ana]);
+      expect(await reports()).toEqual([]);
+    });
+  });
+
   it("creates, updates and publishes a menu", async () => {
     const repository = new SupabaseRepository(client);
     const menu = await repository.createMenu();
@@ -258,5 +297,51 @@ describe("Supabase stores on the real schema", () => {
 
     const { rows } = await db.query<{ count: number }>("select count from usage_counters where metric = 'menus.cache.hit'");
     expect(Number(rows[0]!.count)).toBe(3);
+  });
+
+  describe("the check that writes are being saved", () => {
+    let counters: UsageCounters;
+
+    beforeEach(() => {
+      counters = new UsageCounters(client);
+      onRejectedWrite((table) => counters.countRejectedWrite(table));
+    });
+
+    it("passes when everything is saved, also the same visit from two devices", async () => {
+      const store = new SupabaseRestaurantVisitStore(client);
+      await store.saveVisit(visit());
+      await store.saveVisit(visit({ id: "22222222-2222-4222-8222-222222222222" }));
+      expect(await counters.checkWrites()).toEqual({ ok: true });
+    });
+
+    it("fails after the database rejects a visit, today and tomorrow", async () => {
+      // The ids the app used to send: every visit was rejected for months and nobody knew.
+      const store = new SupabaseRestaurantVisitStore(client);
+      await expect(store.saveVisit(visit({ id: "log_1766260800000_abc" }))).rejects.toThrow();
+
+      const failure = { ok: false, rejected: [{ table: "restaurant_visits", count: 1 }] };
+      expect(await counters.checkWrites()).toMatchObject(failure);
+      await db.exec("update usage_counters set day = day - 1");
+      expect(await counters.checkWrites()).toMatchObject(failure);
+      await db.exec("update usage_counters set day = day - 1");
+      expect(await counters.checkWrites()).toEqual({ ok: true });
+    });
+
+    it("fails when it cannot write the counters, and passes once it can", async () => {
+      // How production is until 202612230101_backup_restore.sql is run.
+      await db.exec(`
+        revoke all on usage_counters from service_role;
+        revoke all on function increment_usage_counter(date, text, bigint) from service_role;
+        set role service_role;
+      `);
+      const health = await counters.checkWrites();
+      await db.exec(`
+        reset role;
+        grant all on usage_counters to service_role;
+        grant execute on function increment_usage_counter(date, text, bigint) to service_role;
+      `);
+      expect(health).toEqual({ ok: false, problem: "The usage counters cannot be written." });
+      expect(await counters.checkWrites()).toEqual({ ok: true });
+    });
   });
 });

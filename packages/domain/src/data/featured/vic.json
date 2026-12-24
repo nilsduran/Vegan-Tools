@@ -3,16 +3,16 @@
     "id": "featured-osona-petit-vega",
     "name": "El Petit Vegà d'en Pep i la Laura",
     "address": "Carrer de Baix, 2, 08511 Tavertet",
-    "latitude": 41.9961,
-    "longitude": 2.4172,
-    "mapUrl": "https://www.openstreetmap.org/?mlat=41.9961&mlon=2.4172#map=17/41.9961/2.4172",
+    "latitude": 41.99592,
+    "longitude": 2.41834,
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.99592&mlon=2.41834#map=17/41.99592/2.41834",
     "provider": "curated",
+    "lastChecked": "2026-12-24",
     "cuisine": "mediterranean",
     "tags": ["vegan", "mediterranean", "catalan", "rural", "organic", "featured"],
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.9,
-    "openingHours": "Tu-Th 12:30-16:00; Fr-Sa 12:30-16:00, 20:00-23:00; Su 12:30-16:00",
     "imageUrl": "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80"
   }
 ]

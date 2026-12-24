@@ -1,6 +1,6 @@
 ---
 name: tancar-tasca
-description: Tancar una tasca de codi o documentació a Vegan Tools - revisar el diff, comprovar-lo, actualitzar decisions i roadmap, i preparar commits i PR. Fes-la servir quan la feina sembla acabada, abans de dir que ho està.
+description: Tancar una tasca de codi o documentació a Vegan Tools - revisar el diff, comprovar-lo, actualitzar decisions i issues, i deixar la PR a punt de fusionar-se. Fes-la servir quan la feina sembla acabada, abans de dir que ho està.
 ---
 
 # Tancar una tasca
@@ -31,25 +31,23 @@ En acabar, `npm run check` sencer si s'ha tocat res més que documentació. Si a
 ## 3. Documentació
 
 - `docs/decisions.md`: entrada curta a dalt de tot si hi ha una decisió no òbvia, amb l'origen (**Nils** o **deduït**). No marquis com a decisió d'en Nils res que no hagi dit.
-- `docs/roadmap.md`: esborra el que s'ha completat i afegeix-hi el que queda pendent.
+- Issues: el que queda pendent va a una issue (regles a `AGENTS.md` §4.1), no només a `decisions.md`. `docs/roadmap.md` no porta estat.
 - Si `docs/architecture.md` o el README ja no descriuen el codi, corregeix-los.
 
-## 4. Commits i branca
+## 4. Commits
 
-- La branca surt d'`origin/main` actualitzat. Si `main` ha avançat, integra-la i torna a comprovar.
+- Integra `main` (`git fetch` i `git merge origin/main`) i torna a comprovar el que hagi canviat.
 - Afegeix els fitxers pel nom, no amb `git add -A`: hi pot haver canvis d'una altra sessió.
 - Un commit per canvi lògic, **sense línies d'atribució**, encara que l'eina que fas servir les afegeixi per defecte. Comprova-ho amb `git log origin/main..HEAD --format=%B`.
 - Un canvi minúscul de documentació no mereix una PR pròpia: espera la següent.
 
-## 5. Vistiplau d'en Nils
+## 5. PR i fusió
 
-Atura't aquí. Explica què ha canviat, què s'ha comprovat i què no, i **pregunta** abans de cada cosa:
+Les regles són a `AGENTS.md` §4.1. La descripció de la PR porta `Closes #n` (o `Part de #n`) i diu què canvia, per què, com s'ha comprovat i què no s'ha pogut provar.
 
-1. pujar la branca i obrir la PR;
-2. fusionar-la, també si és amb `--auto`.
-
-El permís per a una cosa no val per a l'altra, ni per a la tasca següent. La descripció de la PR diu què canvia, per què i com s'ha comprovat, també sense atribució.
-
-Quan la PR estigui fusionada, o si abandones la feina, allibera la tasca del tauler: `npm run feina -- deixa`.
-
-Després de fusionar: Render desplega `main` sol. Executa el workflow «Production smoke test» (o `npm run smoke:api` amb `API_URL`) quan hagi acabat el desplegament, i treu el worktree si era només per a aquesta tasca i no hi queda res sense desar.
+1. **Falta alguna cosa que només pot fer o decidir en Nils?** Repassa la llista d'excepcions amb el diff al davant: `git diff --name-only origin/main...HEAD -- supabase/migrations .env.example` ensenya les dues que més s'escapen.
+   - **Sí**: la PR es queda en esborrany, amb l'apartat «Abans de fusionar». Digues-li què ha de fer, pas per pas.
+   - **No**: `gh pr ready` i `gh pr merge --auto --merge`.
+2. Digues a en Nils què ha canviat, què s'ha comprovat i què no, i si la PR es fusionarà sola o què l'atura.
+3. Si la CI falla, arregla-ho a la mateixa branca; la fusió automàtica continua activada.
+4. Un cop fusionada, fes la neteja. Si el canvi toca l'API, executa el workflow «Production smoke test» quan Render hagi acabat de desplegar; si no, ja corre sol dos cops al dia.

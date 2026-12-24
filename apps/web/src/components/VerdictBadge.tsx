@@ -1,5 +1,5 @@
 import type { DietVerdict } from "@vegan-tools/domain";
-import { CircleHelp, Leaf, MilkOff, SearchCheck, TriangleAlert } from "lucide-react";
+import { CircleHelp, Egg, Leaf, SearchCheck, TriangleAlert } from "lucide-react";
 import { t, tx } from "../i18n";
 
 /**
@@ -19,7 +19,7 @@ export function VerdictBadge({
   const values = {
     vegan: { label: t("vegan"), Icon: Leaf },
     probably_vegan: { label: t("probablyVegan"), Icon: SearchCheck },
-    vegetarian: { label: context === "diet" ? t("vegetarian") : tx("Not vegan"), Icon: MilkOff },
+    vegetarian: { label: context === "diet" ? t("vegetarian") : tx("Not vegan"), Icon: context === "diet" ? Egg : TriangleAlert },
     // Outside food, "probably vegetarian" means an ingredient's origin is unconfirmed (glycerin, stearic acid).
     probably_vegetarian: { label: context === "diet" ? t("probablyVegetarian") : tx("Doubtful"), Icon: SearchCheck },
     non_vegetarian: { label: context === "diet" ? t("nonVegetarian") : tx("Not vegan"), Icon: TriangleAlert },

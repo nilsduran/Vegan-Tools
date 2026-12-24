@@ -133,7 +133,7 @@ Before deploying:
 4. Smoke-test one public restaurant lookup and one authenticated write flow.
 5. Keep the previous deployment available until these checks pass so rollback does not require a database downgrade.
 
-For the API availability check, set `API_URL` to the deployed API origin and run `npm run smoke:api`. Every API response also includes an `x-request-id` header; include that value when investigating an error.
+For the API availability check, set `API_URL` to the deployed API origin and run `npm run smoke:api`. It also fails if the database is missing or has rejected any write since yesterday. Every API response also includes an `x-request-id` header; include that value when investigating an error.
 
 The repository CI mirrors these gates in separate typecheck, test, audit, and production-build jobs so failures identify the affected layer directly.
 
@@ -168,7 +168,7 @@ Vegan Tools supports optional social sign-in (Google) and passwordless/email acc
 ## 📚 Technical Documentation Pillars
 
 For complete engineering and ethical standards, refer to our core documentation:
-- 🗺️ [Project Roadmap & Backlog](docs/roadmap.md) — 4-level prioritization matrix and active development progress.
+- 🗺️ [Project Roadmap](docs/roadmap.md) — goals and phases; tasks are in the [GitHub issues](https://github.com/nilsduran/Vegan-Tools/issues).
 - 🏛️ [Architecture & Engineering Guide](docs/architecture.md) — Detailed workflows, Gemini prompting, SSRF security, caching, and API contracts.
 - 💚 [Ethical Manifesto & Safe Space Policy](docs/values.md) — Ethical principles, safe space guidelines, and zero-tracking privacy policy.
 - 🧠 [Decision Log](docs/decisions.md) — What was decided, why, and what was ruled out.

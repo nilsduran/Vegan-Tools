@@ -1,6 +1,8 @@
 import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
+import { databaseFetch } from "./database-fetch.js";
 import { supabaseCredentialsFromEnvironment } from "./environment.js";
 import { CURATED_MENUS } from "./curated-menus.js";
+import { findCuratedVenue, isSamePlace, SAME_PLACE_RADIUS_METERS } from "./curated-restaurants.js";
 
 export interface CachedRestaurantMenu {
   restaurant: RestaurantCandidate;
@@ -21,6 +23,26 @@ function restaurantKey(restaurant: RestaurantCandidate) {
   return `manual:${restaurant.name.trim().toLocaleLowerCase()}:${
     restaurant.address.trim().toLocaleLowerCase()
   }`;
+}
+
+/** Menus re-saved from an upload carry 0, 0: that is "unknown", not a place. */
+function hasPosition({ latitude, longitude }: RestaurantCandidate): boolean {
+  return Number.isFinite(latitude) && Number.isFinite(longitude) && (latitude !== 0 || longitude !== 0);
+}
+
+function isServable({ menu }: CachedRestaurantMenu): boolean {
+  return menu.status === "ready" && menu.sections.length > 0;
+}
+
+/**
+ * "Has vegan options" was read as "100 % vegan", and the analyser then marked every dish as vegan. The
+ * analyser was fixed on 2026-12-21 and the label of Geoapify places on 2026-12-22 at 07:55 UTC. Menus
+ * saved before that are not served; the next visit analyses them again.
+ */
+const DIET_FIX_DEPLOYED = Date.parse("2026-12-22T12:00:00Z");
+function isTrustedDiet({ restaurant, savedAt }: CachedRestaurantMenu): boolean {
+  if (!restaurant.isVegan && !restaurant.isVegetarian) return true;
+  return Date.parse(savedAt) >= DIET_FIX_DEPLOYED || Boolean(findCuratedVenue(restaurant.name, restaurant));
 }
 
 function cachedMenu(menu: MenuDraft): MenuDraft {
@@ -44,7 +66,10 @@ export class MemoryRestaurantMenuCache implements RestaurantMenuCache {
       };
     }
 
-    return undefined;
+    if (!hasPosition(restaurant)) return undefined;
+    return [...this.menus.values()].find(
+      (entry) => isServable(entry) && hasPosition(entry.restaurant) && isSamePlace(entry.restaurant, restaurant),
+    );
   }
 
   async list(limit = 12) {
@@ -83,35 +108,15 @@ export class SupabaseRestaurantMenuCache implements RestaurantMenuCache {
     };
   }
 
-  async get(restaurant: RestaurantCandidate) {
+  private async read(filters: Array<[string, string]>, limit: number): Promise<CachedRestaurantMenu[]> {
     const endpoint = new URL("/rest/v1/restaurant_menu_cache", this.url);
-    endpoint.searchParams.set("select", "restaurant,menu,updated_at");
-    endpoint.searchParams.set("restaurant_key", `eq.${restaurantKey(restaurant)}`);
-    endpoint.searchParams.set("updated_at", `gte.${VERIFIED_SINCE}`);
-    endpoint.searchParams.set("limit", "1");
-    const response = await fetch(endpoint.toString(), {
-      headers: this.headers(),
-      signal: AbortSignal.timeout(5_000),
-    });
-    if (!response.ok) {
-      throw new Error(`Shared menu cache read failed (${response.status}).`);
-    }
-    const [row] = (await response.json()) as Array<{
-      restaurant: RestaurantCandidate;
-      menu: MenuDraft;
-      updated_at: string;
-    }>;
-    return row ? { restaurant: row.restaurant, menu: cachedMenu(row.menu), savedAt: row.updated_at } : undefined;
-  }
-
-  async list(limit = 12) {
-    const endpoint = new URL("/rest/v1/restaurant_menu_cache", this.url);
-    endpoint.search = new URLSearchParams({
-      select: "restaurant,menu,updated_at",
-      order: "updated_at.desc",
-      limit: String(limit),
-    }).toString();
-    const response = await fetch(endpoint, { headers: this.headers() });
+    endpoint.search = new URLSearchParams([
+      ["select", "restaurant,menu,updated_at"],
+      ...filters,
+      ["order", "updated_at.desc"],
+      ["limit", String(limit)],
+    ]).toString();
+    const response = await fetch(endpoint, { headers: this.headers(), signal: AbortSignal.timeout(5_000) });
     if (!response.ok) {
       throw new Error(`Shared menu cache read failed (${response.status}).`);
     }
@@ -120,17 +125,40 @@ export class SupabaseRestaurantMenuCache implements RestaurantMenuCache {
       menu: MenuDraft;
       updated_at: string;
     }>;
-    return rows.map((row) => ({
-      restaurant: row.restaurant,
-      menu: cachedMenu(row.menu),
-      savedAt: row.updated_at,
-    }));
+    return rows
+      .map((row) => ({ restaurant: row.restaurant, menu: cachedMenu(row.menu), savedAt: row.updated_at }))
+      .filter(isTrustedDiet);
+  }
+
+  async get(restaurant: RestaurantCandidate) {
+    const [exact] = await this.read([
+      ["restaurant_key", `eq.${restaurantKey(restaurant)}`],
+      ["updated_at", `gte.${VERIFIED_SINCE}`],
+    ], 1);
+    if (exact || !hasPosition(restaurant)) return exact;
+
+    // The same venue has another id in each provider: look for it by position and name.
+    const { latitude, longitude } = restaurant;
+    const latitudeMargin = SAME_PLACE_RADIUS_METERS / 111_000;
+    const longitudeMargin = latitudeMargin / Math.max(Math.cos((latitude * Math.PI) / 180), 0.01);
+    const nearby = await this.read([
+      ["updated_at", `gte.${VERIFIED_SINCE}`],
+      ["restaurant->latitude", `gte.${latitude - latitudeMargin}`],
+      ["restaurant->latitude", `lte.${latitude + latitudeMargin}`],
+      ["restaurant->longitude", `gte.${longitude - longitudeMargin}`],
+      ["restaurant->longitude", `lte.${longitude + longitudeMargin}`],
+    ], 100);
+    return nearby.find((entry) => isServable(entry) && isSamePlace(entry.restaurant, restaurant));
+  }
+
+  async list(limit = 12) {
+    return this.read([], limit);
   }
 
   async save(restaurant: RestaurantCandidate, menu: MenuDraft) {
     const endpoint = new URL("/rest/v1/restaurant_menu_cache", this.url);
     endpoint.searchParams.set("on_conflict", "restaurant_key");
-    const response = await fetch(endpoint, {
+    const response = await databaseFetch(endpoint, {
       method: "POST",
       headers: this.headers({
         Prefer: "resolution=merge-duplicates,return=minimal",

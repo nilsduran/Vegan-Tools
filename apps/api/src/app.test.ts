@@ -7,6 +7,7 @@ import type { IngredientExtractor } from "./ingredient-extractor.js";
 import type { MenuDiscoverer } from "./menu-discovery.js";
 import type { RestaurantWebsiteFinder } from "./restaurant-website-finder.js";
 import { MemoryRestaurantMenuCache } from "./restaurant-menu-cache.js";
+import { usageCounters } from "./usage-counters.js";
 
 describe("API", () => {
   afterEach(() => {
@@ -34,6 +35,19 @@ describe("API", () => {
     }
     await app.close();
   }, 30_000);
+
+  it("answers 503 at /health/writes when what people write is not being kept", async () => {
+    const app = await buildApp(new MemoryRepository());
+    const withoutDatabase = await app.inject({ method: "GET", url: "/health/writes" });
+    expect(withoutDatabase.statusCode).toBe(503);
+    expect(withoutDatabase.json().problem).toMatch(/no database/);
+
+    vi.spyOn(usageCounters, "checkWrites").mockResolvedValueOnce({ ok: true });
+    const working = await app.inject({ method: "GET", url: "/health/writes" });
+    expect(working.statusCode).toBe(200);
+    expect(working.headers["cache-control"]).toBe("no-store");
+    await app.close();
+  });
 
   it("returns a request ID on successful and error responses", async () => {
     const app = await buildApp(new MemoryRepository());
@@ -66,6 +80,38 @@ describe("API", () => {
     expect(response.headers["access-control-allow-origin"]).toBe(
       "https://vegan-tools.onrender.com",
     );
+    await app.close();
+  });
+
+  it.each([
+    ["GET", "/v1/menus/recent"],
+    ["POST", "/v1/restaurants/venue-1/reviews"],
+    ["DELETE", "/v1/restaurants/venue-1/reviews"],
+    ["DELETE", "/v1/users/user-1/visits/visit-1"],
+    ["DELETE", "/v1/users/me"],
+    ["PUT", "/v1/users/user-1/top4"],
+    ["PATCH", "/v1/menus/analyses/menu-1"],
+  ])("lets the web, and no other site, call %s %s from a browser", async (method, url) => {
+    const app = await buildApp(new MemoryRepository());
+    const preflight = (origin: string) =>
+      app.inject({
+        method: "OPTIONS",
+        url,
+        headers: {
+          origin,
+          "access-control-request-method": method,
+          "access-control-request-headers": "authorization,content-type",
+        },
+      });
+
+    const allowed = await preflight("https://vegantools.org");
+    expect(allowed.statusCode).toBe(204);
+    expect(allowed.headers["access-control-allow-origin"]).toBe("https://vegantools.org");
+    expect(String(allowed.headers["access-control-allow-methods"]).split(/,\s*/)).toContain(method);
+    expect(allowed.headers["access-control-allow-headers"]).toBe("authorization,content-type");
+
+    const other = await preflight("https://example.com");
+    expect(other.headers["access-control-allow-origin"]).toBeUndefined();
     await app.close();
   });
 
@@ -282,7 +328,7 @@ describe("API", () => {
     await app.close();
   });
 
-  it("returns approximate location from IP or geo headers", async () => {
+  it("returns approximate location from the proxy's headers, without asking a third party", async () => {
     const app = await buildApp(new MemoryRepository());
     // Test with geo headers
     const responseWithHeaders = await app.inject({
@@ -303,15 +349,17 @@ describe("API", () => {
       country: "ES",
     });
 
-    // Test fallback without headers
+    // Without them it starts in Barcelona, and the visitor's IP goes nowhere.
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
     const responseFallback = await app.inject({
       method: "GET",
       url: "/v1/location/approximate",
+      headers: { "x-forwarded-for": "203.0.113.5" },
     });
-    expect(responseFallback.statusCode).toBe(200);
-    const body = responseFallback.json();
-    expect(typeof body.latitude).toBe("number");
-    expect(typeof body.longitude).toBe("number");
+    vi.unstubAllGlobals();
+    expect(responseFallback.json()).toMatchObject({ city: "Barcelona" });
+    expect(fetchMock).not.toHaveBeenCalled();
     await app.close();
   });
 
@@ -347,7 +395,8 @@ describe("API", () => {
     expect(response.statusCode).toBe(200);
     const results = response.json();
     expect(results.length).toBeGreaterThanOrEqual(1);
-    expect(results[0]?.name).toBe("Purezza Camden");
+    // Temple of Seitan is next door, so either can come first.
+    expect(results.map((r: { name: string }) => r.name)).toContain("Purezza Camden");
 
     const geoapifyCall = fetchMock.mock.calls.find(([input]) =>
       new URL(String(input)).hostname === "api.geoapify.com"
@@ -646,6 +695,34 @@ describe("API", () => {
       restaurantName: "Chosen Kitchen",
       sourceUrl: "https://example.com/menu.pdf",
     });
+    await app.close();
+  });
+
+  it("knows that a pasted link belongs to a curated vegan venue, but not because the client says so", async () => {
+    const contexts: Array<boolean | undefined> = [];
+    const analyzer: MenuAnalyzer = {
+      async analyze(menu, _uploads, options) {
+        contexts.push(options?.isVegan);
+        return { ...menu, status: "ready", sections: [] };
+      },
+    };
+    const discoverer: MenuDiscoverer = {
+      async discover(websiteUrl) {
+        return { sourceUrl: websiteUrl, upload: { filename: "menu.txt", mimetype: "text/plain", buffer: Buffer.from("menu") } };
+      },
+    };
+    const app = await buildApp(new MemoryRepository(), analyzer, undefined, discoverer);
+    const steakhouse = { id: "osm-N-1", name: "Steakhouse", address: "", latitude: 41.39, longitude: 2.17, provider: "openstreetmap", mapUrl: "https://www.openstreetmap.org/", isVegan: true };
+    for (const payload of [
+      { websiteUrl: "https://www.madmadvegan.com" },
+      { websiteUrl: "https://example.com/" },
+      { websiteUrl: "https://www.madmadvegan.com", restaurant: steakhouse },
+    ]) {
+      const created = await app.inject({ method: "POST", url: "/v1/menus/discover", payload });
+      expect(created.statusCode).toBe(202);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    expect(contexts).toEqual([true, undefined, undefined]);
     await app.close();
   });
 

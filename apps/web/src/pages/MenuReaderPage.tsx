@@ -424,8 +424,9 @@ export function MenuReaderPage() {
       return;
     }
 
-    // Auto-normalize legacy or manual featured- prefix in the browser URL
-    const cleanId = rawPlaceId.replace(/^featured-/, "");
+    // Links leave out the "featured-" prefix that some curated ids have, so ids are compared without it.
+    const withoutPrefix = (id: string) => id.replace(/^featured-/, "");
+    const cleanId = withoutPrefix(rawPlaceId);
     if (rawPlaceId !== cleanId) {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
@@ -437,7 +438,7 @@ export function MenuReaderPage() {
     if (previousPlaceIdRef.current === cleanId) return;
     previousPlaceIdRef.current = cleanId;
 
-    if (selectedRestaurant?.id === cleanId) {
+    if (selectedRestaurant && withoutPrefix(selectedRestaurant.id) === cleanId) {
       if (autoScan && !draft) {
         void selectRestaurant(selectedRestaurant);
       }
@@ -445,8 +446,8 @@ export function MenuReaderPage() {
     }
 
     const match =
-      restaurantResults.find((r) => r.id === cleanId) ||
-      curatedPins.find((r) => r.id === cleanId);
+      restaurantResults.find((r) => withoutPrefix(r.id) === cleanId) ||
+      curatedPins.find((r) => withoutPrefix(r.id) === cleanId);
     if (match) {
       setSelectedRestaurant(match);
       setSheetSnapPoint("expanded");
@@ -930,8 +931,9 @@ export function MenuReaderPage() {
     restaurantResults.filter((r) => !isRestaurantClosed(r)),
     activeFilters,
   );
+  // Before a search the map shows featured places only; the rest of the catalogue appears by searching.
   const filteredCurated = filterRestaurants(
-    curatedPins.filter((r) => !isRestaurantClosed(r)),
+    curatedPins.filter((r) => r.isFeatured && !isRestaurantClosed(r)),
     activeFilters,
   );
   const baseDisplayedRestaurants =
@@ -939,7 +941,7 @@ export function MenuReaderPage() {
       ? [
           ...filteredResults,
           ...filteredCurated.filter(
-            (c) => c.isFeatured && !filteredResults.some((r) => r.id === c.id),
+            (c) => !filteredResults.some((r) => r.id === c.id),
           ),
         ]
       : filteredCurated;

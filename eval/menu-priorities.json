@@ -1,0 +1,23 @@
+{
+  "_comment": "Prioritats per a scripts/preanalyze-menus.ts. Només noms: cada llista suma punts als locals on apareix. Afegeix els teus noms a 'manual' (pesen més) i els tancats a 'closed'. Els noms es comparen sense accents ni majúscules.",
+  "lists": {
+    "justveg": [
+      "Asante Cafe", "Fronda Pasaje", "La Perra Verde", "Desoriente", "Veganashi", "Noush", "Velada", "Blu Bar",
+      "Pötstot", "Roots & Rolls", "Teresa Carles", "Flax & Kale", "Cat Bar", "Vacka", "Veggie Garden", "Quinoa",
+      "Vrutal", "Mad Mad Vegan", "Gallo Santo", "Morgentau", "Grasa", "Veg World India", "Vegan Mount"
+    ],
+    "plantspack": [
+      "Bubita Sangria Bar", "Morgentau", "Santa Vegana", "The Vegan Corner", "Amma Gelato", "Asante Cafe", "Bien Kebab",
+      "Blu Bar", "Cat Bar", "Dates & Avocados Atelier", "Desoriente", "El Vato Loco", "Falafel of Shani", "Gallo Santo",
+      "Good Shit", "Green and Berry", "Hanai", "La Consciente", "La Perra Verde", "La Petita Vegana", "Mad Mad Vegan",
+      "Mango and Caoba", "Maoz", "Mundo Vegan", "Natury"
+    ],
+    "blogs-i-premsa": [
+      "The Green Spot", "Aguaribay", "Teresa Carles", "Umami Plant Based", "Cat Bar", "Veggie Garden", "Bio Bento",
+      "Petit Brot", "Velada", "The Vegan Corner", "Asante Cafe", "La Besneta", "Hummus Barcelona", "Ajoblanco",
+      "La Adelita Botanero"
+    ]
+  },
+  "manual": [],
+  "closed": ["Rasoterra", "La Granja", "El Café BlueProject"]
+}

@@ -1,7 +1,7 @@
 /**
  * @file location.ts
- * @description Approximate location from the hosting edge's geo headers (Cloudflare, Vercel).
- * The visitor's IP is never sent to anyone: without those headers the answer is Barcelona.
+ * @description Approximate location from the hosting proxy's headers (Cloudflare, Vercel), or Barcelona.
+ * No third party is asked.
  */
 
 import type { FastifyInstance } from "fastify";
@@ -45,7 +45,8 @@ export async function locationRoutes(app: FastifyInstance) {
       });
     }
 
-    // Default fallback coordinates (Barcelona center)
+    // No header: start in Barcelona. The visitor's IP is never sent to an IP geolocation service
+    // (docs/values.md); the browser's own location, or a chosen city, replaces this.
     return reply.send({
       latitude: 41.3879,
       longitude: 2.1699,

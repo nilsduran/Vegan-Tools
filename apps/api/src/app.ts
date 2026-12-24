@@ -27,6 +27,7 @@ import {
   GoogleSearchRestaurantWebsiteFinder,
   type RestaurantWebsiteFinder,
 } from "./restaurant-website-finder.js";
+import { clientKey } from "./client-ip.js";
 import {
   MemoryRestaurantMenuCache,
   type RestaurantMenuCache,
@@ -59,7 +60,6 @@ import { visitRoutes } from "./routes/visits.js";
 import { accountRoutes, type AuthUserDeleter } from "./routes/account.js";
 import { usageCounters } from "./usage-counters.js";
 import { scanRoutes } from "./routes/scan.js";
-import { clientAddress } from "./client-address.js";
 import { KnownRestaurants } from "./known-restaurants.js";
 import { GeminiUniversalAnalyzer, type UniversalAnalyzer } from "./universal-analyzer.js";
 
@@ -216,6 +216,8 @@ export async function buildApp(
     /^https?:\/\/(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?::\d+)?$/;
 
   await app.register(cors, {
+    // What the routes use. Left out, the plugin allows only GET, HEAD and POST, and browsers block the rest.
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
     origin: (origin, callback) => {
       if (!origin) {
         callback(null, true);
@@ -242,7 +244,7 @@ export async function buildApp(
     await app.register(rateLimit, {
       max: deps.rateLimitMax ?? 100,
       timeWindow: "1 minute",
-      keyGenerator: clientAddress,
+      keyGenerator: clientKey,
       allowList: (req) => {
         const url = req.url ?? "";
         return url === "/health" || url.startsWith("/docs");
@@ -279,6 +281,12 @@ export async function buildApp(
       .type("text/plain; charset=utf-8")
       .header("Cache-Control", "no-store")
       .send("ok");
+  });
+
+  // Asked twice a day by scripts/smoke-api.mjs. The API can answer well while nothing is being saved.
+  app.get("/health/writes", async (_request, reply) => {
+    const health = await usageCounters.checkWrites();
+    return reply.code(health.ok ? 200 : 503).header("Cache-Control", "no-store").send(health);
   });
 
   // RFC 9116 — Security vulnerability disclosure

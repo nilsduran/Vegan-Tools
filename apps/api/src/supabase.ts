@@ -5,6 +5,7 @@
  */
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { databaseFetch } from "./database-fetch.js";
 import { supabaseCredentialsFromEnvironment } from "./environment.js";
 
 let cachedClient: SupabaseClient | null | undefined = undefined;
@@ -25,6 +26,7 @@ export function getSupabaseClient(): SupabaseClient | null {
       persistSession: false,
       autoRefreshToken: false,
     },
+    global: { fetch: databaseFetch },
   });
 
   return cachedClient;

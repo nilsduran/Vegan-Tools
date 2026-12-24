@@ -10,16 +10,19 @@
  *
  * The diary lives on the device first. Each change is noted as pending until the account has it,
  * so an entry made while the API is asleep or offline is sent the next time the diary opens.
+ * The same goes for the review that comes with a visit, and for the Top 4.
  */
 
 import { useState, useEffect } from "react";
-import type { RestaurantCandidate } from "@vegan-tools/domain";
+import type { CreateReviewRequest, RestaurantCandidate } from "@vegan-tools/domain";
 import {
   fetchUserVisits,
+  getUserReviews,
   saveUserVisitApi,
   deleteUserVisitApi,
   fetchUserTop4,
   saveUserTop4Api,
+  submitRestaurantReview,
 } from "../api";
 import { saveCachedRestaurants } from "./restaurantCache";
 import { generateSafeUUID } from "./uuid";
@@ -38,9 +41,14 @@ export interface RestaurantVisitLog {
   dishesTried?: string[];
   tags?: string[];
   photos?: string[];
+  /** The public review written with the visit, until it is published. */
+  unpublishedReview?: VisitReview;
   createdAt: string;
   updatedAt: string;
 }
+
+/** As it was written, whatever changes later in the visit. The photos are the visit's: twice would not fit. */
+export type VisitReview = Omit<CreateReviewRequest, "photos">;
 
 export interface RatingHistogramBin {
   score: number; // 0.5, 1.0, 1.5, ..., 5.0
@@ -65,6 +73,11 @@ function getTop4Key(userId: string): string {
 
 function getPendingKey(userId: string): string {
   return `${STORAGE_PENDING_PREFIX}${userId}_v1`;
+}
+
+/** The Top 4 the account does not have yet, as it has to be sent. */
+function getPendingTop4Key(userId: string): string {
+  return `${STORAGE_TOP4_PREFIX}pending_${userId}_v1`;
 }
 
 /** The database only takes UUIDs. */
@@ -149,9 +162,15 @@ export interface SaveVisitLogInput {
   dishesTried?: string[];
   tags?: string[];
   photos?: string[];
+  /** To publish it as a review too. */
+  review?: VisitReview;
 }
 
-export function saveVisitLog(input: SaveVisitLogInput, token?: string): RestaurantVisitLog {
+/**
+ * Saves a visit on this device and notes it as pending; `sendVisit` takes it to the account.
+ * Throws when the device has no space left (three photos can fill it).
+ */
+export function saveVisitLog(input: SaveVisitLogInput): RestaurantVisitLog {
   if (!input.userId) {
     throw new Error("Authentication required to save visit logs");
   }
@@ -187,6 +206,7 @@ export function saveVisitLog(input: SaveVisitLogInput, token?: string): Restaura
       dishesTried: input.dishesTried !== undefined ? input.dishesTried : existing.dishesTried,
       tags: input.tags !== undefined ? input.tags : existing.tags,
       photos: input.photos !== undefined ? input.photos : existing.photos,
+      unpublishedReview: input.review ?? existing.unpublishedReview,
       updatedAt: now,
     };
     logs[existingIndex] = updatedLog;
@@ -205,6 +225,7 @@ export function saveVisitLog(input: SaveVisitLogInput, token?: string): Restaura
       dishesTried: input.dishesTried,
       tags: input.tags,
       photos: input.photos,
+      unpublishedReview: input.review,
       createdAt: now,
       updatedAt: now,
     };
@@ -214,51 +235,59 @@ export function saveVisitLog(input: SaveVisitLogInput, token?: string): Restaura
   if (typeof window !== "undefined" && window.localStorage) {
     setPendingChange(input.userId, updatedLog.id, "save");
     storeDiaryLogs(input.userId, logs, { log: updatedLog });
-    if (token) void sendVisit(updatedLog, token);
   }
 
   return updatedLog;
 }
 
-/** Saves one visit to the account. If it fails, it stays pending for the next sync. */
-async function sendVisit(log: RestaurantVisitLog, token: string): Promise<void> {
+/**
+ * Saves one visit to the account, and publishes its review if it has one. Tells whether the
+ * account has both. If not, they stay pending for the next sync.
+ */
+export async function sendVisit(log: RestaurantVisitLog, token: string): Promise<boolean> {
   const { userId } = log;
   try {
-    const saved = await saveUserVisitApi(
-      {
-        id: log.id,
-        userId,
-        restaurantId: log.restaurantId,
-        restaurantName: log.restaurantName,
-        restaurantAddress: log.restaurantAddress,
-        restaurantImage: log.restaurantImage,
-        cuisine: log.cuisine,
-        visitDate: log.visitDate,
-        rating: log.rating,
-        notes: log.notes ?? "",
-        dishesTried: log.dishesTried ?? [],
-        tags: log.tags ?? [],
-      },
-      token,
-    );
+    const [saved] = await Promise.all([
+      saveUserVisitApi(
+        {
+          id: log.id,
+          userId,
+          restaurantId: log.restaurantId,
+          restaurantName: log.restaurantName,
+          restaurantAddress: log.restaurantAddress,
+          restaurantImage: log.restaurantImage,
+          cuisine: log.cuisine,
+          visitDate: log.visitDate,
+          rating: log.rating,
+          notes: log.notes ?? "",
+          dishesTried: log.dishesTried ?? [],
+          tags: log.tags ?? [],
+        },
+        token,
+      ),
+      log.unpublishedReview &&
+        submitRestaurantReview(log.restaurantId, { ...log.unpublishedReview, photos: log.photos }, token),
+    ]);
     const logs = getDiaryLogs(userId);
     const current = logs.find((l) => l.id === log.id);
     if (!current) {
       // Deleted here while it was being saved.
       setPendingChange(userId, saved.id, "delete");
-      return;
+      return true;
     }
-    if (current.updatedAt !== log.updatedAt) return; // Edited meanwhile: that change is still pending.
+    if (current.updatedAt !== log.updatedAt) return true; // Edited meanwhile: that change is still pending.
     setPendingChange(userId, log.id, undefined);
-    if (saved.id !== log.id) {
-      // The account already had this place and day, logged from another device.
-      storeDiaryLogs(
-        userId,
-        logs.filter((l) => l.id !== saved.id).map((l) => (l === current ? { ...l, id: saved.id } : l)),
-      );
-    }
+    storeDiaryLogs(
+      userId,
+      logs
+        // The id changes if the account already had this place and day, logged from another device.
+        .filter((l) => l === current || l.id !== saved.id)
+        .map((l) => (l === current ? { ...l, id: saved.id, unpublishedReview: undefined } : l)),
+    );
+    return true;
   } catch (err) {
     console.warn("Could not sync visit log to cloud:", err);
+    return false;
   }
 }
 
@@ -273,11 +302,21 @@ async function sendVisitDeletion(id: string, userId: string, token: string): Pro
 
 async function sendPendingChanges(userId: string, token: string): Promise<void> {
   const logs = getDiaryLogs(userId);
-  for (const [id, change] of Object.entries(getPendingChanges(userId))) {
+  const pending = Object.entries(getPendingChanges(userId));
+  const published = pending.some(([id]) => logs.find((l) => l.id === id)?.unpublishedReview)
+    ? await getUserReviews(token)
+    : [];
+  for (const [id, change] of pending) {
     const log = logs.find((l) => l.id === id);
     if (change === "delete") await sendVisitDeletion(id, userId, token);
-    else if (log) await sendVisit(log, token);
-    else setPendingChange(userId, id, undefined);
+    else if (!log) setPendingChange(userId, id, undefined);
+    else {
+      // There is one review per place: this one must not replace another written later on another device.
+      const outdated = published.some(
+        (review) => review.restaurantId === log.restaurantId && new Date(review.updatedAt) > new Date(log.updatedAt),
+      );
+      await sendVisit(outdated ? { ...log, unpublishedReview: undefined } : log, token);
+    }
   }
 }
 
@@ -297,6 +336,7 @@ export function clearLocalDiaryData(userId: string): void {
     localStorage.removeItem(getDiaryKey(userId));
     localStorage.removeItem(getPendingKey(userId));
     localStorage.removeItem(getTop4Key(userId));
+    localStorage.removeItem(getPendingTop4Key(userId));
   } catch {
     // Storage unavailable (private mode): nothing to clear.
   }
@@ -349,6 +389,20 @@ export function setUserTop4(ids: string[], userId: string): void {
     window.dispatchEvent(
       new CustomEvent(TOP4_UPDATED_EVENT, { detail: { userId, top4: clean } }),
     );
+  }
+}
+
+/** Sends the Top 4 chosen on this device, if the account does not have it yet. */
+async function sendPendingTop4(userId: string, token?: string): Promise<void> {
+  const key = getPendingTop4Key(userId);
+  const pending = localStorage.getItem(key);
+  if (!pending || !token) return;
+  try {
+    await saveUserTop4Api(userId, JSON.parse(pending) as RestaurantCandidate[], token);
+    // If it changed meanwhile, that choice is still pending.
+    if (localStorage.getItem(key) === pending) localStorage.removeItem(key);
+  } catch (err) {
+    console.warn("Could not sync top 4 favorites to cloud:", err);
   }
 }
 
@@ -449,8 +503,11 @@ export function useUserTop4(userId?: string, token?: string) {
     setTop4State(getUserTop4(userId));
 
     if (userId) {
-      void Promise.resolve(fetchUserTop4(userId))
+      void sendPendingTop4(userId, token)
+        .then(() => fetchUserTop4(userId))
         .then((restaurants) => {
+          // What is still pending here is newer than what the account has.
+          if (localStorage.getItem(getPendingTop4Key(userId))) return;
           if (restaurants && Array.isArray(restaurants) && restaurants.length > 0) {
             saveCachedRestaurants(restaurants);
             const ids = restaurants.map((r) => r.id);
@@ -474,30 +531,27 @@ export function useUserTop4(userId?: string, token?: string) {
       window.removeEventListener(TOP4_UPDATED_EVENT, handleUpdate);
       window.removeEventListener("storage", handleUpdate);
     };
-  }, [userId]);
+  }, [userId, token]);
 
   const updateTop4 = (ids: string[], restaurantsToSave?: RestaurantCandidate[]) => {
     if (!userId) return;
     const clean = ids.slice(0, 4);
+    const candidates =
+      restaurantsToSave ||
+      clean.map((id) => ({
+        id,
+        name: id,
+        latitude: 0,
+        longitude: 0,
+        address: "",
+        mapUrl: "https://openstreetmap.org",
+        provider: "curated" as const,
+      }));
+    // First what has to be sent: if there is no space for it, the change must not seem made.
+    localStorage.setItem(getPendingTop4Key(userId), JSON.stringify(candidates));
     setUserTop4(clean, userId);
     setTop4State(clean);
-
-    if (token) {
-      const candidates =
-        restaurantsToSave ||
-        clean.map((id) => ({
-          id,
-          name: id,
-          latitude: 0,
-          longitude: 0,
-          address: "",
-          mapUrl: "https://openstreetmap.org",
-          provider: "curated" as const,
-        }));
-      void saveUserTop4Api(userId, candidates, token).catch((err) => {
-        console.warn("Could not sync top 4 favorites to cloud:", err);
-      });
-    }
+    void sendPendingTop4(userId, token);
   };
 
   return { top4, updateTop4 };

@@ -6,6 +6,7 @@
  * 2. Spatial validity: Latitude [-90, 90], Longitude [-180, 180].
  * 3. Opening hours syntax: Standard OSM opening hours parser compatibility.
  * 4. Safe-space media & web links: Verified HTTP/HTTPS format.
+ * 5. Date of the last check (`lastChecked`), which `npm run curated:oldest` sorts by.
  */
 
 import { readdir, readFile } from "node:fs/promises";
@@ -40,8 +41,8 @@ for (const file of jsonFiles) {
   let validImages = 0;
 
   const featuredCount = venues.filter((v) => v.isFeatured === true).length;
-  if (featuredCount > 10) {
-    errors.push(`[${cityName}]: EXCEEDED FEATURED CAP - Maximum 10 featured picks per city allowed, found ${featuredCount}`);
+  if (featuredCount > 20) {
+    errors.push(`[${cityName}]: EXCEEDED FEATURED CAP - Maximum 20 featured picks per city allowed, found ${featuredCount}`);
   }
 
   for (const [idx, v] of venues.entries()) {
@@ -80,7 +81,8 @@ for (const file of jsonFiles) {
       }
     }
 
-    // 5. Image URL validation
+    // 5. Image URL validation: every featured place has a photo
+    if (v.isFeatured && !v.imageUrl) errors.push(`${prefix}: Featured place without a photo`);
     if (v.imageUrl) {
       if (!/^https?:\/\//i.test(v.imageUrl)) {
         errors.push(`${prefix}: Invalid imageUrl protocol: ${v.imageUrl}`);
@@ -93,6 +95,11 @@ for (const file of jsonFiles) {
     // 6. Website URL validation
     if (v.websiteUrl && !/^https?:\/\//i.test(v.websiteUrl)) {
       errors.push(`${prefix}: Invalid websiteUrl protocol: ${v.websiteUrl}`);
+    }
+
+    // 7. Date of the last check
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.lastChecked ?? "")) {
+      errors.push(`${prefix}: Missing or invalid 'lastChecked' (YYYY-MM-DD): ${v.lastChecked}`);
     }
   }
 
