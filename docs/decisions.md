@@ -155,6 +155,49 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-23 — Els plats es veuen mentre es llegeix la carta
+
+- **Encàrrec**: mostrar els plats a mesura que arriben, segons la maqueta. **(Nils ha aprovat la maqueta)** Els detalls següents són **(deduït)**.
+- **Cap plat diu «Vegà» abans de la segona revisió.** L'API ja l'envia com a desconegut i marcat amb `checking`, i l'app hi posa «S'està comprovant»: el veredicte sense revisar no surt mai del servidor. «Vegetarià» i «No vegà» surten de seguida, perquè la revisió no els toca. En un local 100 % vegà no hi ha segona revisió i es veu «Vegà» des del principi.
+- **Les mateixes crides, instruccions i format que abans**: només es llegeix la resposta mentre s'escriu (`partial-menu.ts` en treu els plats sencers). Es va descartar revisar per seccions: confirmaria abans els vegans, però amb més crides.
+- **Una lectura a mitges no es desa ni es comparteix.** Els plats parcials són a la memòria de l'API (`menu-readings.ts`). Si es talla, el que ja es veia es queda, amb un avís i «Sense comprovar».
+- **Qui ha vist arribar els plats els continua veient tots en acabar**; els filtres s'activen llavors. Una carta ja desada s'obre com sempre, filtrada per dieta.
+- **Mesurat amb dues cartes reals (clau gratuïta, una passada)**: MadMad, primer plat a 7,0 s i final a 24,8 s; El Vergel, 12,6 s i 40,1 s. **(comprovat)** Gemini anava més lent que el dia abans; el guany és no esperar fins al final, no que la carta s'acabi abans.
+- **`E2E_PORT`** canvia el port de les proves de navegador. Amb dos xats alhora, un provava el build de l'altre sense adonar-se'n. **(comprovat)**
+
+---
+
+## 2026-12-22 — Gemini: prepagament amb límit diari a producció, gratuït per desenvolupar
+
+- **Per què.** Les condicions de Gemini només permeten el servei de pagament en una app oberta a usuaris de la UE, i el pla gratuït ja no inclou la cerca de Google amb els models de text Gemini 3 (comprovat el 22-12-2026: 429).
+- **Decisió**: un saldo de prepagament petit i un límit diari; per desenvolupar i avaluar, sobretot plans gratuïts. **(Nils)** El límit no s'activa fins que `GEMINI_DAILY_BUDGET_USD` és a Render: cal posar-la abans d'activar la facturació.
+- **Com**: dos projectes de Google. La clau del projecte amb saldo només és a Render, amb `GEMINI_DAILY_BUDGET_USD`; la de `.env` és d'un projecte sense facturació i no pot gastar. Recàrrega automàtica desactivada. **(deduït)**
+- **El límit** (`gemini-budget.ts`) suma el cost estimat de cada resposta segons els tokens i el desa a `usage_counters` (`gemini.cost_microusd`), perquè Render reinicia l'API sovint. En arribar-hi, el reconeixement s'atura fins l'endemà (UTC); les cartes desades i els codis de barres continuen funcionant. No compta el cost de la cerca de Google, gratuïta fins a 5.000 cerques al mes. **(deduït)**
+- **Models retirats**: `gemini-3.0-flash` no existeix i `gemini-2.5-flash` el respon `gemini-3.5-flash-lite`; trets de la cerca de webs i del polit de comentaris. **(comprovat)**
+
+---
+
+## 2026-12-22 — Models de Gemini: el més barat que encerta el mateix
+
+- **Encàrrec**: models moderns i adequats, amb el mínim cost necessari. **(Nils)**
+- **Les cartes es llegeixen amb `gemini-3.5-flash-lite`; la resta comença amb `gemini-3.1-flash-lite`.** Amb text de webs reals, 3.1 s'atura a mitja carta sense avisar: Alive, 27, 15, 15 i 7 plats; El Vergel, 22 de 42 en els 4 intents. 3.5 en dona 44-50 i sempre 42. Una carta costa uns 0,02 $. La comparació inicial, amb cartes curtes i dues fotos, no ho va detectar: cal provar sempre cartes web llargues. **(comprovat)**
+- **La segona revisió dels plats vegans sí que comença amb 3.1**: és curta i no en va deixar passar cap. **(comprovat)**
+- **Data límit**: Google pot retirar `gemini-3.1-flash-lite` a partir del 7-5-2027 i en recomana la reserva actual, que el rellevaria sola.
+- **`gemini-3.6-flash` és l'últim recurs, només per a fotos, etiquetes i enllaços**: costa unes quantes vegades més i una sola carta podria gastar el límit del dia. No s'ha pogut mesurar: amb la clau gratuïta ha respost sempre 503 o 429, igual que 3.8 Flash. **(deduït)**
+- **Descartat Gemma 4 com a reserva de les cartes**: a la prova només ha donat 503 i 429.
+- **Encàrrec sobre altres fabricants**: models tan barats com sigui possible, sense que la qualitat se'n ressenti gaire. **(Nils)**
+- **Altres fabricants, provats amb OpenRouter** (38 plats de resposta coneguda i les dues fotos de Casa Carmen; una passada completa per model). Cost de les tres cartes: Gemini 3.1 Flash-Lite 0,030 $ (35 encerts), 3.5 Flash-Lite 0,049 $ (34), Muse Ember 1.1 0,011 $ (35), GPT-6 Luna 0,008 $ (34), DeepSeek V4.1 Flash 0,0055 $ (34), Hy4 Flash 0,004 $ (34, però lent i amb noms mal llegits). Descartats: Gemma 4 26B (2 falsos «vegà»), Inkling 2 Mini, Qwen4 35B i Mistral 5 Nano (respostes tallades o plats perduts). Sense provar: Claude Haiku 5.5, Mistral 5 Flash, GLM 5.3 Flash i Ministral 8B (crèdit esgotat o format no acceptat). **(comprovat)**
+- **De moment es queda Gemini**: caldria un altre proveïdor per a les cartes i mantenir Gemini per a la cerca web. GPT-6 Luna i DeepSeek V4.1 Flash encara no s'han provat amb cartes web llargues. **(deduït)**
+- **Prioritats**: trobar la font de la carta, latència i cost; els encerts dels models ja són semblants. Uns cèntims també compten. **(Nils)**
+- **Trobar la pàgina de la carta: només regles generals, cap codi per a un restaurant concret.** **(Nils)** Compten els preus de debò (no versions, enllaços ni percentatges) i, des d'una portada, es prefereix la pàgina de carta del mateix web. No se surt cap a altres webs, excepte PDF, contingut incrustat i plataformes de cartes: sense aquest límit, una prova va acabar en un article d'una revista. Si es dona una pàgina interior amb pinta de carta, es llegeix aquella, perquè en un portal els enllaços porten a altres restaurants. **(deduït, provat abans i després amb els 84 webs de fora de Catalunya del catàleg)**
+- **Una lectura sense cap plat és un error** també amb fotos i en tornar a analitzar (abans es desava com a carta bona), i **cada plat conserva la pàgina** del PDF o de la foto. **(comprovat)**
+- **Encara no es llegeixen** les cartes que només són imatges dins d'un web ni les que necessiten JavaScript. **(vist al codi)**
+- **Latència**: el primer plat està escrit en 1,5 s, però s'esperen 11-20 s a tenir-los tots. Mostrar-los a mesura que arriben és el que més la reduiria. **(comprovat)**
+- **Models de decisió** (només trien entre opcions, no escriuen): no poden llegir la carta, que és gairebé tot el cost. Com a segona revisió, Gemini Decision 2 va encertar 38 de 38 plats i va separar bé 26 plats segons si solen amagar ingredients animals; jev 1.16 i Decider 1.3 van donar un fals «vegà» cadascun. Una passada. **(comprovat)**
+- **La segona revisió dels plats vegans es queda com està**: amb 60 plats i 3 passades, ni la revisió actual ni Gemini Decision 2 en deixen passar cap dels 30 amb risc. L'actual en treu 25 del grup vegà (Decision 2, 21), dona 3 avisos innecessaris (Decision 2, 5) i explica què cal preguntar. Decision 2 costa 4 vegades menys (0,0011 $ contra 0,0042 $) i triga 0,5 s contra 5-9 s, però no escriu el motiu. **(comprovat)**
+- **Models gratuïts d'OpenRouter, descartats per a l'app**: amb les dades protegides, Gemma 4 i GLM 5.3 han respost 429 i Flint 1.1 no ha acabat en 75 s; Particle 1, Intellect 4, Nemotron 3.5 Super VL i LFM 3 exigeixen poder entrenar amb les dades. Només Decider v1.3 ha funcionat, i no pot llegir cartes. **(comprovat)**
+- **La cerca web es queda a Gemini**: 5.000 cerques al mes incloses amb facturació; a OpenAI i Anthropic, 10 $ cada 1.000. **(comprovat)**
+- **Fora `GEMINI_MODEL` i `GEMINI_WEBSITE_MODEL`**: passaven per davant del codi, i la segona encara apuntava a un model retirat. Els models es trien només a `gemini-models.ts`. **(deduït)**
 ## 2026-12-23 — Fusió de contribucions, seguretat i privacitat
 
 - **Encàrrec.** Ajuntar les tres branques, que canviaven els mateixos fitxers. **(Nils)** El criteri de cada punt és **(deduït)**.

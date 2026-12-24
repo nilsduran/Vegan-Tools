@@ -25,10 +25,12 @@ import {
   MessageSquareWarning,
   Pencil,
   Sparkles,
+  Upload,
   Utensils,
   Wrench,
 } from "lucide-react";
 import { t, tx, useLanguage } from "../i18n";
+import { useAnnouncement } from "../utils/announce";
 import type { Language } from "../i18n";
 import { localizeGeneratedText } from "../generated-i18n";
 import { reanalyzeMenuDraft, resolveApiUrl, sourcePdfPageUrl } from "../api";
@@ -159,7 +161,12 @@ export function MenuView({
     }
     return new Set(["vegan"]);
   });
-  const [allSelected, setAllSelected] = useState(false);
+  // The dishes are still arriving (or stopped halfway): the vegan ones are not confirmed yet.
+  const reading = menu.status === "processing";
+  const interrupted = menu.status === "failed" && menu.sections.length > 0;
+  const unfinished = reading || interrupted;
+  // Who has watched the menu being read keeps seeing every dish: nothing disappears at the end.
+  const [allSelected, setAllSelected] = useState(unfinished);
   const [showAdaptable, setShowAdaptable] = useState(true);
   const [openReasons, setOpenReasons] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
@@ -227,6 +234,23 @@ export function MenuView({
     (source) => source.mimeType === "application/pdf",
   );
 
+  const dishesSoFar = language === "ca"
+    ? `Llegint la carta: ${allItems.length} ${allItems.length === 1 ? "plat" : "plats"} fins ara`
+    : `Reading the menu: ${allItems.length} ${allItems.length === 1 ? "dish" : "dishes"} so far`;
+  const stageText = menu.stage === "finding"
+    ? tx("Looking for the menu…")
+    : menu.stage === "checking"
+      ? tx("Checking the vegan dishes…")
+      : tx("Reading the dishes…");
+  const [watched] = useState(reading);
+  useAnnouncement(
+    reading
+      ? stageText
+      : watched && !interrupted
+        ? (language === "ca" ? `Carta completa: ${allItems.length} plats` : `Whole menu read: ${allItems.length} dishes`)
+        : undefined,
+  );
+
   const toggleDiet = (diet: DietFilter) => {
     setAllSelected(false);
     setSelectedDiets((current) => {
@@ -266,7 +290,7 @@ export function MenuView({
   };
 
   return (
-    <div className="menu-view">
+    <div className={reading ? "menu-view menu-view--reading" : "menu-view"}>
       <header className={`public-menu-heading${showTitle ? "" : " public-menu-heading--compact"}`}>
         {showTitle && (
           <>
@@ -352,11 +376,12 @@ export function MenuView({
             type="button"
             className="menu-sub-action-button"
             onClick={() => setIsEditingNotes(true)}
+            disabled={unfinished}
           >
             <MessageSquareWarning />
             <span>{communityNotes ? tx("Edit the note for other vegans") : tx("Add a note for other vegans")}</span>
           </button>
-          {menu.id && menu.sourceFiles && menu.sourceFiles.length > 0 && onUpdateMenu && (
+          {menu.id && menu.sourceFiles && menu.sourceFiles.length > 0 && onUpdateMenu && !unfinished && (
             <button
               type="button"
               className="menu-sub-action-button menu-sub-action-button--highlight"
@@ -414,6 +439,7 @@ export function MenuView({
             type="button"
             className={`${selectedDiets.has(value) && !allSelected ? "active " : ""}filter-${value}`}
             aria-pressed={selectedDiets.has(value) && !allSelected}
+            disabled={reading}
             onClick={() => toggleDiet(value)}
           >
             <Icon aria-hidden="true" />
@@ -432,8 +458,8 @@ export function MenuView({
                   : `${listed} as listed`;
               })()}
             >
-              {nativeCounts[value]}
-              {adaptableCounts[value] > 0 &&
+              {reading ? "…" : nativeCounts[value]}
+              {!reading && adaptableCounts[value] > 0 &&
                 ` (${nativeCounts[value] + adaptableCounts[value]})`}
             </strong>
           </button>
@@ -442,6 +468,7 @@ export function MenuView({
           type="button"
           className={allSelected ? "active filter-all" : "filter-all"}
           aria-pressed={allSelected}
+          disabled={reading}
           onClick={() => {
             setAllSelected(true);
             setSelectedDiets(new Set());
@@ -454,6 +481,7 @@ export function MenuView({
           <input
             type="checkbox"
             checked={showAdaptable}
+            disabled={reading}
             onChange={(event) => setShowAdaptable(event.target.checked)}
           />
           <Wrench />
@@ -461,13 +489,33 @@ export function MenuView({
         </label>
       </nav>
 
-      <p className="menu-result-count" role="status">
+      {interrupted && (
+        <div className="menu-stale-banner" role="alert">
+          <p>
+            <strong>{tx("The reading stopped halfway.")}</strong>{" "}
+            {tx("Dishes are missing, and the vegan ones could not be checked.")}
+          </p>
+          {onEditSources && (
+            <button type="button" className="menu-sub-action-button menu-sub-action-button--highlight" onClick={onEditSources}>
+              <Upload />
+              <span>{tx("Upload the menu")}</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {reading ? (
+        <p className="menu-result-count menu-reading-status">
+          <LoaderCircle className="spin" aria-hidden="true" />
+          {menu.stage !== "checking" && allItems.length > 0 ? dishesSoFar : stageText}
+        </p>
+      ) : <p className="menu-result-count" role="status">
         {language === "ca" ? "Es mostren" : "Showing"} <strong>{shownCount}</strong>{" "}
         {language === "ca" ? "de" : "of"} <strong>{allItems.length}</strong>{" "}
         {language === "ca" ? "plats" : "dishes"}
-      </p>
+      </p>}
 
-      {sections.length === 0 && (
+      {sections.length === 0 && !reading && (
         <div className="empty-state">{tx("Select a diet to show matching dishes.")}</div>
       )}
 
@@ -491,7 +539,7 @@ export function MenuView({
                 });
                 const reason = item.reason.trim();
                 const classificationReason =
-                  !item.description.trim() && extractedDescription === reason
+                  item.checking ? "" : !item.description.trim() && extractedDescription === reason
                     ? informativeMenuReason({ ...item, reason: "" })
                     : informativeMenuReason(item);
                 const modifications = itemModifications(item).filter(
@@ -509,6 +557,7 @@ export function MenuView({
                         <button
                           type="button"
                           className="icon-button edit-dish-button"
+                          disabled={unfinished}
                           onClick={() => setEditingItem(item)}
                           aria-label={`${tx("Correct dish")}: ${displayItemName(item, displayText.name, language)}`}
                           title={tx("Correct dish or add note")}
@@ -526,7 +575,9 @@ export function MenuView({
 
                     <div className="menu-dish-meta">
                       <span className={`menu-diet-label menu-diet-label-${group}`}>
-                        {verdictLabel(item.verdict)}
+                        {!item.checking
+                          ? verdictLabel(item.verdict)
+                          : reading ? tx("Being checked") : tx("Not checked")}
                       </span>
                       {showAdaptable && modifications.map((entry) => (
                         <span
@@ -601,6 +652,9 @@ export function MenuView({
             </div>
           </section>
         ))}
+        {reading && menu.stage !== "checking" && (
+          <div className="menu-dish menu-dish-placeholder" aria-hidden="true"><i /><i /></div>
+        )}
       </div>
 
       {editingItem && (

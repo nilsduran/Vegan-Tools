@@ -189,7 +189,7 @@
 
 .menu-filter-bar button.filter-vegan.active { background: #16734d; }
 .menu-filter-bar button.filter-vegetarian.active { color: #573900; background: #f5c85d; }
-.menu-filter-bar button.filter-meat.active { background: #a74444; }
+.menu-filter-bar button.filter-non_vegan.active { background: #a74444; }
 
 .menu-adaptable-toggle {
   display: inline-flex;
@@ -214,6 +214,33 @@
   font-size: .78rem;
   text-align: center;
 }
+
+.menu-reading-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+}
+
+.menu-filter-bar button:disabled,
+.menu-adaptable-toggle:has(input:disabled) { cursor: default; }
+.edit-dish-button:disabled { visibility: hidden; }
+.menu-view > .menu-stale-banner { margin-bottom: 2rem; }
+
+/* New dishes always appear below the others, so nothing moves while someone reads. */
+.menu-view--reading .menu-dish { animation: menu-dish-arrives .25s ease-out; }
+@keyframes menu-dish-arrives { from { opacity: 0; transform: translateY(6px); } }
+
+.menu-dish-placeholder { margin-top: .65rem; }
+.menu-dish-placeholder i {
+  display: block;
+  width: 60%;
+  height: .7rem;
+  margin: .45rem 0;
+  border-radius: 999px;
+  background: var(--line);
+}
+.menu-dish-placeholder i:last-child { width: 30%; }
 
 .menu-paper {
   max-width: 850px;
@@ -255,7 +282,7 @@
 .menu-dish:last-child { border-bottom-style: solid; }
 .menu-dish-vegan { border-left-color: #25845b; background: #f3fbf5; }
 .menu-dish-vegetarian { border-left-color: #d6a62d; background: #fffaf0; }
-.menu-dish-meat { border-left-color: #c55252; background: #fff5f3; }
+.menu-dish-non_vegan { border-left-color: #c55252; background: #fff5f3; }
 .menu-dish-unknown { border-left-color: #858d88; background: #f7f7f4; }
 
 .menu-dish-heading {
@@ -310,7 +337,7 @@
 
 .menu-diet-label-vegan { color: #0c6040; background: #d9f3e2; }
 .menu-diet-label-vegetarian { color: #72500a; background: #fbe8ac; }
-.menu-diet-label-meat { color: #8b2929; background: #f8d8d3; }
+.menu-diet-label-non_vegan { color: #8b2929; background: #f8d8d3; }
 .menu-diet-label-unknown { color: #535c57; background: #e6e9e5; }
 .menu-adaptable-label { color: #185a3d; background: #e1f3e7; }
 .menu-adaptable-vegetarian { color: #72500a; background: #fbe8ac; }

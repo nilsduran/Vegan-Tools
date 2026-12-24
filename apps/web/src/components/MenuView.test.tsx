@@ -56,6 +56,42 @@ describe("MenuView and DishCorrectionDialog Form UI", () => {
     originalDeleteAt: new Date().toISOString(),
   };
 
+  const item = sampleMenu.sections[0]!.items[0]!;
+  const arriving = (patch: Partial<MenuDraft>): MenuDraft => ({
+    ...sampleMenu,
+    status: "processing",
+    stage: "reading",
+    sections: [{
+      ...sampleMenu.sections[0]!,
+      items: [
+        { ...item, verdict: "unknown", reason: "", reasonCa: undefined, checking: true },
+        { ...item, id: "dish-lasagne", name: "Lasagne", originalName: "Lasagne", verdict: "non_vegetarian" },
+      ],
+    }],
+    ...patch,
+  });
+
+  it("shows arriving dishes without calling them vegan, and all of them stay when the menu is ready", () => {
+    const { container, rerender } = render(<MenuView menu={arriving({})} />);
+    expect(container.querySelector(".menu-reading-status")?.textContent).toMatch(/2 (?:dishes|plats)/);
+    expect(screen.getByText(/^(?:Being checked|S'està comprovant)$/)).toBeTruthy();
+    expect(container.querySelector(".menu-diet-label-vegan")).toBeNull();
+    expect([...container.querySelectorAll<HTMLButtonElement>(".menu-filter-bar button")].every((button) => button.disabled)).toBe(true);
+
+    const [vegan, meat] = arriving({}).sections[0]!.items;
+    rerender(<MenuView menu={{ ...sampleMenu, sections: [{ ...sampleMenu.sections[0]!, items: [{ ...vegan!, ...item, checking: undefined }, meat!] }] }} />);
+    expect(container.querySelectorAll("article.menu-dish")).toHaveLength(2);
+    expect(container.querySelector(".menu-diet-label-vegan")).toBeTruthy();
+    expect(container.querySelector(".menu-reading-status")).toBeNull();
+  });
+
+  it("says that a menu cut short is incomplete and its vegan dishes are not checked", () => {
+    const { container } = render(<MenuView menu={arriving({ status: "failed", stage: undefined })} onEditSources={() => {}} />);
+    expect(screen.getByRole("alert").textContent).toMatch(/stopped halfway|tallat a mig fer/);
+    expect(screen.getByText(/^(?:Not checked|Sense comprovar)$/)).toBeTruthy();
+    expect(container.querySelectorAll("article.menu-dish")).toHaveLength(2);
+  });
+
   it("opens correction modal, submits feedback and triggers update callback", async () => {
     const user = userEvent.setup();
     const onUpdateMenu = vi.fn();

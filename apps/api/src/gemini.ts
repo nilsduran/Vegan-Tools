@@ -11,6 +11,7 @@
  */
 
 import type { GoogleGenAI } from "@google/genai";
+import { DailyLimitError, geminiBudget } from "./gemini-budget.js";
 import { recordGeminiCall } from "./usage-counters.js";
 
 export type GenerateParams = Parameters<GoogleGenAI["models"]["generateContent"]>[0];
@@ -28,9 +29,13 @@ export interface GenerateOptions {
   hedgeAfterMs: number;
   /** Errors that another model would give too (a bad request) stop here unless this is set. */
   tryNextOnAnyError?: boolean;
+  /** Gets the answer so far each time it grows. With two models at work, it hears both. */
+  onText?: (text: string) => void;
 }
 
 const BUSY_MESSAGE = "Automatic recognition is busy right now. Try again in a minute.";
+/** Without its second look, a menu would be saved for everyone with dishes wrongly called vegan. */
+const SAFETY_REVIEW = "menu_review";
 const RETRY_DELAY_MS = 800;
 const SLOW_FAILURE_MS = 5_000;
 
@@ -47,6 +52,59 @@ const isOutOfQuota = (error: unknown) => /429|resource_exhausted/i.test(messageO
 const isBusy = (error: unknown) => /503|unavailable|high demand|overload/i.test(messageOf(error));
 const isModelMissing = (error: unknown) => /404|not found|not supported/i.test(messageOf(error));
 
+/** Reads an answer while it is written and returns it whole, like a normal one. */
+async function readStream(
+  ai: Pick<GoogleGenAI, "models">,
+  params: GenerateParams,
+  onChunk: (text: string, chunk: GenerateResult) => void,
+): Promise<GenerateResult> {
+  let text = "";
+  let last: GenerateResult | undefined;
+  let usageMetadata: GenerateResult["usageMetadata"];
+  for await (const chunk of await ai.models.generateContentStream(params)) {
+    text += chunk.text ?? "";
+    usageMetadata = chunk.usageMetadata ?? usageMetadata;
+    last = chunk;
+    onChunk(text, chunk);
+  }
+  const ending = last?.candidates?.[0];
+  // A connection that drops can look like a normal end; only the model says it has finished.
+  if (!last || !ending?.finishReason) throw new Error("503 the answer was cut short");
+  last.candidates = [{ ...ending, content: { role: "model", parts: [{ text }] } }];
+  last.usageMetadata = usageMetadata;
+  return last;
+}
+
+/** One call to one model, counted and within the daily budget. Every Gemini call goes through here. */
+export async function generateOnce(
+  ai: Pick<GoogleGenAI, "models">,
+  feature: string,
+  params: GenerateParams,
+  onText?: (text: string) => void,
+): Promise<GenerateResult> {
+  const reservation = await geminiBudget.reserve(params.model, feature === SAFETY_REVIEW);
+  let started = false;
+  let usage: GenerateResult["usageMetadata"];
+  try {
+    const response = onText
+      ? await readStream(ai, params, (text, chunk) => {
+          started = true;
+          usage = chunk.usageMetadata ?? usage;
+          onText(text);
+        })
+      : await ai.models.generateContent(params);
+    reservation.settle(response.usageMetadata);
+    recordGeminiCall(feature, response);
+    return response;
+  } catch (error) {
+    // What was written before it broke is charged too.
+    if (usage) reservation.settle(usage);
+    else if (started || isTimeout(error)) reservation.abandon();
+    else reservation.release();
+    throw error;
+  }
+}
+
 export async function generateWithFallback(
   ai: Pick<GoogleGenAI, "models">,
   params: Omit<GenerateParams, "model">,
@@ -55,6 +113,10 @@ export async function generateWithFallback(
   const models = [...new Set(options.models)];
   const deadline = Date.now() + options.budgetMs;
   const finished = new AbortController();
+  const listener = options.onText;
+  const onText = listener && ((text: string) => {
+    if (!finished.signal.aborted) listener(text);
+  });
 
   const attempt = async (model: string): Promise<GenerateResult> => {
     for (let retry = 0; ; retry += 1) {
@@ -62,7 +124,7 @@ export async function generateWithFallback(
       if (remaining < 1_000) throw new Error(BUSY_MESSAGE);
       const started = Date.now();
       try {
-        const response = await ai.models.generateContent({
+        return await generateOnce(ai, options.feature, {
           ...params,
           model,
           config: {
@@ -72,9 +134,7 @@ export async function generateWithFallback(
               AbortSignal.timeout(Math.min(options.attemptTimeoutMs, remaining)),
             ]),
           },
-        });
-        recordGeminiCall(options.feature, response);
-        return response;
+        }, onText);
       } catch (error) {
         const retryHere = retry === 0 && isBusy(error) && !isTimeout(error) && Date.now() - started < SLOW_FAILURE_MS;
         if (!retryHere || finished.signal.aborted) throw error;
@@ -109,6 +169,11 @@ export async function generateWithFallback(
         (error: unknown) => {
           running -= 1;
           if (done) return;
+          // No money left today: other models cannot be asked, but one already asked may answer.
+          if (error instanceof DailyLimitError) {
+            if (running === 0) finish(() => reject(error));
+            return;
+          }
           const worthAnother =
             options.tryNextOnAnyError || isOutOfQuota(error) || isBusy(error) || isTimeout(error) || isModelMissing(error);
           if (!worthAnother) return finish(() => reject(error));

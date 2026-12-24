@@ -9,7 +9,6 @@ const analyzeScanUrl = vi.fn<(url: string, language: string) => Promise<Universa
 const failedDraft = { status: "failed", sections: [], error: NOT_A_MENU_ERROR } as unknown as MenuDraft;
 vi.mock("../api", () => ({
   discoverMenuByUrl: vi.fn(async () => failedDraft),
-  waitForMenuDraft: vi.fn(async (draft: MenuDraft) => draft),
   analyzeScanUrl: (url: string, language: string) => analyzeScanUrl(url, language),
   getBrandEthics: vi.fn(),
 }));

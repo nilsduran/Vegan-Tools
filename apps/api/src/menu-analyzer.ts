@@ -13,9 +13,14 @@ import {
   menuDraftSchema,
   NOT_A_MENU_ERROR,
   visibleMenuDescription,
+  type DietVerdict,
+  type MenuItemModification,
   type MenuDraft,
+  type MenuSection,
 } from "@vegan-tools/domain";
 import { generateWithFallback } from "./gemini.js";
+import { MENU_MODELS, MENU_REVIEW_MODELS } from "./gemini-models.js";
+import { wholeDishes } from "./partial-menu.js";
 import { verifyVeganDishes, type DishReview, type DishToReview } from "./menu-verification.js";
 
 interface Upload {
@@ -24,17 +29,24 @@ interface Upload {
   buffer: Buffer;
 }
 
+export interface MenuAnalysisOptions {
+  highAccuracy?: boolean;
+  includeDrinks?: boolean;
+  isVegan?: boolean;
+  isVegetarian?: boolean;
+  restaurantName?: string;
+  /**
+   * Gets the dishes read so far, each time there are more, and all of them when the second
+   * review starts. No dish is called vegan here before that review (`checking`).
+   */
+  onProgress?: (progress: { stage: "reading" | "checking"; sections: MenuSection[] }) => void;
+}
+
 export interface MenuAnalyzer {
   analyze(
     menu: MenuDraft,
     uploads: Upload[],
-    options?: {
-      highAccuracy?: boolean;
-      includeDrinks?: boolean;
-      isVegan?: boolean;
-      isVegetarian?: boolean;
-      restaurantName?: string;
-    },
+    options?: MenuAnalysisOptions,
   ): Promise<MenuDraft>;
 }
 
@@ -42,13 +54,7 @@ export class GeminiMenuAnalyzer implements MenuAnalyzer {
   async analyze(
     menu: MenuDraft,
     uploads: Upload[],
-    options?: {
-      highAccuracy?: boolean;
-      includeDrinks?: boolean;
-      isVegan?: boolean;
-      isVegetarian?: boolean;
-      restaurantName?: string;
-    },
+    options?: MenuAnalysisOptions,
   ): Promise<MenuDraft> {
     if (!process.env.GEMINI_API_KEY) {
       return demoMenu(menu, uploads, options);
@@ -162,25 +168,41 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
       },
     };
 
-    const configuredModel = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
-    const backupModels = [
-      "gemini-3.1-flash-lite",
-      "gemma-4-31b-it",
-      "gemma-4-26b-a4b-it",
-    ];
+    // The text of a website has no pages to point to.
+    const hasPages = uploads.some((upload) => !upload.mimetype.startsWith("text/"));
+    // A dish keeps its id from the first time it is shown until the menu is ready.
+    const ids = new Map<string, string>();
+    const idOf = (place: string) => {
+      const id = ids.get(place) ?? randomUUID();
+      ids.set(place, id);
+      return id;
+    };
+    const read = (raw: Record<string, unknown>) => readSections(raw, { hasPages, idOf, options });
 
-    // Quan l'usuari demana aprofundir (highAccuracy / si l'extracció ha fallat), utilitzem gemini-3.5-flash
-    const models = options?.highAccuracy
-      ? [...new Set(["gemini-3.5-flash", configuredModel, ...backupModels])]
-      : [...new Set([configuredModel, ...backupModels, "gemini-3.5-flash"])];
+    const onProgress = options?.onProgress;
+    const report = (stage: "reading" | "checking", sections: MenuSection[]) =>
+      onProgress?.({ stage, sections: options?.isVegan ? sections : withoutUnreviewedVegan(sections) });
+    let shown = 0;
+    const onText = (text: string) => {
+      const partial = wholeDishes(text);
+      if (partial?.isMenu !== true) return;
+      const sections = tidySections(read(partial).filter((section) => section.items.length > 0));
+      const dishes = sections.reduce((total, section) => total + section.items.length, 0);
+      // A second model that starts over does not take back what is already on screen.
+      if (dishes <= shown) return;
+      shown = dishes;
+      report("reading", sections);
+    };
+
     const response = await generateWithFallback(ai, request, {
       feature: "menu",
-      models,
+      models: MENU_MODELS,
       // The route gives up after 180 s; a long menu takes 20 to 40 s to write.
       budgetMs: 170_000,
       attemptTimeoutMs: 120_000,
       hedgeAfterMs: 45_000,
       tryNextOnAnyError: true,
+      onText: onProgress && onText,
     });
 
     const rawText = (response.text ?? "{}").trim();
@@ -207,129 +229,158 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
       ...menu,
       ...parsed,
       status: "ready",
-      sections: ((parsed.sections as Array<Record<string, unknown>>) ?? []).map((section) => ({
-        id: randomUUID(),
-        name: typeof section.name === "string" && section.name.trim() ? section.name.trim() : "Menu",
-        nameCa: typeof section.nameCa === "string" && section.nameCa.trim() ? section.nameCa.trim() : (typeof section.name === "string" ? section.name : "Carta"),
-        items: ((section.items as Array<Record<string, unknown>>) ?? []).map((item) => {
-          const rawVerdict = String(item.verdict ?? "").toLowerCase().trim();
-          const verdict =
-            rawVerdict === "vegan" ||
-            rawVerdict === "probably_vegan" ||
-            rawVerdict === "vegetarian" ||
-            rawVerdict === "probably_vegetarian" ||
-            rawVerdict === "non_vegetarian"
-              ? rawVerdict
-              : "unknown";
-
-          const originalName = typeof item.originalName === "string" && item.originalName.trim()
-            ? item.originalName.trim()
-            : typeof item.name === "string" && item.name.trim()
-              ? item.name.trim()
-              : "Dish";
-          const name = typeof item.name === "string" && item.name.trim()
-            ? item.name.trim()
-            : originalName;
-          const nameCa = typeof item.nameCa === "string" && item.nameCa.trim()
-            ? item.nameCa.trim()
-            : name;
-          const description = typeof item.description === "string" ? item.description.trim() : "";
-          const descriptionCa = typeof item.descriptionCa === "string" ? item.descriptionCa.trim() : description;
-          const price = typeof item.price === "string" ? item.price.trim() : "";
-          const reason = typeof item.reason === "string" && item.reason.trim()
-            ? item.reason.trim()
-            : "Ingredients analyzed";
-          const reasonCa = typeof item.reasonCa === "string" && item.reasonCa.trim()
-            ? item.reasonCa.trim()
-            : reason;
-
-          const modifiableTo =
-            item.modifiableTo === "vegan" || item.modifiableTo === "vegetarian"
-              ? item.modifiableTo
-              : undefined;
-          const modificationNote =
-            typeof item.modificationNote === "string" && item.modificationNote.trim()
-              ? item.modificationNote.trim()
-              : undefined;
-          const modificationNoteCa =
-            typeof item.modificationNoteCa === "string" && item.modificationNoteCa.trim()
-              ? item.modificationNoteCa.trim()
-              : undefined;
-          const explicitMods =
-            modifiableTo && modificationNote
-              ? [{ target: modifiableTo, note: modificationNote, noteCa: modificationNoteCa }]
-              : [];
-
-          let finalVerdict = verdict;
-          let finalReason = reason;
-          let finalReasonCa = reasonCa;
-
-          if (options?.isVegan) {
-            if (finalVerdict !== "non_vegetarian") {
-              finalVerdict = "vegan";
-              if (finalReason === "Ingredients analyzed" || !finalReason) {
-                finalReason = "100% vegan establishment; plant-based ingredients.";
-                finalReasonCa = "Local 100% vegà; ingredients d'origen vegetal.";
-              }
-            }
-          } else if (options?.isVegetarian) {
-            if (finalVerdict === "non_vegetarian") {
-              finalVerdict = "vegetarian";
-              finalReason = "100% vegetarian establishment; no meat or fish.";
-              finalReasonCa = "Local 100% vegetarià; sense carn ni peix.";
-            }
-          }
-
-          return {
-            id: randomUUID(),
-            originalName,
-            name,
-            nameCa,
-            description,
-            descriptionCa,
-            price,
-            verdict: finalVerdict,
-            reason: finalReason,
-            reasonCa: finalReasonCa,
-            modifiableTo,
-            modificationNote,
-            modificationNoteCa,
-            modifications: explicitMods,
-          };
-        }),
-      })),
+      sections: read(parsed),
     });
+    // An empty menu is a failed reading, not a menu: it was saved and shown as ready.
+    const sectionsWithDishes = analyzed.sections.filter((section) => section.items.length > 0);
+    if (sectionsWithDishes.length === 0) throw new Error("No dishes could be read in this menu.");
     const result: MenuDraft = {
       ...analyzed,
-      sections: analyzed.sections.map((section) => ({
-        ...section,
-        items: section.items.map((item) => {
-          const displayText = menuDisplayText({
-            ...item,
-            description: visibleMenuDescription(item),
-          });
-          return {
-            ...item,
-            name: displayText.name,
-            description: displayText.description,
-            descriptionCa: visibleMenuDescription({
-              ...item,
-              name: item.nameCa?.trim() || item.name,
-              description: item.descriptionCa ?? "",
-            }),
-            reason: informativeMenuReason(item),
-            reasonCa: item.reasonCa?.trim() || undefined,
-          };
-        }),
-      })),
+      sections: tidySections(sectionsWithDishes),
     };
+    report("checking", result.sections);
     // Second look at the dishes called vegan (menu-verification.ts): rules, then a
     // focused AI review. It can only lower a verdict.
     return verifyVeganDishes(result, {
       isVegan: options?.isVegan,
-      review: (dishes) => reviewVeganDishes(ai, dishes, models),
+      review: (dishes) => reviewVeganDishes(ai, dishes),
     });
   }
+}
+
+/** The dishes of an answer, whole or half-written, with every field in order. */
+function readSections(
+  raw: Record<string, unknown>,
+  context: { hasPages: boolean; idOf: (place: string) => string; options?: MenuAnalysisOptions },
+): MenuSection[] {
+  const { hasPages, idOf, options } = context;
+  return ((raw.sections as Array<Record<string, unknown>>) ?? []).map((section, sectionIndex) => ({
+    id: idOf(`${sectionIndex}`),
+    name: typeof section.name === "string" && section.name.trim() ? section.name.trim() : "Menu",
+    nameCa: typeof section.nameCa === "string" && section.nameCa.trim() ? section.nameCa.trim() : (typeof section.name === "string" ? section.name : "Carta"),
+    items: ((section.items as Array<Record<string, unknown>>) ?? []).map((item, itemIndex) => {
+      const rawVerdict = String(item.verdict ?? "").toLowerCase().trim();
+      const verdict =
+        rawVerdict === "vegan" ||
+        rawVerdict === "probably_vegan" ||
+        rawVerdict === "vegetarian" ||
+        rawVerdict === "probably_vegetarian" ||
+        rawVerdict === "non_vegetarian"
+          ? rawVerdict
+          : "unknown";
+
+      const originalName = typeof item.originalName === "string" && item.originalName.trim()
+        ? item.originalName.trim()
+        : typeof item.name === "string" && item.name.trim()
+          ? item.name.trim()
+          : "Dish";
+      const name = typeof item.name === "string" && item.name.trim()
+        ? item.name.trim()
+        : originalName;
+      const nameCa = typeof item.nameCa === "string" && item.nameCa.trim()
+        ? item.nameCa.trim()
+        : name;
+      const description = typeof item.description === "string" ? item.description.trim() : "";
+      const descriptionCa = typeof item.descriptionCa === "string" ? item.descriptionCa.trim() : description;
+      const price = typeof item.price === "string" ? item.price.trim() : "";
+      const reason = typeof item.reason === "string" && item.reason.trim()
+        ? item.reason.trim()
+        : "Ingredients analyzed";
+      const reasonCa = typeof item.reasonCa === "string" && item.reasonCa.trim()
+        ? item.reasonCa.trim()
+        : reason;
+
+      const modifiableTo =
+        item.modifiableTo === "vegan" || item.modifiableTo === "vegetarian"
+          ? item.modifiableTo
+          : undefined;
+      const modificationNote =
+        typeof item.modificationNote === "string" && item.modificationNote.trim()
+          ? item.modificationNote.trim()
+          : undefined;
+      const modificationNoteCa =
+        typeof item.modificationNoteCa === "string" && item.modificationNoteCa.trim()
+          ? item.modificationNoteCa.trim()
+          : undefined;
+      const explicitMods: MenuItemModification[] =
+        modifiableTo && modificationNote
+          ? [{ target: modifiableTo, note: modificationNote, noteCa: modificationNoteCa }]
+          : [];
+
+      let finalVerdict: DietVerdict = verdict;
+      let finalReason = reason;
+      let finalReasonCa = reasonCa;
+
+      if (options?.isVegan) {
+        if (finalVerdict !== "non_vegetarian") {
+          finalVerdict = "vegan";
+          if (finalReason === "Ingredients analyzed" || !finalReason) {
+            finalReason = "100% vegan establishment; plant-based ingredients.";
+            finalReasonCa = "Local 100% vegà; ingredients d'origen vegetal.";
+          }
+        }
+      } else if (options?.isVegetarian) {
+        if (finalVerdict === "non_vegetarian") {
+          finalVerdict = "vegetarian";
+          finalReason = "100% vegetarian establishment; no meat or fish.";
+          finalReasonCa = "Local 100% vegetarià; sense carn ni peix.";
+        }
+      }
+
+      return {
+        id: idOf(`${sectionIndex}.${itemIndex}`),
+        originalName,
+        name,
+        nameCa,
+        description,
+        descriptionCa,
+        price,
+        verdict: finalVerdict,
+        reason: finalReason,
+        reasonCa: finalReasonCa,
+        modifiableTo,
+        modificationNote,
+        modificationNoteCa,
+        modifications: explicitMods,
+        sourcePage: hasPages && Number.isInteger(item.sourcePage) && Number(item.sourcePage) > 0 ? Number(item.sourcePage) : undefined,
+      };
+    }),
+  }));
+}
+
+function tidySections(sections: MenuSection[]): MenuSection[] {
+  return sections.map((section) => ({
+    ...section,
+    items: section.items.map((item) => {
+      const displayText = menuDisplayText({
+        ...item,
+        description: visibleMenuDescription(item),
+      });
+      return {
+        ...item,
+        name: displayText.name,
+        description: displayText.description,
+        descriptionCa: visibleMenuDescription({
+          ...item,
+          name: item.nameCa?.trim() || item.name,
+          description: item.descriptionCa ?? "",
+        }),
+        reason: informativeMenuReason(item),
+        reasonCa: item.reasonCa?.trim() || undefined,
+      };
+    }),
+  }));
+}
+
+/** Hides the verdict of the dishes that the second review can still take out of the vegan group. */
+function withoutUnreviewedVegan(sections: MenuSection[]): MenuSection[] {
+  return sections.map((section) => ({
+    ...section,
+    items: section.items.map((item) =>
+      item.verdict === "vegan" || item.verdict === "probably_vegan"
+        ? { ...item, verdict: "unknown" as const, reason: "", reasonCa: undefined, checking: true }
+        : item),
+  }));
 }
 
 export function isPracticalAdaptation(
@@ -444,7 +495,7 @@ function demoMenu(
 }
 
 /** AI review of only the dishes called vegan: hidden animal ingredients typical of each dish. */
-async function reviewVeganDishes(ai: GoogleGenAI, dishes: DishToReview[], models: string[]): Promise<DishReview[]> {
+async function reviewVeganDishes(ai: GoogleGenAI, dishes: DishToReview[]): Promise<DishReview[]> {
   const prompt = `You double-check restaurant dishes that were classified as vegan, for ethical vegans.
 For each dish, judge whether it is likely to contain an animal-derived ingredient that its name or description does not state but that this kind of dish commonly contains in restaurants (for example meat or fish stock in rice, soups and risotto; butter or lard in pastry, bread or sauces; egg in fresh pasta, batter or mayonnaise; cheese in pesto; honey in dressings; fish sauce or shrimp paste in South-East Asian dishes; anchovies in Caesar dressing; gelatine in desserts).
 risk: "none" when nothing typical is a concern, "possible" when some restaurants make it with an animal ingredient, "likely" when most do.
@@ -475,7 +526,7 @@ Dishes (JSON): ${JSON.stringify(dishes.slice(0, 80))}`;
     },
   }, {
     feature: "menu_review",
-    models: models.slice(0, 2),
+    models: MENU_REVIEW_MODELS,
     budgetMs: 45_000,
     attemptTimeoutMs: 30_000,
     hedgeAfterMs: 15_000,

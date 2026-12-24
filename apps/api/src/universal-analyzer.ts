@@ -25,6 +25,7 @@ import {
   type UniversalScanResult,
 } from "@vegan-tools/domain";
 import { generateWithFallback, type GenerateParams, type GenerateResult } from "./gemini.js";
+import { SCAN_MODELS, SEARCH_MODELS } from "./gemini-models.js";
 import { downloadPublicUrl, extractVisibleText } from "./menu-discovery.js";
 
 export type ScanLanguage = "ca" | "en";
@@ -110,9 +111,6 @@ export interface RawScanAnswer {
   ingredientsText?: string;
   gtin?: string;
 }
-
-/** Older-generation model that stays available when the newer ones are overloaded. */
-export const BACKUP_MODEL = "gemini-2.5-flash";
 
 const VERDICTS: DietVerdict[] = [
   "vegan",
@@ -349,13 +347,6 @@ export class GeminiUniversalAnalyzer implements UniversalAnalyzer {
     });
   }
 
-  private models() {
-    // The last model is an older generation kept as a backup: on 23 November 2026
-    // the two newer backups answered 503 (overloaded) and 429 (quota) at once,
-    // so every photo failed whenever the first model was busy.
-    return [process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", BACKUP_MODEL];
-  }
-
   async analyzeImage(image: ScanImage, language: ScanLanguage): Promise<UniversalScanResult> {
     const response = await this.generate(
       "scan_photo",
@@ -368,7 +359,7 @@ export class GeminiUniversalAnalyzer implements UniversalAnalyzer {
         }],
         config: { responseMimeType: "application/json", responseSchema: SCAN_SCHEMA, temperature: 0 },
       },
-      this.models(),
+      SCAN_MODELS,
     );
     const raw = parseJsonObject(response.text) as RawScanAnswer | undefined;
     if (!raw) throw new Error("The photo could not be recognised. Try a clearer photo or scan the barcode.");
@@ -387,7 +378,7 @@ ${input.text.slice(0, 8_000)}
 """`],
         config: { responseMimeType: "application/json", responseSchema: SCAN_SCHEMA, temperature: 0 },
       },
-      this.models(),
+      SCAN_MODELS,
     );
     const raw = parseJsonObject(response.text) as RawScanAnswer | undefined;
     if (!raw) throw new Error("This content could not be recognised.");
@@ -409,7 +400,7 @@ Copy an ingredient list in "ingredientsText" only exactly as published. If you c
 Answer only with one JSON object with the keys: subject, title, brand, verdict, reason, concerns, alternatives, ingredientsText.`],
         config: { tools: [{ googleSearch: {} }], temperature: 0 },
       },
-      this.models(),
+      SCAN_MODELS,
     );
     const raw = parseJsonObject(response.text) as RawScanAnswer | undefined;
     if (!raw) throw new Error("This link could not be checked.");
@@ -437,7 +428,7 @@ Answer ONLY with JSON:
 Never guess or reconstruct an ingredient list. If neither the barcode nor the given name can be matched to a specific product, answer {"found": false}.`],
         config: { tools: [{ googleSearch: {} }], temperature: 0 },
       },
-      [process.env.GEMINI_WEBSITE_MODEL ?? "gemini-3.1-flash-lite", "gemini-3.5-flash", BACKUP_MODEL]
+      SEARCH_MODELS
     ];
     // Search-grounded answers are sometimes empty: one more try before giving up.
     let response = await this.generate(...params);
@@ -494,7 +485,7 @@ Use "cruelty_free" only if a recognised certification or an explicit, current no
 ${writeIn(language, '"summary"')} At most two sentences, naming the certification or source.`],
         config: { tools: [{ googleSearch: {} }], temperature: 0 },
       },
-      [process.env.GEMINI_WEBSITE_MODEL ?? "gemini-3.1-flash-lite", "gemini-3.5-flash"],
+      SEARCH_MODELS,
     );
 
     const sources = groundingSources(response);

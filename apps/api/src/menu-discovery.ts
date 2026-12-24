@@ -56,6 +56,13 @@ export interface MenuDiscoverer {
 
 /** Pages downloaded ahead of the one being read; a restaurant's website is often a small server. */
 const DOWNLOADS_AHEAD = 3;
+/** With this many prices, a page is a menu and not a page that talks about one. */
+const MENU_PRICES = 8;
+/** A search that already has a menu page stops looking for a better one after this long. */
+const SEARCH_MS = 6_000;
+/** "/", "/ca", "/es-es/", "/home", "/index.html". */
+const FRONT_PAGE_PATH = /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?|home|index|inici|inicio|accueil)?(?:\.\w+)?\/?$/i;
+const MENU_PATH = /\b(?:menu\w*|carta|cartes?|speisekarte|plats|platos)\b/i;
 
 export class WebsiteMenuDiscoverer implements MenuDiscoverer {
   async discover(websiteUrl: string): Promise<DiscoveredMenu> {
@@ -72,11 +79,15 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
     const homepageText = extractVisibleText(html);
     const homepageScore = scoreMenuText(homepageText);
 
-    // If the initial URL is already a rich menu (score >= 20) or explicit menu page with dishes (score >= 10),
-    // return immediately without crawling dozens of secondary pages.
+    const discoveredLinks = extractMenuLinks(html, homepage.url);
+    // Someone who gives a page inside a site means that page: following its links could end in
+    // another restaurant's menu on the same portal. From a front page, the site's own menu page
+    // is preferred, because the front page often shows only a few dishes.
+    const linksToMenu = discoveredLinks.some((link) => link.host === homepage.url.host && MENU_PATH.test(link.pathname));
     if (
-      homepageScore >= 20 ||
-      (homepage.url.pathname.match(/\b(carta|menu|la-carta|menus|plats|platos)\b/i) && homepageScore >= 10)
+      FRONT_PAGE_PATH.test(homepage.url.pathname)
+        ? countPrices(homepageText) >= MENU_PRICES && !linksToMenu
+        : homepageScore >= 10
     ) {
       return {
         upload: {
@@ -90,7 +101,7 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
     }
 
     const pages: DownloadedPage[] = [];
-    const discoveredLinks = extractMenuLinks(html, homepage.url);
+    const guesses = new Set<string>();
     const prospectivePaths = [
       "/la-carta",
       "/carta",
@@ -109,6 +120,7 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
         const prospectiveUrl = new URL(path, homepage.url);
         if (!discoveredLinks.some((l) => l.pathname.toLowerCase() === prospectiveUrl.pathname.toLowerCase())) {
           discoveredLinks.push(prospectiveUrl);
+          guesses.add(prospectiveUrl.toString());
         }
       } catch {}
     }
@@ -133,9 +145,14 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
       return page;
     };
 
+    const deadline = Date.now() + SEARCH_MS;
     while (queue.length > 0 && visited.size <= 16) {
+      if (bestCandidate && Date.now() > deadline) break;
       const candidate = queue.shift();
       if (!candidate || visited.has(candidate.url.toString())) continue;
+      // Some menus have no prices: with one of those, guessing addresses is not worth the wait.
+      const hasMenuPage = bestCandidate && bestCandidate.score >= 10 && MENU_PATH.test(bestCandidate.page.url.pathname);
+      if (hasMenuPage && guesses.has(candidate.url.toString())) break;
       visited.add(candidate.url.toString());
       try {
         const current = download(candidate.url);
@@ -146,16 +163,12 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
           pages.push(page);
           const pageText = extractVisibleText(page.buffer.toString("utf8"));
           const pageScore = scoreMenuText(pageText);
-          if (!bestCandidate || pageScore > bestCandidate.score) {
+          // Between similar pages, the one whose address says it is the menu.
+          const rank = (score: number, url: URL) => score + (MENU_PATH.test(url.pathname) ? 10 : 0);
+          if (!bestCandidate || rank(pageScore, page.url) > rank(bestCandidate.score, bestCandidate.page.url)) {
             bestCandidate = { page, text: pageText, score: pageScore };
           }
-          // Early exit if candidate page is a rich menu
-          if (
-            pageScore >= 20 ||
-            (candidate.url.pathname.match(/\b(carta|menu|la-carta|menus)\b/i) && pageScore >= 10)
-          ) {
-            break;
-          }
+          if (countPrices(pageText) >= MENU_PRICES) break;
           if (candidate.depth < 2) {
             const nestedLinks = extractMenuLinks(
               page.buffer.toString("utf8"),
@@ -337,9 +350,15 @@ function isPrivateAddress(address: string) {
   );
 }
 
+/** The same host, with or without "www.", or a subdomain of it (menu.example.com). */
+function isSameSite(url: URL, base: URL) {
+  const [host, home] = [url, base].map(({ hostname }) => hostname.toLowerCase().replace(/^www\./, "")) as [string, string];
+  return host === home || host.endsWith(`.${home}`) || home.endsWith(`.${host}`);
+}
+
 function extractMenuLinks(html: string, baseUrl: URL) {
   const links: Array<{ url: URL; score: number }> = [];
-  const addLink = (rawUrl: string, label: string, baseScore = 0) => {
+  const addLink = (rawUrl: string, label: string, baseScore = 0, isEmbedded = false) => {
     try {
       const url = new URL(decodeEntities(rawUrl), baseUrl);
       if (!["http:", "https:"].includes(url.protocol)) return;
@@ -357,9 +376,12 @@ function extractMenuLinks(html: string, baseUrl: URL) {
         url.hostname.includes("imenupro.com") ||
         url.hostname.includes("menudigital");
       if (keywordMatches === 0 && !isPdf && !isExternalPlatform) return;
+      // A link to another website is somebody else's page: a review, a gift shop, a list of places.
+      if (!isPdf && !isExternalPlatform && !isEmbedded && !isSameSite(url, baseUrl)) return;
       links.push({
         url,
-        score: baseScore + keywordMatches * 5 + (isPdf ? 30 : 0) + (isExternalPlatform ? 25 : 0),
+        score: baseScore + keywordMatches * 5 + (isPdf ? 30 : 0) + (isExternalPlatform ? 25 : 0) +
+          (MENU_PATH.test(url.pathname) ? 20 : 0),
       });
     } catch {
       // Ignore malformed links.
@@ -372,7 +394,7 @@ function extractMenuLinks(html: string, baseUrl: URL) {
   }
   for (const tag of openTags(html, ["iframe", "embed", "object"])) {
     const source = attribute(tag, "src") ?? attribute(tag, "data");
-    if (source) addLink(source, "embedded menu", 10);
+    if (source) addLink(source, "embedded menu", 10, true);
   }
   for (const match of html.matchAll(/(?:href|src|data)\s*=\s*["']([^"']+)["']/gi)) {
     if (/\.pdf(?:\?|$)/i.test(match[1] ?? "")) addLink(match[1] ?? "", "pdf menu", 15);
@@ -444,20 +466,34 @@ export function extractVisibleText(html: string) {
     }
   }
 
-  return (strippedText + "\n" + scriptChunks.join("\n"))
+  return (strippedText + "\n" + scriptChunks.filter((chunk) => !isMachineText(chunk)).join("\n"))
     .replace(/[ \t]+/g, " ")
     .replace(/\n\s*\n+/g, "\n")
     .trim()
     .slice(0, 120_000);
 }
 
+/** Links and version numbers ("^1.49.3") that scripts carry next to the texts people read. */
+function isMachineText(text: string) {
+  return /^\s*(?:(?:https?:)?\/\/\S+|[\^~v]?\d+(?:\.\d+){2,}\S*)\s*$/i.test(text);
+}
+
+/**
+ * Amounts next to a currency, or with decimals. Not versions (1.49.3), dates, percentages
+ * or numbers inside a link or a name.
+ */
+export function countPrices(text: string) {
+  return text.match(
+    /(?<![\w.,/])\d{1,3}(?:[.,]\d{1,2})?\s?(?:€|£|\$|eur\b)|[€£$]\s?\d{1,3}(?:[.,]\d{1,2})?(?!\d)|(?<![\w.,/^~:-])\d{1,3}[.,]\d{1,2}(?![\w/:-]|[.,]\d|\s?%)/gi,
+  )?.length ?? 0;
+}
+
 function scoreMenuText(text: string) {
   const lower = text.toLowerCase();
-  const currency = lower.match(/(?:€|\beur\b|\$\s?\d|\d+[,.]\d{2})/g)?.length ?? 0;
   const menuWords = lower.match(
     /\b(?:menu|carta|starters?|mains?|desserts?|entrants?|postres?|plats?|tapas?|tapes?|platos?|burgers?|pizzas?|drinks?|bebidas?|salads?|combos?|aperitius?|segons?|primers?|pasta|arròs|arroz|sopes?|bowls?|postres|begudes?|cafès?|vins?|cerveza|cervesa|sandwich|tofu|seitan|hummus|heura|tempeh|curry|tacos?|noodles?|ramen|sushi|rolls?|falafel|wrap|smoothies?|cocktails?|breakfast|brunch|lunch|dinner)\b/g,
   )?.length ?? 0;
-  return Math.min(currency, 20) + Math.min(menuWords, 15) * 2;
+  return Math.min(countPrices(text), 30) * 2 + Math.min(menuWords, 15);
 }
 
 export function extractOpeningHoursFromHtml(html: string): string | undefined {
