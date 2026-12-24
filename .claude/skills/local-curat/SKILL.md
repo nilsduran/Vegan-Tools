@@ -14,7 +14,7 @@ Ser curat té conseqüències: el lector de cartes dona per vegans **tots** els 
    - HappyCow, Google, Yelp i Tripadvisor serveixen per contrastar, no per copiar-ne valoracions ni textos.
 3. **Que estigui obert**: activitat recent a les fonts, no només que hi hagi fitxa.
 4. **Coordenades**: busca l'adreça a Photon (`https://photon.komoot.io/api/?q=…`) i comprova que el punt cau al carrer i número correctes. Photon dona `[longitud, latitud]`: no les giris.
-5. **Horari** (`openingHours`, format d'OpenStreetMap): només si les dues fonts coincideixen. Si no, treu el camp.
+5. **Horari** (`openingHours`, format d'OpenStreetMap): només si les dues fonts obren els mateixos dies, i llavors amb les hores en què totes dues diuen que és obert. Si no, treu el camp.
 6. **Foto** (`imageUrl`): mira-la amb els ulls abans de posar-la. Sense carn, peix, marisc, ous ni res que no sigui menjar o el local. Només pot semblar carn si és de debò un plat vegà del local. Hi ha una llista de fotos rebutjades a `featured-restaurants.test.ts`; no te la saltis canviant paràmetres de l'URL.
 7. **Entrada** a `packages/domain/src/data/featured/<ciutat>.json`, copiant els camps d'una de veïna: `id` únic amb el prefix de la ciutat, `provider: "curated"`, `isVegan: true`, `lastChecked` amb la data d'avui, i `mapUrl` amb les mateixes coordenades. `isFeatured` té un màxim per ciutat, que comprova `audit:pins`.
 8. **Ciutat nova**: a més del JSON, a `featured-restaurants.ts` cal importar-lo, exportar-lo, afegir-lo a `FEATURED_RESTAURANTS` i donar d'alta la ciutat a `FEATURED_CITY_HUBS`.
