@@ -55,14 +55,21 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
 
 ## 📏 4. Regles de Treball i Bones Praxis
 
-1. **Polítiques de Git**:
-   - `main` està protegida a GitHub: no s'hi pot pujar directament (tampoc com a administrador). Tot entra per una PR, i només es pot fusionar quan passen els cinc jobs de la CI (Typecheck, Tests, Audits, Production build, E2E).
-   - Flux: branca (`feature/*`, `fix/*`, `docs/*`) → commits atòmics → `git push -u origin <branca>` → `gh pr create` → esperar la CI → `gh pr merge --merge`. La branca remota s'esborra sola en fusionar.
-   - Pujar una branca i obrir la PR és una acció visible: cal el vistiplau d'en Nils, igual que per fusionar-la.
-   - Fusió automàtica: amb el vistiplau d'en Nils per fusionar, es pot fer `gh pr merge --auto --merge` just després de crear la PR; GitHub la fusiona sola quan passa la CI i no la fusiona si falla. Activar-la equival a fusionar, així que també necessita el seu vistiplau.
-   - Mantenir commits atòmics amb missatges clars i descriptius en català o anglès.
-   - Els commits i les PR no porten cap línia d'atribució (ni `Co-Authored-By`, ni «Generated with…» ni el nom d'un model d'IA). Els missatges només descriuen el canvi.
-   - **Coordinació entre sessions**: el roadmap diu què cal fer i en quin ordre; `npm run feina`, qui ho fa ara. Abans d'editar, mira'l, agafa la tasca (`npm run feina -- agafa "títol" --zones ruta1,ruta2`) i treballa en un worktree propi, amb una branca des d'`origin/main`. Si ja està agafada, no la facis i digues-ho a en Nils. PR petites d'un sol tema, al dia amb `main` en començar i abans de la PR.
+1. **Branques, PR i fusió** (aquest és l'únic lloc on s'expliquen; les skills hi remeten):
+   - **Abans d'editar**: el roadmap diu què cal fer i en quin ordre; `npm run feina`, qui ho fa ara. Mira'l, agafa la tasca (`npm run feina -- agafa "títol" --zones ruta1,ruta2`) i treballa en un worktree propi. Si ja està agafada, no la facis i digues-ho a en Nils.
+   - **Una tasca, una branca, una PR cap a `main`**. La branca (`feature/*`, `fix/*`, `docs/*`) surt d'`origin/main` acabat d'actualitzar. Si pel camí surt una direcció nova:
+     - amb el mateix objectiu: més commits a la mateixa branca;
+     - independent: una branca nova des d'`origin/main`;
+     - si depèn d'una branca encara no fusionada: espera que es fusioni. Si no pot esperar, pot sortir d'aquella branca, però només un nivell. La PR també apunta a `main` (la CI no s'executa si apunta a una altra branca) i es queda en esborrany fins que la primera hi sigui.
+   - **PR en esborrany des del primer commit, sense demanar permís**: `git push -u origin <branca>` i `gh pr create --draft --base main`. Així tothom veu la feina i n'hi ha còpia fora de l'ordinador. El repositori és públic: abans de pujar res, comprova que no hi ha claus, dades ni rutes personals, i no hi expliquis cap vulnerabilitat sense corregir.
+   - **Fusió automàtica per defecte, sense demanar permís**: quan la feina està acabada, revisada (skill `tancar-tasca`) i al dia amb `main`, `gh pr ready` i `gh pr merge --auto --merge`. `main` està protegida: no s'hi pot pujar directament (tampoc com a administrador) i GitHub només fusiona si passen els cinc jobs de la CI (Typecheck, Tests, Audits, Production build, E2E). Render desplega `main` sol.
+   - **Excepció: quan falta una cosa que només pot fer o decidir en Nils**, perquè la CI no ho veu. La PR es queda en esborrany, la descripció ho diu en un apartat «Abans de fusionar» i se li demana. Si dubtes, és una excepció. Són:
+     - una migració de Supabase per executar;
+     - una variable o un ajust a Render, Supabase o un altre servei;
+     - un canvi visible que ni ha demanat ni ha vist;
+     - qualsevol altra cosa que aquest document digui que s'ha de parlar amb ell.
+   - **Commits** atòmics, amb missatges clars en català o anglès que només descriuen el canvi. Ni els commits ni les PR porten cap línia d'atribució (ni `Co-Authored-By`, ni «Generated with…» ni el nom d'un model d'IA).
+   - **Neteja**: quan la PR s'ha fusionat, o si abandones la feina, allibera la tasca (`npm run feina -- deixa`). Un cop fusionada, esborra també la branca local i el worktree. La branca remota s'esborra sola. Que una branca no tingui commits propis no vol dir que sobri: abans d'esborrar-ne una que no has creat tu, mira si el seu worktree té canvis sense desar o és en una altra branca, i si algun xat hi treballa o hi té feina pendent.
 
 2. **Cicle de Verificació, Recursos i Piràmide de Tests**:
    - **Comandes selectives per no malgastar recursos (temps/CPU)**:

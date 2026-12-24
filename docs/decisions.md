@@ -10,6 +10,18 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — Branques, PR i fusió automàtica per defecte
+
+- **Una sola versió de cada cosa.** El pla, qui fa què i com es treballa estaven repartits i no quedava clara la visió global. **(Nils)** Les normes de branques i PR queden només a `AGENTS.md` §4.1; les skills hi remeten.
+- **Els agents pugen branques, obren PR i les fusionen sense demanar permís**, amb `--auto`. Substitueix els dos vistiplaus d'abans. **(Nils: «Si passa la CI mai l'he revisat més enllà d'això»)**
+- **Excepció**: la PR espera en esborrany si falta una cosa que només pot fer o decidir en Nils (una migració, un ajust a Render o Supabase, un canvi visible que no ha vist). La CI no ho detecta: 4 de les primeres 35 PR portaven migracions, que s'executen a mà. **(proposat per l'agent, acceptat per en Nils)**
+- **Tot surt de `main` i hi torna.** Una branca pot sortir d'una altra només si en depèn i no pot esperar, i un sol nivell: la CI no s'executa a les PR que no apunten a `main`, i si la primera canvia o es descarta cal refer la segona. **(proposat per l'agent, acceptat per en Nils)**
+- **El límit són els builds de Render, no la CI**: la CI és gratuïta perquè el repositori és públic; Render dona 500 minuts de build al mes al pla gratuït i cada fusió en gasta. Per això els canvis amb el mateix objectiu van a la mateixa PR.
+- **Descartat**: branca `develop`, sprints i un tauler de GitHub Projects.
+- **Pendent**: passar les tasques del roadmap a issues de GitHub, que seran l'única llista de feina. En Nils ha de veure la llista actualitzada abans que es publiqui.
+
+---
+
 ## 2026-12-23 — Fusió de contribucions, seguretat i privacitat
 
 - **Encàrrec.** Ajuntar les tres branques, que canviaven els mateixos fitxers. **(Nils)** El criteri de cada punt és **(deduït)**.
