@@ -5,25 +5,37 @@
  * opening hours evaluation, and website domain resolution.
  */
 
-import type { FastifyInstance } from "fastify";
+import { randomUUID } from "node:crypto";
+import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   restaurantCandidateSchema,
   type RestaurantCandidate,
   isPermanentlyClosedVenue,
+  addRestaurantRequestSchema,
+  restaurantEditRequestSchema,
   shortAddress,
   townWithArea,
 } from "@vegan-tools/domain";
 import { withExternalRating } from "@vegan-tools/domain/external-rating-sources";
 import { getVenueStore } from "../venue-store.js";
 import { KnownRestaurants } from "../known-restaurants.js";
-import { CURATED_RESTAURANTS, findCuratedVenue } from "../curated-restaurants.js";
+import { CURATED_RESTAURANTS, findCuratedVenue, isSamePlace, normalizeVenueName } from "../curated-restaurants.js";
 import { evaluateOpeningHours } from "../opening-hours.js";
 import {
   type RestaurantWebsiteFinder,
   isPlausibleOfficialWebsite,
 } from "../restaurant-website-finder.js";
-import type { CachedRestaurantMenu, RestaurantMenuCache } from "../restaurant-menu-cache.js";
-import { CURATED_MENUS } from "../curated-menus.js";
+import type { RestaurantMenuCache } from "../restaurant-menu-cache.js";
+import {
+  CommunityEdits,
+  createCommunityEdits,
+  DAILY_EDIT_LIMIT,
+  type EditChanges,
+  type EditSnapshot,
+  type NewCommunityEdit,
+  type PlaceDiet,
+} from "../community-edits.js";
+import { findSharedMenu } from "../shared-menu.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 import { usageCounters } from "../usage-counters.js";
 
@@ -547,6 +559,7 @@ export interface RestaurantRoutesOptions {
   restaurantMenuCache?: RestaurantMenuCache;
   verifyToken?: TokenVerifier;
   knownRestaurants?: KnownRestaurants;
+  communityEdits?: CommunityEdits;
 }
 
 function isRestaurantLike(value: unknown): value is RestaurantCandidate {
@@ -555,23 +568,67 @@ function isRestaurantLike(value: unknown): value is RestaurantCandidate {
   return typeof candidate.name === "string" && typeof candidate.latitude === "number" && typeof candidate.longitude === "number";
 }
 
-/** Adds external ratings to a restaurant, a list of them, or the `results` / `restaurants` list of a response. */
-export function attachExternalRatings(payload: unknown): unknown {
+/**
+ * A response as everyone sees it: people's corrections and external ratings on a restaurant, a list of
+ * them, or the `results` / `restaurants` list of a response. Lists lose the places that have closed.
+ */
+export function presentRestaurants(payload: unknown, edits: EditSnapshot): unknown {
   if (Array.isArray(payload)) {
-    return payload.map((item) => (isRestaurantLike(item) ? withExternalRating(item) : item));
+    return payload.flatMap((item) => {
+      if (!isRestaurantLike(item)) return [item];
+      const { restaurant, closed } = edits.place(item);
+      return closed ? [] : [withExternalRating(restaurant)];
+    });
   }
   if (!payload || typeof payload !== "object") return payload;
-  if (isRestaurantLike(payload)) return withExternalRating(payload);
+  if (isRestaurantLike(payload)) return withExternalRating(edits.place(payload).restaurant);
   const record = payload as Record<string, unknown>;
   let changed: Record<string, unknown> | undefined;
   for (const key of ["results", "restaurants"]) {
     if (Array.isArray(record[key])) {
       changed ??= { ...record };
-      changed[key] = attachExternalRatings(record[key]);
+      changed[key] = presentRestaurants(record[key], edits);
     }
   }
   return changed ?? payload;
 }
+
+/** Searches for any place to eat, not for a name. */
+const GENERIC_QUERIES = ["vegan", "vegà", "restaurant", "restaurants", "bar", "cafe", "food", "menjar"];
+
+type SearchQuery = { q?: string; latitude?: string; longitude?: string; radius?: string; bbox?: string };
+
+/** The restaurants added by people that answer a search and that no provider has returned. */
+export function addedMatches(query: SearchQuery, found: unknown[], edits: EditSnapshot): RestaurantCandidate[] {
+  const text = query.q?.trim().toLowerCase() ?? "";
+  const generic = GENERIC_QUERIES.includes(text);
+  const words = normalizeVenueName(text).split(" ").filter(Boolean);
+  const bbox = query.bbox?.split(",").map(Number);
+  const latitude = query.latitude ? Number(query.latitude) : NaN;
+  const longitude = query.longitude ? Number(query.longitude) : NaN;
+  const hasLocation = Number.isFinite(latitude) && Number.isFinite(longitude);
+  const reach = generic ? Number(query.radius) || 5_000 : NEARBY_KM * 1_000;
+
+  return edits.added().filter((place) => {
+    const shown = edits.place(place).restaurant;
+    if (bbox?.length === 4 && bbox.every(Number.isFinite)) {
+      const [west, south, east, north] = bbox as [number, number, number, number];
+      if (place.longitude < west || place.longitude > east || place.latitude < south || place.latitude > north) return false;
+    } else if (hasLocation) {
+      if (haversineMeters(latitude, longitude, place.latitude, place.longitude) > reach) return false;
+    } else if (generic) {
+      return false;
+    }
+    if (!generic) {
+      const target = normalizeVenueName(`${shown.name} ${shown.address}`);
+      if (words.length === 0 || !words.every((word) => target.includes(word))) return false;
+    }
+    return !found.some((item) => isRestaurantLike(item) && isSamePlace(item, place));
+  });
+}
+
+/** Short, so that a correction reaches everyone soon. */
+const SHARED_DATA_CACHE = "public, max-age=60";
 
 export async function restaurantRoutes(
   app: FastifyInstance,
@@ -581,46 +638,50 @@ export async function restaurantRoutes(
   const verifyToken = options.verifyToken ?? createTokenVerifier();
   const knownRestaurants = options.knownRestaurants ?? new KnownRestaurants();
 
-  // Every restaurant these routes return gets its external rating, whatever provider found it.
-  app.addHook("preSerialization", async (request, _reply, payload) =>
-    request.url.startsWith("/v1/restaurants") ? attachExternalRatings(payload) : payload,
-  );
+  const communityEdits = options.communityEdits ?? createCommunityEdits();
+  const currentEdits = (request: FastifyRequest) =>
+    communityEdits.current((error) => request.log.error({ error }, "Community edits could not be read"));
+
+  // Every restaurant these routes return gets people's corrections and its external rating, whatever
+  // provider found it. The search cache and the known restaurants keep what the provider said.
+  app.addHook("preSerialization", async (request, _reply, payload) => {
+    if (!request.url.startsWith("/v1/restaurants")) return payload;
+    const edits = await currentEdits(request);
+    if (request.routeOptions.url !== "/v1/restaurants/search" || !Array.isArray(payload)) {
+      return presentRestaurants(payload, edits);
+    }
+    const query = request.query as SearchQuery;
+    const added = addedMatches(query, payload, edits);
+    const byName = !GENERIC_QUERIES.includes(query.q?.trim().toLowerCase() ?? "");
+    return presentRestaurants(byName ? [...added, ...payload] : [...payload, ...added], edits);
+  });
+
+  /** Saves a change, or says why it could not. It does not send the answer: awaiting a Fastify reply gives undefined. */
+  async function saveEdit(request: FastifyRequest, edit: NewCommunityEdit) {
+    try {
+      if (await communityEdits.add(edit)) return undefined;
+    } catch (error) {
+      request.log.error({ error, placeId: edit.place.id }, "Community edit could not be saved");
+      return { status: 503, code: "EDIT_NOT_SAVED", message: "Your change could not be saved. Please try again." };
+    }
+    return {
+      status: 429,
+      code: "DAILY_LIMIT",
+      message: `You have reached the limit of ${DAILY_EDIT_LIMIT} changes a day. Please try again tomorrow.`,
+    };
+  }
 
   // Restaurant menu endpoint
   app.get<{ Params: { id: string } }>("/v1/restaurants/:id/menu", async (request, reply) => {
-    const rawId = request.params.id;
-    const cleanId = rawId.replace(/^(?:featured-|curated-)/, "");
-
-    // 1. Check curated menus first
-    const curated = CURATED_MENUS[cleanId] || CURATED_MENUS[rawId];
-    if (curated) {
-      reply.header("Cache-Control", "public, max-age=3600, s-maxage=7200");
-      return curated;
-    }
-
-    // 2. Check menu cache
-    if (restaurantMenuCache) {
-      const dummyCandidate: RestaurantCandidate = {
-        id: cleanId,
-        name: "",
-        address: "",
-        latitude: 0,
-        longitude: 0,
-        mapUrl: "",
-        provider: "curated",
-      };
-      let cached: CachedRestaurantMenu | undefined;
-      try {
-        cached = await restaurantMenuCache.get(dummyCandidate);
-        if (!cached && rawId !== cleanId) cached = await restaurantMenuCache.get({ ...dummyCandidate, id: rawId });
-      } catch (error) {
-        request.log.warn({ error }, "Shared menu cache read failed");
+    try {
+      const shared = await findSharedMenu(request.params.id, restaurantMenuCache, await currentEdits(request));
+      if (!shared?.curated) usageCounters.increment(shared ? "menus.cache.hit" : "menus.cache.miss");
+      if (shared) {
+        reply.header("Cache-Control", SHARED_DATA_CACHE);
+        return shared.menu;
       }
-      usageCounters.increment(cached?.menu ? "menus.cache.hit" : "menus.cache.miss");
-      if (cached?.menu) {
-        reply.header("Cache-Control", "public, max-age=1800");
-        return cached.menu;
-      }
+    } catch (error) {
+      request.log.warn({ error }, "Shared menu cache read failed");
     }
 
     return reply.code(404).send({
@@ -655,7 +716,7 @@ export async function restaurantRoutes(
   }>(
     "/v1/restaurants/curated",
     async (request, reply) => {
-      reply.header("Cache-Control", "public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400");
+      reply.header("Cache-Control", SHARED_DATA_CACHE);
       const latitude = Number(request.query.latitude);
       const longitude = Number(request.query.longitude);
       const limit = Math.min(Math.max(Number(request.query.limit) || 20, 1), 50);
@@ -664,7 +725,10 @@ export async function restaurantRoutes(
         Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
 
       // The starting view of the home page and the map: featured places only.
-      const activeCurated = CURATED_RESTAURANTS.filter((r) => r.isFeatured && !isPermanentlyClosedVenue(r));
+      const edits = await currentEdits(request);
+      const activeCurated = CURATED_RESTAURANTS.filter(
+        (r) => edits.place(r).restaurant.isFeatured && !isPermanentlyClosedVenue(r),
+      );
 
       if (!hasLocation) {
         return activeCurated.slice(0, limit).map((r) => ({
@@ -696,6 +760,17 @@ export async function restaurantRoutes(
       }));
     },
   );
+
+  // The app carries the curated places with it: this is what people have changed about them.
+  app.get("/v1/restaurants/curated/changes", async (request, reply) => {
+    reply.header("Cache-Control", SHARED_DATA_CACHE);
+    const edits = await currentEdits(request);
+    const changed = CURATED_RESTAURANTS.filter((venue) => edits.hasEdits(venue));
+    return {
+      closed: changed.filter((venue) => edits.place(venue).closed).map(({ id }) => id),
+      restaurants: changed,
+    };
+  });
 
   // Restaurant search endpoint
   app.get<{
@@ -814,7 +889,7 @@ export async function restaurantRoutes(
           }
         }
       }
-      const isGenericQuery = ["vegan", "vegà", "restaurant", "restaurants", "bar", "cafe", "food", "menjar"].includes(query.trim().toLowerCase());
+      const isGenericQuery = GENERIC_QUERIES.includes(query.trim().toLowerCase());
       const commaParts = query.split(",").map((part) => part.trim()).filter(Boolean);
       const hasExplicitCity = Boolean(request.query.near?.trim() || commaParts.length > 1 || inferredTextNear);
       
@@ -1727,26 +1802,14 @@ export async function restaurantRoutes(
     },
   );
 
-  // Restaurant by ID lookup endpoint: GET /v1/restaurants/:id
-  app.get<{ Params: { id: string } }>("/v1/restaurants/:id", async (request, reply) => {
-    const { id } = request.params;
-    if (!id || !id.trim()) {
-      return reply.code(400).send({
-        code: "INVALID_RESTAURANT_ID",
-        message: "Restaurant ID is required.",
-      });
-    }
-
-    const cleanId = decodeURIComponent(id.trim());
-
-    // Check tombstone status in System of Record
-    const venueStore = getVenueStore();
-    if (await venueStore.isTombstone(cleanId)) {
-      return reply.code(404).send({
-        code: "RESTAURANT_CLOSED",
-        message: "This establishment is permanently closed.",
-      });
-    }
+  /** What the providers say about a place, without people's corrections. */
+  async function lookupRestaurant(
+    cleanId: string,
+    edits: EditSnapshot,
+    log: FastifyBaseLogger,
+  ): Promise<RestaurantCandidate | undefined> {
+    const added = edits.added().find((restaurant) => restaurant.id === cleanId);
+    if (added) return added;
 
     // 1. Check curated restaurants first
     const curated = CURATED_RESTAURANTS.find(
@@ -1838,7 +1901,7 @@ export async function restaurantRoutes(
           }
         }
       } catch (err) {
-        request.log.warn({ err }, "Nominatim lookup failed for restaurant id");
+        log.warn({ err }, "Nominatim lookup failed for restaurant id");
       }
     }
 
@@ -1908,31 +1971,16 @@ export async function restaurantRoutes(
             }
           }
         } catch (err) {
-          request.log.warn({ err }, "Geoapify place details failed");
+          log.warn({ err }, "Geoapify place details failed");
         }
       }
     }
 
-    return reply.code(404).send({
-      code: "RESTAURANT_NOT_FOUND",
-      message: "Restaurant could not be found.",
-    });
-  });
+    return undefined;
+  }
 
-  // Community edit / correction submission endpoint
-  app.post<{
-    Params: { id: string };
-    Body: {
-      name?: string;
-      address?: string;
-      websiteUrl?: string;
-      openingHours?: string;
-      isVegan?: boolean;
-      isVegetarian?: boolean;
-      permanentlyClosed?: boolean;
-      notes?: string;
-    };
-  }>("/v1/restaurants/:id/edit", { config: { rateLimit: { max: 50, timeWindow: "1 hour" } } }, async (request, reply) => {
+  // Restaurant by ID lookup endpoint: GET /v1/restaurants/:id
+  app.get<{ Params: { id: string } }>("/v1/restaurants/:id", async (request, reply) => {
     const { id } = request.params;
     if (!id || !id.trim()) {
       return reply.code(400).send({
@@ -1941,6 +1989,28 @@ export async function restaurantRoutes(
       });
     }
 
+    const cleanId = decodeURIComponent(id.trim());
+    const closed = () =>
+      reply.code(404).send({
+        code: "RESTAURANT_CLOSED",
+        message: "This establishment is permanently closed.",
+      });
+
+    // Check tombstone status in System of Record
+    if (await getVenueStore().isTombstone(cleanId)) return closed();
+
+    const edits = await currentEdits(request);
+    const restaurant = await lookupRestaurant(cleanId, edits, request.log);
+    if (restaurant) return edits.place(restaurant).closed ? closed() : restaurant;
+
+    return reply.code(404).send({
+      code: "RESTAURANT_NOT_FOUND",
+      message: "Restaurant could not be found.",
+    });
+  });
+
+  // Community edit / correction submission endpoint. Only the fields that change are sent.
+  app.post<{ Params: { id: string }; Body: unknown }>("/v1/restaurants/:id/edit", { config: { rateLimit: { max: 50, timeWindow: "1 hour" } } }, async (request, reply) => {
     const user = await authenticateRequest(request, verifyToken);
     if (!user) {
       return reply.code(401).send({
@@ -1949,49 +2019,40 @@ export async function restaurantRoutes(
       });
     }
 
-    const edit = request.body || {};
-    if (edit.websiteUrl !== undefined && edit.websiteUrl !== "" && !isHttpsUrl(edit.websiteUrl)) {
+    const parsed = restaurantEditRequestSchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      const badWebsite = parsed.error.issues.some((issue) => issue.path[0] === "websiteUrl");
       return reply.code(400).send({
-        code: "INVALID_WEBSITE_URL",
-        message: "Website URL must be a valid https:// address.",
+        code: badWebsite ? "INVALID_WEBSITE_URL" : "INVALID_EDIT",
+        message: badWebsite ? "The website must be a valid https:// address." : "Some of the details are not valid.",
       });
     }
-    request.log.info({ restaurantId: id, userId: user.id, edit }, "Received community restaurant edit");
+    const { name, address, websiteUrl, openingHours, isVegan, isVegetarian, permanentlyClosed, notes } = parsed.data;
 
-    const venueStore = getVenueStore();
-    if (edit.permanentlyClosed) {
-      const { closed } = await venueStore.reportVenueClosed(id, user.id, edit.notes || "Reported closed by community");
-      return {
-        success: true,
-        closed,
-        message: closed
-          ? "Restaurant marked as permanently closed."
-          : "Report saved. The restaurant closes when a second person reports it.",
-      };
+    const id = request.params.id.trim();
+    const place = knownRestaurants.get(id) ?? (await lookupRestaurant(id, await currentEdits(request), request.log));
+    if (!place) {
+      return reply.code(404).send({
+        code: "RESTAURANT_NOT_FOUND",
+        message: "We could not check this restaurant, so your change was not saved. Please try again later.",
+      });
     }
 
-    const existing = await venueStore.getVenue(id);
-    if (existing) {
-      await venueStore.saveVenue(
-        {
-          ...existing,
-          name: edit.name || existing.name,
-          address: edit.address || existing.address,
-          websiteUrl: edit.websiteUrl || existing.websiteUrl,
-          openingHours: edit.openingHours || existing.openingHours,
-          // One account can lower what a place claims, never raise it.
-          isVegan: edit.isVegan === false ? false : existing.isVegan,
-          isVegetarian: edit.isVegetarian === false ? false : existing.isVegetarian,
-        },
-        user.id,
-        "DETAILS_EDITED",
-      );
+    let diet: PlaceDiet | undefined;
+    if (isVegan) diet = "vegan";
+    else if (isVegetarian) diet = "vegetarian";
+    else if (isVegan === false && isVegetarian === false) diet = "veg_friendly";
+    // Whoever reports that a place has closed says nothing about the rest.
+    const changes: EditChanges = permanentlyClosed ? { closed: true } : { name, address, websiteUrl, openingHours, diet };
+    if (Object.values(changes).every((value) => value === undefined)) {
+      return reply.code(400).send({ code: "NOTHING_CHANGED", message: "You have not changed anything." });
     }
 
-    return {
-      success: true,
-      message: "Restaurant edit registered successfully.",
-    };
+    const failure = await saveEdit(request, { place, userId: user.id, changes, note: notes });
+    if (failure) return reply.code(failure.status).send({ code: failure.code, message: failure.message });
+
+    const { restaurant, closed } = (await currentEdits(request)).place(place);
+    return { success: true, closed, restaurant: withExternalRating(restaurant) };
   });
 
   // Restaurant resolve endpoint
@@ -2073,108 +2134,79 @@ export async function restaurantRoutes(
     }
   });
 
-  // Custom user-added restaurant creation endpoint
-  app.post<{
-    Body: {
-      name: string;
-      address?: string;
-      websiteUrl?: string;
-      latitude?: number;
-      longitude?: number;
-    };
-  }>("/v1/restaurants/custom", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request, reply) => {
-    const rawName = request.body?.name?.trim();
-    if (!rawName || rawName.length < 2) {
+  // Adds a restaurant for everyone. The address must be on the map: a guessed position would send people elsewhere.
+  app.post<{ Body: unknown }>("/v1/restaurants/custom", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request, reply) => {
+    const user = await authenticateRequest(request, verifyToken);
+    if (!user) {
+      return reply.code(401).send({ code: "AUTH_REQUIRED", message: "Sign in to add a restaurant." });
+    }
+
+    const parsed = addRestaurantRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
       return reply.code(400).send({
-        code: "NAME_REQUIRED",
-        message: "Enter the restaurant name.",
+        code: "INVALID_RESTAURANT",
+        message: "Enter the restaurant's name and its address.",
+      });
+    }
+    const { name, address } = parsed.data;
+    let websiteUrl = parsed.data.websiteUrl;
+    if (websiteUrl && !/^https?:\/\//i.test(websiteUrl)) websiteUrl = `https://${websiteUrl}`;
+    if (websiteUrl && !isHttpsUrl(websiteUrl)) {
+      return reply.code(400).send({ code: "INVALID_WEBSITE_URL", message: "The website must be a valid https:// address." });
+    }
+
+    let found: { lat: string; lon: string; display_name: string; address?: NominatimAddress } | undefined;
+    try {
+      await waitForNominatim();
+      const url = new URL("https://nominatim.openstreetmap.org/search");
+      url.search = new URLSearchParams({ q: address, format: "jsonv2", limit: "1", addressdetails: "1" }).toString();
+      const response = await fetch(url.toString(), {
+        headers: {
+          "User-Agent":
+            process.env.NOMINATIM_USER_AGENT ??
+            process.env.OFF_USER_AGENT ??
+            "VeganTools/0.1 (https://nilsduran.github.io)",
+          Accept: "application/json",
+        },
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (!response.ok) throw new Error(`Nominatim search failed (${response.status}).`);
+      [found] = (await response.json()) as [typeof found];
+    } catch (error) {
+      request.log.warn({ error }, "Nominatim geocoding failed for an added restaurant");
+      return reply.code(503).send({
+        code: "ADDRESS_SEARCH_UNAVAILABLE",
+        message: "The address could not be checked, so the restaurant was not added. Please try again later.",
+      });
+    }
+    // Without a street the point would be the middle of the town.
+    if (!found?.address?.road && !found?.address?.pedestrian && !found?.address?.square && !found?.address?.footway) {
+      return reply.code(422).send({
+        code: "ADDRESS_NOT_FOUND",
+        message: "This address is not on the map. Check the street, the number and the town.",
       });
     }
 
-    const rawAddress = request.body?.address?.trim() || "";
-    let rawWebsite = request.body?.websiteUrl?.trim();
-    if (rawWebsite && !/^https?:\/\//i.test(rawWebsite)) {
-      rawWebsite = `https://${rawWebsite}`;
-    }
-
-    let lat = Number(request.body?.latitude);
-    let lon = Number(request.body?.longitude);
-    let formattedAddress = rawAddress;
-
-    if (rawAddress) {
-      try {
-        await waitForNominatim();
-        const url = new URL("https://nominatim.openstreetmap.org/search");
-        url.search = new URLSearchParams({
-          q: rawAddress,
-          format: "jsonv2",
-          limit: "1",
-          addressdetails: "1",
-        }).toString();
-
-        const geoRes = await fetch(url.toString(), {
-          headers: {
-            "User-Agent":
-              process.env.NOMINATIM_USER_AGENT ??
-              process.env.OFF_USER_AGENT ??
-              "VeganTools/0.1 (https://nilsduran.github.io)",
-            Accept: "application/json",
-          },
-          signal: AbortSignal.timeout(5_000),
-        });
-
-        if (geoRes.ok) {
-          const data = (await geoRes.json()) as Array<{
-            lat: string;
-            lon: string;
-            display_name: string;
-            address?: {
-              road?: string;
-              house_number?: string;
-              city?: string;
-              town?: string;
-              village?: string;
-            };
-          }>;
-          if (data.length > 0 && data[0]) {
-            lat = Number(data[0].lat);
-            lon = Number(data[0].lon);
-            const city = data[0].address?.city || data[0].address?.town || data[0].address?.village;
-            formattedAddress = cleanShortAddress(
-              data[0].display_name,
-              data[0].address?.road,
-              data[0].address?.house_number,
-              city,
-            );
-          }
-        }
-      } catch (geoErr) {
-        request.log.warn({ geoErr }, "Nominatim geocoding failed for custom restaurant");
+    const place = { id: `custom-${randomUUID()}`, name, latitude: Number(found.lat), longitude: Number(found.lon) };
+    const existing = [...CURATED_RESTAURANTS, ...(await currentEdits(request)).added()].find((venue) => isSamePlace(venue, place));
+    if (existing) {
+      if ((await currentEdits(request)).place(existing).closed) {
+        return reply.code(409).send({ code: "RESTAURANT_CLOSED", message: "This establishment is permanently closed." });
       }
+      return existing;
     }
 
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-      lat = 41.3851;
-      lon = 2.1734;
-    }
-
-    if (!formattedAddress) {
-      formattedAddress = "Barcelona";
-    }
-
-    const id = `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-    const candidate: RestaurantCandidate = {
-      id,
-      name: rawName,
-      address: formattedAddress,
-      latitude: lat,
-      longitude: lon,
-      websiteUrl: rawWebsite && isPlausibleOfficialWebsite(rawWebsite) ? rawWebsite : undefined,
-      mapUrl: `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`,
-      provider: "custom",
-      isFeatured: false,
-    };
-
-    return reply.code(201).send(candidate);
+    const failure = await saveEdit(request, {
+      place,
+      userId: user.id,
+      changes: {
+        added: true,
+        address: nominatimShortAddress(found.address, found.display_name),
+        websiteUrl: websiteUrl || undefined,
+      },
+    });
+    if (failure) return reply.code(failure.status).send({ code: failure.code, message: failure.message });
+    const added = (await currentEdits(request)).added().find((restaurant) => restaurant.id === place.id);
+    return reply.code(201).send(added);
   });
 }

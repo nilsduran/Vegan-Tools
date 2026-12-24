@@ -78,14 +78,14 @@ describe("verified authentication", () => {
 
     const anonymous = await app.inject({
       method: "POST",
-      url: "/v1/restaurants/rest-1/edit",
+      url: "/v1/restaurants/asante-bcn/edit",
       payload: { permanentlyClosed: true },
     });
     expect(anonymous.statusCode).toBe(401);
 
     const forged = await app.inject({
       method: "POST",
-      url: "/v1/restaurants/rest-1/edit",
+      url: "/v1/restaurants/asante-bcn/edit",
       headers: { authorization: `Bearer ${forgedToken("user-1")}` },
       payload: { permanentlyClosed: true },
     });
@@ -94,7 +94,7 @@ describe("verified authentication", () => {
     for (const websiteUrl of ["javascript:alert(1)", "http://example.com", "not a url"]) {
       const badUrl = await app.inject({
         method: "POST",
-        url: "/v1/restaurants/rest-1/edit",
+        url: "/v1/restaurants/asante-bcn/edit",
         headers: { authorization: "Bearer valid-token" },
         payload: { websiteUrl },
       });
@@ -103,7 +103,7 @@ describe("verified authentication", () => {
 
     const ok = await app.inject({
       method: "POST",
-      url: "/v1/restaurants/rest-1/edit",
+      url: "/v1/restaurants/asante-bcn/edit",
       headers: { authorization: "Bearer valid-token" },
       payload: { websiteUrl: "https://example.com" },
     });

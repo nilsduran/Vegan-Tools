@@ -29,6 +29,8 @@ export const PRIMARY_FILTERS: FilterDefinition[] = [
     icon: <VeganBadgeIcon size={17} />,
     match: (c) => {
       const name = c.name.toLowerCase();
+      // People's corrections win over the name and the tags.
+      if (c.isVegan === false) return false;
       return Boolean(
         c.isVegan ||
           c.tags?.includes("vegan") ||
@@ -48,6 +50,7 @@ export const PRIMARY_FILTERS: FilterDefinition[] = [
     icon: <VegetarianBadgeIcon size={17} />,
     match: (c) => {
       const name = c.name.toLowerCase();
+      if (c.isVegetarian === false) return false;
       return Boolean(
         c.isVegetarian ||
           c.tags?.includes("vegetarian") ||

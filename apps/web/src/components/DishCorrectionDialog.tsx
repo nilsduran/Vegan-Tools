@@ -4,12 +4,15 @@ import { LoaderCircle, Pencil, X, Check } from "lucide-react";
 import { t, tx, useLanguage } from "../i18n";
 import { localizeGeneratedText } from "../generated-i18n";
 import { submitDishFeedback } from "../api";
+import { useAuth } from "../auth";
 import { useDialog } from "../utils/dialog";
+import { saveErrorText } from "../utils/saveError";
 
 export function DishCorrectionDialog({
   item,
   menuId,
   token,
+  restaurantId,
   isOpen,
   onClose,
   onSuccess,
@@ -17,11 +20,14 @@ export function DishCorrectionDialog({
   item: MenuItem;
   menuId: string;
   token?: string;
+  /** Whose menu it is. Without it, only this copy of the menu can be corrected. */
+  restaurantId?: string;
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (updatedItem: MenuItem) => void;
 }) {
   const language = useLanguage();
+  const { user } = useAuth();
   const [verdict, setVerdict] = useState<DietVerdict>(item.verdict);
   const [targetModification, setTargetModification] = useState<
     "vegan" | "vegetarian" | "none"
@@ -33,6 +39,7 @@ export function DishCorrectionDialog({
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState<{ item: MenuItem; shared: boolean }>();
 
   useEffect(() => {
     setVerdict(item.verdict);
@@ -47,7 +54,12 @@ export function DishCorrectionDialog({
     setError("");
   }, [item, isOpen, language]);
 
-  const dialogRef = useDialog(isOpen, onClose);
+  // The menu changes when this closes, so that the dialog can first say who sees the correction.
+  const close = () => {
+    if (saved) onSuccess(saved.item);
+    onClose();
+  };
+  const dialogRef = useDialog(isOpen, close);
 
   if (!isOpen) return null;
 
@@ -65,15 +77,13 @@ export function DishCorrectionDialog({
           rawNote,
           targetModification:
             targetModification === "none" ? undefined : targetModification,
+          restaurantId,
         },
         token,
       );
-      onSuccess(response.updatedDish);
-      onClose();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not submit dish correction.",
-      );
+      setSaved({ item: response.updatedDish, shared: response.shared });
+    } catch (error) {
+      setError(saveErrorText(error));
     } finally {
       setIsSubmitting(false);
     }
@@ -90,14 +100,35 @@ export function DishCorrectionDialog({
           <button
             type="button"
             className="icon-button"
-            onClick={onClose}
+            onClick={close}
             aria-label={tx("Close")}
           >
             <X />
           </button>
         </header>
 
+        {saved ? (
+          <div className="modal-form">
+            <p role="status">
+              {saved.shared
+                ? tx("Saved. Everyone will see the change.")
+                : tx("Saved only in your copy of this menu.")}
+            </p>
+            <footer className="modal-footer">
+              <button type="button" className="primary-button" onClick={close}>
+                {tx("Close")}
+              </button>
+            </footer>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="modal-form">
+          {restaurantId && (
+            <p style={{ margin: 0, fontSize: "0.88rem", color: "var(--text-secondary)" }}>
+              {user
+                ? tx("Your changes are for everyone. You can make up to 20 a day.")
+                : tx("Sign in so that everyone sees your correction.")}
+            </p>
+          )}
           <div className="form-group">
             <label htmlFor="dish-correction-verdict">{tx("Dietary verdict")}</label>
             <select
@@ -176,6 +207,7 @@ export function DishCorrectionDialog({
             </button>
           </footer>
         </form>
+        )}
       </div>
     </div>
   );

@@ -20,6 +20,16 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **La valoració que es toca a la fitxa passa al diàleg.** **(Nils)** Si ja hi ha una ressenya, el diàleg s'obre amb el seu text i la seva puntuació, perquè n'hi ha una per local i desar-la en blanc l'esborrava. **(deduït)**
 - **«Edita la ressenya i visita» obre l'última visita**, amb la data, els plats i les etiquetes que tenia. Per apuntar-ne una de nova es toquen les fulles. **(Nils)** Abans n'apuntava una amb la data d'avui, encara que només es corregís una falta. Primer posa al dia el diari, perquè la visita pot ser d'un altre dispositiu. **(deduït)**
 - **Pendent (#56)**: les etiquetes encara no arriben al compte ni es veuen enlloc. Si s'inicia sessió amb Google, la pàgina es recarrega i la valoració tocada es perd.
+## 2026-12-24 — Les correccions i els restaurants afegits són per a tothom
+
+- **Qualsevol compte pot fer qualsevol canvi tot sol**: tancar un local, dir que és vegà o corregir un plat cap amunt o cap avall. De moment gairebé no hi ha usuaris, i esperar una segona persona ho aturava tot. **(Nils)** Substitueix la regla dels dos comptes per tancar (22 i 23-12-2026) i la que es va aprovar per dir que un local és vegà. **S'accepta** que un sol compte pugui crear un fals «vegà» fins que es desfaci. Quan hi hagi més gent, s'ha de tornar a mirar.
+- **Cada canvi és una fila de `community_edits` que no es reescriu mai**, i el que es veu es calcula: per a cada camp guanya l'últim canvi. Així es pot desfer un canvi o tots els d'un compte (`docs/backup.md`). Límit de 20 al dia per compte. No hi ha tauler de moderació ni reputació. **(Nils)**
+- **No es corregeix la dada del proveïdor, es posa a sobre en respondre.** Per això el web que dona una persona no compta com a conegut, i un local que la gent diu que és vegà no fa que l'analitzador doni per vegans tots els plats: això només ho fan els curats. **(deduït)**
+- **Escriure «vegà» al nom d'un local no el fa vegà**: cal dir-ho a la classificació. **(deduït)**
+- **Afegir un local demana compte i una adreça amb carrer que es trobi al mapa.** Abans, si fallava, se n'inventava un només en aquell navegador. **(deduït)**
+- **La web ja no desa cap correcció al navegador**, i només diu «desat» quan l'API ho confirma. Els tancaments que s'havien indicat abans (al navegador o a `venue_closure_reports`, que es queda sense ús) no es copien: cal tornar-los a indicar. **(deduït)**
+- **En esborrar un compte**, els seus canvis es queden, sense autor ni nota. **(deduït)**
+- **Els productes escanejats van a part** ([issue 90](https://github.com/nilsduran/Vegan-Tools/issues/90)), però la taula ja els admet perquè només calgui executar una migració. **(Nils)**
 
 ---
 

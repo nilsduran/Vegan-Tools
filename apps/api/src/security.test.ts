@@ -135,16 +135,6 @@ describe("security", () => {
     await app.close();
   });
 
-  it("closes a place only when two accounts report it", async () => {
-    const { app } = await testApp();
-    const report = (headers: typeof ana) =>
-      app.inject({ method: "POST", url: "/v1/restaurants/node-987654/edit", headers, payload: { permanentlyClosed: true } });
-    expect((await report(ana)).json()).toMatchObject({ closed: false });
-    expect((await report(ana)).json()).toMatchObject({ closed: false });
-    expect((await report(biel)).json()).toMatchObject({ closed: true });
-    await app.close();
-  });
-
   it("never lets one account's evidence make a product more permissive", async () => {
     const { app, repo } = await testApp();
     const send = (ingredientsText: string) =>

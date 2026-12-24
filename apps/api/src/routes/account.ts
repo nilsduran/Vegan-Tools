@@ -3,12 +3,14 @@
  * @description The signed-in user's own account: export everything we hold about them
  * (GDPR portability) and delete it for good (right to erasure).
  *
- * Deletion removes reviews, diary visits and the Top 4, then the Supabase Auth user.
+ * Deletion removes reviews, diary visits and the Top 4, then the Supabase Auth user. Corrections to
+ * restaurants stay for everyone, without the account's id or notes.
  * If any step fails the request fails, so the app never tells someone their data is
  * gone while it is still stored.
  */
 
 import type { FastifyInstance } from "fastify";
+import type { CommunityEdits } from "../community-edits.js";
 import type { RestaurantReviewStore } from "../restaurant-review-store.js";
 import type { RestaurantVisitStore } from "../restaurant-visit-store.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
@@ -20,6 +22,7 @@ export type AuthUserDeleter = (userId: string) => Promise<void>;
 export interface AccountRoutesOptions {
   reviewStore: RestaurantReviewStore;
   visitStore: RestaurantVisitStore;
+  communityEdits: CommunityEdits;
   verifyToken?: TokenVerifier;
   deleteAuthUser?: AuthUserDeleter;
 }
@@ -37,7 +40,7 @@ export function createAuthUserDeleter(): AuthUserDeleter {
 }
 
 export async function accountRoutes(app: FastifyInstance, options: AccountRoutesOptions) {
-  const { reviewStore, visitStore } = options;
+  const { reviewStore, visitStore, communityEdits } = options;
   const verifyToken = options.verifyToken ?? createTokenVerifier();
   const deleteAuthUser = options.deleteAuthUser ?? createAuthUserDeleter();
 
@@ -47,10 +50,11 @@ export async function accountRoutes(app: FastifyInstance, options: AccountRoutes
       return reply.code(401).send({ code: "UNAUTHORIZED", message: "Authentication required." });
     }
     try {
-      const [reviews, visits, top4] = await Promise.all([
+      const [reviews, visits, top4, corrections] = await Promise.all([
         reviewStore.getUserReviews(user.id),
         visitStore.getUserVisits(user.id),
         visitStore.getUserTop4(user.id),
+        communityEdits.store.listByUser(user.id),
       ]);
       return {
         exportedAt: new Date().toISOString(),
@@ -58,6 +62,7 @@ export async function accountRoutes(app: FastifyInstance, options: AccountRoutes
         reviews,
         visits,
         top4,
+        corrections,
       };
     } catch (error) {
       request.log.error({ error }, "Failed to export account data");
@@ -73,6 +78,7 @@ export async function accountRoutes(app: FastifyInstance, options: AccountRoutes
     try {
       const deletedReviews = await reviewStore.deleteUserReviews(user.id);
       const deletedVisits = await visitStore.deleteUserData(user.id);
+      await communityEdits.store.forgetUser(user.id);
       await deleteAuthUser(user.id);
       return { ok: true, deletedReviews, deletedVisits };
     } catch (error) {

@@ -16,6 +16,7 @@ vi.mock("../api.js", () => ({
   getRecentRestaurantMenus: vi.fn().mockResolvedValue([]),
   getMenuDraft: vi.fn(),
   getRestaurantMenu: vi.fn().mockResolvedValue(null),
+  getCuratedChanges: vi.fn().mockResolvedValue({ closed: [], restaurants: [] }),
   getRestaurantById: vi.fn().mockResolvedValue(null),
   getApproximateLocation: vi.fn().mockResolvedValue({
     latitude: 41.3879,
