@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Filter, RotateCcw } from "lucide-react";
 import { tx, useLanguage, type CatalanPhraseKey } from "../i18n";
-import { findCuratedMenu, type RestaurantCandidate } from "@vegan-tools/domain";
+import { findCuratedMenu, getRestaurantDiet, type RestaurantCandidate } from "@vegan-tools/domain";
 import { glyphForEmoji } from "../utils/cuisine-glyph";
 import { CuisineGlyph } from "./CuisineGlyph";
 import { RatingLeafMark } from "./Rating";
@@ -30,22 +30,8 @@ export const PRIMARY_FILTERS: FilterDefinition[] = [
     id: "vegan",
     labelKey: "Vegan",
     icon: <VeganBadgeIcon size={17} />,
-    match: (c) => {
-      const name = c.name.toLowerCase();
-      // People's corrections win over the name and the tags.
-      if (c.isVegan === false) return false;
-      return Boolean(
-        c.isVegan ||
-          c.tags?.includes("vegan") ||
-          name.includes("vegan") ||
-          name.includes("vegà") ||
-          name.includes("vegano") ||
-          name.includes("vegana") ||
-          name.includes("plant based") ||
-          name.includes("plant-based") ||
-          name.includes("100% vegetal"),
-      );
-    },
+    // The same reading as the label and the pin: a name is not proof.
+    match: (c) => getRestaurantDiet(c) === "all_vegan",
   },
   {
     id: "vegetarian",
@@ -77,8 +63,7 @@ export const CATEGORY_FILTERS: FilterDefinition[] = [
       const tags = c.tags ?? [];
       const cuisine = (c.cuisine ?? "").toLowerCase();
       return Boolean(
-        c.isVegan ||
-          c.isVegetarian ||
+        getRestaurantDiet(c) ||
           tags.some((t) => t.includes("vegan") || t.includes("vegetarian") || t.includes("plant")) ||
           cuisine.includes("vegan") ||
           cuisine.includes("vegetarian") ||

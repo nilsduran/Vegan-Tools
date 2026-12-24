@@ -200,9 +200,10 @@ In safety-critical dietary classification, **a false positive is dangerous**. De
 ### How vegan a restaurant is
 - **Curated catalog** (`packages/domain/src/data/featured/`): 100 % vegan by contract (`npm run audit:pins`).
 - **OpenStreetMap**: `diet:vegan=only` (or a cuisine that is just `vegan`) is a 100 % vegan place; `diet:vegan=yes` or `limited` only means vegan options (`vegan_options` tag). Same for `diet:vegetarian`.
+- **Name of the place**: never makes it 100 % vegan. "Vegan" in a name is at most a hint of vegan options.
 - **Inheriting curated data**: a search result is the curated venue only with the same name (ignoring accents and punctuation) within 300 m (`findCuratedVenue`, `apps/api/src/curated-restaurants.ts`).
 - **Menu analysis**: the "100 % vegan restaurant" context (every dish vegan, no dish review, cached for everyone) applies only to curated venues (`trustedRestaurantDiet`), never to what a client sends. A pasted link or QR code gets it when the address is a curated venue's own domain (`curatedWebsiteDiet`).
-- **Web**: list label, detail badge and pin colour share one reading (`apps/web/src/utils/diet.ts`).
+- **Web**: list label, map panel badge, pin colour and the "Vegan" filter share one reading (`getRestaurantDiet`, `packages/domain/src/restaurant-diet.ts`).
 
 ### Strict Evidence Hierarchy
 When evaluating product packages, barcode registries, and restaurant menus, sources are prioritized in strict descending order:

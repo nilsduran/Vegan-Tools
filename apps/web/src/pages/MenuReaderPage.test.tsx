@@ -165,16 +165,17 @@ describe("MenuReaderPage Form UI", () => {
       longitude: 2.1812,
       mapUrl: "https://maps.google.com",
       provider: "curated",
+      isVegan: true,
     };
     const options: RestaurantCandidate = {
       id: "osm-N-77",
-      name: "Bar Options",
+      name: "Bar Vegan Options",
       address: "Carrer Gran, 1, Barcelona",
       latitude: 41.387,
       longitude: 2.17,
       mapUrl: "https://www.openstreetmap.org",
       provider: "openstreetmap",
-      tags: ["restaurant", "vegan_options"],
+      tags: ["restaurant"],
     };
     vi.mocked(api.searchRestaurants).mockResolvedValue([vegan, options]);
 
@@ -189,7 +190,7 @@ describe("MenuReaderPage Form UI", () => {
     fireEvent.click(screen.getByRole("button", { name: /search restaurants/i }));
 
     const veganRow = (await screen.findByText("Hanai Vegana")).closest("li") as HTMLElement;
-    const optionsRow = screen.getByText("Bar Options").closest("li") as HTMLElement;
+    const optionsRow = screen.getByText("Bar Vegan Options").closest("li") as HTMLElement;
     expect(veganRow.textContent).toContain("100% Vegan");
     expect(optionsRow.textContent).toContain("Veg-friendly");
     expect(optionsRow.textContent).not.toContain("100% Vegan");
@@ -204,7 +205,7 @@ describe("MenuReaderPage Form UI", () => {
     await waitFor(() => expect(screen.queryByRole("heading", { name: /Pastisseria Artesanal/i })).toBeNull());
     expect(screen.getByTestId("location-search").textContent).not.toContain("menu=1");
     // The search is still there, as it was before opening the menu.
-    expect(screen.getByText("Bar Options")).toBeDefined();
+    expect(screen.getByText("Bar Vegan Options")).toBeDefined();
   });
 
   it.each(["featured-tgn-veggiesseria", "tgn-veggiesseria"])(
