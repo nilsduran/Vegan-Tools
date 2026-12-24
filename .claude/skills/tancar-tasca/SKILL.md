@@ -51,3 +51,4 @@ Les regles són a `AGENTS.md` §4.1. La descripció de la PR porta `Closes #n` (
 2. Digues a en Nils què ha canviat, què s'ha comprovat i què no, i si la PR es fusionarà sola o què l'atura.
 3. Si la CI falla, arregla-ho a la mateixa branca; la fusió automàtica continua activada.
 4. Un cop fusionada, fes la neteja. Si el canvi toca l'API, executa el workflow «Production smoke test» quan Render hagi acabat de desplegar; si no, ja corre sol dos cops al dia.
+5. Si no queda res pendent, recomana arxivar el xat («Arxivar xats», `AGENTS.md` §4.1). Mentre la PR no s'hagi fusionat, encara no: digues que es podrà arxivar quan ho faci.
