@@ -10,6 +10,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — Cada xat comença amb `main` al dia
+
+- **Per què.** Un xat obert en una carpeta endarrerida llegeix instruccions i tauler antics, i una norma escrita a `AGENTS.md` tampoc li arriba. **(Nils ho va plantejar i ha aprovat la solució)**
+- **`npm run feina`**, que ja s'executa en començar cada xat, fa `git fetch` i avança la carpeta només si és a `main` i no té canvis (`--ff-only`). En una altra branca només diu quants commits falten. Avisa si han canviat les instruccions o les dependències.
+- **No executa `npm ci`**: podria trencar un servidor o unes proves en marxa. **(deduït)**
+- **Cada branca integra `main`** en reprendre la feina i abans de la PR, perquè els conflictes surtin aviat i la CI provi el codi que es fusionarà. **(Nils)** Es descarta que GitHub ho exigeixi (`strict`): cada fusió obligaria a actualitzar totes les altres PR i a repetir-ne la CI. **(deduït)**
+- **Els conflictes d'aquest registre es resolen sols** (`merge=union` a `.gitattributes`): git conserva les entrades de totes dues branques. Val perquè aquí només s'hi afegeix. Al web de GitHub encara pot sortir com a conflicte, fins que la branca integra `main`. **(deduït)**
+- **S'accepta** que els fitxers de la carpeta principal canviïn mentre un altre xat hi llegeix: la feina es fa en worktrees.
+
+---
+
 ## 2026-12-24 — Revisió dels 130 locals curats: en queden 100
 
 - **Encàrrec.** Trobar quins locals curats han tancat, s'han mogut o ja no són vegans, i decidir-ho amb una taula. En Nils ha aprovat totes les propostes. **(Nils)** Fonts consultades els dies 23 i 24-12-2026. La base són la guia Spinach («Fully vegan», que no mostra els locals tancats que s'hi van buscar) i, a Barcelona, Barcelona Veg Friendly; la resta, el web de cada local i premsa local. HappyCow, Tripadvisor i Wanderlog s'han fet servir per saber si un local és obert, on és i si és vegà, sense copiar-ne valoracions ni textos; per a Cat Tuong, Bloom Sushi i part de Pequín són l'única font.

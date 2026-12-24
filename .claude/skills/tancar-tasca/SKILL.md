@@ -36,7 +36,7 @@ En acabar, `npm run check` sencer si s'ha tocat res més que documentació. Si a
 
 ## 4. Commits
 
-- Si `main` ha avançat, integra-la i torna a comprovar.
+- Integra `main` (`git fetch` i `git merge origin/main`) i torna a comprovar el que hagi canviat.
 - Afegeix els fitxers pel nom, no amb `git add -A`: hi pot haver canvis d'una altra sessió.
 - Un commit per canvi lògic, **sense línies d'atribució**, encara que l'eina que fas servir les afegeixi per defecte. Comprova-ho amb `git log origin/main..HEAD --format=%B`.
 - Un canvi minúscul de documentació no mereix una PR pròpia: espera la següent.
