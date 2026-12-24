@@ -7,20 +7,22 @@
 import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
 import type { EditedPlace, EditSnapshot } from "./community-edits.js";
 import { CURATED_MENUS } from "./curated-menus.js";
-import { CURATED_RESTAURANTS, trustedRestaurantDiet } from "./curated-restaurants.js";
+import { CURATED_RESTAURANTS, curatedVenueOf } from "./curated-restaurants.js";
 import type { CachedRestaurantMenu, RestaurantMenuCache } from "./restaurant-menu-cache.js";
 
 /**
- * A cached menu as everyone sees it. Nothing when it was read believing that the place was vegan or
- * vegetarian and someone has said since that it is not: every dish would still be marked as such.
+ * A saved menu as everyone sees it. Nothing when it was read believing that the place was vegan, as
+ * the curated ones are, and someone has said since that it is not: every dish would still say so.
  */
 export function asShared(entry: CachedRestaurantMenu, edits: EditSnapshot): CachedRestaurantMenu | undefined {
-  const { restaurant, loweredAt } = edits.place(entry.restaurant);
-  const assumed = trustedRestaurantDiet(entry.restaurant);
-  if (loweredAt && Date.parse(loweredAt) > Date.parse(entry.savedAt) && (assumed.isVegan || assumed.isVegetarian)) {
-    return undefined;
-  }
-  return { ...entry, restaurant, menu: edits.menu(entry.restaurant, entry.menu) };
+  const venue = curatedVenueOf(entry.restaurant);
+  const { loweredAt } = venue ? edits.place(venue) : {};
+  if (loweredAt && Date.parse(loweredAt) > Date.parse(entry.savedAt)) return undefined;
+  return {
+    ...entry,
+    restaurant: edits.place(entry.restaurant).restaurant,
+    menu: edits.menu(entry.restaurant, entry.menu),
+  };
 }
 
 /** `known`, when given, also finds the menu saved for the same place with another provider's id. Throws when the cache cannot be read. */
@@ -44,7 +46,8 @@ export async function findSharedMenu(
   const curated = CURATED_MENUS[cleanId] || CURATED_MENUS[id];
   if (curated) {
     const place = CURATED_RESTAURANTS.find((venue) => venue.id === id || venue.id === cleanId) ?? unknownPlace;
-    return { place, menu: edits.menu(place, curated), curated: true };
+    const shared = asShared({ restaurant: place, menu: curated, savedAt: curated.createdAt }, edits);
+    return shared && { place, menu: shared.menu, curated: true };
   }
 
   const entry =

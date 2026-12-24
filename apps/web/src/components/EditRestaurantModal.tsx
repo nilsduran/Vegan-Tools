@@ -22,7 +22,7 @@ import { VeganBadgeIcon, VegetarianBadgeIcon, VeganOptionsBadgeIcon } from "./Di
 
 export function EditRestaurantModal({
   isOpen,
-  restaurant,
+  restaurant: current,
   onClose,
   onSaved,
 }: {
@@ -34,6 +34,9 @@ export function EditRestaurantModal({
   const { user } = useAuth();
   const [showAuthDialog, setShowAuthDialog] = useState(false);
 
+  // As it was when the form opened: the page may load a newer copy meanwhile, and the difference
+  // between the two is not something this person changed.
+  const [restaurant] = useState(current);
   const [name, setName] = useState(restaurant.name || "");
   const [address, setAddress] = useState(restaurant.address || "");
   const [websiteUrl, setWebsiteUrl] = useState(restaurant.websiteUrl || "");

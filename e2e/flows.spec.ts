@@ -164,3 +164,19 @@ test("correct a restaurant from the map: only what the API saves is said to be s
   await expect(dialog).toBeHidden();
   await expect(page.locator(".bottom-sheet-container")).toContainText("Vegetarian");
 });
+
+test("a featured restaurant that people have closed does not stay open on the map", async ({ page }) => {
+  let answer = () => {};
+  const asked = new Promise<void>((resolve) => { answer = resolve; });
+  await mockJson(page, /\/v1\/restaurants\/curated\?/, []);
+  await page.route(/\/v1\/restaurants\/curated\/changes$/, async (route) => {
+    await asked;
+    await route.fulfill({ json: { closed: ["asante-bcn"], restaurants: [] } });
+  });
+  await mockJson(page, /\/v1\/location\/approximate/, { latitude: 40.4168, longitude: -3.7038, city: "Madrid" });
+  await page.goto("/map?place=asante-bcn");
+  const name = page.getByRole("heading", { name: "Asante" });
+  await expect(name).toBeVisible();
+  answer();
+  await expect(name).toHaveCount(0);
+});

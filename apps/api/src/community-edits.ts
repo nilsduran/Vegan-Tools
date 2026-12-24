@@ -32,7 +32,10 @@ export type PlaceDiet = (typeof DIET_LEVELS)[number];
 export type DishChanges = Pick<
   MenuItem,
   "verdict" | "reason" | "reasonCa" | "modificationNote" | "modificationNoteCa" | "modifiableTo" | "modifications"
->;
+> & {
+  /** Where it is in the menu, to tell two dishes with the same name apart. */
+  section?: string;
+};
 
 export interface EditChanges {
   name?: string;
@@ -179,7 +182,20 @@ export class SupabaseCommunityEditStore implements CommunityEditStore {
 }
 
 /** "Canelons d'espinacs" and "canelons d espinacs" are the same dish. */
-export const dishKey = normalizeVenueName;
+export const dishKey = (name: string) => normalizeVenueName(name) || name.trim();
+
+const sectionKey = (section: MenuDraft["sections"][number]) => dishKey(section.name);
+
+/** The section a dish is in, as `DishChanges` keeps it. */
+export function sectionOf(menu: MenuDraft, dishId: string): string | undefined {
+  const section = menu.sections.find(({ items }) => items.some(({ id }) => id === dishId));
+  return section && sectionKey(section);
+}
+
+function dietLevel(restaurant: RestaurantCandidate): number {
+  const diet = getRestaurantDiet(restaurant);
+  return diet === "all_vegan" ? 2 : diet === "vegetarian" ? 1 : 0;
+}
 
 export interface ShownPlace {
   restaurant: RestaurantCandidate;
@@ -193,7 +209,11 @@ export class EditSnapshot {
   private readonly byId = new Map<string, CommunityEdit[]>();
   private readonly byName = new Map<string, CommunityEdit[]>();
 
-  constructor(private readonly edits: CommunityEdit[]) {
+  /** `complete` is false when the changes could not be read: then nothing can be taken for granted. */
+  constructor(
+    readonly edits: CommunityEdit[],
+    readonly complete = true,
+  ) {
     const push = (map: Map<string, CommunityEdit[]>, key: string, edit: CommunityEdit) => {
       const list = map.get(key);
       if (list) list.push(edit);
@@ -223,9 +243,9 @@ export class EditSnapshot {
     if (edits.length === 0) return { restaurant: base, closed: false };
 
     const shown: RestaurantCandidate = { ...base };
-    const diet = getRestaurantDiet(base);
-    const baseLevel = diet === "all_vegan" ? 2 : diet === "vegetarian" ? 1 : 0;
+    const baseLevel = dietLevel(base);
     let level = baseLevel;
+    let dietSaid = false;
     let loweredAt: string | undefined;
     let closed = false;
 
@@ -235,6 +255,7 @@ export class EditSnapshot {
         const claimed = DIET_LEVELS.indexOf(changes.diet);
         if (claimed < level) loweredAt = createdAt;
         level = claimed;
+        dietSaid = true;
       }
       if (changes.added) continue;
       if (changes.name) shown.name = changes.name;
@@ -246,7 +267,14 @@ export class EditSnapshot {
       }
     }
 
-    // Always explicit: writing "vegan" in a name is not saying that the place is.
+    if (!dietSaid) {
+      // Writing "vegan" in a name is not saying that the place is.
+      if (dietLevel(shown) > baseLevel) {
+        shown.isVegan = false;
+        shown.isVegetarian = baseLevel === 1;
+      }
+      return { restaurant: shown, closed };
+    }
     shown.isVegan = level === 2;
     shown.isVegetarian = level >= 1;
     if (level < 2) {
@@ -279,17 +307,24 @@ export class EditSnapshot {
 
   /** A place's menu with the dishes that people have corrected. */
   menu(place: EditedPlace, menu: MenuDraft): MenuDraft {
-    const corrections = new Map<string, DishChanges>();
-    for (const { dish, changes } of this.editsOf(place)) {
-      if (dish && changes.dish) corrections.set(dish, changes.dish);
-    }
-    if (corrections.size === 0) return menu;
+    // The last one first: it is the one that counts.
+    const corrections = this.editsOf(place).filter(({ dish, changes }) => dish && changes.dish).reverse();
+    if (corrections.length === 0) return menu;
+    const sectionsWith = (dish: string) =>
+      menu.sections.filter(({ items }) => items.some((item) => dishKey(item.originalName || item.name) === dish)).map(sectionKey);
     return {
       ...menu,
       sections: menu.sections.map((section) => ({
         ...section,
         items: section.items.map((item) => {
-          const correction = corrections.get(dishKey(item.originalName || item.name));
+          const key = dishKey(item.originalName || item.name);
+          const correction = corrections.find(({ dish, changes }) => {
+            if (dish !== key) return false;
+            const sections = sectionsWith(key);
+            if (sections.length === 1 || changes.dish?.section === sectionKey(section)) return true;
+            // Not known which of the dishes with this name it was: only a warning may reach them all.
+            return !sections.includes(changes.dish?.section ?? "") && !changes.dish?.verdict.endsWith("vegan");
+          })?.changes.dish;
           if (!correction) return item;
           const { verdict, reason, reasonCa, modificationNote, modificationNoteCa, modifiableTo, modifications } = correction;
           return { ...item, verdict, reason, reasonCa, modificationNote, modificationNoteCa, modifiableTo, modifications };
@@ -320,7 +355,7 @@ export class CommunityEdits {
       .then((edits) => new EditSnapshot(edits))
       .catch((error: unknown) => {
         onError?.(error);
-        return this.cached ?? new EditSnapshot([]);
+        return this.cached ?? new EditSnapshot([], false);
       })
       .then((snapshot) => {
         this.cached = snapshot;
@@ -338,6 +373,12 @@ export class CommunityEdits {
     const saved = await this.store.add(edit);
     // A read that started before this change does not have it.
     await this.loading;
+    if (saved) {
+      // In case it cannot be read again now: whoever made it must see it.
+      const known = this.cached?.edits ?? [];
+      const own = { ...edit, id: (known.at(-1)?.id ?? 0) + 1, createdAt: new Date().toISOString() };
+      this.cached = new EditSnapshot([...known, own], this.cached?.complete ?? false);
+    }
     this.expiresAt = 0;
     return saved;
   }

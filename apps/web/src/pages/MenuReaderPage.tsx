@@ -219,9 +219,14 @@ export function MenuReaderPage() {
         }
         const [curated, changes] = await Promise.all([
           getCuratedRestaurants(loc ? { latitude: loc.latitude, longitude: loc.longitude } : undefined),
-          getCuratedChanges().catch(() => ({ closed: [], restaurants: [] })),
+          getCuratedChanges().catch(() => ({ closed: [] as string[], restaurants: [] as RestaurantCandidate[] })),
         ]);
-        if (!cancelled && curated.length > 0) {
+        if (cancelled) return;
+        // The place of a link was opened from the copy in the app.
+        setSelectedRestaurant((open) =>
+          open && changes.closed.includes(open.id) ? undefined : (changes.restaurants.find((r) => r.id === open?.id) ?? open),
+        );
+        if (curated.length > 0 || changes.closed.length > 0 || changes.restaurants.length > 0) {
           const upToDate = [...curated, ...changes.restaurants];
           const replacedIds = new Set([...upToDate.map((c) => c.id), ...changes.closed]);
           const merged = [
@@ -346,7 +351,10 @@ export function MenuReaderPage() {
         setLoadedFromCache(true);
         openDraft(curated, restaurant.id);
         // The one in the app does not have people's corrections.
-        void getRestaurantMenu(restaurant.id).then((current) => {
+        void getRestaurantMenu(restaurant.id, () => {
+          // Someone has said that the place is no longer vegan, and this menu says that every dish is.
+          setDraft((open) => (open === curated ? undefined : open));
+        }).then((current) => {
           if (current) setDraft((open) => (open === curated ? current : open));
         });
         return;

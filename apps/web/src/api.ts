@@ -280,12 +280,14 @@ export async function getRestaurantById(id: string, onClosed?: () => void): Prom
   }
 }
 
-export async function getRestaurantMenu(id: string): Promise<MenuDraft | null> {
+/** `onNone` tells a place without a menu from an API that does not answer: both give null. */
+export async function getRestaurantMenu(id: string, onNone?: () => void): Promise<MenuDraft | null> {
   if (!id) return null;
   try {
     const response = await checkedFetch(`/v1/restaurants/${encodeURIComponent(id)}/menu`);
     return menuDraftSchema.parse(await response.json());
-  } catch {
+  } catch (error) {
+    if ((error as { code?: string }).code === "MENU_NOT_FOUND") onNone?.();
     return null;
   }
 }

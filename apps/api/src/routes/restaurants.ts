@@ -2189,7 +2189,12 @@ export async function restaurantRoutes(
 
     const place = { id: `custom-${randomUUID()}`, name, latitude: Number(found.lat), longitude: Number(found.lon) };
     const existing = [...CURATED_RESTAURANTS, ...(await currentEdits(request)).added()].find((venue) => isSamePlace(venue, place));
-    if (existing) return existing;
+    if (existing) {
+      if ((await currentEdits(request)).place(existing).closed) {
+        return reply.code(409).send({ code: "RESTAURANT_CLOSED", message: "This establishment is permanently closed." });
+      }
+      return existing;
+    }
 
     const failure = await saveEdit(request, {
       place,

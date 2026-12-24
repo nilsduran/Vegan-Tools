@@ -72,6 +72,17 @@ describe("EditRestaurantModal", () => {
     expect(localStorage).toHaveLength(0);
   });
 
+  it("does not send what changed by itself while the form was open", async () => {
+    const submit = vi.spyOn(api, "submitRestaurantEdit").mockResolvedValue({ closed: false, restaurant: bar });
+    const form = (restaurant: RestaurantCandidate) => <EditRestaurantModal isOpen restaurant={restaurant} onClose={vi.fn()} />;
+    const { rerender } = render(form({ ...bar, isVegan: true }));
+    rerender(form({ ...bar, name: "Bar Pepeta", isVegan: false, isVegetarian: false }));
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/Opening hours/), "24/7");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(submit).toHaveBeenCalledWith("node-1", { openingHours: "24/7" });
+  });
+
   it("does not send anything when nothing changed", async () => {
     const submit = vi.spyOn(api, "submitRestaurantEdit");
     const { user } = open();

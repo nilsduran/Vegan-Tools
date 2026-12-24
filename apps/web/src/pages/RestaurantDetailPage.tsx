@@ -130,7 +130,7 @@ export function RestaurantDetailPage() {
       let isClosed = false;
       getRestaurantById(id, () => {
         isClosed = true;
-        setClosed(true);
+        if (!cancelled) setClosed(true);
       })
         .then((candidate) => {
           if (candidate) {

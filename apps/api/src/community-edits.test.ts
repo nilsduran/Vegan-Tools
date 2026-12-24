@@ -10,6 +10,7 @@ import {
   type EditChanges,
   EditSnapshot,
   MemoryCommunityEditStore,
+  dishKey,
 } from "./community-edits.js";
 import { CURATED_RESTAURANTS } from "./curated-restaurants.js";
 import type { MenuAnalyzer } from "./menu-analyzer.js";
@@ -64,6 +65,35 @@ describe("what everyone sees after people's corrections", () => {
     const other = { ...bar, id: "geoapify-9", latitude: 41.4005 };
     const far = { ...bar, id: "node-2", latitude: 41.5 };
     expect(snapshot([{ closed: true }]).places([bar, other, far])).toEqual([far]);
+  });
+
+  it("does not turn what a name suggests into something people said", () => {
+    const vegan = { ...bar, name: "Vegan Friendly Café" };
+    expect(snapshot([{ address: "Carrer Nou, 2" }], vegan).place(vegan).restaurant.isVegan).toBeUndefined();
+  });
+
+  it("corrects the right dish, in any alphabet and when two have the same name", () => {
+    const dish = (id: string, name: string) => ({ ...menu.sections[0]!.items[0]!, id, name, originalName: name });
+    const ramen = { ...menu, sections: [{ id: "a", name: "Carn", items: [dish("1", "味噌ラーメン (L)"), dish("2", "豚骨ラーメン (L)"), dish("3", "Croquetes")] }, { id: "b", name: "Vegà", items: [dish("4", "Croquetes")] }] } as MenuDraft;
+    const shown = (name: string, verdict: "vegan" | "non_vegetarian", section: string) =>
+      new EditSnapshot([{ id: 1, place: bar, createdAt: "", dish: dishKey(name), changes: { dish: { verdict, reason: "", modifications: [], section: dishKey(section) } } }])
+        .menu(bar, { ...ramen, sections: ramen.sections.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, verdict: "unknown" as const })) })) })
+        .sections.flatMap(({ items }) => items.map((i) => i.verdict));
+    expect(shown("味噌ラーメン (L)", "vegan", "Carn")).toEqual(["vegan", "unknown", "unknown", "unknown"]);
+    expect(shown("Croquetes", "vegan", "Vegà")).toEqual(["unknown", "unknown", "unknown", "vegan"]);
+    // The section has another name now: only a warning reaches both.
+    expect(shown("Croquetes", "vegan", "Tapes")).toEqual(["unknown", "unknown", "unknown", "unknown"]);
+    expect(shown("Croquetes", "non_vegetarian", "Tapes")).toEqual(["unknown", "unknown", "non_vegetarian", "non_vegetarian"]);
+  });
+
+  it("shows a change to whoever made it even if the database stops answering right after", async () => {
+    const store = new MemoryCommunityEditStore();
+    const edits = new CommunityEdits(store);
+    store.list = async () => { throw new Error("down"); };
+    await edits.add({ place: bar, userId: "ana", changes: { closed: true } });
+    const current = await edits.current();
+    expect(current.place(bar).closed).toBe(true);
+    expect(current.complete).toBe(false);
   });
 
   it("keeps the last changes known when the database does not answer", async () => {
@@ -145,6 +175,46 @@ describe("correcting a restaurant for everyone", () => {
     await app.close();
   });
 
+  it("does not serve a menu read as all vegan once the place is not", async () => {
+    const { app, cache, get, post } = await testApp();
+    // Saved with another provider's id, which says nothing about the diet.
+    const same = { ...curated, id: "geoapify-77", isVegan: undefined, isVegetarian: undefined, provider: "geoapify" } as RestaurantCandidate;
+    await cache.save(same, menu);
+    expect(await get("/v1/restaurants/geoapify-77/menu")).toMatchObject({ status: "ready" });
+    expect(await get("/v1/restaurants/asante-bcn/menu")).toMatchObject({ status: "ready" });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    for (const id of [curated.id, "asante-bcn"]) await post("ana", `/v1/restaurants/${id}/edit`, { isVegan: false, isVegetarian: false });
+    expect(await get("/v1/restaurants/geoapify-77/menu")).toMatchObject({ code: "MENU_NOT_FOUND" });
+    expect(await get("/v1/restaurants/asante-bcn/menu")).toMatchObject({ code: "MENU_NOT_FOUND" });
+    await app.close();
+  });
+
+  it("does not share a menu if the place stopped being vegan while it was being read", async () => {
+    const { app, cache, post } = await testApp();
+    const save = vi.spyOn(cache, "save");
+    const read = async (during?: () => Promise<unknown>) => {
+      analyzer.analyze.mockImplementationOnce(async (draft) => {
+        await during?.();
+        return { ...draft, ...menu, id: draft.id, editToken: draft.editToken };
+      });
+      const boundary = "x";
+      const part = (name: string, value: string, extra = "") => `--${boundary}\r\nContent-Disposition: form-data; name="${name}"${extra}\r\n\r\n${value}\r\n`;
+      const { id, editToken } = (await app.inject({
+        method: "POST",
+        url: "/v1/menus/analyses",
+        headers: { ...as("ana"), "content-type": `multipart/form-data; boundary=${boundary}` },
+        payload: part("restaurant", JSON.stringify(curated)) + part("files", "Plats", '; filename="c.txt"\r\nContent-Type: text/plain') + `--${boundary}--\r\n`,
+      })).json();
+      await vi.waitFor(async () => expect((await app.inject({ url: `/v1/menus/analyses/${id}?token=${editToken}` })).json().status).toBe("ready"));
+    };
+    await read();
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await read(() => post("biel", `/v1/restaurants/${curated.id}/edit`, { isVegan: false, isVegetarian: false }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(save).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
   it("never says that a change is saved when it is not", async () => {
     const { app, store, post } = await testApp();
     const url = `/v1/restaurants/${curated.id}/edit`;
@@ -180,6 +250,9 @@ describe("correcting a restaurant for everyone", () => {
     expect(await found("q=restaurant&latitude=41.401&longitude=2.101&radius=1000")).toBe(true);
     expect(await found("q=restaurant&latitude=41.5&longitude=2.3&radius=1000")).toBe(false);
     expect(await found("q=raco%20nou&latitude=52.5&longitude=13.4")).toBe(false);
+    await post("biel", `/v1/restaurants/${id}/edit`, { permanentlyClosed: true });
+    stubNominatim([street]);
+    expect((await post("ana", "/v1/restaurants/custom", place)).json()).toMatchObject({ code: "RESTAURANT_CLOSED" });
     await app.close();
   }, 30_000);
 
