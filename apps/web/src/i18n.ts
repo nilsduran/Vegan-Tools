@@ -1093,8 +1093,8 @@ export const caPhrases = {
   "Closed now": "Tancat ara",
   "Updating menu...": "Actualitzant la carta...",
   "Your data could not be exported. Please try again.": "No s'han pogut exportar les teves dades. Torna-ho a provar.",
-  "Your account could not be deleted. Nothing has been removed; please try again.":
-    "No s'ha pogut eliminar el compte. No s'ha esborrat res; torna-ho a provar.",
+  "Your account could not be fully deleted. Please try again.":
+    "No s'ha pogut eliminar del tot el compte. Torna-ho a provar.",
   "Create your Vegan Tools profile": "Crea el teu perfil a Vegan Tools",
   "Personalize alerts and filters": "Personalitza alertes i filtres",
   "Dining Diary": "Diari de visites",
