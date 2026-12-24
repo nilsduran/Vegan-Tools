@@ -8,6 +8,7 @@
     "websiteUrl": "https://casaalbets.cat",
     "mapUrl": "https://www.openstreetmap.org/?mlat=42.0645&mlon=1.5476#map=17/42.0645/1.5476",
     "provider": "curated",
+    "lastChecked": "2026-12-24",
     "cuisine": "fine_dining",
     "tags": ["vegan", "fine_dining", "gastronomic", "km0", "organic", "hotel_restaurant", "featured"],
     "isVegan": true,

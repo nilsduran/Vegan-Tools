@@ -566,6 +566,21 @@
       }
     ]
   },
+  "lon-en-root": {
+    "rating": 5,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/en-root-clapham-17594/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
   "lon-gauthier": {
     "rating": 4.5,
     "weight": 5,
@@ -938,6 +953,21 @@
         "source": "spinach",
         "sourceName": "Spinach Guide",
         "sourceUrl": "https://spinach.guide/venues/ain-soph-journey-shinjuku-73378/",
+        "rating": 4.7,
+        "rawAverage": 4.7,
+        "capturedAt": "2026-12-13"
+      }
+    ]
+  },
+  "tok-farm-cafe": {
+    "rating": 4.7,
+    "weight": 5,
+    "votes": 0,
+    "sources": [
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/marugoto-vegan-dining-asakusa-73950/",
         "rating": 4.7,
         "rawAverage": 4.7,
         "capturedAt": "2026-12-13"
