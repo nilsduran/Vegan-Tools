@@ -14,7 +14,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 - **Problema**: a MadMad, «Calamares rebozados» sortia «No vegà». Des de la fitxa del local ja es dona per vegà, però en enganxar-ne l'enllaç (o llegir-ne el QR) ningú deia de quin restaurant era, i s'analitzava com qualsevol altre. **(Nils: si el local és vegà, els plats també)**
 - **Ara** l'adreça es compara amb el domini propi dels locals curats. No compten les xarxes socials ni una pàgina dins del web d'un altre (Souls és una parada d'un mercat que també ven carn). **(deduït)**
-- **No canvia** el que es va decidir el 21-12-2026: només compten els locals curats. Els vegans que no ho són continuen oberts al roadmap.
+- **No canvia** el que es va decidir el 21-12-2026: només compten els locals curats. Els vegans fora del catàleg són la [issue 54](https://github.com/nilsduran/Vegan-Tools/issues/54).
 
 ---
 

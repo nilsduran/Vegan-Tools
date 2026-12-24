@@ -64,6 +64,8 @@ describe("curatedWebsiteDiet: whose website a pasted link is", () => {
   it("recognises the own domain of a curated vegan venue, on any page", () => {
     expect(curatedWebsiteDiet("https://www.madmadvegan.com")).toEqual({ isVegan: true });
     expect(curatedWebsiteDiet("https://madmadvegan.com/carta.pdf")).toEqual({ isVegan: true });
+    // Listed as vrutal.es/ca, its home page in Catalan.
+    expect(curatedWebsiteDiet("https://vrutal.es/es/menu")).toEqual({ isVegan: true });
   });
 
   it("says nothing about other websites, look-alike domains, markets and social networks", () => {
@@ -73,6 +75,8 @@ describe("curatedWebsiteDiet: whose website a pasted link is", () => {
       "https://not-madmadvegan.com/",
       // Souls is a curated stall inside a food market that also sells meat.
       "https://torvehallernekbh.dk/stade/another-stall",
+      // The website of a restaurant group, where only one of them is curated.
+      "https://ts-restaurant.jp/another",
       "https://www.instagram.com/some.restaurant/",
       "not a url",
     ]) expect(curatedWebsiteDiet(url), url).toEqual({});

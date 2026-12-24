@@ -19,6 +19,9 @@ function host(url: string | undefined): string | undefined {
   }
 }
 
+/** A home page, maybe in one language: "/" or "/ca". */
+const HOME_PATH = /^\/(?:[a-z]{2}\/?)?$/;
+
 /**
  * The diet of the curated venue whose own domain this is. A pasted link or a QR code does not say
  * which restaurant it belongs to. Only venues that own the whole domain count: a page inside a
@@ -26,7 +29,7 @@ function host(url: string | undefined): string | undefined {
  */
 export function curatedWebsiteDiet(url: string): { isVegan?: boolean } {
   const venues = CURATED_RESTAURANTS.filter(
-    ({ websiteUrl }) => websiteUrl && new URL(websiteUrl).pathname === "/" && host(websiteUrl) === host(url),
+    ({ websiteUrl }) => websiteUrl && HOME_PATH.test(new URL(websiteUrl).pathname) && host(websiteUrl) === host(url),
   );
   return venues.length > 0 && venues.every((venue) => venue.isVegan) ? { isVegan: true } : {};
 }
