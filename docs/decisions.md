@@ -35,6 +35,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — Un idioma que no sabem llegir no és «Probablement vegà»
+
+- **Problema**: una etiqueta fotografiada en portuguès amb «queijo, ovo, leite» sortia «Probablement vegà», i una d'alemanya amb «Eier» també. La IA només transcriu les etiquetes; el veredicte és de les regles, que no coneixien aquestes paraules. **(comprovat al codi; va sortir d'una pregunta d'en Nils sobre els idiomes)**
+- **Portuguès afegit** perquè moltes etiquetes d'aquí són en castellà i portuguès. Afegir tots els idiomes de la font es descarta: xoquen massa entre ells («polvo» és pop en portuguès i pols en castellà) i el lèxic viatja al navegador. **(deduït)**
+- **La resta d'idiomes, «Desconegut»**, amb una llista curta de paraules corrents i no amb un detector d'idioma. Un envàs en deu idiomes es llegeix pels que cobrim. **(deduït)**
+- **No es demana a la IA que jutgi les etiquetes.** Podria ajudar amb els altres idiomes, però vol canviar el prompt i avaluar-ho amb quota. **(deduït)**
+
+---
+
 ## 2026-12-24 — Branques, PR i fusió automàtica per defecte
 
 - **Una sola versió de cada cosa.** El pla, qui fa què i com es treballa estaven repartits i no quedava clara la visió global. **(Nils)** Les normes de branques i PR queden només a `AGENTS.md` §4.1; les skills hi remeten.
