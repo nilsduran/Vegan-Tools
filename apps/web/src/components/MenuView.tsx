@@ -17,16 +17,17 @@ import {
 } from "@vegan-tools/domain";
 import {
   BookOpen,
-  Egg,
+  CircleHelp,
+  CircleX,
   ExternalLink,
   Info,
   Leaf,
   LoaderCircle,
   MessageSquareWarning,
   Pencil,
-  Sparkles,
+  RefreshCw,
+  Sprout,
   Upload,
-  Utensils,
   Wrench,
 } from "lucide-react";
 import { t, tx, useLanguage } from "../i18n";
@@ -40,6 +41,7 @@ import { DishCorrectionDialog } from "./DishCorrectionDialog";
 import { RestaurantNotesDialog } from "./RestaurantNotesDialog";
 
 import { useLifestyle } from "../lifestyle";
+import "../carta.css";
 
 type DietFilter = "vegan" | "vegetarian" | "non_vegan";
 type Modification = { target: "vegan" | "vegetarian"; note: string; noteCa?: string };
@@ -52,6 +54,13 @@ function verdictGroup(verdict: DietVerdict): DietFilter | "unknown" {
   if (verdict === "non_vegetarian") return "non_vegan";
   return "unknown";
 }
+
+const GROUP_TAG = {
+  vegan: { className: "", Icon: Leaf },
+  vegetarian: { className: "diet-tag--vegetarian", Icon: Sprout },
+  non_vegan: { className: "diet-tag--not-vegan", Icon: CircleX },
+  unknown: { className: "diet-tag--unknown", Icon: CircleHelp },
+};
 
 function verdictLabel(verdict: DietVerdict) {
   if (verdict === "probably_vegan") return t("probablyVegan");
@@ -268,8 +277,8 @@ export function MenuView({
     Icon: typeof Leaf;
   }> = [
     { value: "vegan", label: t("vegan"), Icon: Leaf },
-    { value: "vegetarian", label: t("vegetarian"), Icon: Egg },
-    { value: "non_vegan", label: tx("Non-vegan"), Icon: Utensils },
+    { value: "vegetarian", label: t("vegetarian"), Icon: Sprout },
+    { value: "non_vegan", label: tx("Non-vegan"), Icon: CircleX },
   ];
 
   const communityNotes = language === "ca" && menu.communityNotesCa?.trim()
@@ -293,10 +302,7 @@ export function MenuView({
     <div className={reading ? "menu-view menu-view--reading" : "menu-view"}>
       <header className={`public-menu-heading${showTitle ? "" : " public-menu-heading--compact"}`}>
         {showTitle && (
-          <>
-            <p className="menu-eyebrow">{language === "ca" ? "Carta" : "Menu"}</p>
-            <h1>{menu.restaurantName || (language === "ca" ? "Carta del restaurant" : "Restaurant menu")}</h1>
-          </>
+          <h1>{menu.restaurantName || (language === "ca" ? "Carta del restaurant" : "Restaurant menu")}</h1>
         )}
         {freshness && !freshness.stale && (
           <p className="menu-freshness">
@@ -338,11 +344,11 @@ export function MenuView({
             {onRefreshFromSource && (
               <button
                 type="button"
-                className="menu-sub-action-button menu-sub-action-button--highlight"
+                className="menu-sub-action-button"
                 onClick={onRefreshFromSource}
                 disabled={isRefreshing}
               >
-                {isRefreshing ? <LoaderCircle className="spin" /> : <Sparkles />}
+                {isRefreshing ? <LoaderCircle className="spin" /> : <RefreshCw />}
                 <span>{isRefreshing ? tx("Updating menu...") : tx("Update menu")}</span>
               </button>
             )}
@@ -384,12 +390,12 @@ export function MenuView({
           {menu.id && menu.sourceFiles && menu.sourceFiles.length > 0 && onUpdateMenu && !unfinished && (
             <button
               type="button"
-              className="menu-sub-action-button menu-sub-action-button--highlight"
+              className="menu-sub-action-button"
               onClick={() => void handleReanalyze()}
               disabled={isReanalyzing}
               title={tx("Re-extract dishes from the saved menu files using advanced high-accuracy AI")}
             >
-              {isReanalyzing ? <LoaderCircle className="spin" /> : <Sparkles />}
+              {isReanalyzing ? <LoaderCircle className="spin" /> : <RefreshCw />}
               <span>{isReanalyzing ? tx("Reanalyzing...") : tx("Reanalyze (Pro AI)")}</span>
             </button>
           )}
@@ -406,7 +412,7 @@ export function MenuView({
         </div>
 
         {reanalyzeError && (
-          <div className="error-banner" role="alert" style={{ margin: "0.75rem auto 0", maxWidth: "600px" }}>
+          <div className="error-banner" role="alert">
             {reanalyzeError}
           </div>
         )}
@@ -496,7 +502,7 @@ export function MenuView({
             {tx("Dishes are missing, and the vegan ones could not be checked.")}
           </p>
           {onEditSources && (
-            <button type="button" className="menu-sub-action-button menu-sub-action-button--highlight" onClick={onEditSources}>
+            <button type="button" className="menu-sub-action-button" onClick={onEditSources}>
               <Upload />
               <span>{tx("Upload the menu")}</span>
             </button>
@@ -519,13 +525,14 @@ export function MenuView({
         <div className="empty-state">{tx("Select a diet to show matching dishes.")}</div>
       )}
 
-      <div className="menu-paper">
+      <div>
         {sections.map((section) => (
           <section key={section.id} className="menu-section">
             <h2>{displaySectionName(section, language)}</h2>
             <div className="menu-dish-list">
               {section.items.map((item) => {
                 const group = verdictGroup(item.verdict);
+                const GroupIcon = GROUP_TAG[group].Icon;
                 const reasonOpen = openReasons.has(item.id);
                 const extractedDescription =
                   item.description.trim() || descriptionFromReason(item.reason);
@@ -549,22 +556,8 @@ export function MenuView({
                 return (
                   <article key={item.id} className={`menu-dish menu-dish-${group}`}>
                     <div className="menu-dish-heading">
-                      <div>
-                        <h3>{displayItemName(item, displayText.name, language)}</h3>
-                      </div>
-                      <div className="menu-dish-heading-right">
-                        {item.price.trim() && <strong>{item.price}</strong>}
-                        <button
-                          type="button"
-                          className="icon-button edit-dish-button"
-                          disabled={unfinished}
-                          onClick={() => setEditingItem(item)}
-                          aria-label={`${tx("Correct dish")}: ${displayItemName(item, displayText.name, language)}`}
-                          title={tx("Correct dish or add note")}
-                        >
-                          <Pencil />
-                        </button>
-                      </div>
+                      <h3>{displayItemName(item, displayText.name, language)}</h3>
+                      {item.price.trim() && <strong>{item.price}</strong>}
                     </div>
 
                     {displayText.description && (
@@ -574,7 +567,8 @@ export function MenuView({
                     )}
 
                     <div className="menu-dish-meta">
-                      <span className={`menu-diet-label menu-diet-label-${group}`}>
+                      <span className={`menu-diet-label menu-diet-label-${group} diet-tag ${GROUP_TAG[group].className}`}>
+                        <GroupIcon size={17} aria-hidden="true" />
                         {!item.checking
                           ? verdictLabel(item.verdict)
                           : reading ? tx("Being checked") : tx("Not checked")}
@@ -613,10 +607,21 @@ export function MenuView({
                           </span>
                         )
                       )}
+                      <span className="menu-dish-tools">
+                        <button
+                          type="button"
+                          className="icon-button"
+                          disabled={unfinished}
+                          onClick={() => setEditingItem(item)}
+                          aria-label={`${tx("Correct dish")}: ${displayItemName(item, displayText.name, language)}`}
+                          title={tx("Correct dish or add note")}
+                        >
+                          <Pencil size={19} aria-hidden="true" />
+                        </button>
                       {classificationReason && (
                         <button
                           type="button"
-                          className="menu-info-button"
+                          className="icon-button"
                           aria-label={`${tx("Show the reason")}: ${displayItemName(item, displayText.name, language)}`}
                           aria-expanded={reasonOpen}
                           onClick={() =>
@@ -628,9 +633,10 @@ export function MenuView({
                             })
                           }
                         >
-                          <Info />
+                          <Info size={19} aria-hidden="true" />
                         </button>
                       )}
+                      </span>
                     </div>
 
                     {showAdaptable && modifications.map((entry) => (

@@ -314,7 +314,6 @@ export function BarcodeCamera({ onDetected, onPhoto }: { onDetected: (value: str
               <button
                 type="button"
                 className="secondary-button"
-                style={{ fontSize: "0.82rem", padding: "0.4rem 0.75rem", gap: "0.35rem" }}
                 onClick={() => setShowPermissionModal(true)}
               >
                 <HelpCircle size={15} aria-hidden="true" />
@@ -324,7 +323,6 @@ export function BarcodeCamera({ onDetected, onPhoto }: { onDetected: (value: str
             <button
               type="button"
               className="secondary-button"
-              style={{ fontSize: "0.82rem", padding: "0.4rem 0.75rem", gap: "0.35rem" }}
               onClick={() => setRetryCount((prev) => prev + 1)}
             >
               <RefreshCw size={15} aria-hidden="true" />
@@ -355,12 +353,12 @@ export function BarcodeCamera({ onDetected, onPhoto }: { onDetected: (value: str
     }
   };
 
-  // No aiming box: the reader scans the whole picture, and a box only made
-  // people think the code had to fit inside it.
+  // The reader scans the whole picture: the corners (CSS) are only a guide, wide and with nothing dimmed.
   return (
     <>
     <div className="camera-frame">
       <video ref={videoRef} muted playsInline aria-label={tx("Camera")} />
+      <p className="camera-hint">{tx("Point at the barcode")}</p>
       {onPhoto && (
         <button
           type="button"
@@ -393,7 +391,7 @@ export function BarcodeCamera({ onDetected, onPhoto }: { onDetected: (value: str
       )}
     </div>
     {onPhoto && (
-      <p className="muted camera-caption">{tx("Codes are read by themselves. For anything else (a label, clothing…), take a photo.")}</p>
+      <p className="muted camera-caption">{tx("For anything else (a label, clothing…), take a photo.")}</p>
     )}
     </>
   );

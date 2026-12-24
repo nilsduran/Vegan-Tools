@@ -5,27 +5,27 @@
  * menu trigger actions, and community review threads.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 import {
   Bookmark,
+  Car,
   Check,
   Clock,
   Copy,
   ExternalLink,
+  Footprints,
   FolderPlus,
   Globe,
   Heart,
   Info,
-  Leaf,
   LoaderCircle,
   MapPin,
   Navigation,
   Pencil,
   Share2,
   Upload,
-  User,
   Utensils,
   X,
 } from "lucide-react";
@@ -52,42 +52,9 @@ import { ListSelectModal } from "./ListSelectModal";
 import { EditRestaurantModal } from "./EditRestaurantModal";
 import { AuthDialog } from "./AuthDialog";
 import { useAuth } from "../auth";
-import { VeganBadgeIcon, VegetarianBadgeIcon, VeganOptionsBadgeIcon } from "./DietIcons";
+import { DietTag } from "./DietTag";
+import { Rating } from "./Rating";
 import { getRestaurantDiet } from "../utils/diet";
-
-export function getDietBadge(restaurant: RestaurantCandidate): {
-  type: "all_vegan" | "vegetarian" | "vegan_options";
-  label: string;
-  icon: ReactNode;
-  className: string;
-} | undefined {
-  const diet = getRestaurantDiet(restaurant);
-  if (diet === "all_vegan") {
-    return {
-      type: "all_vegan",
-      label: tx("100% Vegan"),
-      icon: <VeganBadgeIcon size={16} />,
-      className: "badge-all-vegan",
-    };
-  }
-  if (diet === "vegetarian") {
-    return {
-      type: "vegetarian",
-      label: tx("Vegetarian"),
-      icon: <VegetarianBadgeIcon size={16} />,
-      className: "badge-vegetarian",
-    };
-  }
-  if (diet === "vegan_options") {
-    return {
-      type: "vegan_options",
-      label: tx("Veg-friendly"),
-      icon: <VeganOptionsBadgeIcon size={15} />,
-      className: "badge-vegan-options",
-    };
-  }
-  return undefined;
-}
 
 // Extract cuisine tags from restaurant cuisine, tags, notes or name (each distinct category gets its own tag)
 export function getCuisineTags(restaurant: RestaurantCandidate): Array<{ icon: string; label: string }> {
@@ -275,9 +242,11 @@ export function RestaurantDetailPane({
     };
   }, [hasRealGps, userCoords, restaurant.latitude, restaurant.longitude]);
 
-  const badge = getDietBadge(restaurant);
+  const diet = getRestaurantDiet(restaurant);
   const cuisineTags = getCuisineTags(restaurant);
 
+  const [brokenPhoto, setBrokenPhoto] = useState<string>();
+  const photo = restaurant.imageUrl !== brokenPhoto ? restaurant.imageUrl : undefined;
   const [loadingMenu, setLoadingMenu] = useState(false);
   const [isLikedState, setIsLikedState] = useState(() => Boolean(user) && isLiked(restaurant.id));
   const [isWantToGoState, setIsWantToGoState] = useState(() => Boolean(user) && isWantToGo(restaurant.id));
@@ -380,94 +349,85 @@ export function RestaurantDetailPane({
 
   return (
     <div className="restaurant-detail-pane" role="region" aria-label={restaurant.name}>
-      <header className="detail-pane-header">
-        <div className="detail-pane-titles">
-          <div className="detail-badges-row">
-            {badge && (
-              <span className={`vegan-status-badge ${badge.className}`}>
-                <span aria-hidden="true" style={{ marginRight: "0.25rem", fontSize: "0.95rem" }}>
-                  {badge.icon}
-                </span>
-                <span>{badge.label}</span>
-              </span>
-            )}
-            {cuisineTags.map((cuisine) => (
-              <span key={cuisine.label} className="cuisine-badge">
-                <span aria-hidden="true" style={{ marginRight: "0.25rem" }}>{cuisine.icon}</span>
-                <span>{tx(cuisine.label)}</span>
-              </span>
-            ))}
-          </div>
+      {photo && <img className="detail-photo" src={photo} alt="" onError={() => setBrokenPhoto(photo)} />}
+      <button
+        type="button"
+        className="detail-pane-close"
+        onClick={onClose}
+        aria-label={tx("Close")}
+        title={tx("Close")}
+      >
+        <X size={22} aria-hidden="true" />
+      </button>
+
+      <div className="detail-pane-body">
+        <header className="detail-heading">
           <h2>
-            <Link
-              to={`/restaurant/${encodeURIComponent(restaurant.id)}`}
-              className="detail-pane-title-link"
-              title={tx("View full details")}
-            >
+            <Link to={`/restaurant/${encodeURIComponent(restaurant.id)}`} title={tx("View full details")}>
               {restaurant.name}
             </Link>
           </h2>
-        </div>
-        <button
-          type="button"
-          className="detail-pane-close"
-          onClick={onClose}
-          aria-label={tx("Close")}
-          title={tx("Close")}
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
-      </header>
-
-      <div className="detail-pane-body">
-        {/* Transit estimate badge if GPS is enabled */}
-        {transit && (
-          <div className={`detail-transit-banner ${transit.mode}`}>
-            <span className="transit-mode-icon">
-              {transit.mode === "walking" ? "🚶" : "🚗"}
-            </span>
-            <div className="transit-info">
-              <strong>{transit.formattedDuration}</strong>
-              <span>({transit.formattedDistance} {transit.mode === "walking" ? tx("a peu") : tx("en cotxe")})</span>
-            </div>
-          </div>
+          {restaurant.rating ? <Rating value={restaurant.rating} /> : null}
+        </header>
+        {cuisineTags.length > 0 && (
+          <p className="detail-cuisines">{cuisineTags.map((cuisine) => tx(cuisine.label)).join(" · ")}</p>
         )}
 
-        {/* Address with click-to-copy */}
+        <div className="detail-tags">
+          {diet && <DietTag diet={diet} />}
+          <span className="detail-saves">
+            <button
+              type="button"
+              className="icon-button detail-like"
+              onClick={handleToggleLiked}
+              title={tx("Liked")}
+              aria-label={tx("Liked")}
+              aria-pressed={isLikedState}
+            >
+              <Heart size={21} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={handleToggleWantToGo}
+              title={tx("Want to go")}
+              aria-label={tx("Want to go")}
+              aria-pressed={isWantToGoState}
+            >
+              <Bookmark size={21} aria-hidden="true" />
+            </button>
+            <button type="button" className="icon-button" onClick={handleOpenLists} title={tx("Lists")} aria-label={tx("Lists")}>
+              <FolderPlus size={21} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => void handleShare()}
+              title={copiedShare ? tx("Copied!") : tx("Share")}
+              aria-label={copiedShare ? tx("Copied!") : tx("Share")}
+            >
+              {copiedShare ? <Check size={21} aria-hidden="true" /> : <Share2 size={21} aria-hidden="true" />}
+            </button>
+          </span>
+        </div>
+
         {restaurant.address && (
-          <div
-            className="detail-info-row clickable-address-row"
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
+            className="detail-info-row"
             aria-label={`${tx("Copy address")}: ${shortAddress(restaurant.address)}`}
-            onClick={handleCopyAddress}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" && event.key !== " ") return;
-              event.preventDefault();
-              void handleCopyAddress();
-            }}
-            style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: "0.5rem" }}
+            onClick={() => void handleCopyAddress()}
             title={tx("Copy address")}
           >
-            <MapPin aria-hidden="true" style={{ flexShrink: 0 }} />
-            <span style={{ flex: 1 }}>{shortAddress(restaurant.address)}</span>
-            <span style={{ fontSize: "0.76rem", color: copiedAddress ? "var(--green)" : "var(--muted)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-              {copiedAddress ? (
-                <>
-                  <Check size={13} strokeWidth={3} />
-                  <span>{tx("Address copied!")}</span>
-                </>
-              ) : (
-                <Copy size={13} />
-              )}
-            </span>
-          </div>
+            <MapPin size={20} aria-hidden="true" />
+            <span>{shortAddress(restaurant.address)}</span>
+            {copiedAddress ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+          </button>
         )}
 
-        {/* Opening Hours */}
         {restaurant.openingHours && (
-          <div className="detail-info-row detail-hours-row">
-            <Clock aria-hidden="true" />
+          <div className="detail-info-row">
+            <Clock size={20} aria-hidden="true" />
             <span>
               {openStatus !== undefined && (
                 <strong className={`detail-hours-status ${openStatus ? "open" : "closed"}`}>
@@ -475,13 +435,23 @@ export function RestaurantDetailPane({
                 </strong>
               )}
               {formatOpeningHours(restaurant.openingHours, language).map((line) => (
-                <span key={line} style={{ display: "block" }}>{line}</span>
+                <span key={line} className="detail-hours-line">{line}</span>
               ))}
             </span>
           </div>
         )}
 
-        {/* Action Buttons Row with Direct Maps selector */}
+        {/* Only with the person's real position */}
+        {transit && (
+          <div className="detail-info-row">
+            {transit.mode === "walking" ? <Footprints size={20} aria-hidden="true" /> : <Car size={20} aria-hidden="true" />}
+            <span>
+              <strong>{transit.formattedDuration}</strong>{" "}
+              ({transit.formattedDistance} {transit.mode === "walking" ? tx("a peu") : tx("en cotxe")})
+            </span>
+          </div>
+        )}
+
         <div className="detail-actions-grid">
           <button
             type="button"
@@ -536,107 +506,6 @@ export function RestaurantDetailPane({
             <Info aria-hidden="true" />
             <span>{tx("Full details")}</span>
           </Link>
-        </div>
-
-        {/* Letterboxd Action Bar: Liked (💖) + Want to go (🔖) + Lists (📁) + Share */}
-        <div className="detail-letterboxd-bar" style={{ display: "flex", gap: "0.5rem", padding: "0.2rem 0", width: "100%" }}>
-          <button
-            type="button"
-            className={`letterboxd-action-btn ${isLikedState ? "active-liked" : ""}`}
-            onClick={handleToggleLiked}
-            title={tx("Liked")}
-            aria-label={tx("Liked")}
-            aria-pressed={isLikedState}
-            style={{
-              flex: 1,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              height: "42px",
-              padding: "0.55rem 0.6rem",
-              borderRadius: "0.65rem",
-              border: `1.5px solid ${isLikedState ? "#f43f5e" : "var(--line)"}`,
-              background: isLikedState ? "rgba(244, 63, 94, 0.08)" : "var(--bg-card)",
-              color: isLikedState ? "#e11d48" : "var(--text-secondary)",
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-            }}
-          >
-            <Heart size={18} fill={isLikedState ? "#e11d48" : "none"} strokeWidth={isLikedState ? 2.5 : 2} aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            className={`letterboxd-action-btn ${isWantToGoState ? "active-watchlist" : ""}`}
-            onClick={handleToggleWantToGo}
-            title={tx("Want to go")}
-            aria-label={tx("Want to go")}
-            aria-pressed={isWantToGoState}
-            style={{
-              flex: 1,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              height: "42px",
-              padding: "0.55rem 0.6rem",
-              borderRadius: "0.65rem",
-              border: `1.5px solid ${isWantToGoState ? "var(--green)" : "var(--line)"}`,
-              background: isWantToGoState ? "rgba(4, 120, 87, 0.08)" : "var(--bg-card)",
-              color: isWantToGoState ? "var(--green)" : "var(--text-secondary)",
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-            }}
-          >
-            <Bookmark size={18} fill={isWantToGoState ? "currentColor" : "none"} strokeWidth={isWantToGoState ? 2.5 : 2} aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            className="letterboxd-action-btn"
-            onClick={handleOpenLists}
-            title={tx("Lists")}
-            aria-label={tx("Lists")}
-            style={{
-              flex: 1,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              height: "42px",
-              padding: "0.55rem 0.6rem",
-              borderRadius: "0.65rem",
-              border: "1.5px solid var(--line)",
-              background: "var(--bg-card)",
-              color: "var(--text-secondary)",
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-            }}
-          >
-            <FolderPlus size={18} aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            className="letterboxd-action-btn"
-            onClick={() => void handleShare()}
-            title={copiedShare ? tx("Copied!") : tx("Share")}
-            aria-label={copiedShare ? tx("Copied!") : tx("Share")}
-            style={{
-              flex: 1,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              height: "42px",
-              padding: "0.55rem 0.6rem",
-              borderRadius: "0.65rem",
-              border: "1.5px solid var(--line)",
-              background: "var(--bg-card)",
-              color: copiedShare ? "var(--green)" : "var(--text-secondary)",
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-            }}
-          >
-            {copiedShare ? <Check size={18} aria-hidden="true" /> : <Share2 size={18} aria-hidden="true" />}
-          </button>
         </div>
 
         {/* Community Reviews & Leaf Ratings Section */}

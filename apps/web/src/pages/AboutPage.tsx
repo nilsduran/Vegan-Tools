@@ -53,22 +53,22 @@ export function AboutPage() {
               justifyContent: "center",
               width: "56px",
               height: "56px",
-              borderRadius: "16px",
+              borderRadius: "var(--R)",
               backgroundColor: "rgba(22, 163, 74, 0.12)",
-              color: "#16a34a",
+              color: "var(--green)",
               marginBottom: "1rem",
             }}
           >
             <Leaf size={30} aria-hidden="true" />
           </div>
-          <h1 style={{ fontSize: "2.2rem", fontWeight: 800, marginBottom: "0.5rem" }}>
+          <h1 style={{ fontSize: "var(--fs-2xl)", fontWeight: 700, marginBottom: "0.5rem" }}>
             {tx("About Vegan Tools")}
           </h1>
           <p
             style={{
-              fontSize: "1.15rem",
+              fontSize: "var(--fs-lg)",
               lineHeight: 1.6,
-              color: "var(--color-text-secondary, #475569)",
+              color: "var(--color-text-secondary)",
               maxWidth: "640px",
               margin: "0 auto",
             }}
@@ -81,7 +81,7 @@ export function AboutPage() {
 
         {/* 4 Core Pillars Grid */}
         <section className="about-pillars-section" aria-label={tx("Core Principles")}>
-          <h2 style={{ fontSize: "1.5rem", marginBottom: "1.25rem", textAlign: "center" }}>
+          <h2 style={{ fontSize: "var(--fs-xl)", marginBottom: "1.25rem", textAlign: "center" }}>
             {tx("Our Core Principles")}
           </h2>
 
@@ -98,9 +98,9 @@ export function AboutPage() {
             <article
               className="about-pillar-card"
               style={{
-                backgroundColor: "var(--color-bg-card, #ffffff)",
-                border: "1px solid var(--color-border, #e2e8f0)",
-                borderRadius: "14px",
+                backgroundColor: "var(--color-bg-card)",
+                border: "1px solid var(--color-border)",
+                borderRadius: "var(--R)",
                 padding: "1.5rem",
                 boxShadow: "0 2px 10px rgba(0,0,0,0.03)",
               }}
@@ -109,18 +109,18 @@ export function AboutPage() {
                 style={{
                   display: "inline-flex",
                   padding: "10px",
-                  borderRadius: "10px",
+                  borderRadius: "var(--r)",
                   backgroundColor: "rgba(239, 68, 68, 0.1)",
-                  color: "#ef4444",
+                  color: "var(--red)",
                   marginBottom: "1rem",
                 }}
               >
                 <Heart size={24} aria-hidden="true" />
               </div>
-              <h3 style={{ fontSize: "1.2rem", marginBottom: "0.5rem" }}>
+              <h3 style={{ fontSize: "var(--fs-lg)", marginBottom: "0.5rem" }}>
                 {tx("Animal Liberation & Justice")}
               </h3>
-              <p style={{ fontSize: "0.95rem", lineHeight: 1.6, color: "var(--color-text-secondary, #475569)" }}>
+              <p style={{ fontSize: "var(--fs-sm)", lineHeight: 1.6, color: "var(--color-text-secondary)" }}>
                 {tx(
                   "Veganism is fundamentally an ethical stance against animal exploitation, commodification, and speciesism. We believe every sentient non-human animal has their own subjective experience, dignity, and right to live free from harm.",
                 )}
@@ -131,9 +131,9 @@ export function AboutPage() {
             <article
               className="about-pillar-card"
               style={{
-                backgroundColor: "var(--color-bg-card, #ffffff)",
-                border: "1px solid var(--color-border, #e2e8f0)",
-                borderRadius: "14px",
+                backgroundColor: "var(--color-bg-card)",
+                border: "1px solid var(--color-border)",
+                borderRadius: "var(--R)",
                 padding: "1.5rem",
                 boxShadow: "0 2px 10px rgba(0,0,0,0.03)",
               }}
@@ -142,18 +142,18 @@ export function AboutPage() {
                 style={{
                   display: "inline-flex",
                   padding: "10px",
-                  borderRadius: "10px",
+                  borderRadius: "var(--r)",
                   backgroundColor: "rgba(16, 185, 129, 0.1)",
-                  color: "#10b981",
+                  color: "var(--green)",
                   marginBottom: "1rem",
                 }}
               >
                 <EyeOff size={24} aria-hidden="true" />
               </div>
-              <h3 style={{ fontSize: "1.2rem", marginBottom: "0.5rem" }}>
+              <h3 style={{ fontSize: "var(--fs-lg)", marginBottom: "0.5rem" }}>
                 {tx("100% Safe Space Policy")}
               </h3>
-              <p style={{ fontSize: "0.95rem", lineHeight: 1.6, color: "var(--color-text-secondary, #475569)" }}>
+              <p style={{ fontSize: "var(--fs-sm)", lineHeight: 1.6, color: "var(--color-text-secondary)" }}>
                 {tx(
                   "Zero exposure to imagery of animal slaughter, corpses, or suffering. Vegan Tools enforces strict media filtering so that every photo, dish, and restaurant illustration celebrates pure, vibrant plant foods without distress.",
                 )}
@@ -164,9 +164,9 @@ export function AboutPage() {
             <article
               className="about-pillar-card"
               style={{
-                backgroundColor: "var(--color-bg-card, #ffffff)",
-                border: "1px solid var(--color-border, #e2e8f0)",
-                borderRadius: "14px",
+                backgroundColor: "var(--color-bg-card)",
+                border: "1px solid var(--color-border)",
+                borderRadius: "var(--R)",
                 padding: "1.5rem",
                 boxShadow: "0 2px 10px rgba(0,0,0,0.03)",
               }}
@@ -175,18 +175,18 @@ export function AboutPage() {
                 style={{
                   display: "inline-flex",
                   padding: "10px",
-                  borderRadius: "10px",
+                  borderRadius: "var(--r)",
                   backgroundColor: "rgba(59, 130, 246, 0.1)",
-                  color: "#3b82f6",
+                  color: "var(--text-secondary)",
                   marginBottom: "1rem",
                 }}
               >
                 <Lock size={24} aria-hidden="true" />
               </div>
-              <h3 style={{ fontSize: "1.2rem", marginBottom: "0.5rem" }}>
+              <h3 style={{ fontSize: "var(--fs-lg)", marginBottom: "0.5rem" }}>
                 {tx("Zero-Tracking Privacy")}
               </h3>
-              <p style={{ fontSize: "0.95rem", lineHeight: 1.6, color: "var(--color-text-secondary, #475569)" }}>
+              <p style={{ fontSize: "var(--fs-sm)", lineHeight: 1.6, color: "var(--color-text-secondary)" }}>
                 {tx(
                   "Your location and searches stay on your device. We do not use tracking cookies, behavioral analytics, or third-party advertising networks. GDPR compliance is built into our core architecture with zero cookies banners needed.",
                 )}
@@ -197,9 +197,9 @@ export function AboutPage() {
             <article
               className="about-pillar-card"
               style={{
-                backgroundColor: "var(--color-bg-card, #ffffff)",
-                border: "1px solid var(--color-border, #e2e8f0)",
-                borderRadius: "14px",
+                backgroundColor: "var(--color-bg-card)",
+                border: "1px solid var(--color-border)",
+                borderRadius: "var(--R)",
                 padding: "1.5rem",
                 boxShadow: "0 2px 10px rgba(0,0,0,0.03)",
               }}
@@ -208,18 +208,18 @@ export function AboutPage() {
                 style={{
                   display: "inline-flex",
                   padding: "10px",
-                  borderRadius: "10px",
+                  borderRadius: "var(--r)",
                   backgroundColor: "rgba(168, 85, 247, 0.1)",
-                  color: "#a855f7",
+                  color: "var(--text-secondary)",
                   marginBottom: "1rem",
                 }}
               >
                 <CheckCircle2 size={24} aria-hidden="true" />
               </div>
-              <h3 style={{ fontSize: "1.2rem", marginBottom: "0.5rem" }}>
+              <h3 style={{ fontSize: "var(--fs-lg)", marginBottom: "0.5rem" }}>
                 {tx("Rigor and honesty with ingredients")}
               </h3>
-              <p style={{ fontSize: "0.95rem", lineHeight: 1.6, color: "var(--color-text-secondary, #475569)" }}>
+              <p style={{ fontSize: "var(--fs-sm)", lineHeight: 1.6, color: "var(--color-text-secondary)" }}>
                 {tx(
                   "We inspect ingredients with meticulous care, flagging hidden animal derivatives like cochineal (E120), gelatin, albumin, whey, or shellac. We apply strict precautionary standards to ensure that you can dine and shop with complete confidence.",
                 )}
@@ -232,9 +232,9 @@ export function AboutPage() {
         <section
           className="about-github-section"
           style={{
-            backgroundColor: "var(--color-bg-secondary, #f8fafc)",
-            border: "1px solid var(--color-border, #e2e8f0)",
-            borderRadius: "16px",
+            backgroundColor: "var(--color-bg-secondary)",
+            border: "1px solid var(--color-border)",
+            borderRadius: "var(--R)",
             padding: "2rem",
             textAlign: "center",
           }}
@@ -246,21 +246,21 @@ export function AboutPage() {
               justifyContent: "center",
               width: "48px",
               height: "48px",
-              borderRadius: "12px",
+              borderRadius: "var(--R)",
               backgroundColor: "rgba(0, 0, 0, 0.06)",
               marginBottom: "1rem",
             }}
           >
             <Github size={28} aria-hidden="true" />
           </div>
-          <h2 style={{ fontSize: "1.4rem", marginBottom: "0.5rem" }}>
+          <h2 style={{ fontSize: "var(--fs-xl)", marginBottom: "0.5rem" }}>
             {tx("Open Source on GitHub")}
           </h2>
           <p
             style={{
-              fontSize: "0.98rem",
+              fontSize: "var(--fs-md)",
               lineHeight: 1.6,
-              color: "var(--color-text-secondary, #475569)",
+              color: "var(--color-text-secondary)",
               maxWidth: "540px",
               margin: "0 auto 1.5rem",
             }}
@@ -279,7 +279,7 @@ export function AboutPage() {
               alignItems: "center",
               gap: "0.6rem",
               padding: "0.75rem 1.5rem",
-              fontSize: "1rem",
+              fontSize: "var(--fs-md)",
               textDecoration: "none",
             }}
           >

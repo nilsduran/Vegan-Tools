@@ -87,14 +87,14 @@ export function UserListsSection() {
     <section className="profile-reviews-section profile-reviews-card user-lists-section" aria-label={tx("My lists")}>
       <div className="profile-reviews-header" style={{ marginBottom: "0.75rem" }}>
         <div className="profile-reviews-title-wrap">
-          <Folder size={20} style={{ color: "var(--green, #047857)" }} aria-hidden="true" />
+          <Folder size={20} style={{ color: "var(--green)" }} aria-hidden="true" />
           <h2>{tx("My lists")}</h2>
         </div>
         <button
           type="button"
           className="secondary-button"
           onClick={() => setIsCreatingList(!isCreatingList)}
-          style={{ fontSize: "0.82rem", padding: "0.35rem 0.7rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+          style={{ fontSize: "var(--fs-xs)", padding: "0.35rem 0.7rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
         >
           {isCreatingList ? <X size={14} /> : <Plus size={14} />}
           <span>{isCreatingList ? tx("Cancel") : tx("Create list")}</span>
@@ -111,9 +111,9 @@ export function UserListsSection() {
             placeholder={tx("List title")}
             required
             autoFocus
-            style={{ flex: 1, padding: "0.45rem 0.7rem", borderRadius: "8px", border: "1px solid var(--line)", fontSize: "0.86rem", minWidth: 0 }}
+            style={{ flex: 1, padding: "0.45rem 0.7rem", borderRadius: "var(--r)", border: "1px solid var(--line)", fontSize: "var(--fs-sm)", minWidth: 0 }}
           />
-          <button type="submit" className="primary-button" disabled={!newTitle.trim()} style={{ fontSize: "0.82rem", padding: "0.45rem 0.85rem", whiteSpace: "nowrap" }}>
+          <button type="submit" className="primary-button" disabled={!newTitle.trim()} style={{ fontSize: "var(--fs-xs)", padding: "0.45rem 0.85rem", whiteSpace: "nowrap" }}>
             <FolderPlus size={14} />
             <span>{tx("Save list")}</span>
           </button>
@@ -137,18 +137,18 @@ export function UserListsSection() {
                 gap: "0.35rem",
                 padding: "0.38rem 0.7rem",
                 borderRadius: "999px",
-                border: isActive ? "1.5px solid var(--green, #047857)" : "1px solid var(--line, #cbd5e1)",
-                background: isActive ? "var(--green-subtle, #ecfdf5)" : "var(--bg-card, #ffffff)",
-                color: isActive ? "var(--green, #047857)" : "var(--text, #1e293b)",
+                border: isActive ? "1.5px solid var(--green)" : "1px solid var(--line)",
+                background: isActive ? "var(--green-light)" : "var(--bg-card)",
+                color: isActive ? "var(--green)" : "var(--text)",
                 fontWeight: isActive ? 700 : 500,
-                fontSize: "0.82rem",
+                fontSize: "var(--fs-xs)",
                 cursor: "pointer",
                 whiteSpace: "nowrap",
               }}
             >
               <span aria-hidden="true">{icon}</span>
               <span>{list.id === "liked" ? tx("Liked") : list.id === "want_to_go" ? tx("Want to go") : list.title}</span>
-              <span style={{ fontSize: "0.72rem", opacity: 0.75, background: "rgba(0,0,0,0.06)", padding: "1px 5px", borderRadius: "999px" }}>
+              <span style={{ fontSize: "var(--fs-xs)", opacity: 0.75, background: "rgba(0,0,0,0.06)", padding: "1px 5px", borderRadius: "999px" }}>
                 {list.restaurantIds.length}
               </span>
             </button>
@@ -167,7 +167,7 @@ export function UserListsSection() {
                 onClick={() => handleDeleteList(activeList.id, activeList.title)}
                 title={tx("Delete list")}
                 aria-label={tx("Delete list")}
-                style={{ fontSize: "0.78rem", gap: "0.25rem" }}
+                style={{ fontSize: "var(--fs-xs)", gap: "0.25rem" }}
               >
                 <Trash2 size={14} />
                 <span>{tx("Delete list")}</span>
@@ -177,7 +177,7 @@ export function UserListsSection() {
 
           {activeList.restaurantIds.length === 0 ? (
             <div className="profile-empty-state" style={{ padding: "1.1rem 0.75rem" }}>
-              <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.85rem" }}>
+              <p style={{ margin: 0, color: "var(--muted)", fontSize: "var(--fs-sm)" }}>
                 {tx("No restaurants in this list yet.")}
               </p>
             </div>
@@ -189,11 +189,11 @@ export function UserListsSection() {
                 return (
                   <li key={restId} className="profile-review-item" style={{ padding: "0.45rem 0.75rem", display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flex: 1, minWidth: 0 }}>
-                      <span style={{ fontSize: "1.05rem", flexShrink: 0 }}>{emoji}</span>
+                      <span style={{ fontSize: "var(--fs-md)", flexShrink: 0 }}>{emoji}</span>
                       <Link
                         to={`/restaurant/${encodeURIComponent(restId)}`}
                         className="profile-review-restaurant-link"
-                        style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontWeight: 700, fontSize: "0.88rem", minWidth: 0 }}
+                        style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontWeight: 700, fontSize: "var(--fs-sm)", minWidth: 0 }}
                       >
                         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {place?.name || restId}
@@ -201,7 +201,7 @@ export function UserListsSection() {
                         <ExternalLink size={12} aria-hidden="true" style={{ flexShrink: 0 }} />
                       </Link>
                       {place?.address && (
-                        <span style={{ fontSize: "0.75rem", color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           · {place.address.split(",")[0]}
                         </span>
                       )}

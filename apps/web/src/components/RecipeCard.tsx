@@ -72,7 +72,7 @@ export function RecipeCard({ recipe, onSelect }: RecipeCardProps) {
           <span
             className="recipe-badge recipe-badge-cost"
             title={`${tx("Cost")}: ${costLabels[recipe.cost ?? "1"]}`}
-            style={{ fontWeight: 800, letterSpacing: "1px" }}
+            style={{ fontWeight: 700, letterSpacing: "1px" }}
           >
             {currSym.repeat(costCount)}
           </span>

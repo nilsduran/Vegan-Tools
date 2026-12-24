@@ -422,7 +422,7 @@ export function RecipeVeganizerPage() {
                 gap: "1.25rem",
                 marginTop: "0.75rem",
                 paddingTop: "0.75rem",
-                borderTop: "1px solid var(--color-border, #e2e8f0)",
+                borderTop: "1px solid var(--color-border)",
                 alignItems: "center",
               }}
             >
@@ -432,7 +432,7 @@ export function RecipeVeganizerPage() {
                 role="toolbar"
                 aria-label={tx("Difficulty")}
               >
-                <span style={{ fontSize: "0.82rem", fontWeight: 600, color: "var(--color-muted, #64748b)", marginRight: "2px" }}>
+                <span style={{ fontSize: "var(--fs-xs)", fontWeight: 600, color: "var(--color-muted)", marginRight: "2px" }}>
                   {tx("Difficulty")}:
                 </span>
                 {difficulties.map((diff) => (
@@ -446,7 +446,7 @@ export function RecipeVeganizerPage() {
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "3px",
-                      fontSize: "0.8rem",
+                      fontSize: "var(--fs-xs)",
                       padding: "0.22rem 0.6rem",
                     }}
                   >
@@ -464,7 +464,7 @@ export function RecipeVeganizerPage() {
                 role="toolbar"
                 aria-label={tx("Cost")}
               >
-                <span style={{ fontSize: "0.82rem", fontWeight: 600, color: "var(--color-muted, #64748b)", marginRight: "2px" }}>
+                <span style={{ fontSize: "var(--fs-xs)", fontWeight: 600, color: "var(--color-muted)", marginRight: "2px" }}>
                   {tx("Cost")}:
                 </span>
                 {costs.map((cost) => (
@@ -478,7 +478,7 @@ export function RecipeVeganizerPage() {
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "3px",
-                      fontSize: "0.8rem",
+                      fontSize: "var(--fs-xs)",
                       padding: "0.22rem 0.6rem",
                     }}
                   >

@@ -317,7 +317,7 @@ export function AuthDialog({
                 minLength={3}
                 maxLength={25}
               />
-              <p id="auth-username-hint" style={{ margin: "0.25rem 0 0 0", fontSize: "0.76rem", color: "#64748b" }}>
+              <p id="auth-username-hint" style={{ margin: "0.25rem 0 0 0", fontSize: "var(--fs-xs)", color: "var(--text-secondary)" }}>
                 {tx("This name will identify your visits, Top 4 favorites, and community reviews.")}
               </p>
             </div>
@@ -351,8 +351,8 @@ export function AuthDialog({
                     style={{
                       background: "none",
                       border: "none",
-                      color: "#059669",
-                      fontSize: "0.8rem",
+                      color: "var(--green)",
+                      fontSize: "var(--fs-xs)",
                       cursor: "pointer",
                       padding: 0,
                     }}
@@ -397,9 +397,9 @@ export function AuthDialog({
         </form>
 
         {/* Footer Navigation */}
-        <div style={{ marginTop: "1rem", textAlign: "center", fontSize: "0.85rem" }}>
+        <div style={{ marginTop: "1rem", textAlign: "center", fontSize: "var(--fs-sm)" }}>
           {mode === "login" && (
-            <p style={{ margin: 0, color: "#64748b" }}>
+            <p style={{ margin: 0, color: "var(--text-secondary)" }}>
               {tx("Don't have an account? Sign up")}{" "}
               <button
                 type="button"
@@ -411,7 +411,7 @@ export function AuthDialog({
                 style={{
                   background: "none",
                   border: "none",
-                  color: "#059669",
+                  color: "var(--green)",
                   fontWeight: 600,
                   cursor: "pointer",
                   padding: 0,
@@ -423,7 +423,7 @@ export function AuthDialog({
           )}
 
           {mode === "signup" && (
-            <p style={{ margin: 0, color: "#64748b" }}>
+            <p style={{ margin: 0, color: "var(--text-secondary)" }}>
               {tx("Already have an account? Sign in")}{" "}
               <button
                 type="button"
@@ -435,7 +435,7 @@ export function AuthDialog({
                 style={{
                   background: "none",
                   border: "none",
-                  color: "#059669",
+                  color: "var(--green)",
                   fontWeight: 600,
                   cursor: "pointer",
                   padding: 0,
@@ -447,7 +447,7 @@ export function AuthDialog({
           )}
 
           {mode === "reset" && (
-            <p style={{ margin: 0, color: "#64748b" }}>
+            <p style={{ margin: 0, color: "var(--text-secondary)" }}>
               <button
                 type="button"
                 onClick={() => {
@@ -458,7 +458,7 @@ export function AuthDialog({
                 style={{
                   background: "none",
                   border: "none",
-                  color: "#059669",
+                  color: "var(--green)",
                   fontWeight: 600,
                   cursor: "pointer",
                   padding: 0,

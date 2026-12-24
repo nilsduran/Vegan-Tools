@@ -146,7 +146,7 @@ export function SettingsPage() {
         <Link
           to="/profile"
           className="secondary-button"
-          style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.5rem 0.85rem", fontSize: "0.88rem" }}
+          style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.5rem 0.85rem", fontSize: "var(--fs-sm)" }}
         >
           <ArrowLeft size={16} />
           <span>{tx("Profile")}</span>
@@ -156,7 +156,7 @@ export function SettingsPage() {
             type="button"
             className="secondary-button"
             onClick={signOut}
-            style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.5rem 0.85rem", fontSize: "0.88rem" }}
+            style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.5rem 0.85rem", fontSize: "var(--fs-sm)" }}
           >
             <LogOut size={16} />
             <span>{tx("Sign out")}</span>
@@ -167,7 +167,7 @@ export function SettingsPage() {
       <header className="page-heading" style={{ textAlign: "left", marginBottom: "1.8rem" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
           <Settings size={26} style={{ color: "var(--green)" }} />
-          <h1 style={{ margin: 0, fontSize: "1.75rem" }}>{tx("Account & Settings")}</h1>
+          <h1 style={{ margin: 0, fontSize: "var(--fs-2xl)" }}>{tx("Account & Settings")}</h1>
         </div>
       </header>
 
@@ -193,7 +193,7 @@ export function SettingsPage() {
           className="profile-reviews-section profile-reviews-card"
           style={{ padding: "1.5rem", marginBottom: "1.5rem" }}
         >
-          <h2 style={{ fontSize: "1.15rem", margin: "0 0 1rem 0", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <h2 style={{ fontSize: "var(--fs-lg)", margin: "0 0 1rem 0", display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <UserIcon size={18} style={{ color: "var(--green)" }} />
             <span>{tx("Account")}</span>
           </h2>
@@ -218,16 +218,16 @@ export function SettingsPage() {
                 alignItems: "center",
                 justifyContent: "space-between",
                 padding: "0.85rem 1rem",
-                borderRadius: "10px",
+                borderRadius: "var(--r)",
                 background: "var(--bg-subtle)",
                 border: "1px solid var(--line)",
               }}
             >
               <div>
-                <span style={{ fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", color: "var(--muted)", display: "block" }}>
+                <span style={{ fontSize: "var(--fs-xs)", fontWeight: 700, textTransform: "uppercase", color: "var(--muted)", display: "block" }}>
                   {tx("Username")}
                 </span>
-                <strong style={{ fontSize: "1.05rem", color: "var(--text-primary)" }}>
+                <strong style={{ fontSize: "var(--fs-md)", color: "var(--text-primary)" }}>
                   {user.username}
                 </strong>
               </div>
@@ -240,7 +240,7 @@ export function SettingsPage() {
                     setNewUsername(user.username);
                     setIsEditingUsername(true);
                   }}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", padding: "0.45rem 0.75rem", fontSize: "0.85rem" }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", padding: "0.45rem 0.75rem", fontSize: "var(--fs-sm)" }}
                 >
                   <Edit2 size={14} />
                   <span>{tx("Edit username")}</span>
@@ -250,8 +250,8 @@ export function SettingsPage() {
 
             {/* Editing Username Form */}
             {isEditingUsername && (
-              <form onSubmit={handleUsernameSubmit} style={{ padding: "1rem", borderRadius: "10px", border: "1px solid var(--green)", background: "var(--green-light)" }}>
-                <label htmlFor="settings-username-input" style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.4rem" }}>
+              <form onSubmit={handleUsernameSubmit} style={{ padding: "1rem", borderRadius: "var(--r)", border: "1px solid var(--green)", background: "var(--green-light)" }}>
+                <label htmlFor="settings-username-input" style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 600, marginBottom: "0.4rem" }}>
                   {tx("Choose a public username")}
                 </label>
                 <input
@@ -265,17 +265,17 @@ export function SettingsPage() {
                   maxLength={25}
                   style={{
                     padding: "0.6rem 0.8rem",
-                    borderRadius: "8px",
+                    borderRadius: "var(--r)",
                     border: "1px solid var(--line)",
                     width: "100%",
                     boxSizing: "border-box",
-                    fontSize: "0.95rem",
+                    fontSize: "var(--fs-sm)",
                     marginBottom: "0.4rem",
                     background: "var(--bg-card)",
                     color: "var(--text-primary)",
                   }}
                 />
-                <p style={{ margin: "0 0 0.8rem 0", fontSize: "0.76rem", color: "var(--muted)" }}>
+                <p style={{ margin: "0 0 0.8rem 0", fontSize: "var(--fs-xs)", color: "var(--muted)" }}>
                   {tx("Letters, numbers, underscores and dots. Maximum 2 changes per month.")}
                 </p>
                 <div style={{ display: "flex", gap: "0.5rem" }}>
@@ -287,7 +287,7 @@ export function SettingsPage() {
                       setUsernameError(null);
                     }}
                     disabled={usernameSaving}
-                    style={{ padding: "0.45rem 0.85rem", fontSize: "0.85rem" }}
+                    style={{ padding: "0.45rem 0.85rem", fontSize: "var(--fs-sm)" }}
                   >
                     <span>{tx("Cancel")}</span>
                   </button>
@@ -295,7 +295,7 @@ export function SettingsPage() {
                     type="submit"
                     className="primary-button"
                     disabled={usernameSaving || newUsername.trim().length < 3 || newUsername.trim() === user.username}
-                    style={{ padding: "0.45rem 0.85rem", fontSize: "0.85rem" }}
+                    style={{ padding: "0.45rem 0.85rem", fontSize: "var(--fs-sm)" }}
                   >
                     <Check size={14} />
                     <span>{usernameSaving ? tx("Saving…") : tx("Save username")}</span>
@@ -309,15 +309,15 @@ export function SettingsPage() {
               <div
                 style={{
                   padding: "0.85rem 1rem",
-                  borderRadius: "10px",
+                  borderRadius: "var(--r)",
                   background: "var(--bg-subtle)",
                   border: "1px solid var(--line)",
                 }}
               >
-                <span style={{ fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", color: "var(--muted)", display: "block" }}>
+                <span style={{ fontSize: "var(--fs-xs)", fontWeight: 700, textTransform: "uppercase", color: "var(--muted)", display: "block" }}>
                   {tx("Email address")}
                 </span>
-                <span style={{ fontSize: "0.95rem", color: "var(--text-primary)" }}>
+                <span style={{ fontSize: "var(--fs-sm)", color: "var(--text-primary)" }}>
                   {user.email}
                 </span>
               </div>
@@ -333,7 +333,7 @@ export function SettingsPage() {
       >
         <label
           style={{
-            fontSize: "0.82rem",
+            fontSize: "var(--fs-xs)",
             fontWeight: 700,
             textTransform: "uppercase",
             letterSpacing: "0.05em",
@@ -344,7 +344,7 @@ export function SettingsPage() {
         >
           {tx("Dietary & Lifestyle Identity")}
         </label>
-        <p style={{ fontSize: "0.85rem", color: "var(--muted)", margin: "0 0 0.85rem 0" }}>
+        <p style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", margin: "0 0 0.85rem 0" }}>
           {tx("Choose how you identify to personalize your experience.")}
         </p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0.6rem" }}>
@@ -376,7 +376,7 @@ export function SettingsPage() {
                   alignItems: "center",
                   justifyContent: "space-between",
                   padding: "0.75rem 0.9rem",
-                  borderRadius: "10px",
+                  borderRadius: "var(--r)",
                   border: isSelected ? "2px solid var(--green)" : "1px solid var(--line)",
                   background: isSelected ? "var(--green-light)" : "var(--bg-subtle)",
                   color: isSelected ? "var(--green-dark)" : "var(--text-primary)",
@@ -387,7 +387,7 @@ export function SettingsPage() {
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
                   <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{icon}</span>
-                  <span style={{ fontWeight: isSelected ? 700 : 600, fontSize: "0.92rem" }}>
+                  <span style={{ fontWeight: isSelected ? 700 : 600, fontSize: "var(--fs-sm)" }}>
                     {label}
                   </span>
                 </div>
@@ -405,7 +405,7 @@ export function SettingsPage() {
       >
         <label
           style={{
-            fontSize: "0.82rem",
+            fontSize: "var(--fs-xs)",
             fontWeight: 700,
             textTransform: "uppercase",
             letterSpacing: "0.05em",
@@ -425,12 +425,12 @@ export function SettingsPage() {
               alignItems: "center",
               justifyContent: "space-between",
               padding: "0.75rem 0.9rem",
-              borderRadius: "10px",
+              borderRadius: "var(--r)",
               border: language === "en" ? "2px solid var(--green)" : "1px solid var(--line)",
               background: language === "en" ? "var(--green-light)" : "var(--bg-subtle)",
               color: language === "en" ? "var(--green-dark)" : "var(--text-primary)",
               fontWeight: language === "en" ? 700 : 500,
-              fontSize: "0.92rem",
+              fontSize: "var(--fs-sm)",
               cursor: "pointer",
             }}
           >
@@ -449,12 +449,12 @@ export function SettingsPage() {
               alignItems: "center",
               justifyContent: "space-between",
               padding: "0.75rem 0.9rem",
-              borderRadius: "10px",
+              borderRadius: "var(--r)",
               border: language === "ca" ? "2px solid var(--green)" : "1px solid var(--line)",
               background: language === "ca" ? "var(--green-light)" : "var(--bg-subtle)",
               color: language === "ca" ? "var(--green-dark)" : "var(--text-primary)",
               fontWeight: language === "ca" ? 700 : 500,
-              fontSize: "0.92rem",
+              fontSize: "var(--fs-sm)",
               cursor: "pointer",
             }}
           >
@@ -474,7 +474,7 @@ export function SettingsPage() {
       >
         <label
           style={{
-            fontSize: "0.82rem",
+            fontSize: "var(--fs-xs)",
             fontWeight: 700,
             textTransform: "uppercase",
             letterSpacing: "0.05em",
@@ -503,12 +503,12 @@ export function SettingsPage() {
                   alignItems: "center",
                   gap: "0.35rem",
                   padding: "0.7rem 0.5rem",
-                  borderRadius: "10px",
+                  borderRadius: "var(--r)",
                   border: isSelected ? "2px solid var(--green)" : "1px solid var(--line)",
                   background: isSelected ? "var(--green-light)" : "var(--bg-subtle)",
                   color: isSelected ? "var(--green-dark)" : "var(--text-primary)",
                   fontWeight: isSelected ? 700 : 500,
-                  fontSize: "0.85rem",
+                  fontSize: "var(--fs-sm)",
                   cursor: "pointer",
                 }}
               >
@@ -527,7 +527,7 @@ export function SettingsPage() {
       >
         <label
           style={{
-            fontSize: "0.82rem",
+            fontSize: "var(--fs-xs)",
             fontWeight: 700,
             textTransform: "uppercase",
             letterSpacing: "0.05em",
@@ -538,7 +538,7 @@ export function SettingsPage() {
         >
           {tx("Data & Privacy (GDPR)")}
         </label>
-        <p style={{ fontSize: "0.85rem", color: "var(--muted)", margin: "0 0 0.8rem 0" }}>
+        <p style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", margin: "0 0 0.8rem 0" }}>
           {tx("Export all your personal logs, reviews and saved lists in an open format.")}
         </p>
 
@@ -552,8 +552,8 @@ export function SettingsPage() {
               alignItems: "center",
               gap: "0.45rem",
               padding: "0.6rem 0.95rem",
-              borderRadius: "8px",
-              fontSize: "0.88rem",
+              borderRadius: "var(--r)",
+              fontSize: "var(--fs-sm)",
               fontWeight: 600,
               cursor: "pointer",
             }}
@@ -575,8 +575,8 @@ export function SettingsPage() {
               alignItems: "center",
               gap: "0.45rem",
               padding: "0.6rem 0.95rem",
-              borderRadius: "8px",
-              fontSize: "0.88rem",
+              borderRadius: "var(--r)",
+              fontSize: "var(--fs-sm)",
               fontWeight: 600,
               cursor: "pointer",
             }}

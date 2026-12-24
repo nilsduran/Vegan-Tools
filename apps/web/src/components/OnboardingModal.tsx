@@ -113,13 +113,13 @@ export function OnboardingModal({
                   width: "28px",
                   height: "4px",
                   borderRadius: "2px",
-                  background: step >= num ? "var(--green, #059669)" : "var(--line, #e2e8f0)",
+                  background: step >= num ? "var(--green)" : "var(--line)",
                   transition: "background 0.2s ease",
                 }}
               />
             ))}
           </div>
-          <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--muted, #64748b)" }}>
+          <span style={{ fontSize: "var(--fs-xs)", fontWeight: 600, color: "var(--muted)" }}>
             {step === 1
               ? tx("Step 1 of 3")
               : step === 2
@@ -138,11 +138,11 @@ export function OnboardingModal({
         {step === 1 && (
           <div>
             <div className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
-              <div aria-hidden="true" style={{ fontSize: "1.8rem", marginBottom: "0.3rem" }}>🌍</div>
-              <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "1.3rem" }}>
+              <div aria-hidden="true" style={{ fontSize: "var(--fs-2xl)", marginBottom: "0.3rem" }}>🌍</div>
+              <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "var(--fs-lg)" }}>
                 {tx("Choose your preferred language")}
               </h2>
-              <p style={{ margin: 0, color: "var(--muted, #64748b)", fontSize: "0.88rem", lineHeight: 1.45 }}>
+              <p style={{ margin: 0, color: "var(--muted)", fontSize: "var(--fs-sm)", lineHeight: 1.45 }}>
                 {tx("Select your language for restaurant menus, ingredient scans, and community reviews.")}
               </p>
             </div>
@@ -160,12 +160,12 @@ export function OnboardingModal({
                   alignItems: "center",
                   justifyContent: "space-between",
                   padding: "0.85rem 1rem",
-                  borderRadius: "12px",
-                  border: language === "en" ? "2px solid var(--green, #059669)" : "1px solid var(--line, #e2e8f0)",
-                  background: language === "en" ? "var(--green-light, rgba(5, 150, 105, 0.08))" : "var(--bg-subtle, #f8fafc)",
-                  color: language === "en" ? "var(--green-dark, #065f46)" : "var(--text-primary, #0f172a)",
+                  borderRadius: "var(--R)",
+                  border: language === "en" ? "2px solid var(--green)" : "1px solid var(--line)",
+                  background: language === "en" ? "var(--green-light)" : "var(--bg-subtle)",
+                  color: language === "en" ? "var(--green-dark)" : "var(--text-primary)",
                   fontWeight: language === "en" ? 700 : 500,
-                  fontSize: "0.95rem",
+                  fontSize: "var(--fs-sm)",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
                 }}
@@ -174,7 +174,7 @@ export function OnboardingModal({
                   <FlagUK width={24} height={16} />
                   <span>English</span>
                 </div>
-                {language === "en" && <Check size={18} style={{ color: "var(--green, #059669)" }} />}
+                {language === "en" && <Check size={18} style={{ color: "var(--green)" }} />}
               </button>
 
               <button
@@ -189,12 +189,12 @@ export function OnboardingModal({
                   alignItems: "center",
                   justifyContent: "space-between",
                   padding: "0.85rem 1rem",
-                  borderRadius: "12px",
-                  border: language === "ca" ? "2px solid var(--green, #059669)" : "1px solid var(--line, #e2e8f0)",
-                  background: language === "ca" ? "var(--green-light, rgba(5, 150, 105, 0.08))" : "var(--bg-subtle, #f8fafc)",
-                  color: language === "ca" ? "var(--green-dark, #065f46)" : "var(--text-primary, #0f172a)",
+                  borderRadius: "var(--R)",
+                  border: language === "ca" ? "2px solid var(--green)" : "1px solid var(--line)",
+                  background: language === "ca" ? "var(--green-light)" : "var(--bg-subtle)",
+                  color: language === "ca" ? "var(--green-dark)" : "var(--text-primary)",
                   fontWeight: language === "ca" ? 700 : 500,
-                  fontSize: "0.95rem",
+                  fontSize: "var(--fs-sm)",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
                 }}
@@ -203,7 +203,7 @@ export function OnboardingModal({
                   <FlagCatalonia width={24} height={16} />
                   <span>Català</span>
                 </div>
-                {language === "ca" && <Check size={18} style={{ color: "var(--green, #059669)" }} />}
+                {language === "ca" && <Check size={18} style={{ color: "var(--green)" }} />}
               </button>
             </div>
 
@@ -211,7 +211,7 @@ export function OnboardingModal({
               type="button"
               className="primary-button"
               onClick={() => setStep(2)}
-              style={{ width: "100%", justifyContent: "center", padding: "0.75rem", fontSize: "0.95rem" }}
+              style={{ width: "100%", justifyContent: "center", padding: "0.75rem", fontSize: "var(--fs-sm)" }}
             >
               <span>{tx("Continue")}</span>
               <ArrowRight size={18} />
@@ -223,11 +223,11 @@ export function OnboardingModal({
         {step === 2 && (
           <div>
             <div className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
-              <div aria-hidden="true" style={{ fontSize: "1.8rem", marginBottom: "0.3rem" }}>👤</div>
-              <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "1.3rem" }}>
+              <div aria-hidden="true" style={{ fontSize: "var(--fs-2xl)", marginBottom: "0.3rem" }}>👤</div>
+              <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "var(--fs-lg)" }}>
                 {tx("Choose your username")}
               </h2>
-              <p style={{ margin: 0, color: "var(--muted, #64748b)", fontSize: "0.88rem", lineHeight: 1.45 }}>
+              <p style={{ margin: 0, color: "var(--muted)", fontSize: "var(--fs-sm)", lineHeight: 1.45 }}>
                 {tx("This name will identify your visits, Top 4 favorites, and community reviews.")}
               </p>
             </div>
@@ -257,14 +257,14 @@ export function OnboardingModal({
                   maxLength={25}
                   style={{
                     padding: "0.75rem 0.9rem",
-                    fontSize: "1rem",
-                    borderRadius: "10px",
-                    border: "1px solid var(--line, #cbd5e1)",
+                    fontSize: "var(--fs-md)",
+                    borderRadius: "var(--r)",
+                    border: "1px solid var(--line)",
                     width: "100%",
                     boxSizing: "border-box",
                   }}
                 />
-                <span id="onboarding-username-hint" style={{ display: "block", marginTop: "0.35rem", fontSize: "0.76rem", color: "var(--muted, #64748b)" }}>
+                <span id="onboarding-username-hint" style={{ display: "block", marginTop: "0.35rem", fontSize: "var(--fs-xs)", color: "var(--muted)" }}>
                   {tx("Letters, numbers, underscores and dots. 3 to 25 characters.")}
                 </span>
               </div>
@@ -274,7 +274,7 @@ export function OnboardingModal({
                   type="button"
                   className="secondary-button"
                   onClick={() => setStep(1)}
-                  style={{ padding: "0.75rem 1rem", fontSize: "0.95rem" }}
+                  style={{ padding: "0.75rem 1rem", fontSize: "var(--fs-sm)" }}
                 >
                   <ArrowLeft size={16} />
                   <span>{tx("Back")}</span>
@@ -283,7 +283,7 @@ export function OnboardingModal({
                   type="submit"
                   className="primary-button"
                   disabled={chosenUsername.trim().length < 3}
-                  style={{ flex: 1, justifyContent: "center", padding: "0.75rem", fontSize: "0.95rem" }}
+                  style={{ flex: 1, justifyContent: "center", padding: "0.75rem", fontSize: "var(--fs-sm)" }}
                 >
                   <span>{tx("Continue")}</span>
                   <ArrowRight size={18} />
@@ -297,11 +297,11 @@ export function OnboardingModal({
         {step === 3 && (
           <div>
             <div className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
-              <div aria-hidden="true" style={{ fontSize: "1.8rem", marginBottom: "0.3rem" }}>🌱</div>
-              <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "1.3rem" }}>
+              <div aria-hidden="true" style={{ fontSize: "var(--fs-2xl)", marginBottom: "0.3rem" }}>🌱</div>
+              <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "var(--fs-lg)" }}>
                 {tx("What is your dietary preference?")}
               </h2>
-              <p style={{ margin: 0, color: "var(--muted, #64748b)", fontSize: "0.88rem", lineHeight: 1.45 }}>
+              <p style={{ margin: 0, color: "var(--muted)", fontSize: "var(--fs-sm)", lineHeight: 1.45 }}>
                 {tx("Helps personalize restaurant reviews and menu recommendations.")}
               </p>
             </div>
@@ -339,10 +339,10 @@ export function OnboardingModal({
                       alignItems: "center",
                       justifyContent: "space-between",
                       padding: "0.85rem 1rem",
-                      borderRadius: "12px",
-                      border: isSelected ? "2px solid var(--green, #059669)" : "1px solid var(--line, #e2e8f0)",
-                      background: isSelected ? "var(--green-light, rgba(5, 150, 105, 0.08))" : "var(--bg-subtle, #f8fafc)",
-                      color: isSelected ? "var(--green-dark, #065f46)" : "var(--text-primary, #0f172a)",
+                      borderRadius: "var(--R)",
+                      border: isSelected ? "2px solid var(--green)" : "1px solid var(--line)",
+                      background: isSelected ? "var(--green-light)" : "var(--bg-subtle)",
+                      color: isSelected ? "var(--green-dark)" : "var(--text-primary)",
                       cursor: "pointer",
                       textAlign: "left",
                       transition: "all 0.15s ease",
@@ -353,13 +353,13 @@ export function OnboardingModal({
                         {icon}
                       </span>
                       <div>
-                        <div style={{ fontWeight: isSelected ? 700 : 600, fontSize: "0.95rem" }}>{label}</div>
-                        <div style={{ fontSize: "0.78rem", color: "var(--muted, #64748b)", marginTop: "2px" }}>
+                        <div style={{ fontWeight: isSelected ? 700 : 600, fontSize: "var(--fs-sm)" }}>{label}</div>
+                        <div style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", marginTop: "2px" }}>
                           {desc}
                         </div>
                       </div>
                     </div>
-                    {isSelected && <Check size={20} style={{ color: "var(--green, #059669)", flexShrink: 0 }} />}
+                    {isSelected && <Check size={20} style={{ color: "var(--green)", flexShrink: 0 }} />}
                   </button>
                 );
               })}
@@ -371,7 +371,7 @@ export function OnboardingModal({
                 className="secondary-button"
                 onClick={() => setStep(2)}
                 disabled={saving}
-                style={{ padding: "0.75rem 1rem", fontSize: "0.95rem" }}
+                style={{ padding: "0.75rem 1rem", fontSize: "var(--fs-sm)" }}
               >
                 <ArrowLeft size={16} />
                 <span>{tx("Back")}</span>
@@ -381,7 +381,7 @@ export function OnboardingModal({
                 className="primary-button"
                 onClick={() => void handleFinish()}
                 disabled={saving}
-                style={{ flex: 1, justifyContent: "center", padding: "0.75rem", fontSize: "0.95rem" }}
+                style={{ flex: 1, justifyContent: "center", padding: "0.75rem", fontSize: "var(--fs-sm)" }}
               >
                 <Check size={18} />
                 <span>{saving ? tx("Saving…") : tx("Complete setup")}</span>
@@ -398,8 +398,8 @@ export function OnboardingModal({
             style={{
               background: "none",
               border: "none",
-              color: "var(--muted, #64748b)",
-              fontSize: "0.8rem",
+              color: "var(--muted)",
+              fontSize: "var(--fs-xs)",
               cursor: "pointer",
               padding: "0.25rem",
               textDecoration: "underline",

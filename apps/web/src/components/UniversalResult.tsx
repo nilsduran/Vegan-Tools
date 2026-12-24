@@ -11,7 +11,7 @@ import { localizeGeneratedText } from "../generated-i18n";
 import { BrandCrueltyFree, BrandVerdictPending, useCosmeticVerdict } from "./BrandCrueltyFree";
 import { EvidenceNote } from "./EvidenceNote";
 import { IngredientFindings } from "./IngredientFindings";
-import { VerdictBadge } from "./VerdictBadge";
+import { VerdictBadge, VerdictReason } from "./VerdictBadge";
 import { useAnnouncement } from "../utils/announce";
 import { verdictLabel } from "../utils/verdict";
 
@@ -60,12 +60,9 @@ export function UniversalResult({ result }: { result: UniversalScanResult }) {
     <article className="product-result universal-result">
       <VerdictBadge banner verdict={combined.verdict} context={context} />
       <div className="product-result-body">
-        <div className="universal-result-badges">
-          <span className="product-category-chip">{tx(SUBJECT_LABELS[result.subject])}</span>
-        </div>
         {result.title && <h2>{result.title}</h2>}
-        {result.brand && <p className="muted">{result.brand}</p>}
-        {reason && <p className="result-reason">{reason}</p>}
+        <p className="product-facts">{[result.brand, tx(SUBJECT_LABELS[result.subject])].filter(Boolean).join(" · ")}</p>
+        <VerdictReason verdict={combined.verdict} context={context}>{reason}</VerdictReason>
         {concerns.length > 0 && (
           <ul className="universal-concerns">
             {concerns.map((concern) => <li key={concern}>{concern}</li>)}

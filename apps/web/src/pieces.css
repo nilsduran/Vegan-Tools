@@ -1,0 +1,67 @@
+/* Small pieces used on several pages. */
+
+/* A number and its leaf. --digit is the height of the digits of the heading font. */
+.rating { display: inline-block; font: 800 var(--fs-md)/1.1 var(--font-head); letter-spacing: -.012em; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.rating-mark {
+  --digit: .68em;
+  display: inline-block;
+  width: calc(var(--digit) * 1.22);
+  height: calc(var(--digit) * 1.22);
+  margin-left: .24em;
+  overflow: visible;
+  vertical-align: calc(var(--digit) * -.135);
+  color: var(--green);
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Cuisine drawings: see utils/cuisine-glyph.ts. */
+.glyph { display: block; flex: none; overflow: visible; --k: var(--glyph-behind, #fff); }
+.glyph .c { fill: currentColor; }
+.glyph .a { fill: var(--glyph-accent, currentColor); }
+.glyph .s { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.glyph .kk { stroke: var(--k); stroke-width: 1.5; paint-order: stroke; }
+.glyph .k, .glyph .k2, .glyph .k3 { fill: none; stroke: var(--k); stroke-linecap: round; }
+.glyph .k { stroke-width: 1.7; }
+.glyph .k2 { stroke-width: 1.5; }
+.glyph .k3 { stroke-width: 2.5; }
+
+/* A text box with its icon. */
+.search-field { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r); color: var(--text-secondary); background: var(--bg-card); }
+.search-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; color: var(--text-primary); background: none; }
+.search-field input::placeholder { color: var(--text-secondary); opacity: 1; }
+.search-field:focus-within { outline: 3px solid var(--green); outline-offset: -1px; }
+
+/* How vegan a place or a dish is. The icon and the word say it too, not only the colour. */
+.diet-tag { display: inline-flex; align-items: center; gap: 6px; min-height: 29px; padding: 0 10px 1px 8px; border-radius: var(--r); font: 800 var(--fs-md)/1.1 var(--font-head); white-space: nowrap; color: var(--on-lime); background: var(--lime); }
+.diet-tag--vegetarian { color: var(--on-veg); background: var(--diet-vegetarian); }
+.diet-tag--mixed { color: #16241c; background: var(--diet-mixed); }
+.diet-tag--not-vegan { color: #fff; background: var(--red-fill); }
+.diet-tag--unknown { color: var(--text-primary); background: var(--bg-card); box-shadow: inset 0 0 0 2px var(--text-primary); }
+
+/* Places on the map: see utils/map-pin.ts. */
+.map-pin { position: relative; color: #16241c; transform-origin: 50% 100%; transition: transform .15s ease; }
+.map-pin.hovered, .leaflet-marker-icon:hover > .map-pin { transform: scale(1.1); }
+.map-pin-shape { position: absolute; inset: 0; overflow: visible; filter: drop-shadow(0 1px 2px rgb(25 30 10 / 50%)); }
+.map-pin-shape text { fill: #16241c; font-family: var(--font-text); font-weight: 700; letter-spacing: -.02em; }
+.map-pin-face { position: absolute; left: 17%; top: 9%; display: grid; place-items: center; width: 66%; aspect-ratio: 1; }
+.map-pin.featured .map-pin-shape { filter: drop-shadow(0 2px 2.500px rgb(50 34 0 / 50%)); }
+.map-pin.featured::before { content: ""; position: absolute; left: 50%; top: 38%; width: 166%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 186 10 / 86%) 60%, rgb(255 200 45 / 44%) 77%, rgb(255 215 90 / 0%)); transform: translate(-50%, -50%); pointer-events: none; }
+.map-cluster { display: grid; place-items: center; width: 100%; height: 100%; border: 3px solid #fff; border-radius: 50%; color: #fff; background: var(--diet-vegan); box-shadow: 0 1px 4px rgb(25 30 10 / 50%); font: 800 var(--fs-lg)/1 var(--font-head); font-variant-numeric: lining-nums; transition: transform .15s ease; }
+.map-cluster.featured { border-color: #e9b730; box-shadow: 0 0 0 1px #7a5200, 0 0 14px 5px rgb(255 190 20 / 55%); }
+.map-cluster.selected, .map-cluster:hover { transform: scale(1.1); }
+
+/* Filters that are on or off. */
+.filter-pill { display: inline-flex; flex: none; align-items: center; gap: 7px; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--text-primary); background: var(--bg-card); font-weight: 600; white-space: nowrap; }
+.filter-pill svg:not(.glyph):not(.rating-mark) { color: var(--green); }
+.filter-pill:hover { border-color: var(--line-strong); }
+.filter-pill.active { border-color: var(--green-fill); color: var(--on-green); background: var(--green-fill); }
+.filter-pill.active svg:not(.glyph):not(.rating-mark) { color: var(--lime); }
+.filter-pill.active .glyph { padding: 2px; border-radius: 50%; background: #fff; }
+.filter-pill .glyph { --glyph-behind: var(--bg-card); }
+.filter-pill.active .glyph { --glyph-behind: #fff; color: #16241c; }
+
+/* The way back, at the top of a page. */
+.back-to-search-btn, .detail-back-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; color: var(--green); background: none; font-weight: 600; text-decoration: none; }

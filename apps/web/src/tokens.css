@@ -1,0 +1,121 @@
+/*
+ * The design in one place: fonts, colours, one type scale and two radii.
+ * Rules elsewhere use these variables, never a colour or a size of their own.
+ */
+
+@font-face { font-family: Sansita; font-weight: 800; font-display: swap; src: url("./fonts/sansita-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Sansita; font-weight: 800; font-display: swap; src: url("./fonts/sansita-800-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Hanken Grotesk"; font-weight: 100 900; font-display: swap; src: url("./fonts/hanken-grotesk-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Hanken Grotesk"; font-weight: 100 900; font-display: swap; src: url("./fonts/hanken-grotesk-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+/* The G of Sansita reads as another letter. */
+@font-face { font-family: "Heading G"; font-weight: 800; font-display: swap; src: url("./fonts/alegreya-sans-900-g.woff2") format("woff2"); unicode-range: U+47; }
+
+:root {
+  --font-text: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Heading G", Sansita, "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale. The two largest grow on a desktop (see below). */
+  --fs-xs: .8125rem;
+  --fs-sm: .9375rem;
+  --fs-md: 1.0625rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5625rem;
+  --fs-2xl: 2.0625rem;
+  --fs-3xl: 2.5rem;
+
+  --r: 6px;
+  --R: 12px;
+
+  /* The three diets, the same everywhere: pins, badges and people. */
+  --diet-vegan: #12694a;
+  --diet-vegetarian: #f9a870;
+  --diet-mixed: #98a3a9;
+
+  /* Filled areas keep their colour in both themes, and so does the text on them. */
+  --green-fill: #12694a;
+  --green-fill-hover: #0d553b;
+  --on-green: #ffffff;
+  --on-green-soft: #e2efe4;
+  --lime: #c4ee5e;
+  --on-lime: #0b4a30;
+  --veg: #f9a870;
+  --on-veg: #16241c;
+  --red-fill: #a3261b;
+  --ink-fill: #16241c;
+
+  --bg-page: #f1f4ec;
+  --bg-card: #ffffff;
+  --bg-subtle: #e1e7d8;
+  --bg-header: #f1f4ec;
+  --text-primary: #16241c;
+  --text-secondary: #4c5a52;
+  --line: #cfd7c8;
+  --line-strong: #6f7c72;
+  --green: #12694a;
+  --green-light: #dcebdc;
+  --green-border: #a9cbb4;
+  --warn-bg: #fbe9b0;
+  --warn-text: #4b3500;
+  --warn-line: #d9b44a;
+  --red: #a3261b;
+  --red-light: #f9e3df;
+  --red-line: #e0a49c;
+
+  /* Older names for the same colours. */
+  --paper: var(--bg-card);
+  --green-dark: var(--green);
+  --green-text: var(--green);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --text-muted: var(--text-secondary);
+  --color-muted: var(--text-secondary);
+  --bg: var(--bg-page);
+  --color-bg-secondary: var(--bg-subtle);
+  --color-bg-card: var(--bg-card);
+  --color-bg-page: var(--bg-page);
+  --color-border: var(--line);
+  --color-text: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+}
+
+@media (min-width: 900px) {
+  :root { --fs-2xl: 2.5rem; --fs-3xl: 4.25rem; }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ink-fill: #34453b;
+  --bg-page: #111b16;
+  --bg-card: #1c2922;
+  --bg-subtle: #26352d;
+  --bg-header: #111b16;
+  --text-primary: #eff4ec;
+  --text-secondary: #a9b8ae;
+  --line: #34453b;
+  --line-strong: #83958a;
+  --green: #7fd0a5;
+  --green-light: #1d3b2d;
+  --green-border: #3c6b53;
+  --warn-bg: #3d3213;
+  --warn-text: #fbe9b0;
+  --warn-line: #a98a32;
+  --red: #ff9d8f;
+  --red-light: #44211c;
+  --red-line: #8f4a40;
+}
+
+:root {
+  font-family: var(--font-text);
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+  font-synthesis: none;
+}
+
+h1, h2, h3, .font-head {
+  font-family: var(--font-head);
+  font-weight: 800;
+  letter-spacing: -.012em;
+  line-height: 1.12;
+  font-variant-numeric: lining-nums;
+}
+h1 { letter-spacing: -.022em; text-wrap: balance; }

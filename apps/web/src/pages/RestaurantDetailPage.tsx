@@ -303,11 +303,11 @@ export function RestaurantDetailPage() {
           style={{
             margin: "0 0 1.25rem 0",
             padding: "0.85rem 1.15rem",
-            borderRadius: "10px",
-            background: "#fee2e2",
-            border: "1px solid #fca5a5",
-            color: "#991b1b",
-            fontSize: "0.95rem",
+            borderRadius: "var(--r)",
+            background: "var(--red-light)",
+            border: "1px solid var(--red-line)",
+            color: "var(--red)",
+            fontSize: "var(--fs-sm)",
             fontWeight: 600,
             display: "flex",
             alignItems: "center",
@@ -543,9 +543,9 @@ export function RestaurantDetailPage() {
                             display: "block",
                             width: "64px",
                             height: "64px",
-                            borderRadius: "8px",
+                            borderRadius: "var(--r)",
                             overflow: "hidden",
-                            border: "1px solid var(--line, #cbd5e1)",
+                            border: "1px solid var(--line)",
                           }}
                         >
                           <img

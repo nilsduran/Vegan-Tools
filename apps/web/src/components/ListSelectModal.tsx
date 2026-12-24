@@ -84,10 +84,10 @@ export function ListSelectModal({
           }}
         >
           <div style={{ minWidth: 0, paddingRight: "1.75rem" }}>
-            <h3 id="list-modal-title" style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800 }}>
+            <h3 id="list-modal-title" style={{ margin: 0, fontSize: "var(--fs-md)", fontWeight: 700 }}>
               {tx("Add to list")}
             </h3>
-            <span style={{ fontSize: "0.8rem", color: "var(--muted)", fontWeight: 600, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", fontWeight: 600, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {restaurantName}
             </span>
           </div>
@@ -115,7 +115,7 @@ export function ListSelectModal({
                   alignItems: "center",
                   justifyContent: "space-between",
                   padding: "0.45rem 0.75rem",
-                  borderRadius: "0.6rem",
+                  borderRadius: "var(--r)",
                   border: `1.5px solid ${inList ? "var(--green)" : "var(--line)"}`,
                   background: inList ? "rgba(4, 120, 87, 0.06)" : "var(--bg-card)",
                   cursor: "pointer",
@@ -124,13 +124,13 @@ export function ListSelectModal({
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", minWidth: 0 }}>
-                  <span aria-hidden="true" style={{ fontSize: "1rem", lineHeight: 1 }}>
+                  <span aria-hidden="true" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>
                     {list.id === "liked" ? "💖" : list.id === "want_to_go" ? "🔖" : "📁"}
                   </span>
-                  <strong style={{ fontSize: "0.88rem", color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <strong style={{ fontSize: "var(--fs-sm)", color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {tx(list.title)}
                   </strong>
-                  <span style={{ fontSize: "0.75rem", color: "var(--muted)", fontWeight: 600 }}>
+                  <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", fontWeight: 600 }}>
                     ({list.restaurantIds.length})
                   </span>
                 </div>
@@ -139,13 +139,13 @@ export function ListSelectModal({
                   style={{
                     width: "19px",
                     height: "19px",
-                    borderRadius: "5px",
+                    borderRadius: "var(--r)",
                     border: `1.5px solid ${inList ? "var(--green)" : "var(--line)"}`,
-                    background: inList ? "var(--green)" : "transparent",
+                    background: inList ? "var(--green-fill)" : "transparent",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: "#ffffff",
+                    color: "#fff",
                     flexShrink: 0,
                   }}
                 >
@@ -158,7 +158,7 @@ export function ListSelectModal({
 
         {/* Compact form to create new list */}
         {isCreating ? (
-          <form onSubmit={handleCreateList} style={{ marginTop: "0.65rem", padding: "0.65rem", background: "var(--bg-subtle, #f8fafc)", borderRadius: "0.65rem", border: "1px solid var(--line)" }}>
+          <form onSubmit={handleCreateList} style={{ marginTop: "0.65rem", padding: "0.65rem", background: "var(--bg-subtle)", borderRadius: "var(--r)", border: "1px solid var(--line)" }}>
             <div style={{ display: "flex", gap: "0.4rem", marginBottom: "0.45rem" }}>
               <input
                 type="text"
@@ -171,15 +171,15 @@ export function ListSelectModal({
                 style={{
                   flex: 1,
                   padding: "0.45rem 0.65rem",
-                  borderRadius: "0.45rem",
+                  borderRadius: "var(--r)",
                   border: "1px solid var(--line)",
-                  fontSize: "0.85rem",
+                  fontSize: "var(--fs-sm)",
                   minWidth: 0,
                 }}
               />
             </div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
-              <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.78rem", cursor: "pointer", color: "var(--text-secondary)" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "var(--fs-xs)", cursor: "pointer", color: "var(--text-secondary)" }}>
                 <input
                   type="checkbox"
                   checked={newIsPublic}
@@ -192,7 +192,7 @@ export function ListSelectModal({
                   type="button"
                   className="secondary-button"
                   onClick={() => setIsCreating(false)}
-                  style={{ padding: "0.35rem 0.65rem", fontSize: "0.78rem" }}
+                  style={{ padding: "0.35rem 0.65rem", fontSize: "var(--fs-xs)" }}
                 >
                   {tx("Cancel")}
                 </button>
@@ -200,7 +200,7 @@ export function ListSelectModal({
                   type="submit"
                   className="primary-button"
                   disabled={!newTitle.trim()}
-                  style={{ padding: "0.35rem 0.75rem", fontSize: "0.78rem" }}
+                  style={{ padding: "0.35rem 0.75rem", fontSize: "var(--fs-xs)" }}
                 >
                   {tx("Create")}
                 </button>
@@ -220,7 +220,7 @@ export function ListSelectModal({
               justifyContent: "center",
               gap: "0.4rem",
               padding: "0.5rem",
-              fontSize: "0.84rem",
+              fontSize: "var(--fs-sm)",
               fontWeight: 700,
             }}
           >
