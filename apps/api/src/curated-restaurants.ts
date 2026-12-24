@@ -24,8 +24,16 @@ function metersBetween(a: { latitude: number; longitude: number }, b: { latitude
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
 }
 
-/** How far a search result may be from a curated venue with the same name and still be that venue. */
-const CURATED_MATCH_RADIUS_METERS = 300;
+/** How far apart two records with the same name may be and still be the same venue. */
+export const SAME_PLACE_RADIUS_METERS = 300;
+
+type Place = Pick<RestaurantCandidate, "name" | "latitude" | "longitude">;
+
+/** Whether two records, maybe from different providers and with different ids, are one venue. */
+export function isSamePlace(a: Place, b: Place): boolean {
+  const name = normalizeVenueName(a.name);
+  return name !== "" && name === normalizeVenueName(b.name) && metersBetween(a, b) <= SAME_PLACE_RADIUS_METERS;
+}
 
 /**
  * A place inherits a curated venue's data (and its 100 % vegan status) only when it is the same
@@ -36,15 +44,10 @@ export function findCuratedVenue(
   name: string,
   coordinates?: { latitude: number; longitude: number },
 ): RestaurantCandidate | undefined {
-  const normalized = normalizeVenueName(name);
-  if (!normalized || !coordinates || !Number.isFinite(coordinates.latitude) || !Number.isFinite(coordinates.longitude)) {
+  if (!coordinates || !Number.isFinite(coordinates.latitude) || !Number.isFinite(coordinates.longitude)) {
     return undefined;
   }
-  return CURATED_RESTAURANTS.find(
-    (venue) =>
-      normalizeVenueName(venue.name) === normalized &&
-      metersBetween(venue, coordinates) <= CURATED_MATCH_RADIUS_METERS,
-  );
+  return CURATED_RESTAURANTS.find((venue) => isSamePlace(venue, { name, ...coordinates }));
 }
 
 /**

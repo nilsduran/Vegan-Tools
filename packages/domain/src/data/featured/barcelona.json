@@ -183,7 +183,7 @@
     "cuisine": "tapas",
     "tags": ["tapas", "bistrot", "vegan"],
     "isVegan": true,
-    "isFeatured": false,
+    "isFeatured": true,
     "rating": 4.7,
     "imageUrl": "https://images.unsplash.com/photo-1572695157366-5e585ab2b69f?auto=format&fit=crop&w=800&q=80"
   },
@@ -200,7 +200,7 @@
     "cuisine": "brunch",
     "tags": ["cafe", "brunch", "bakery", "vegan"],
     "isVegan": true,
-    "isFeatured": false,
+    "isFeatured": true,
     "rating": 4.8,
     "imageUrl": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80"
   },
@@ -217,7 +217,7 @@
     "cuisine": "catalan",
     "tags": ["catalan", "tapas", "gluten_free", "traditional", "vegan"],
     "isVegan": true,
-    "isFeatured": false,
+    "isFeatured": true,
     "rating": 4.6,
     "openingHours": "Mo-Su 12:30-16:30, 20:00-23:30",
     "imageUrl": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80"
@@ -235,7 +235,7 @@
     "cuisine": "paella",
     "tags": ["paella", "tapas", "cocktails", "mediterranean", "vegan"],
     "isVegan": true,
-    "isFeatured": false,
+    "isFeatured": true,
     "rating": 4.6,
     "openingHours": "Mo-Su 12:00-23:00",
     "imageUrl": "https://images.unsplash.com/photo-1572695157366-5e585ab2b69f?auto=format&fit=crop&w=800&q=80"
@@ -253,7 +253,7 @@
     "cuisine": "cafe",
     "tags": ["cafe", "pastry", "brunch", "vegan"],
     "isVegan": true,
-    "isFeatured": false,
+    "isFeatured": true,
     "rating": 4.6,
     "openingHours": "Mo-Su 09:00-19:00",
     "imageUrl": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80"
