@@ -70,10 +70,14 @@ import {
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
 import { RECIPES_ENABLED } from "../features";
+import { calculateDistanceKm } from "../utils/distance";
 import { getChosenCity, setChosenCity } from "../utils/chosenCity";
 
 /** Shown until the location is known, and when it cannot be known. */
 const DEFAULT_HUB = FEATURED_CITY_HUBS[0]!;
+
+/** Farther than this, the places are near the city, not in it. */
+const CITY_RADIUS_KM = 15;
 
 /** A barcode opens its product; anything else is a restaurant to look for on the map. */
 export function homeSearchTarget(query: string): string {
@@ -82,7 +86,7 @@ export function homeSearchTarget(query: string): string {
 }
 
 export function HomePage() {
-  const language = useLanguage();
+  useLanguage();
   const navigate = useNavigate();
   useDocumentHead({
     path: "/",
@@ -100,6 +104,7 @@ export function HomePage() {
   );
   // Set when there is nothing featured near the person, so the list says which city it is from.
   const [featuredElsewhere, setFeaturedElsewhere] = useState<string>();
+  const [placesAreInCity, setPlacesAreInCity] = useState(true);
   const [query, setQuery] = useState("");
 
   const handleSelectCity = (city: SelectedCity | undefined) => {
@@ -114,6 +119,11 @@ export function HomePage() {
       if (!active) return;
       const hub = findClosestCityHub(latitude, longitude);
       setUserCity(name ?? hub?.name ?? "My location");
+      // Without a name of its own, the city shown is the hub's, so that is where to measure from.
+      const center = name || !hub ? { lat: latitude, lng: longitude } : { lat: hub.latitude, lng: hub.longitude };
+      const inCity = (places: RestaurantCandidate[]) =>
+        places.some((place) => calculateDistanceKm(center, { lat: place.latitude, lng: place.longitude }) <= CITY_RADIUS_KM);
+      setPlacesAreInCity(hub ? inCity(hub.restaurants) : true);
       setFeaturedPlaces((hub ?? DEFAULT_HUB).restaurants.filter((r) => r.isFeatured).slice(0, 8));
       setFeaturedElsewhere(hub ? undefined : DEFAULT_HUB.name);
 
@@ -123,6 +133,7 @@ export function HomePage() {
           if (!active || !curated || curated.length === 0) return;
           setFeaturedPlaces(curated.slice(0, 8));
           setFeaturedElsewhere(undefined);
+          setPlacesAreInCity(inCity(curated.slice(0, 8)));
         })
         .catch(() => {});
     };
@@ -162,6 +173,13 @@ export function HomePage() {
     if (query.trim().length >= 2) void navigate(homeSearchTarget(query));
   };
 
+  const shownCity = featuredElsewhere ?? userCity;
+  const isMyLocation = shownCity === "My location";
+
+  let featuredLabel = `${tx(isMyLocation ? "Featured near" : placesAreInCity ? "Featured in" : "Featured around")} `;
+  // Catalan: "a prop d'Olot".
+  if (/^[aeiouhàèéíòóú]/i.test(tx(shownCity))) featuredLabel = featuredLabel.replace(/ de $/, " d'");
+
   return (
     <div className="home page">
       <header className="home-heading">
@@ -192,9 +210,9 @@ export function HomePage() {
       <section aria-labelledby="featured-places-title">
         <div className="home-section-heading">
           <h2 id="featured-places-title">
-            {tx("Featured in")}{" "}
+            {featuredLabel}
             <button type="button" aria-haspopup="dialog" title={tx("Change city")} onClick={() => setIsCityPickerOpen(true)}>
-              {tx(featuredElsewhere ?? userCity)}
+              {tx(isMyLocation ? "you" : shownCity)}
               <ChevronDown size={20} aria-hidden="true" />
             </button>
           </h2>
@@ -205,7 +223,7 @@ export function HomePage() {
         </div>
         {featuredElsewhere && (
           <p className="home-elsewhere">
-            {language === "ca" ? `Encara no n'hi ha cap a ${tx(userCity)}.` : `None in ${tx(userCity)} yet.`}
+            {tx("None in {city} yet.").replace("{city}", tx(userCity))}
           </p>
         )}
 

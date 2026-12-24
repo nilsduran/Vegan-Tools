@@ -371,7 +371,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .example-pill-button:hover {
   background: var(--lime);
   border-color: var(--green);
-  color: var(--green-dark);
+  color: var(--on-lime);
 }
 
 .veganized-header-row {
@@ -410,23 +410,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .copy-recipe-button .copied-icon {
   color: var(--green);
 }
-
-/* ==========================================================================
-   Home Page: Dual Responsive Dashboard (Touch-First Mobile & The StoryGraph Desktop)
-   ========================================================================== */
-
-/* Greeting Banner */
-
-/* Hero Touch-First Quick Actions */
-
-/* Home Section Layouts */
-
-/* Featured Places Carousel (Mobile) / Grid (Desktop) */
-
-/* Recipe Card */
-
-/* Sidebar Cards (Desktop power panel & mobile bottom cards) */
-/* Recent Activity Section */
 
 /* ==========================================================================
    Profile Page Dedicated Classes
@@ -1927,8 +1910,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   margin: 0;
 }
 
-/* Home Values Spotlight Card */
-
 /* Localhost developer bypass */
 .auth-localhost-box {
   margin-top: 1rem;
@@ -2842,8 +2823,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   margin-left: auto;
 }
 
-/* Home Page Cuisine Badges */
-
 /* Spicy Recipe Badge */
 .recipe-badge-spicy {
   background: var(--red-light) !important;
@@ -2883,6 +2862,4 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .evidence-note--unverified svg { color: var(--warn-text); }
 
 .scanned-text { overflow-wrap: anywhere; }
-
-/* Universal scanner result */
 

@@ -1,6 +1,6 @@
 /**
  * Our own cuisine drawings (24 x 24), for the pins and the filters. Each one has a main
- * colour (.c, .s), an accent (.a) and strokes in the colour behind it (.k*, see glyphs.css).
+ * colour (.c, .s), an accent (.a) and strokes in the colour behind it (.k*, see pieces.css).
  * They are looked up by the emoji of utils/cuisine-icon.ts, which decides the cuisine.
  */
 const bowl = '<path class="c kk" d="M2.5 12h19c0 3.900-2.200 7-5.300 8.500v1H7.800v-1C4.700 19 2.500 15.900 2.500 12Z"/>';

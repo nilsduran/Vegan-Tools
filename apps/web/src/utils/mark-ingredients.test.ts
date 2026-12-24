@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { IngredientFinding } from "@vegan-tools/domain";
+import { classifyIngredients, type IngredientFinding } from "@vegan-tools/domain";
 import { markIngredients } from "./mark-ingredients";
 
 const finding = (matchedAlias: string, status: IngredientFinding["status"] = "vegetarian") =>
@@ -14,6 +14,21 @@ describe("markIngredients", () => {
 
   it("marks whole words only, also next to accents", () => {
     expect(marked("Galletes, mel, caramel, meló", [finding("mel"), finding("llet")])).toEqual(["mel"]);
+  });
+
+  it.each([
+    ["sucre, sèrum làctic en pols", ["sèrum làctic"]],
+    ["matèria grassa làctia, sal", ["matèria grassa làctia"]],
+    ["SUERO LÁCTEO, azúcar", ["SUERO LÁCTEO"]],
+    ["Zucker, Hühnerei", ["Hühnerei"]],
+    ["sucre, E 120, sal", ["E 120"]],
+    ["llet desnatada, llet de coco", ["llet"]],
+  ])("marks what the classifier finds in %s", (text, expected) => {
+    expect(marked(text, classifyIngredients(text).findings)).toEqual(expected);
+  });
+
+  it("marks nothing when an animal ingredient cannot be located, instead of making it look fine", () => {
+    expect(marked("Llet, sucre", [finding("llet"), finding("gelatine")])).toEqual([]);
   });
 
   it("does not mark vegan or doubtful ingredients, and loses no text", () => {

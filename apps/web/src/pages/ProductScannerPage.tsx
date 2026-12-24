@@ -35,7 +35,7 @@ import { VerdictBadge, VerdictReason } from "../components/VerdictBadge";
 import { t, tx, useLanguage } from "../i18n";
 import { useAnnouncement } from "../utils/announce";
 import { useDocumentHead } from "../utils/seo";
-import { verdictLabel } from "../utils/verdict";
+import { verdictAnnouncement, verdictLabel } from "../utils/verdict";
 import {
   localizeGeneratedText,
   localizeIngredientName,
@@ -210,7 +210,7 @@ export function ProductScannerPage() {
   } else if (lookup.data && !productVerdict.waiting) {
     announcement = [
       lookup.data.productName,
-      verdictLabel(productVerdict.verdict, productContext),
+      verdictAnnouncement(productVerdict.verdict, productContext),
       productVerdict.testsOnAnimals ? productVerdict.reason : localizeGeneratedText(lookup.data.reason, language),
     ].filter(Boolean).join(". ");
   } else if (photoScan.isPending) {

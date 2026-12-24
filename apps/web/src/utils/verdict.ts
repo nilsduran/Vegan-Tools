@@ -1,7 +1,7 @@
 import type { DietVerdict } from "@vegan-tools/domain";
 import { t, tx } from "../i18n";
 
-/** The words of `VerdictBadge`, for the places that need the verdict as text (a screen reader announcement). */
+/** The words of `VerdictBadge`. */
 export function verdictLabel(verdict: DietVerdict, context: "diet" | "general" = "diet"): string {
   switch (verdict) {
     case "vegan":
@@ -17,4 +17,10 @@ export function verdictLabel(verdict: DietVerdict, context: "diet" | "general" =
     case "unknown":
       return t("unknown");
   }
+}
+
+/** The answer to a scan, as a screen reader says it: the band says "Not vegan" and the reason, "Vegetarian". */
+export function verdictAnnouncement(verdict: DietVerdict, context: "diet" | "general" = "diet"): string {
+  const label = verdictLabel(verdict, context);
+  return verdict === "vegetarian" && context === "diet" ? `${tx("Not vegan")}. ${label}` : label;
 }

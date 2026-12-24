@@ -542,7 +542,7 @@ export function LogVisitModal({
                         display: "inline-flex",
                         alignItems: "center",
                         gap: "0.3rem",
-                        background: isSelected ? "var(--green, #047857)" : "var(--bg-subtle, #f1f5f9)",
+                        background: isSelected ? "var(--green-fill, #047857)" : "var(--bg-subtle, #f1f5f9)",
                         color: isSelected ? "#ffffff" : "var(--text, #1e293b)",
                         border: `1px solid ${isSelected ? "var(--green, #047857)" : "var(--line, #cbd5e1)"}`,
                         padding: "0.3rem 0.65rem",

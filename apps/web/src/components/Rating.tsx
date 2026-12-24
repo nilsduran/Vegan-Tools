@@ -1,4 +1,4 @@
-import { useLanguage } from "../i18n";
+import { tx, useLanguage } from "../i18n";
 import { formatRating } from "../utils/rating";
 
 /** The leaf of a rating, drawn to be a little taller than the digits it follows. */
@@ -16,7 +16,7 @@ export function Rating({ value }: { value: number }) {
   const language = useLanguage();
   const text = formatRating(value, language);
   return (
-    <span className="rating" role="img" aria-label={language === "ca" ? `${text} de 5 fulles` : `${text} out of 5 leaves`}>
+    <span className="rating" role="img" aria-label={`${text} ${tx("out of 5 leaves")}`}>
       {text}
       <RatingLeafMark />
     </span>

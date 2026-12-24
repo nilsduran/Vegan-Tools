@@ -133,6 +133,9 @@ export function MenuReaderPage() {
   const uploadSectionRef = useRef<HTMLElement>(null);
   // The home page sends what was typed there as ?q=.
   const [restaurantQuery, setRestaurantQuery] = useState(() => searchParams.get("q") ?? "");
+  const appliedQuery = useRef(searchParams.get("q"));
+  // The last text whose search has finished: until then, "not found" would be false.
+  const [answeredQuery, setAnsweredQuery] = useState("");
   const [restaurantResults, setRestaurantResults] = useState<RestaurantCandidate[]>([]);
   const [curatedPins, setCuratedPins] = useState<RestaurantCandidate[]>(() =>
     FEATURED_RESTAURANTS.filter((r) => !isPermanentlyClosedVenue(r)),
@@ -498,10 +501,10 @@ export function MenuReaderPage() {
   }, [searchParams, restaurantResults, curatedPins, selectedRestaurant, setSearchParams]);
 
   useEffect(() => {
+    // Once each: a search that was cleared must not come back with the next change of address.
     const qParam = searchParams.get("q");
-    if (qParam && !restaurantQuery) {
-      setRestaurantQuery(qParam);
-    }
+    if (qParam && qParam !== appliedQuery.current) setRestaurantQuery(qParam);
+    appliedQuery.current = qParam;
   }, [searchParams]);
 
   // Debounced unified real-time search
@@ -552,6 +555,7 @@ export function MenuReaderPage() {
       } finally {
         if (!controller.signal.aborted) {
           setSearchingRestaurants(false);
+          setAnsweredQuery(query);
         }
       }
     }, 300);
@@ -605,6 +609,7 @@ export function MenuReaderPage() {
       setSheetSnapPoint("half");
     } finally {
       setSearchingRestaurants(false);
+      setAnsweredQuery(query);
     }
   };
 
@@ -986,6 +991,10 @@ export function MenuReaderPage() {
   const listedRestaurants = showsFeatured
     ? nearestPlaces(filteredCurated, searchOrigin, FEATURED_LIST_LENGTH)
     : filteredResults;
+  const hiddenByFilters =
+    activeFilters.length > 0 && listedRestaurants.length === 0 && (showsFeatured || restaurantResults.length > 0);
+  const waitingForSearch =
+    searchingRestaurants || (restaurantQuery.trim().length >= 2 && restaurantQuery.trim() !== answeredQuery);
 
   return (
     <div className="page fullscreen-map-page">
@@ -993,7 +1002,7 @@ export function MenuReaderPage() {
         <BottomSheet
           snapPoint={sheetSnapPoint}
           onSnapChange={setSheetSnapPoint}
-          isCompact={!selectedRestaurant && listedRestaurants.length === 0 && !restaurantQuery.trim() && !searchSubmitted}
+          isCompact={!selectedRestaurant && !hiddenByFilters && listedRestaurants.length === 0 && !restaurantQuery.trim() && !searchSubmitted}
           allowDrag={Boolean(selectedRestaurant || filteredResults.length > 0 || searchingRestaurants || searchSubmitted || restaurantQuery.trim().length >= 2)}
           className={selectedRestaurant && listedRestaurants.length > 0 ? "has-split-pane" : ""}
           ariaLabel={tx("Search restaurants")}
@@ -1057,6 +1066,23 @@ export function MenuReaderPage() {
           {(() => {
             const resultsListSource = listedRestaurants;
             if (!selectedRestaurant && resultsListSource.length === 0) {
+              if (hiddenByFilters) {
+                return (
+                  <div className="sidebar-empty-state">
+                    <p>{tx("No places with these filters.")}</p>
+                    <button type="button" className="secondary-button" onClick={() => setActiveFilters([])}>
+                      {tx("Reset filters")}
+                    </button>
+                  </div>
+                );
+              }
+              if (waitingForSearch) {
+                return (
+                  <div className="sidebar-empty-state">
+                    <p>{tx("Searching restaurants…")}</p>
+                  </div>
+                );
+              }
               if (restaurantQuery.trim().length >= 2 || searchSubmitted) {
                 return (
                   <div className="sidebar-empty-state">
@@ -1127,7 +1153,7 @@ export function MenuReaderPage() {
                                     .filter(Boolean)
                                     .join(" · ")}
                                 </span>
-                                <div className="result-actions">
+                                <div className="place-actions">
                                   {diet && <DietTag diet={diet} />}
                                   <button
                                     type="button"

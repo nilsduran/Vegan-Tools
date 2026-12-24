@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { useLanguage } from "../i18n";
+import { tx, useLanguage } from "../i18n";
 import type { GlyphName } from "../utils/cuisine-glyph";
 import { CuisineGlyph } from "./CuisineGlyph";
 
@@ -70,30 +70,30 @@ function VeganTag({ transform, label }: { transform: string; label: string }) {
   );
 }
 
-const DISHES: Array<[ca: string, en: string, price: string, vegan: boolean]> = [
-  ["Hummus", "Hummus", "7,50", true],
-  ["Canelons", "Cannelloni", "12,90", false],
-  ["Curri", "Curry", "11,50", true],
-  ["Falafel", "Falafel", "9,00", true],
-  ["Formatges", "Cheeses", "8,00", false],
+const DISHES: Array<[name: string, price: string, vegan: boolean]> = [
+  ["Hummus", "7,50", true],
+  ["Cannelloni", "12,90", false],
+  ["Curry", "11,50", true],
+  ["Falafel", "9,00", true],
+  ["Cheeses", "8,00", false],
 ];
 
 /** A menu with the vegan dishes marked. */
-function MenuSheet({ x, y, width, tilt, title, catalan }: { x: number; y: number; width: number; tilt: number; title: string; catalan: boolean }) {
+function MenuSheet({ x, y, width, tilt, title }: { x: number; y: number; width: number; tilt: number; title: string }) {
   const row = 24;
   const height = 60 + DISHES.length * row;
   return (
     <g transform={`rotate(${tilt} ${x + width / 2} ${y + height / 2})`}>
       <rect x={x} y={y} width={width} height={height} rx="3" fill="#fff" />
       <text x={x + width / 2} y={y + 23} textAnchor="middle" fontSize="17" className="poster-head" fill={GREEN}>{title}</text>
-      {DISHES.map(([ca, en, price, vegan], index) => {
+      {DISHES.map(([name, price, vegan], index) => {
         const middle = y + 30 + (index + 0.5) * row;
         return (
-          <g key={en} fill={vegan ? INK : "#66736b"} fontSize="13" fontWeight="600">
+          <g key={name} fill={vegan ? INK : "#66736b"} fontSize="13" fontWeight="600">
             {vegan && (
               <path d={`M${x + 5} ${middle - 8}L${x + width - 7} ${middle - 9}L${x + width - 5} ${middle + 8}L${x + 7} ${middle + 9}Z`} fill={LIME} />
             )}
-            <text x={x + 11} y={middle + 4.5}>{catalan ? ca : en}</text>
+            <text x={x + 11} y={middle + 4.5}>{tx(name)}</text>
             <text x={x + width - 11} y={middle + 4.5} textAnchor="end">{price}</text>
           </g>
         );
@@ -134,15 +134,14 @@ function Art({ box, children, className }: { box: string; children: ReactNode; c
 }
 
 export function HomePoster({ mapLink }: { mapLink: string }) {
-  const catalan = useLanguage() === "ca";
-  const text = (ca: string, en: string) => (catalan ? ca : en);
-  const oat = text("Civada", "Oat");
-  const vegan = text("Vegà", "Vegan");
-  const menu = text("Carta", "Menu");
+  useLanguage();
+  const oat = tx("Oat");
+  const vegan = tx("Vegan");
+  const menu = tx("Menu");
   return (
-    <nav className="poster" aria-label={text("Què vols fer?", "What do you want to do?")}>
+    <nav className="poster" aria-label={tx("What do you want to do?")}>
       <Link to="/scanner" className="poster-scan">
-        <span>{text("Escanejar producte", "Scan a product")}</span>
+        <span>{tx("Scan a product")}</span>
         <Art box="0 0 176 190" className="poster-phone">
           <Carton transform="translate(25 16) scale(1.1) rotate(7 50 90)" label={oat} />
           <VeganTag transform="translate(78 136) rotate(-5) scale(1.020)" label={vegan} />
@@ -153,16 +152,16 @@ export function HomePoster({ mapLink }: { mapLink: string }) {
         </Art>
       </Link>
       <Link to="/map?upload=1" className="poster-menu">
-        <span>{text("Llegir una carta", "Read a menu")}</span>
+        <span>{tx("Read a menu")}</span>
         <Art box="0 0 173 100" className="poster-phone">
-          <MenuSheet x={20} y={8} width={140} tilt={-4} title={menu} catalan={catalan} />
+          <MenuSheet x={20} y={8} width={140} tilt={-4} title={menu} />
         </Art>
         <Art box="0 0 230 124" className="poster-desktop">
-          <MenuSheet x={30} y={8} width={170} tilt={-3} title={menu} catalan={catalan} />
+          <MenuSheet x={30} y={8} width={170} tilt={-3} title={menu} />
         </Art>
       </Link>
       <Link to={mapLink} className="poster-map">
-        <span>{text("Trobar restaurants", "Find restaurants")}</span>
+        <span>{tx("Find restaurants")}</span>
         <Art box="0 0 173 100" className="poster-phone">
           <g transform="rotate(4 86 60)"><Streets x={10} y={8} width={156} height={120} /></g>
           <PosterPin glyph="burger" x={44} y={66} scale={0.7} featured />

@@ -86,6 +86,17 @@ describe("HomePage city", () => {
     expect(screen.getByRole("heading", { name: "Featured in Barcelona" })).toBeDefined();
   });
 
+  it("says near, not in, when the places are outside the city", async () => {
+    vi.spyOn(api, "getApproximateLocation").mockResolvedValue({ latitude: 41.39, longitude: 2.17, city: "Barcelona" });
+    localStorage.setItem("vegan-tools-city", JSON.stringify({ name: "Olot", latitude: 42.18, longitude: 2.49 }));
+    vi.spyOn(api, "getCuratedRestaurants").mockResolvedValue([
+      { id: "x", name: "Lluny", address: "Girona", latitude: 41.98, longitude: 2.82, isFeatured: true } as never,
+    ]);
+    setLanguage("ca");
+    renderHome();
+    expect(await screen.findByRole("heading", { name: "Destacats a prop d'Olot" })).toBeDefined();
+  });
+
   it("remembers the chosen city, and forgets it when asked to use the location", async () => {
     vi.spyOn(api, "getApproximateLocation").mockResolvedValue({ latitude: 41.39, longitude: 2.17, city: "Barcelona" });
     renderHome();

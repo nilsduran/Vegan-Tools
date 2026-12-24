@@ -2,30 +2,6 @@
 
 .public-menu-heading--compact { padding: 0 0 1rem; }
 
-.menu-sub-action-button--highlight {
-  background: var(--green-light) !important;
-  color: var(--green) !important;
-  border: 1px solid var(--green-border) !important;
-  padding: 0.28rem 0.65rem !important;
-  border-radius: var(--R) !important;
-  font-weight: 700 !important;
-}
-
-.menu-sub-action-button--highlight:hover {
-  background: var(--green-light) !important;
-  border-color: var(--green-border) !important;
-  color: var(--green) !important;
-}
-
-.menu-sub-action-button--highlight:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
-
-/* New dishes always appear below the others, so nothing moves while someone reads. */
-
-@keyframes menu-dish-arrives { from { opacity: 0; transform: translateY(6px); } }
-
 /* Modal overlay & card */
 .modal-overlay {
   position: fixed;
@@ -157,17 +133,6 @@
 
 }
 
-@keyframes slideUpCard {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes pulse-ring {
   0% {
     transform: scale(0.95);
@@ -289,8 +254,6 @@
   width: 14px;
   height: 14px;
 }
-
-/* Review Composer Card */
 
 /* Reviews List */
 .reviews-list-container {
@@ -905,8 +868,6 @@
 .reviews-center-leaves .leaf-slot:hover {
   transform: scale(1.15);
 }
-
-/* Menu freshness: when the analysis was made, and a warning once it is old */
 
 /* Edit restaurant dialog */
 .edit-restaurant-modal > :not(.modal-header) {

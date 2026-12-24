@@ -79,8 +79,8 @@ export function BottomSheet({
     setIsDragging(false);
     setDragOffset(0);
 
-    // Click/tap
-    if (Math.abs(deltaY) < 6 && deltaTime < 220) {
+    // Tap
+    if (Math.abs(deltaY) < 6) {
       cycleSnapPoint();
       return;
     }
@@ -142,7 +142,10 @@ export function BottomSheet({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowUp") {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      cycleSnapPoint();
+    } else if (e.key === "ArrowUp") {
       e.preventDefault();
       if (snapPoint === "collapsed") onSnapChange("half");
       else if (snapPoint === "half") onSnapChange("expanded");
@@ -169,7 +172,10 @@ export function BottomSheet({
         <div
           className="bottom-sheet-handle-bar"
           style={!allowDrag && snapPoint === "collapsed" ? { display: "none" } : undefined}
-          onClick={cycleSnapPoint}
+          // A tap already counts when the finger lifts; this is for screen readers, which only click.
+          onClick={(e) => {
+            if (e.detail === 0) cycleSnapPoint();
+          }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}

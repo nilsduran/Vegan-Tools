@@ -13,7 +13,7 @@ import { EvidenceNote } from "./EvidenceNote";
 import { IngredientFindings } from "./IngredientFindings";
 import { VerdictBadge, VerdictReason } from "./VerdictBadge";
 import { useAnnouncement } from "../utils/announce";
-import { verdictLabel } from "../utils/verdict";
+import { verdictAnnouncement } from "../utils/verdict";
 
 const SUBJECT_LABELS: Record<ScanSubject, string> = {
   ingredient_label: "Ingredient label",
@@ -41,7 +41,7 @@ export function UniversalResult({ result }: { result: UniversalScanResult }) {
   useAnnouncement(
     combined.waiting
       ? undefined
-      : [result.title, verdictLabel(combined.verdict, context), reason].filter(Boolean).join(". "),
+      : [result.title, verdictAnnouncement(combined.verdict, context), reason].filter(Boolean).join(". "),
   );
   if (combined.waiting) {
     return (
