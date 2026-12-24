@@ -3,9 +3,9 @@
     "id": "featured-manresa-el-gat-vega",
     "name": "El Gat Vegà",
     "address": "Muralla del Carme, 5, 08241 Manresa",
-    "latitude": 41.7248,
-    "longitude": 1.8262,
-    "mapUrl": "https://www.openstreetmap.org/?mlat=41.7248&mlon=1.8262#map=17/41.7248/1.8262",
+    "latitude": 41.72515,
+    "longitude": 1.82578,
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.72515&mlon=1.82578#map=17/41.72515/1.82578",
     "provider": "curated",
     "lastChecked": "2026-12-24",
     "cuisine": "cafe_bakery",
@@ -13,7 +13,6 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.9,
-    "openingHours": "Mo-Sa 10:00-13:30, 17:00-20:00",
     "imageUrl": "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=800&q=80"
   }
 ]

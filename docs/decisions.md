@@ -16,6 +16,20 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Les fotos que algú ja tenia** es conserven i es continuen veient al diari del local, només en aquell dispositiu. **(deduït)**
 - **Descartat per ara**: desar-les només al dispositiu, perquè es perden en canviar de mòbil i omplen l'espai de les llistes i del Top 4; i publicar-les, perquè `docs/values.md` obliga que algú les revisi abans. **(deduït)**
 - **Pendent (#56)**: què fer amb les etiquetes del mateix diàleg. No arriben al compte ni canvien cap filtre del mapa.
+## 2026-12-24 — Posició i horaris dels 100 locals curats
+
+- **Encàrrec.** Issue #46: posar cada punt del mapa al lloc de la seva adreça. **(Nils)** S'han geocodificat les adreces dels 100 locals i se n'han mogut 58, els que eren a 20 m o més. El més lluny era Casa Albets, a 8,2 km; catorze més eren entre 200 m i 1 km lluny.
+- **Dues fonts independents per punt**, a menys de 45 m l'una de l'altra: el registre oficial d'adreces (ICGC a Catalunya, Berlín, Base Adresse Nationale a França, cens dels Estats Units, GSI al Japó) i OpenStreetMap o Spinach. A Londres i Toronto, on no hi ha cap registre obert, OpenStreetMap i Spinach. Photon i Nominatim compten com una sola font, perquè tots dos surten d'OpenStreetMap; Photon no responia. **(deduït)** Consulta: 24-12-2026.
+- **Vuit centres de `FEATURED_CITY_HUBS`** eren una còpia del punt antic del seu únic local, i s'han mogut amb ell.
+- **Adreces**: Herbivore és al número 2 del Raval de Sant Pere, i no al 4 ([el seu web](https://www.herbivore.es/contacto/)), i Casa Albets no es diu «Can Albets». És una masia sense número: el punt surt del topònim de l'ICGC i de les coordenades de la seva fitxa a Tripadvisor.
+- **Valoracions**: amb els punts nous, Brammibal's i Land&Monkeys agafen la de la botiga correcta i no la d'una altra de la mateixa cadena.
+- **Sense resoldre**: el número 47 de chaochao. (Pequín), que cap font no situa; el punt és al seu carrer. T's Tantan és dins de l'estació de Tòquio i el punt és el de l'estació.
+- **El Petit Vegà** és a Tavertet. Spinach i Macarfi encara el situen a Camprodon, on era abans; les [ressenyes de setembre del 2026](https://gastroranking.es/r/el-petit-vega-den-pep-i-la-laura_221019/) ja són de Tavertet.
+- **Horaris.** Si dues fonts actuals obren els mateixos dies, es deixen les hores en què totes dues diuen que és obert. Si els dies no coincideixen, o només hi ha una font, es treu l'horari. **(proposat per l'agent; en Nils ha aprovat la regla i la taula)** Dels 76 que hi havia, 14 es queden igual, 44 canvien i 18 es treuen; la taula és a la [PR 85](https://github.com/nilsduran/Vegan-Tools/pull/85). Les fonts són el web del local i Spinach, i a vegades OpenStreetMap, OpenTable o la premsa.
+- **Compte amb Spinach** per Nadal: dona l'horari de la setmana en curs, i el dijous i el divendres d'aquesta consulta podien ser els de festa. **(deduït)**
+- **El Gat Vegà** (Manresa) es queda a Muralla del Carme, 5, on el situa l'Ajuntament, sense horari: una ressenya del gener del 2026, que només s'ha vist citada en un cercador, diu que ja no és al mercat. Cal trucar a la botiga.
+- **Moo Moo** (Copenhagen) es queda sense enllaç: va obrir la temporada del 2026, però el web continua suspès. Cal tornar-ho a mirar a la primavera.
+- **La Perra Verde** (Barcelona) perd l'enllaç, perquè el domini ja no porta al seu web. El local és actiu.
 
 ---
 
@@ -92,6 +106,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **No revisat**: els horaris i la posició dels altres locals. Comparats amb Spinach, almenys set punts més són entre 400 m i 1 km lluny: Vöner, Satdha, Maciel's, La Veggiesseria, La Luciérnaga, La Cookessa i Madonna Palamós.
 - **Producció**: `scripts/sync-venues-to-supabase.mjs` no s'ha executat. La còpia de la base de dades encara té els locals antics, però el mapa surt del catàleg del codi. L'API pública no té cap carta desada amb l'`id` dels 11 locals que no són 100 % vegans (comprovat el 24-12-2026), que s'haurien llegit donant per vegans tots els plats.
 - **Límits coneguts, d'abans d'aquest canvi**: Tianchumiaoxiang continuarà sortint com a vegà si ve d'OpenStreetMap, on té `diet:vegan=only`; i qui havia obert la fitxa d'un local tret en conserva la còpia al navegador.
+
+---
+
+## 2026-12-24 — El navegador ja pot esborrar: la llista de mètodes del CORS va escrita
+
+- **Problema**: `@fastify/cors` només permet `GET, HEAD, POST` si no se li diu res més. Des del web, el navegador blocava eliminar una ressenya, una visita o el compte i desar els restaurants preferits. **(comprovat a producció i en un navegador)**
+- **`methods` porta els que fan servir les rutes**, i els orígens permesos no canvien. Si una ruta nova en fa servir un altre, s'ha d'afegir allà. **(deduït)**
+- **Les proves unitàries i les E2E no ho veien**: les unes no passen per cap navegador i les altres simulen l'API. Ara ho miren una prova de l'API i `npm run smoke:api`, que pregunta a l'API desplegada el mateix que un navegador.
 
 ---
 
