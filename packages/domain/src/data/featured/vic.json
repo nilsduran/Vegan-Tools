@@ -7,6 +7,7 @@
     "longitude": 2.4172,
     "mapUrl": "https://www.openstreetmap.org/?mlat=41.9961&mlon=2.4172#map=17/41.9961/2.4172",
     "provider": "curated",
+    "lastChecked": "2026-12-24",
     "cuisine": "mediterranean",
     "tags": ["vegan", "mediterranean", "catalan", "rural", "organic", "featured"],
     "isVegan": true,

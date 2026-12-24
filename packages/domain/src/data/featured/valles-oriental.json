@@ -8,6 +8,7 @@
     "websiteUrl": "https://lacookessabio.com",
     "mapUrl": "https://www.openstreetmap.org/?mlat=41.6062&mlon=2.2845#map=17/41.6062/2.2845",
     "provider": "curated",
+    "lastChecked": "2026-12-24",
     "cuisine": "mediterranean",
     "tags": ["vegan", "mediterranean", "catalan", "organic", "gluten_free", "featured"],
     "isVegan": true,
