@@ -44,11 +44,11 @@ const shieldTerms = new Set([...lexicon.s, ...MENU_PLANT_TERMS.map(toLexiconTerm
 // "vegan cheese", "carn vegetal", "pflanzliche Wurst": the animal word names a plant-based product.
 const VEGAN_WORDS = [
   "vegan", "vegana", "vegano", "vegans", "veganes", "veganas", "veganos", "vegane", "veganer", "vega",
-  "vegetalien", "plant",
+  "vegani", "veganen", "veganem", "vegetalien", "vegetaliens", "vegetalienne", "vegetaliennes", "plant",
 ];
 const VEGAN_QUALIFIERS = new Set([
   ...VEGAN_WORDS,
-  "vegetal", "vegetals", "vegetale", "vegetali", "vegetales", "vegetaux",
+  "vegetal", "vegetals", "vegetale", "vegetali", "vegetales", "vegetaux", "vegetais",
   "pflanzlich", "pflanzliche", "pflanzlicher", "pflanzliches",
 ]);
 
@@ -63,6 +63,7 @@ const PLANT_QUALIFIERS = new Set([
   "cacauet", "cacauets", "cacahuete", "cacahuetes", "peanut", "peanuts", "arachide", "arachidi", "cacahuet", "erdnuss",
   "avellana", "avellanes", "avellanas", "hazelnut", "noisette", "noisettes", "nocciola", "nocciole", "haselnuss",
   "anacard", "anacards", "anacardo", "anacardos", "cashew", "cashews", "cajou",
+  "amendoa", "amendoas", "amendoim", "aveia", "avela", "avelas", "caju",
   "karite", "shea", "espelta", "spelt", "epeautre", "pesol", "pesols", "pea", "guisante",
 ]);
 
