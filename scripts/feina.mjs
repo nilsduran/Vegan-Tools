@@ -45,6 +45,8 @@ const branch = (await git(["branch", "--show-current"])).trim();
 let main = (await tryGit(["rev-parse", "--verify", "-q", "origin/main"])) ? "origin/main" : "main";
 
 const IN_PROGRESS = "en curs";
+/** A warning, not a lock: see AGENTS.md §4.1. */
+const MAX_OPEN = 4;
 const issueOf = (name) => Number(name.match(/^[^/]+\/(\d+)-/)?.[1]) || undefined;
 const hasLabel = (issue, name) => issue.labels.some((item) => item.name === name);
 
@@ -122,8 +124,16 @@ async function list() {
   const section = (title, rows) => console.log(`${title}\n${rows.length ? rows.map((row) => `  - ${row}`).join("\n") : "  (cap)"}`);
   console.log(`Feina en curs (ets a: ${branch || "cap branca"})`);
   const row = (item) => `#${item.number} ${item.title}`;
+  const issues = (items ?? []).filter((item) => !item.pull_request);
+
+  const names = new Set(branches.map((b) => b.name).filter((name) => !name.startsWith("dependabot/")));
+  const numbers = new Set([...names].map(issueOf));
+  const open = names.size + issues.filter((issue) => hasLabel(issue, IN_PROGRESS) && !numbers.has(issue.number)).length;
+  if (open > MAX_OPEN) {
+    console.log(`Hi ha ${open} feines obertes, i el màxim recomanat és ${MAX_OPEN}. Abans de començar-ne una altra, mira quina es pot tancar (skill organitzar).`);
+  }
+
   if (items) {
-    const issues = items.filter((item) => !item.pull_request);
     section("Issues en curs, ja agafades:", await Promise.all(
       issues.filter((issue) => hasLabel(issue, IN_PROGRESS)).map(async (issue) => `${row(issue)} [${(await branchesOf(issue.number)).join(", ") || "cap branca amb el número"}]`),
     ));
