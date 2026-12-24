@@ -38,7 +38,7 @@ interface LogVisitModalProps {
     cuisine?: string;
   };
   initialLog?: RestaurantVisitLog | null;
-  /** What a new entry starts with. Only read when it opens, so that nothing written is lost. */
+  /** What a new entry starts with. If it comes later, it only fills what is still blank. */
   initialRating?: number;
   initialNotes?: string;
   isOpen: boolean;
@@ -96,7 +96,12 @@ export function LogVisitModal({
       setSelectedTags([]);
     }
     setValidationError(null);
-  }, [initialLog, isOpen, todayStr]);
+  }, [initialLog, isOpen]);
+
+  useEffect(() => {
+    setRating((current) => current || initialRating);
+    setNotes((current) => current || initialNotes);
+  }, [initialRating, initialNotes]);
 
   useEffect(() => {
     return () => {
@@ -162,8 +167,8 @@ export function LogVisitModal({
         cuisine: restaurant.cuisine,
         visitDate: hasDate && visitDate ? visitDate : undefined,
         rating: rating > 0 ? rating : (initialLog?.rating ?? 4.5),
-        notes: comment,
-        // None chosen in a new entry: if there is already one from that day, it keeps its own.
+        // Left blank in a new entry: if there is already one from that day, it keeps its own.
+        notes: comment || initialLog || initialNotes ? comment : undefined,
         dishesTried: initialLog || dishesList.length > 0 ? dishesList : undefined,
         tags: initialLog || selectedTags.length > 0 ? selectedTags : undefined,
         review:

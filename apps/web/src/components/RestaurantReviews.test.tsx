@@ -7,6 +7,7 @@ import * as authModule from "../auth";
 import { setLanguage } from "../i18n";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 import * as api from "../api";
+import { saveVisitLog } from "../utils/diary";
 
 const mockRestaurant: RestaurantCandidate = {
   id: "rest-test-1",
@@ -131,10 +132,6 @@ describe("RestaurantReviews Component", () => {
       updatedAt: "2026-12-01T00:00:00.000Z",
     };
     const open = async (reviews: (typeof mine)[]) => {
-      vi.spyOn(authModule, "useAuth").mockReturnValue({
-        user: { id: "user-1", username: "nils", name: "@nils" },
-        token: "token",
-      } as ReturnType<typeof authModule.useAuth>);
       vi.spyOn(api, "getRestaurantReviews").mockResolvedValue({ reviews, stats });
       const { container } = render(<RestaurantReviews restaurant={mockRestaurant} />);
       if (reviews.length > 0) await screen.findByText("Molt bo");
@@ -143,7 +140,17 @@ describe("RestaurantReviews Component", () => {
     const dialogRating = () => screen.getByRole("slider", { name: "Puntuació" }).getAttribute("aria-valuenow");
     const dialogNotes = () => (screen.getByLabelText("Notes i ressenya") as HTMLTextAreaElement).value;
 
-    afterEach(() => vi.restoreAllMocks());
+    beforeEach(() => {
+      vi.spyOn(authModule, "useAuth").mockReturnValue({
+        user: { id: "user-1", username: "nils", name: "@nils" },
+        token: "token",
+      } as ReturnType<typeof authModule.useAuth>);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      localStorage.clear();
+    });
 
     it("keeps the leaves that were tapped", async () => {
       const container = await open([]);
@@ -164,6 +171,45 @@ describe("RestaurantReviews Component", () => {
       fireEvent.click(screen.getByRole("button", { name: /Edita la ressenya/ }));
       expect(dialogRating()).toBe("3");
       expect(dialogNotes()).toBe("Molt bo");
+    });
+
+    it("fills in the review if it arrives with the dialog already open", async () => {
+      const late = Promise.withResolvers<Awaited<ReturnType<typeof api.getRestaurantReviews>>>();
+      vi.spyOn(api, "getRestaurantReviews").mockReturnValue(late.promise);
+      const { container } = render(<RestaurantReviews restaurant={mockRestaurant} />);
+      fireEvent.click(container.querySelector(".reviews-center-leaves [data-testid=leaf-slot-4]")!);
+      expect(dialogNotes()).toBe("");
+
+      late.resolve({ reviews: [mine], stats });
+      await waitFor(() => expect(dialogNotes()).toBe("Molt bo"));
+      expect(dialogRating()).toBe("5");
+    });
+
+    it("starts from the review that is still waiting to be sent", async () => {
+      saveVisitLog({
+        userId: "user-1",
+        restaurantId: mockRestaurant.id,
+        restaurantName: mockRestaurant.name,
+        rating: 2,
+        review: { leavesScore: 2, comment: "Encara no enviada", userName: "nils" },
+      });
+      await open([mine]);
+      fireEvent.click(screen.getByRole("button", { name: /Edita la ressenya/ }));
+      expect(dialogRating()).toBe("2");
+      expect(dialogNotes()).toBe("Encara no enviada");
+    });
+
+    it("does not carry a review over to the next place on the map", async () => {
+      vi.spyOn(api, "getRestaurantReviews").mockImplementation((id) =>
+        id === mockRestaurant.id ? Promise.resolve({ reviews: [mine], stats }) : Promise.reject(new Error("offline")),
+      );
+      const { container, rerender } = render(<RestaurantReviews restaurant={mockRestaurant} />);
+      await screen.findByText("Molt bo");
+
+      rerender(<RestaurantReviews restaurant={{ ...mockRestaurant, id: "rest-test-2", name: "Another" }} />);
+      fireEvent.click(container.querySelector(".reviews-center-leaves [data-testid=leaf-slot-3]")!);
+      expect(dialogRating()).toBe("4");
+      expect(dialogNotes()).toBe("");
     });
   });
 

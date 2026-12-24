@@ -141,7 +141,7 @@ describe("LogVisitModal", () => {
     expect(tags.querySelector("summary")!.textContent).not.toMatch(/\d/);
   });
 
-  it("does not ask for photos, and keeps those of a visit from before, and its dishes", () => {
+  it("does not ask for photos, and keeps those of a visit from before, its notes and its dishes", () => {
     vi.spyOn(diaryModule, "sendVisit").mockResolvedValue(true);
     const photos = ["data:image/png;base64,AA"];
     diaryModule.saveVisitLog({
@@ -151,16 +151,27 @@ describe("LogVisitModal", () => {
       visitDate: new Date().toISOString().slice(0, 10),
       rating: 4,
       photos,
+      notes: "Very good",
       dishesTried: ["Hummus"],
     });
 
-    const { container } = render(<LogVisitModal restaurant={sampleRestaurant} isOpen onClose={vi.fn()} />);
-    expect(container.querySelector("input[type=file]")).toBeNull();
+    render(<LogVisitModal restaurant={sampleRestaurant} isOpen onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog").querySelector("input[type=file]")).toBeNull();
     expect(screen.queryByText(/photo/i)).toBeNull();
 
     // Logged again on the same day: it is the same entry.
     fireEvent.click(screen.getByRole("button", { name: /Save visit/i }));
-    expect(diaryModule.getDiaryLogs(mockUser.id)).toMatchObject([{ photos, dishesTried: ["Hummus"] }]);
+    expect(diaryModule.getDiaryLogs(mockUser.id)).toMatchObject([
+      { photos, notes: "Very good", dishesTried: ["Hummus"] },
+    ]);
+  });
+
+  it("empties the notes when the text it opened with is deleted", () => {
+    vi.spyOn(diaryModule, "sendVisit").mockResolvedValue(true);
+    render(<LogVisitModal restaurant={sampleRestaurant} initialNotes="Very good" isOpen onClose={vi.fn()} />);
+    fireEvent.change(screen.getByDisplayValue("Very good"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: /Save visit/i }));
+    expect(diaryModule.getDiaryLogs(mockUser.id)[0]!.notes).toBe("");
   });
 
   describe("telling whether it was saved", () => {

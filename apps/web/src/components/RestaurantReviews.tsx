@@ -14,6 +14,7 @@ import {
 import { deleteRestaurantReview, getRestaurantReviews } from "../api";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
+import { getLogsForRestaurant } from "../utils/diary";
 import { AuthDialog } from "./AuthDialog";
 import { LeafRating } from "./LeafRating";
 import { LogVisitModal } from "./LogVisitModal";
@@ -25,7 +26,12 @@ interface RestaurantReviewsProps {
   menuDishes?: string[];
 }
 
-export function RestaurantReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
+/** One per place: on the map the panel stays when the place changes, and a review must not follow it. */
+export function RestaurantReviews(props: RestaurantReviewsProps) {
+  return <PlaceReviews key={props.restaurant.id} {...props} />;
+}
+
+function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
   const language = useLanguage();
   const { user, token } = useAuth();
 
@@ -59,6 +65,12 @@ export function RestaurantReviews({ restaurant, menuDishes }: RestaurantReviewsP
   }, [restaurant.id]);
 
   const myReview = user ? reviews.find((r) => r.userId === user.id) : undefined;
+  // There is one review per place, and a new one replaces it: the dialog starts from what it says now,
+  // also when it is still waiting to be sent.
+  const unsentReview = isFormOpen
+    ? getLogsForRestaurant(restaurant.id, user?.id).find((log) => log.unpublishedReview)?.unpublishedReview
+    : undefined;
+  const currentReview = unsentReview ?? myReview;
 
   const handleOpenReviewForm = (rating?: number) => {
     setTappedRating(rating);
@@ -306,9 +318,8 @@ export function RestaurantReviews({ restaurant, menuDishes }: RestaurantReviewsP
       {isFormOpen && (
         <LogVisitModal
           restaurant={restaurant}
-          // There is one review per place, and this one replaces it: it starts from what it says now.
-          initialRating={tappedRating ?? myReview?.leavesScore}
-          initialNotes={myReview?.comment}
+          initialRating={tappedRating ?? currentReview?.leavesScore}
+          initialNotes={currentReview?.comment}
           menuDishes={menuDishes}
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}
