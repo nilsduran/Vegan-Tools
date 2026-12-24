@@ -14,7 +14,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.9,
-    "openingHours": "Th-Mo 09:30-16:30",
+    "openingHours": "Th-Mo 10:00-16:00",
     "imageUrl": "https://images.unsplash.com/photo-1540914124281-342587941389?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -176,7 +176,6 @@
     "address": "Carrer del Torrent de l'Olla, 12, Gràcia, 08012 Barcelona",
     "latitude": 41.39874,
     "longitude": 2.16113,
-    "websiteUrl": "https://www.laperraverdebarcelona.es/",
     "mapUrl": "https://www.openstreetmap.org/?mlat=41.39874&mlon=2.16113#map=17/41.39874/2.16113",
     "provider": "curated",
     "lastChecked": "2026-12-24",
@@ -219,7 +218,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.6,
-    "openingHours": "Mo-Su 12:30-16:30, 20:00-23:30",
+    "openingHours": "Mo-Th 13:00-16:00, 19:00-23:00; Fr-Sa 13:00-17:00, 19:00-24:00; Su 13:00-17:00, 19:00-23:00",
     "imageUrl": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -237,7 +236,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.6,
-    "openingHours": "Mo-Su 12:00-23:00",
+    "openingHours": "Su-Th 09:30-24:00; Fr-Sa 09:30-01:00",
     "imageUrl": "https://images.unsplash.com/photo-1572695157366-5e585ab2b69f?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -255,7 +254,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.6,
-    "openingHours": "Mo-Su 09:00-19:00",
+    "openingHours": "Mo-Th 10:00-21:00; Fr-Su 09:00-22:00",
     "imageUrl": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80"
   }
 ]

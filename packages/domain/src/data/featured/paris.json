@@ -14,7 +14,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.9,
-    "openingHours": "We-Sa 12:00-14:30, 19:00-22:30; Su 11:30-15:00",
+    "openingHours": "Mo-We 18:45-22:30; Th-Sa 12:00-14:15, 18:45-22:30; Su 11:30-15:00",
     "imageUrl": "https://images.unsplash.com/photo-1511690743698-d9d85f2fbf38?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -32,7 +32,6 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.8,
-    "openingHours": "Mo-Su 07:30-19:30",
     "imageUrl": "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -50,7 +49,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.9,
-    "openingHours": "Mo-Su 12:00-14:30, 19:00-22:30",
+    "openingHours": "Mo-Fr 12:00-14:15, 19:00-22:45; Sa-Su 12:00-15:00, 19:00-22:45",
     "imageUrl": "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -68,7 +67,6 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.8,
-    "openingHours": "Tu-Sa 10:00-22:30; Su 11:00-18:00",
     "imageUrl": "https://images.unsplash.com/photo-1525059696034-4967a8e1dca2?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -86,7 +84,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.8,
-    "openingHours": "Mo-Sa 12:00-15:00, 19:00-22:30",
+    "openingHours": "Mo-We 12:00-14:30; Th-Sa 12:00-14:30, 19:00-22:00",
     "imageUrl": "https://images.unsplash.com/photo-1511690743698-d9d85f2fbf38?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -104,7 +102,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.7,
-    "openingHours": "Tu-Sa 12:00-14:30, 19:00-23:00; Su 11:30-16:00",
+    "openingHours": "Mo-Sa 12:00-15:00, 19:00-23:00; Su 11:30-16:00",
     "imageUrl": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -122,7 +120,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.8,
-    "openingHours": "Mo-Sa 09:00-19:00; Su 11:30-15:30",
+    "openingHours": "Mo-Sa 09:30-18:30; Su 11:00-16:00",
     "imageUrl": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -140,7 +138,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.9,
-    "openingHours": "Tu-Sa 09:00-19:00; Su 09:00-17:00",
+    "openingHours": "Tu 13:00-19:00; We-Sa 09:00-19:00; Su 09:00-18:00",
     "imageUrl": "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -158,7 +156,6 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.8,
-    "openingHours": "Tu-Sa 12:00-15:00, 19:00-22:30",
     "imageUrl": "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80"
   }
 ]

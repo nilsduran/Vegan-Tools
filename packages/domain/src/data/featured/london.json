@@ -14,7 +14,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.9,
-    "openingHours": "Mo-Su 12:00-22:30",
+    "openingHours": "Mo-Sa 12:00-22:00; Su 12:00-21:00",
     "imageUrl": "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -32,7 +32,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.8,
-    "openingHours": "Mo-Su 09:00-23:00",
+    "openingHours": "Mo-Sa 09:00-23:00; Su 09:00-22:00",
     "imageUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -50,7 +50,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.9,
-    "openingHours": "Tu-Fr 12:00-22:00; Sa 12:00-22:30; Su 12:00-21:00",
+    "openingHours": "Tu-Su 12:00-22:00",
     "imageUrl": "https://images.unsplash.com/photo-1525059696034-4967a8e1dca2?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -68,7 +68,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.9,
-    "openingHours": "Tu-Sa 17:00-22:30",
+    "openingHours": "Tu-Sa 17:00-21:30",
     "imageUrl": "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -86,7 +86,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.8,
-    "openingHours": "Mo-Su 11:30-22:30",
+    "openingHours": "Mo-Sa 09:00-23:00; Su 09:00-22:00",
     "imageUrl": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -104,7 +104,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.9,
-    "openingHours": "Mo-Su 12:00-22:30",
+    "openingHours": "Mo-Th 12:00-22:15; Fr-Sa 12:00-22:30; Su 12:00-22:00",
     "imageUrl": "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -139,7 +139,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.8,
-    "openingHours": "Mo-Su 09:00-17:00",
+    "openingHours": "Mo-Fr 08:30-16:00; Sa-Su 09:00-17:00",
     "imageUrl": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80"
   },
   {

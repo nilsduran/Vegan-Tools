@@ -14,7 +14,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 5.0,
-    "openingHours": "Th-Tu 11:30-15:00, 17:30-22:00",
+    "openingHours": "Th-Tu 12:00-14:00, 18:00-20:00",
     "imageUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -32,7 +32,6 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.8,
-    "openingHours": "Mo-Su 10:00-22:00",
     "imageUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -50,7 +49,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.8,
-    "openingHours": "Mo-Su 11:30-16:00, 17:30-21:00",
+    "openingHours": "Mo-Fr 11:30-16:00, 18:00-21:00; Sa-Su 11:30-21:00",
     "imageUrl": "https://images.unsplash.com/photo-1540914124281-342587941389?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -68,7 +67,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.9,
-    "openingHours": "Mo-Su 11:00-19:00",
+    "openingHours": "Mo-Su 11:00-21:00",
     "imageUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -104,7 +103,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.7,
-    "openingHours": "Mo-Su 11:00-20:00",
+    "openingHours": "Mo-Fr 11:00-16:00, 17:00-19:30; Sa-Su 11:00-19:30",
     "imageUrl": "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -138,7 +137,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.8,
-    "openingHours": "Mo-Su 11:30-16:00, 17:30-21:00",
+    "openingHours": "Mo-Su 11:30-16:00, 18:00-21:30",
     "imageUrl": "https://images.unsplash.com/photo-1540914124281-342587941389?auto=format&fit=crop&w=800&q=80"
   }
 ]
