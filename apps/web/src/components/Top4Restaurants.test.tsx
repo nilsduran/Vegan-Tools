@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { describe, expect, it, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, beforeEach, vi } from "vitest";
+import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { Top4Restaurants } from "./Top4Restaurants";
 import * as apiModule from "../api";
 import * as authModule from "../auth";
-import type { RestaurantCandidate } from "@vegan-tools/domain";
+import * as diaryModule from "../utils/diary";
+import { getCachedRestaurant } from "../utils/restaurantCache";
+import { getRestaurantDiet, type RestaurantCandidate } from "@vegan-tools/domain";
 
 describe("Top4Restaurants component with universal restaurant discovery", () => {
   const mockUser = {
@@ -13,6 +15,8 @@ describe("Top4Restaurants component with universal restaurant discovery", () => 
     username: "top4_tester",
     name: "top4_tester",
   };
+
+  afterEach(cleanup);
 
   beforeEach(() => {
     localStorage.clear();
@@ -76,5 +80,25 @@ describe("Top4Restaurants component with universal restaurant discovery", () => 
 
     // Candidate should now be pinned in the Top 4 grid
     expect(await screen.findByText("Super Tacos Veganos")).toBeDefined();
+  });
+
+  it("does not say that a place of the diary is vegan when nothing else is known about it", () => {
+    vi.spyOn(diaryModule, "getDiaryLogs").mockReturnValue([
+      { id: "log-1", userId: mockUser.id, restaurantId: "node-7", restaurantName: "Bar Manolo", createdAt: "2026-12-01" } as diaryModule.RestaurantVisitLog,
+    ]);
+    vi.spyOn(apiModule, "searchRestaurants").mockResolvedValue([]);
+    render(
+      <MemoryRouter>
+        <Top4Restaurants />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Edit|Edita/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Search restaurant name/i), { target: { value: "Manolo" } });
+    fireEvent.click(screen.getByRole("button", { name: /Bar Manolo/i }));
+
+    const saved = getCachedRestaurant("node-7")!;
+    expect(saved.name).toBe("Bar Manolo");
+    expect(getRestaurantDiet(saved)).toBeUndefined();
+    expect(vi.mocked(apiModule.saveUserTop4Api).mock.lastCall?.[1][0]).not.toHaveProperty("isVegan");
   });
 });

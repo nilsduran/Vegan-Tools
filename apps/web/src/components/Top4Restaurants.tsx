@@ -14,6 +14,7 @@ import {
   getCachedRestaurantsMap,
   saveCachedRestaurant,
   saveCachedRestaurants,
+  UNKNOWN_PLACE_MAP_URL,
 } from "../utils/restaurantCache";
 import { searchRestaurants } from "../api";
 import { useAuth } from "../auth";
@@ -45,11 +46,10 @@ export function Top4Restaurants() {
         address: log.restaurantAddress || "",
         latitude: 41.3879,
         longitude: 2.1699,
-        mapUrl: "https://www.openstreetmap.org",
+        mapUrl: UNKNOWN_PLACE_MAP_URL,
         provider: "curated",
         cuisine: log.cuisine,
         imageUrl: log.restaurantImage,
-        isVegan: true,
       });
     }
   }

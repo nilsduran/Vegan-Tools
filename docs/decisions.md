@@ -10,6 +10,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — Dues vies més de fals «vegà»: la fusió de resultats i els preferits
+
+- **Dos resultats a menys de 35 m amb un nom dins de l'altre es continuen ajuntant**, però si els noms no són el mateix (sense accents, espais ni puntuació) se'n mostra un tal com és, sense agafar res de l'altre: ni la dieta, ni el web, ni l'horari. Abans «Hummus» sortia com a 100 % vegà si al costat hi havia «Hummus Vegan», i en podia ensenyar la carta. No ajuntar-los es va descartar: tornarien els duplicats d'un mateix local escrit diferent en dos proveïdors. Conseqüència: un dels dos no surt, com abans, i si era el que deia que és vegà, es perd l'etiqueta. **(deduït)**
+- **Un preferit que només se sap pel diari no diu com de vegà és.** Abans es desava com a vegà, sense cap prova. El que ja hi ha desat es corregeix en llegir-ho, sense tocar la base de dades: es reconeix per l'enllaç del mapa, que cap proveïdor no dona. **(deduït)**
+
+---
+
 ## 2026-12-24 — El nom d'un local no fa dir mai «100 % vegà»
 
 - **Problema**: `getRestaurantDiet` llegia el nom abans que `isVegetarian`. Un local d'OpenStreetMap vegetarià que es digués «Restaurante Vegetariano y Vegano» sortia com a «100 % vegà» a la llista, al panell i al pin. **(comprovat al codi)**
