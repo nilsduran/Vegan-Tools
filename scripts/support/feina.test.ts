@@ -40,7 +40,9 @@ beforeEach(() => {
   repo = mkdtempSync(join(tmpdir(), "feina-"));
   git("init", "-q", "-b", "main");
   git("remote", "add", "origin", "https://github.com/a/b.git");
-  writeFileSync(join(repo, ".gitignore"), ".wt/\ngh.mjs\nedits.txt\n");
+  git("init", "-q", "--bare", "-b", "main", ".remote");
+  git("config", `url.${join(repo, ".remote").replaceAll("\\", "/")}.insteadOf`, "https://github.com/a/b.git");
+  writeFileSync(join(repo, ".gitignore"), ".wt/\n.remote/\ngh.mjs\nedits.txt\n");
   writeFileSync(join(repo, "gh.mjs"), FAKE_GH);
   writeFileSync(join(repo, "edits.txt"), "");
   git("add", ".");
@@ -77,4 +79,27 @@ it("lists taken and free issues, and the files another branch also touches", asy
   const { out } = await feina(b);
   expect(out).toMatch(/ja agafades:\n {2}- #47 Agafada \[fix\/47-agafada\]\nIssues «ara», lliures:\n {2}- #41 Lliure\nPR obertes:\n {2}- #39 Una PR\n/);
   expect(out).toMatch(/també toca una altra branca:\n {2}- fix\/47-agafada: mapa\.ts/);
+}, 60_000);
+
+it("brings a clean main up to date, and says what to read again", async () => {
+  const other = worktree("b");
+  writeFileSync(join(other, "AGENTS.md"), "new rules");
+  writeFileSync(join(other, "package-lock.json"), "{}");
+  git("-C", other, "add", ".");
+  git("-C", other, "commit", "-q", "-m", "rules");
+  git("push", "-q", "origin", "b:main");
+
+  const behind = worktree("fix/41-lliure");
+  expect((await feina(behind, "agafa", "41")).out).toContain("li falten 1 commits d'origin/main");
+
+  writeFileSync(join(repo, ".gitignore"), "edited");
+  expect((await feina(repo)).out).toContain("no s'ha actualitzat");
+  expect(readFileSync(join(repo, ".gitignore"), "utf8")).toBe("edited");
+  git("checkout", "-q", "--", ".gitignore");
+
+  const { out } = await feina(repo);
+  expect(out).toContain("main actualitzada: 1 commits nous");
+  expect(out).toContain("abans de començar: AGENTS.md");
+  expect(out).toContain("npm ci");
+  expect(readFileSync(join(repo, "AGENTS.md"), "utf8")).toBe("new rules");
 }, 60_000);

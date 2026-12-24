@@ -10,6 +10,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — Cada xat comença amb `main` al dia
+
+- **Per què.** Un xat obert en una carpeta endarrerida llegeix instruccions i tauler antics, i una norma escrita a `AGENTS.md` tampoc li arriba. **(Nils ho va plantejar i ha aprovat la solució)**
+- **`npm run feina`**, que ja s'executa en començar cada xat, fa `git fetch` i avança la carpeta només si és a `main` i no té canvis (`--ff-only`). En una altra branca només diu quants commits falten. Avisa si han canviat les instruccions o les dependències.
+- **No executa `npm ci`**: podria trencar un servidor o unes proves en marxa. **(deduït)**
+- **S'accepta** que els fitxers de la carpeta principal canviïn mentre un altre xat hi llegeix: la feina es fa en worktrees.
+
+---
+
 ## 2026-12-24 — Les tasques passen a issues de GitHub
 
 - **Les issues són l'única llista de feina**; `docs/roadmap.md` es queda amb objectius i fases. En Nils ha vist la llista i ha aprovat publicar-la: 39 issues, de la 40 a la 78. **(Nils)** El context es perdia entre xats en paral·lel.

@@ -3,6 +3,8 @@
  * @description Who is working on what right now. The tasks are the GitHub issues; a task is taken by the branch that
  * has its number (`fix/41-short-name`), and the files each branch touches come from git. Nothing is stored here.
  *
+ * It runs at the start of every session, so it also fetches, and brings a clean checkout of main up to date.
+ *
  *   npm run feina                # issues, uncommitted changes, open branches and PRs
  *   npm run feina -- agafa 41    # take issue 41 for the current branch, and label it «en curs»
  *   npm run feina -- deixa       # release it
@@ -19,7 +21,7 @@ const lines = (text) => text.split(/\r?\n/).filter(Boolean);
 
 /** Open issues and PRs, or undefined when offline. No key needed: the repository is public, and gh takes seconds to start. */
 async function openItems() {
-  const repository = (await tryGit(["remote", "get-url", "origin"])).match(/github\.com[/:](.+?)(\.git)?\s*$/)?.[1];
+  const repository = (await tryGit(["config", "remote.origin.url"])).match(/github\.com[/:](.+?)(\.git)?\s*$/)?.[1];
   const items = [];
   try {
     for (let page = 1; items.length === (page - 1) * 100; page += 1) {
@@ -40,11 +42,36 @@ const label = (number, change) =>
   run(ghCommand, [...ghPrefix, "issue", "edit", String(number), change, IN_PROGRESS], { timeout: 60_000, windowsHide: true });
 
 const branch = (await git(["branch", "--show-current"])).trim();
-const main = (await tryGit(["rev-parse", "--verify", "-q", "origin/main"])) ? "origin/main" : "main";
+let main = (await tryGit(["rev-parse", "--verify", "-q", "origin/main"])) ? "origin/main" : "main";
 
 const IN_PROGRESS = "en curs";
 const issueOf = (name) => Number(name.match(/^[^/]+\/(\d+)-/)?.[1]) || undefined;
 const hasLabel = (issue, name) => issue.labels.some((item) => item.name === name);
+
+// ── Up to date with GitHub ──────────────────────────────────────────────
+
+/** Fetches, and says how far this checkout is from main. Only a clean checkout of main is moved, and only forwards. */
+async function catchUp() {
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" };
+  const fetched = await run("git", ["fetch", "-q", "--prune", "origin"], { env, timeout: 10_000, windowsHide: true }).then(() => true, () => false);
+  if (!fetched) console.log("No s'ha pogut consultar GitHub: main i les branques poden ser antigues.");
+  if (!(await tryGit(["rev-parse", "--verify", "-q", "origin/main"]))) return;
+  main = "origin/main";
+
+  const behind = Number(await git(["rev-list", "--count", `HEAD..${main}`]));
+  if (!behind) return;
+  if (branch !== "main") return console.log(`A aquesta branca li falten ${behind} commits d'${main}.`);
+  const before = (await git(["rev-parse", "HEAD"])).trim();
+  const clean = !(await git(["status", "--porcelain", "-uno"]));
+  if (!clean || !(await git(["merge", "-q", "--ff-only", main]).then(() => true, () => false))) {
+    return console.log(`Aquesta carpeta va ${behind} commits endarrerida i no s'ha actualitzat, perquè hi ha canvis propis. Digues-ho a en Nils.`);
+  }
+  console.log(`main actualitzada: ${behind} commits nous.`);
+  const changed = lines(await git(["diff", "--name-only", before, "HEAD"]));
+  const rules = changed.filter((file) => file === "AGENTS.md" || file.startsWith(".claude/skills/"));
+  if (rules.length) console.log(`Han canviat les instruccions. Torna-les a llegir abans de començar: ${rules.join(", ")}`);
+  if (changed.includes("package-lock.json")) console.log("Han canviat les dependències: cal «npm ci», quan no hi hagi cap servidor ni prova en marxa.");
+}
 
 // ── What git knows ──────────────────────────────────────────────────────
 
@@ -91,7 +118,7 @@ const sample = (paths) => paths.slice(0, 3).join(", ") + (paths.length > 3 ? ` i
 // ── Commands ────────────────────────────────────────────────────────────
 
 async function list() {
-  const [items, worktrees, branches] = await Promise.all([openItems(), dirtyWorktrees(), openBranches()]);
+  const [items, worktrees, branches] = await Promise.all([openItems(), dirtyWorktrees(), catchUp().then(openBranches)]);
   const section = (title, rows) => console.log(`${title}\n${rows.length ? rows.map((row) => `  - ${row}`).join("\n") : "  (cap)"}`);
   console.log(`Feina en curs (ets a: ${branch || "cap branca"})`);
   const row = (item) => `#${item.number} ${item.title}`;
@@ -122,7 +149,7 @@ async function take(args) {
   if (issueOf(branch) !== number) {
     throw new Error(`La branca ha de portar el número de la issue, per exemple fix/${number}-nom-curt (ets a: ${branch || "cap branca"}).`);
   }
-  const items = await openItems();
+  const [items] = await Promise.all([openItems(), catchUp()]);
   const issue = items?.find((item) => item.number === number && !item.pull_request);
   const reasons = (await branchesOf(number)).filter((name) => name !== branch).map((name) => `la branca ${name} ja porta aquest número`);
   if (items && !issue) reasons.push("no hi ha cap issue oberta amb aquest número");
