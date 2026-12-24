@@ -29,7 +29,7 @@ function distanceInMeters(left: L.LatLng, right: L.LatLng): number {
   return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-import { getRestaurantDiet, type RestaurantDiet } from "../utils/diet";
+import { getRestaurantDiet, type RestaurantDiet } from "@vegan-tools/domain";
 
 export { getCuisineIcon, getCuisineIcons } from "../utils/cuisine-icon";
 

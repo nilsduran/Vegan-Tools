@@ -1,4 +1,4 @@
-import type { RestaurantCandidate } from "@vegan-tools/domain";
+import type { RestaurantCandidate } from "./schemas.js";
 
 /** How vegan a place is, as far as the data says. `undefined` means it says nothing. */
 export type RestaurantDiet = "all_vegan" | "vegetarian" | "vegan_options";
@@ -10,6 +10,8 @@ const VEGETARIAN_NAME_HINTS = ["vegetarian", "vegetarià", "vegetariano"];
  * One reading for the list label, the detail badge and the pin colour, so the three never
  * disagree. OpenStreetMap `diet:*=yes` means the place has options, not that it is vegan or
  * vegetarian: only `=only` (or the API's own `isVegan` / `isVegetarian`) does.
+ *
+ * An explicit `false` comes from people's corrections and wins over the name and the tags.
  */
 export function getRestaurantDiet(restaurant: RestaurantCandidate): RestaurantDiet | undefined {
   const tags = (restaurant.tags ?? []).map((t) => t.toLowerCase());
@@ -18,20 +20,22 @@ export function getRestaurantDiet(restaurant: RestaurantCandidate): RestaurantDi
 
   if (
     restaurant.isVegan ||
-    tags.includes("vegan") ||
-    tags.includes("diet:vegan=only") ||
-    cuisine === "vegan" ||
-    VEGAN_NAME_HINTS.some((hint) => name.includes(hint))
+    (restaurant.isVegan !== false &&
+      (tags.includes("vegan") ||
+        tags.includes("diet:vegan=only") ||
+        cuisine === "vegan" ||
+        VEGAN_NAME_HINTS.some((hint) => name.includes(hint))))
   ) {
     return "all_vegan";
   }
 
   if (
     restaurant.isVegetarian ||
-    tags.includes("vegetarian") ||
-    tags.includes("diet:vegetarian=only") ||
-    cuisine === "vegetarian" ||
-    VEGETARIAN_NAME_HINTS.some((hint) => name.includes(hint))
+    (restaurant.isVegetarian !== false &&
+      (tags.includes("vegetarian") ||
+        tags.includes("diet:vegetarian=only") ||
+        cuisine === "vegetarian" ||
+        VEGETARIAN_NAME_HINTS.some((hint) => name.includes(hint))))
   ) {
     return "vegetarian";
   }

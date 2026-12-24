@@ -2,6 +2,7 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
+import { FEATURED_RESTAURANTS } from "@vegan-tools/domain";
 import { RestaurantDetailPage } from "./RestaurantDetailPage";
 import { saveVisitLog } from "../utils/diary";
 import { saveCachedRestaurant } from "../utils/restaurantCache";
@@ -42,6 +43,19 @@ describe("RestaurantDetailPage", () => {
     expect(screen.getAllByText(/Vegan/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Directions/i)).toBeDefined();
     expect(screen.getAllByText(/Log a visit/i).length).toBeGreaterThan(0);
+  });
+
+  it("shows a restaurant of the catalogue as people have corrected it", async () => {
+    const asante = FEATURED_RESTAURANTS.find((r) => r.id === "asante-bcn")!;
+    vi.spyOn(apiModule, "getRestaurantById").mockResolvedValue({ ...asante, openingHours: "Tu 10:00-11:00" });
+    render(
+      <MemoryRouter initialEntries={["/restaurant/asante-bcn"]}>
+        <Routes>
+          <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/Tue: 10:00–11:00/)).toBeDefined();
   });
 
   it("resolves and renders non-curated / OpenStreetMap restaurant via getRestaurantById", async () => {

@@ -101,7 +101,7 @@ export function PrivacyPage() {
               <h2>{tx("4. Your Rights & Data Deletion (GDPR)")}</h2>
               <p>
                 {tx(
-                  "Under European GDPR and international privacy frameworks, you retain full ownership of your data. You may request full export or permanent deletion of your account and all associated dining logs and reviews at any time through your profile settings or by contacting us via our open-source GitHub repository.",
+                  "Under European GDPR and international privacy frameworks, you retain full ownership of your data. You may request full export or permanent deletion of your account and all associated dining logs and reviews at any time through your profile settings or by contacting us via our open-source GitHub repository. If you delete your account, your corrections to restaurants and menus stay, without your name.",
                 )}
               </p>
             </div>

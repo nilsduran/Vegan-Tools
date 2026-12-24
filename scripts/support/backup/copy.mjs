@@ -26,6 +26,7 @@ export const TABLES = [
   { name: "venues", key: ["id"] },
   { name: "venue_events", key: ["id"] },
   { name: "venue_closure_reports", key: ["venue_id", "user_id"], person: "user_id" },
+  { name: "community_edits", key: ["id"], author: "user_id" },
   { name: "venue_external_mappings", key: ["provider", "external_id"] },
   { name: "restaurant_reviews", key: ["id"], person: "user_id" },
   { name: "restaurant_visits", key: ["id"], person: "user_id" },

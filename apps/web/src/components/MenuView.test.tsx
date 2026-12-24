@@ -98,6 +98,7 @@ describe("MenuView and DishCorrectionDialog Form UI", () => {
 
     vi.mocked(api.submitDishFeedback).mockResolvedValueOnce({
       menu: sampleMenu,
+      shared: true,
       updatedDish: {
         id: "dish-tagliatelle",
         originalName: "Tagliatelle al pesto",
@@ -118,7 +119,7 @@ describe("MenuView and DishCorrectionDialog Form UI", () => {
       },
     });
 
-    render(<MenuView menu={sampleMenu} onUpdateMenu={onUpdateMenu} />);
+    render(<MenuView menu={sampleMenu} restaurantId="node-1" onUpdateMenu={onUpdateMenu} />);
 
     expect(screen.getByText("Tagliatelle al pesto")).toBeDefined();
 
@@ -140,12 +141,32 @@ describe("MenuView and DishCorrectionDialog Form UI", () => {
         "dish-tagliatelle",
         expect.objectContaining({
           rawNote: "pasta port ous",
+          restaurantId: "node-1",
         }),
         "token-test-1",
       );
     });
 
+    expect(await screen.findByText("Saved. Everyone will see the change.")).toBeDefined();
+    await user.click(screen.getAllByRole("button", { name: "Close" }).at(-1)!);
     expect(onUpdateMenu).toHaveBeenCalled();
+  });
+
+  it("never says that a correction is saved when it is not, or that others see it when they do not", async () => {
+    const user = userEvent.setup();
+    const onUpdateMenu = vi.fn();
+    vi.mocked(api.submitDishFeedback)
+      .mockRejectedValueOnce(Object.assign(new Error("Your change could not be saved. Please try again."), { code: "EDIT_NOT_SAVED" }))
+      .mockResolvedValueOnce({ menu: sampleMenu, updatedDish: sampleMenu.sections[0]!.items[0], shared: false });
+    render(<MenuView menu={sampleMenu} onUpdateMenu={onUpdateMenu} />);
+
+    await user.click(screen.getByRole("button", { name: /correct dish/i }));
+    await user.click(screen.getByRole("button", { name: /save correction/i }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Your change could not be saved. Please try again.");
+    expect(onUpdateMenu).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /save correction/i }));
+    expect(await screen.findByText("Saved only in your copy of this menu.")).toBeDefined();
   });
 
   it("triggers menu reanalysis when clicking Reanalyze button", async () => {

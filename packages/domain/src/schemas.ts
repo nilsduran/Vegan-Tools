@@ -274,6 +274,8 @@ export const dishFeedbackRequestSchema = z.object({
   verdict: dietVerdictSchema,
   rawNote: z.string().max(1_000).default(""),
   targetModification: z.enum(["vegan", "vegetarian"]).optional(),
+  /** Whose menu it is, to correct the one everyone sees. */
+  restaurantId: z.string().max(300).optional(),
 });
 export type DishFeedbackRequest = z.infer<typeof dishFeedbackRequestSchema>;
 
@@ -334,6 +336,26 @@ export const restaurantCandidateSchema = z.object({
   placeType: z.enum(["restaurant", "city", "locality"]).default("restaurant").optional(),
 });
 export type RestaurantCandidate = z.infer<typeof restaurantCandidateSchema>;
+
+/** A correction to a restaurant: only the fields that change. An empty website or hours removes them. */
+export const restaurantEditRequestSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  address: z.string().trim().min(3).max(200).optional(),
+  websiteUrl: z.union([z.literal(""), z.string().trim().max(500).url().startsWith("https://")]).optional(),
+  openingHours: z.string().trim().max(300).optional(),
+  isVegan: z.boolean().optional(),
+  isVegetarian: z.boolean().optional(),
+  permanentlyClosed: z.boolean().optional(),
+  notes: z.string().trim().max(500).optional(),
+});
+export type RestaurantEditRequest = z.infer<typeof restaurantEditRequestSchema>;
+
+export const addRestaurantRequestSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  address: z.string().trim().min(3).max(200),
+  websiteUrl: z.string().trim().max(500).optional(),
+});
+export type AddRestaurantRequest = z.infer<typeof addRestaurantRequestSchema>;
 
 export const restaurantReviewSchema = z.object({
   id: z.string(),

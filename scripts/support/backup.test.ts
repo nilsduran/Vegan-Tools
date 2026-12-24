@@ -47,6 +47,8 @@ const SEED = `
     ('roots', 'created', '${ANA}', '{}'), ('roots', 'edited', '${BIEL}', '{"name": "Roots"}'), ('fulla', 'created', '${ANA}', '{}');
   delete from venue_events where id = 2;
   insert into venue_closure_reports (venue_id, user_id) values ('fulla', '${ANA}');
+  insert into community_edits (place_id, place_name, latitude, longitude, user_id, changes) values
+    ('node-1', 'Roots', 41.3850639, 2.1734035, '${ANA}', '{"closed": true}');
   insert into venue_external_mappings (provider, external_id, venue_id) values ('osm', 'node-1', 'roots');
   insert into restaurant_reviews (restaurant_id, user_id, user_name, leaves_score, comment) values
     ('roots', '${ANA}', '@ana', 5, 'Línia 1' || chr(10) || 'Línia 2'), ('roots', '${BIEL}', '@biel', 3, '');
