@@ -130,6 +130,27 @@ describe("LogVisitModal", () => {
     );
   });
 
+  it("does not ask for photos, and keeps those of a visit from before", () => {
+    vi.spyOn(diaryModule, "sendVisit").mockResolvedValue(true);
+    const photos = ["data:image/png;base64,AA"];
+    diaryModule.saveVisitLog({
+      userId: mockUser.id,
+      restaurantId: sampleRestaurant.id,
+      restaurantName: sampleRestaurant.name,
+      visitDate: new Date().toISOString().slice(0, 10),
+      rating: 4,
+      photos,
+    });
+
+    const { container } = render(<LogVisitModal restaurant={sampleRestaurant} isOpen onClose={vi.fn()} />);
+    expect(container.querySelector("input[type=file]")).toBeNull();
+    expect(screen.queryByText(/photo/i)).toBeNull();
+
+    // Logged again on the same day: it is the same entry.
+    fireEvent.click(screen.getByRole("button", { name: /Save visit/i }));
+    expect(diaryModule.getDiaryLogs(mockUser.id)).toMatchObject([{ photos }]);
+  });
+
   describe("telling whether it was saved", () => {
     const openRated = (props: Partial<Parameters<typeof LogVisitModal>[0]> = {}) => {
       const onClose = vi.fn();

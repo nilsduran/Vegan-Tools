@@ -10,6 +10,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — La beta, sense fotos a les visites
+
+- **El diàleg de visita ja no demana fotos.** No es publicaven mai, i es quedaven al dispositiu sense que l'app ho digués. **(Nils)** La ressenya tampoc no les envia a l'API, que les descartava.
+- **Les fotos que algú ja tenia** es conserven i es continuen veient al diari del local, només en aquell dispositiu. **(deduït)**
+- **Descartat per ara**: desar-les només al dispositiu, perquè es perden en canviar de mòbil i omplen l'espai de les llistes i del Top 4; i publicar-les, perquè `docs/values.md` obliga que algú les revisi abans. **(deduït)**
+- **Pendent (#56)**: què fer amb les etiquetes del mateix diàleg. No arriben al compte ni canvien cap filtre del mapa.
+
+---
+
 ## 2026-12-24 — A Supabase hi faltaven peces de tres migracions
 
 - **Què faltava**, comprovat amb una consulta peça per peça: la taula `user_top4`, la regla d'una visita per lloc i dia, dos permisos de lectura i `restore_backup_rows`. El Top 4 no s'havia desat mai a cap compte, i esborrar un compte hauria fallat en arribar-hi. En Nils hi ha executat un script amb només el que faltava. **(Nils)**

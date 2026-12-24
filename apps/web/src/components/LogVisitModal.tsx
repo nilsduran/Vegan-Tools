@@ -5,8 +5,8 @@
  * personal notes/review, and venue tags matching map search filters to help populate the community database.
  */
 
-import { useState, useRef, useEffect, type FormEvent, type ChangeEvent } from "react";
-import { Calendar, Camera, Check, Plus, Trash2, X } from "lucide-react";
+import { useState, useRef, useEffect, type FormEvent } from "react";
+import { Calendar, Check, Plus, Trash2, X } from "lucide-react";
 import { deleteVisitLog, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
@@ -66,7 +66,6 @@ export function LogVisitModal({
   const [notes, setNotes] = useState<string>(initialLog?.notes || "");
   const [dishesList, setDishesList] = useState<string[]>(initialLog?.dishesTried || []);
   const [selectedTags, setSelectedTags] = useState<string[]>(initialLog?.tags || []);
-  const [photos, setPhotos] = useState<string[]>(initialLog?.photos || []);
   const [customDishInput, setCustomDishInput] = useState<string>("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [status, setStatus] = useState<"editing" | "sending" | "saved" | "pending">("editing");
@@ -82,7 +81,6 @@ export function LogVisitModal({
       setNotes(initialLog.notes || "");
       setDishesList(initialLog.dishesTried || []);
       setSelectedTags(initialLog.tags || []);
-      setPhotos(initialLog.photos || []);
     } else {
       setHasDate(true);
       setVisitDate(todayStr);
@@ -90,7 +88,6 @@ export function LogVisitModal({
       setNotes("");
       setDishesList([]);
       setSelectedTags([]);
-      setPhotos([]);
     }
     setValidationError(null);
   }, [initialLog, isOpen, todayStr]);
@@ -132,29 +129,6 @@ export function LogVisitModal({
     );
   };
 
-  const handlePhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    const remaining = 3 - photos.length;
-    if (remaining <= 0) return;
-    const toProcess = Array.from(files).slice(0, remaining);
-    for (const file of toProcess) {
-      if (!file.type.startsWith("image/")) continue;
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          setPhotos((prev) => [...prev, reader.result as string].slice(0, 3));
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-    e.target.value = "";
-  };
-
-  const handleRemovePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
-  };
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!user || status !== "editing") return;
@@ -185,7 +159,6 @@ export function LogVisitModal({
         notes: comment,
         dishesTried: dishesList,
         tags: selectedTags,
-        photos,
         review:
           rating > 0 && fitsReview
             ? {
@@ -198,7 +171,7 @@ export function LogVisitModal({
             : undefined,
       });
     } catch {
-      setValidationError(tx("The visit was not saved: this device has no space left. Remove a photo and try again."));
+      setValidationError(tx("The visit was not saved: this device has no space left. Deleting an old visit with photos frees some."));
       return;
     }
 
@@ -366,86 +339,6 @@ export function LogVisitModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
-            </div>
-
-            {/* Photo Upload Section */}
-            <div className="log-visit-field">
-              <label className="log-visit-label">
-                <span>📷 {tx("Add photos to review (max 3)")}</span>
-              </label>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.4rem" }}>
-                {photos.map((src, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      position: "relative",
-                      width: "68px",
-                      height: "68px",
-                      borderRadius: "8px",
-                      overflow: "hidden",
-                      border: "1px solid var(--line, #cbd5e1)",
-                    }}
-                  >
-                    <img
-                      src={src}
-                      alt={`Review photo ${idx + 1}`}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePhoto(idx)}
-                      style={{
-                        position: "absolute",
-                        top: "2px",
-                        right: "2px",
-                        background: "rgba(0,0,0,0.65)",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "50%",
-                        width: "20px",
-                        height: "20px",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                      title={tx("Remove photo")}
-                      aria-label={tx("Remove photo")}
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                ))}
-                {photos.length < 3 && (
-                  <label
-                    style={{
-                      width: "68px",
-                      height: "68px",
-                      borderRadius: "8px",
-                      border: "2px dashed var(--line, #cbd5e1)",
-                      background: "var(--bg-subtle, #f8fafc)",
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      cursor: "pointer",
-                      color: "var(--text-muted, #64748b)",
-                      fontSize: "0.72rem",
-                      gap: "2px",
-                    }}
-                  >
-                    <Camera size={18} />
-                    <span>{tx("Photo")}</span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      multiple
-                      onChange={handlePhotoUpload}
-                      className="sr-only"
-                    />
-                  </label>
-                )}
-              </div>
             </div>
 
             {/* Dishes Section: Quick Suggestions from Menu + Free Text for Off-Menu Specials */}

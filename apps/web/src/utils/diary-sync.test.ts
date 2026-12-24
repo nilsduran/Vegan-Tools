@@ -117,8 +117,10 @@ describe("diary sync with the account", () => {
   });
 
   it("keeps the tags and photos, which only live on the device", async () => {
-    await sendVisit(saveVisitLog({ ...visit, tags: ["terrassa"], photos: ["data:image/webp;base64,AA"] }), TOKEN);
+    const photos = ["data:image/webp;base64,AA"];
+    await sendVisit(saveVisitLog({ ...visit, tags: ["terrassa"], photos, review }), TOKEN);
     await syncUserDiaryFromCloud(USER, TOKEN);
+    expect(account.reviews.get("node-1")).not.toHaveProperty("photos");
     expect(getDiaryLogs(USER)).toMatchObject([
       { tags: ["terrassa"], photos: ["data:image/webp;base64,AA"], updatedAt: "2099-01-01T00:00:00.000Z" },
     ]);

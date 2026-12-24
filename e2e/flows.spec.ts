@@ -66,6 +66,10 @@ test("log a visit in the diary and see it on the profile", async ({ page }) => {
   // Not signed in: the local test login (localhost only) stands in for an account.
   await page.getByRole("button", { name: /Log in as\s*tester_local/ }).click();
 
+  // No photos in the beta: they would stay on the device, and nobody would see them.
+  await expect(page.getByRole("heading", { name: "Log a restaurant visit & review" })).toBeVisible();
+  await expect(page.locator("input[type=file]")).toHaveCount(0);
+
   const rating = page.getByRole("slider", { name: "Rating", exact: true });
   await rating.focus();
   await rating.press("ArrowRight");

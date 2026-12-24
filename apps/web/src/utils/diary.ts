@@ -47,7 +47,7 @@ export interface RestaurantVisitLog {
   updatedAt: string;
 }
 
-/** As it was written, whatever changes later in the visit. The photos are the visit's: twice would not fit. */
+/** As it was written, whatever changes later in the visit. Photos are never published. */
 export type VisitReview = Omit<CreateReviewRequest, "photos">;
 
 export interface RatingHistogramBin {
@@ -168,7 +168,7 @@ export interface SaveVisitLogInput {
 
 /**
  * Saves a visit on this device and notes it as pending; `sendVisit` takes it to the account.
- * Throws when the device has no space left (three photos can fill it).
+ * Throws when the device has no space left (the full-size photos of old visits can fill it).
  */
 export function saveVisitLog(input: SaveVisitLogInput): RestaurantVisitLog {
   if (!input.userId) {
@@ -266,7 +266,7 @@ export async function sendVisit(log: RestaurantVisitLog, token: string): Promise
         token,
       ),
       log.unpublishedReview &&
-        submitRestaurantReview(log.restaurantId, { ...log.unpublishedReview, photos: log.photos }, token),
+        submitRestaurantReview(log.restaurantId, log.unpublishedReview, token),
     ]);
     const logs = getDiaryLogs(userId);
     const current = logs.find((l) => l.id === log.id);
