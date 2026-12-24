@@ -10,13 +10,43 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR replaces the previous run. On main every commit is checked to the end:
+# Render only deploys a commit whose checks all pass, so a cancelled one would never go out.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
+  # Decides what the change can break. A job skipped by its `if` counts as passed for the branch
+  # protection; a workflow skipped by `paths` would leave the required checks waiting forever.
+  # When in doubt everything runs: if this job fails, its outputs are empty, and only "false" skips.
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+      web: ${{ steps.files.outputs.web }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # The merge commit and its first parent: what the PR changes.
+      - id: files
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          files=$(git diff --name-only HEAD^1 HEAD)
+          echo "$files"
+          # Instructions and documents, which no test or build reads.
+          code=$(echo "$files" | grep -vE '^(docs|\.claude|\.gemini)/|^[^/]+\.md$|^LICENSE$' || true)
+          # The browser tests use the built website with a simulated API.
+          web=$(echo "$code" | grep -vE '^(apps/api|scripts|supabase|eval|exploratory)/' || true)
+          echo "code=$([ -n "$code" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "web=$([ -n "$web" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   typecheck:
     name: Typecheck
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -30,6 +60,8 @@ jobs:
 
   test:
     name: Tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -43,6 +75,8 @@ jobs:
 
   audits:
     name: Audits
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -57,9 +91,10 @@ jobs:
 
   build:
     name: Production build
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [typecheck, test, audits]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -72,9 +107,10 @@ jobs:
 
   e2e:
     name: E2E (desktop + mobile)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.web != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    needs: [typecheck]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

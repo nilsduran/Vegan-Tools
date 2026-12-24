@@ -262,7 +262,7 @@ What "good enough to ship" means, and which check enforces each part. `npm run c
 
 | Layer | Tool | Catches | Runs in |
 | :--- | :--- | :--- | :--- |
-| Unit and component | Vitest (+ jsdom) | Logic, rendering, error states of one component | `npm test`, CI `Tests` |
+| Unit and component | Vitest (+ jsdom) | Logic, rendering, error states of one component | `npm test`, CI `Tests` (files in parallel only in CI) |
 | Database contract | Vitest + embedded Postgres (`real-schema.test.ts`) | A store writing a column, type or relation that the migrations do not have | `npm test` |
 | Golden classification set | Vitest (`golden-benchmark.test.ts`) | Any animal product read as vegan; classifier speed | `npm test` |
 | End to end | Playwright (`e2e/`) | Real browser flows on a **desktop** and a **mobile** (Pixel 7, touch) profile, the scanner through a fake camera, speed budgets, new accessibility failures (axe) | `npm run test:e2e`, CI `E2E` |
