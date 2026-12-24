@@ -53,11 +53,29 @@ export const KNOWN_CLOSED_VENUE_IDS: readonly string[] = [
   "rasoterra-bcn",
   "veganjunkies-bcn",
   "trocateca-bcn",
+  "gir-bionectar",
+  "ber-frea",
+  "ber-kopps",
+  "ber-cat-tuong",
+  "la-shojin",
+  "la-burgerlords",
+  "nyc-cadence",
+  "nyc-jajaja",
+  "par-bloom-sushi",
+  "tok-2foods",
+  "tok-great-lakes",
+  "tor-planta",
+  "tor-planta-queen",
+  "tor-la-bartola",
+  "tor-odd-burger",
+  "tor-parka",
+  "tor-hogtown",
 ];
 
 /**
  * Closed venues whose names are too common to block everywhere ("Tulsi", "Equilibrium"): they only count as
- * closed near where they were. Source: Barcelona Veg Friendly, 2026-12-11.
+ * closed near where they were, so other branches of a chain stay. Sources: Barcelona Veg Friendly, 2026-12-11, and
+ * the review of the curated venues of 2026-12-24 (docs/decisions.md), from Bionèctar on.
  */
 export const KNOWN_CLOSED_VENUES_NEAR: readonly { name: string; latitude: number; longitude: number }[] = [
   { name: "Wild Food Barcelona", latitude: 41.39791, longitude: 2.163908 },
@@ -74,6 +92,23 @@ export const KNOWN_CLOSED_VENUES_NEAR: readonly { name: string; latitude: number
   { name: "Bungnuts", latitude: 41.39993, longitude: 2.154113 },
   { name: "Veggie Garden Restaurant", latitude: 41.382283, longitude: 2.168075 },
   { name: "La Besneta", latitude: 41.403887, longitude: 2.158258 },
+  { name: "Bionèctar", latitude: 41.97686, longitude: 2.81783 },
+  { name: "Frea", latitude: 52.52831, longitude: 13.39385 },
+  { name: "Kopps", latitude: 52.52881, longitude: 13.39725 },
+  { name: "Cat Tuong", latitude: 52.53787, longitude: 13.40975 },
+  { name: "Shojin", latitude: 34.04557, longitude: -118.23866 },
+  { name: "Burgerlords", latitude: 34.0652, longitude: -118.23706 },
+  { name: "Cadence", latitude: 40.72664, longitude: -73.9845 },
+  { name: "Jajaja", latitude: 40.7142, longitude: -73.9904 },
+  { name: "Bloom Sushi", latitude: 48.88197, longitude: 2.30164 },
+  { name: "2foods", latitude: 35.660252, longitude: 139.700607 },
+  { name: "Great Lakes", latitude: 35.711681, longitude: 139.710587 },
+  { name: "Planta", latitude: 43.67024, longitude: -79.38946 },
+  { name: "Planta Queen", latitude: 43.65064, longitude: -79.3882 },
+  { name: "La Bartola", latitude: 43.6554, longitude: -79.41355 },
+  { name: "Odd Burger", latitude: 43.65623, longitude: -79.40972 },
+  { name: "Parka Food Co.", latitude: 43.6485, longitude: -79.39811 },
+  { name: "The Hogtown Vegan", latitude: 43.6571, longitude: -79.40537 },
 ];
 
 const CLOSED_NEAR_RADIUS_METERS = 150;

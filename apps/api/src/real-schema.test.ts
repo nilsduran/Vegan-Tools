@@ -14,6 +14,7 @@ import { SupabaseRestaurantReviewStore } from "./restaurant-review-store.js";
 import { SupabaseRestaurantVisitStore } from "./restaurant-visit-store.js";
 import { SupabaseRepository } from "./store.js";
 import { UsageCounters } from "./usage-counters.js";
+import { SupabaseVenueStore } from "./venue-store.js";
 
 type Row = Record<string, unknown>;
 
@@ -164,7 +165,7 @@ describe("Supabase stores on the real schema", () => {
   }, 60_000);
 
   beforeEach(async () => {
-    await db.exec("truncate restaurant_visits, restaurant_reviews, user_top4, menus, usage_counters");
+    await db.exec("truncate restaurant_visits, restaurant_reviews, user_top4, menus, usage_counters, venue_closure_reports");
   });
 
   afterAll(async () => {
@@ -237,6 +238,39 @@ describe("Supabase stores on the real schema", () => {
 
   it.each([0, 5.5])("the table rejects a review of %s leaves", async (leavesScore) => {
     await expect(new SupabaseRestaurantReviewStore(client).saveReview(review({ leavesScore }))).rejects.toThrow();
+  });
+
+  describe("closing a place", () => {
+    const ana = "55555555-5555-4555-8555-555555555555";
+    const biel = "66666666-6666-4666-8666-666666666666";
+    // A new store each time, as after the API restarts: nothing is left in memory.
+    const report = (person: string, place = "node-123") => new SupabaseVenueStore(client).reportVenueClosed(place, person, "closed");
+    const reports = async () => (await db.query("select * from venue_closure_reports")).rows;
+
+    beforeEach(async () => {
+      await db.query("insert into auth.users (id) values ($1), ($2) on conflict do nothing", [ana, biel]);
+    });
+
+    it("needs two people, also for a map place and after the API restarts", async () => {
+      expect(await report(ana)).toEqual({ closed: false });
+      expect(await report(ana)).toEqual({ closed: false });
+      expect(await reports()).toHaveLength(1);
+      expect(await report(biel, "node-999")).toEqual({ closed: false });
+      expect(await report(biel)).toEqual({ closed: true });
+    });
+
+    it("forgets a report after 180 days", async () => {
+      await report(ana);
+      await db.exec("update venue_closure_reports set created_at = now() - interval '181 days'");
+      expect(await report(biel)).toEqual({ closed: false });
+      expect(await report(ana)).toEqual({ closed: true });
+    });
+
+    it("deletes a person's reports with their account", async () => {
+      await report(ana);
+      await db.query("delete from auth.users where id = $1", [ana]);
+      expect(await reports()).toEqual([]);
+    });
   });
 
   it("creates, updates and publishes a menu", async () => {

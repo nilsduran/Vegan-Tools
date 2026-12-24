@@ -8,6 +8,7 @@
     "websiteUrl": "https://deveggievilafranca.com",
     "mapUrl": "https://www.openstreetmap.org/?mlat=41.3468&mlon=1.6985#map=17/41.3468/1.6985",
     "provider": "curated",
+    "lastChecked": "2026-12-24",
     "cuisine": "bakery",
     "tags": ["vegan", "bakery", "deli", "pastry", "cocas", "sandwiches", "featured"],
     "isVegan": true,

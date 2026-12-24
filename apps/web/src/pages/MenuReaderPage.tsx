@@ -1006,8 +1006,9 @@ export function MenuReaderPage() {
     restaurantResults.filter((r) => !isRestaurantClosed(r)),
     activeFilters,
   );
+  // Before a search the map shows featured places only; the rest of the catalogue appears by searching.
   const filteredCurated = filterRestaurants(
-    curatedPins.filter((r) => !isRestaurantClosed(r)),
+    curatedPins.filter((r) => r.isFeatured && !isRestaurantClosed(r)),
     activeFilters,
   );
   const baseDisplayedRestaurants =
@@ -1015,7 +1016,7 @@ export function MenuReaderPage() {
       ? [
           ...filteredResults,
           ...filteredCurated.filter(
-            (c) => c.isFeatured && !filteredResults.some((r) => r.id === c.id),
+            (c) => !filteredResults.some((r) => r.id === c.id),
           ),
         ]
       : filteredCurated;

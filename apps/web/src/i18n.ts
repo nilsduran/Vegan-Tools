@@ -477,8 +477,8 @@ export const caPhrases = {
   "Scientific evidence hierarchy to verify ingredients.": "Jerarquia d'evidències contrastades per avalar cada ingredient.",
   "Check ingredients in seconds, discover vegan-friendly restaurants on the map and veganize any recipe with ease.":
     "Comprova ingredients amb la càmera, descobreix restaurants 100% vegans i adapta qualsevol recepta en segons.",
-  "Check ingredients in seconds and find out what you can order at any restaurant.":
-    "Comprova ingredients en segons i descobreix què pots demanar a qualsevol restaurant.",
+  "Scan a product, read a restaurant's menu or find vegan places nearby.":
+    "Escaneja un producte, llegeix la carta d'un restaurant o troba locals vegans a prop.",
   "Search restaurant, city or barcode…": "Cerca un restaurant, ciutat o codi de barres…",
   "Scan barcodes or take photos of ingredient labels to instantly flag animal derivatives and E-numbers.":
     "Escaneja el codi de barres o fes una foto a l'etiqueta d'ingredients per detectar additius i derivats animals.",
@@ -500,8 +500,7 @@ export const caPhrases = {
   "Take photo with native camera": "Fes una foto nativa (sense permisos de navegador)",
   "Master vegan recipes and smart converter to adapt traditional dishes, sauces and pastries.":
     "Receptari mestre i veganitzador intel·ligent per transformar canelons, crema catalana o rebosteria.",
-  "What do you want to eat today?": "Què vols menjar avui?",
-  "What do you want to eat today in": "Què vols menjar avui a",
+  "Everyday vegan life, made easier": "El dia a dia vegà, més fàcil",
   "Scan product": "Escanejar producte",
   "Find restaurants": "Trobar restaurants",
   "Page not found": "No hem trobat aquesta pàgina",
@@ -918,11 +917,11 @@ export const caPhrases = {
   "available": "disponibles",
   "You have reached the limit of 50 edits this week to prevent automated spam. Please try again next week.": "Has assolit el límit de 50 edicions aquesta setmana per evitar spam automatitzat. Torna-ho a provar la setmana vinent.",
   "Restaurant name is required.": "El nom del restaurant és obligatori.",
-  "Closure reported. It is hidden for you now, and for everyone once a second person confirms it.": "Tancament comunicat. Per a tu ja no surt, i per a tothom quan una segona persona ho confirmi.",
+  "Thank you. You will not see it on this device any more. It will disappear for everyone when another person confirms it.": "Gràcies. En aquest dispositiu ja no el veuràs. Desapareixerà per a tothom quan ho confirmi una altra persona.",
   "Restaurant details have been updated successfully!": "Les dades del restaurant s'han actualitzat correctament!",
   "Failed to save changes. Please try again.": "No s'han pogut desar els canvis. Torna-ho a provar.",
   "This restaurant is permanently closed": "Aquest restaurant està tancat permanentment",
-  "If checked, this venue is hidden for you at once, and for everyone once a second person confirms it.": "Si es marca, aquest establiment deixa de sortir-te de seguida, i a tothom quan una segona persona ho confirmi.",
+  "It disappears for you now, and for everyone when a second person reports it.": "Desapareix ara per a tu, i per a tothom quan ho indiqui una segona persona.",
   "Full address (street and number)": "Adreça completa (carrer i número)",
   "Website / Instagram": "Lloc web o Instagram",
   "Opening hours (e.g. Mo-Sa 13:00-16:00, 20:00-23:00)": "Horari d'obertura (ex: Dl-Ds 13:00-16:00, 20:00-23:00)",
