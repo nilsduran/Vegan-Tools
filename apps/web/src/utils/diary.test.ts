@@ -128,6 +128,16 @@ describe("Restaurant Diary & Favorites (Letterboxd-style)", () => {
     expect(logs[1]?.visitDate).toBe("2026-09-01");
   });
 
+  it("moves the edited visit, and not the one that already was on that day", () => {
+    const base = { userId: "user-1", restaurantId: "rest-1", restaurantName: "Test Cafe", rating: 4 };
+    const later = saveVisitLog({ ...base, visitDate: "2026-09-08", notes: "later" });
+    const earlier = saveVisitLog({ ...base, visitDate: "2026-09-07", notes: "earlier" });
+
+    saveVisitLog({ ...base, id: earlier.id, visitDate: "2026-09-08", notes: "moved" });
+    const notes = Object.fromEntries(getDiaryLogs("user-1").map((log) => [log.id, log.notes]));
+    expect(notes).toEqual({ [earlier.id]: "moved", [later.id]: "later" });
+  });
+
   it("deletes a visit log by id for authenticated user", () => {
     const log = saveVisitLog({
       userId: testUserId,

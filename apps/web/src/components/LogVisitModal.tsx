@@ -2,11 +2,12 @@
  * @file LogVisitModal.tsx
  * @description Unified modal dialog allowing users to record a restaurant review and visit log.
  * Integrates leaves rating (1 to 5, no default rating), optional visit date, dishes tried,
- * personal notes/review, and venue tags matching map search filters to help populate the community database.
+ * personal notes/review, and tags. Dishes and tags are folded, so that the form stays short.
  */
 
-import { useState, useRef, useEffect, type FormEvent, type ChangeEvent } from "react";
-import { Calendar, Camera, Check, Plus, Trash2, X } from "lucide-react";
+import { useState, useRef, useEffect, type FormEvent } from "react";
+import { createPortal } from "react-dom";
+import { Calendar, Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { deleteVisitLog, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
@@ -37,6 +38,9 @@ interface LogVisitModalProps {
     cuisine?: string;
   };
   initialLog?: RestaurantVisitLog | null;
+  /** What a new entry starts with. If it comes later, it only fills what is still blank. */
+  initialRating?: number;
+  initialNotes?: string;
   isOpen: boolean;
   onClose: () => void;
   onSaved?: (log: RestaurantVisitLog) => void;
@@ -47,6 +51,8 @@ interface LogVisitModalProps {
 export function LogVisitModal({
   restaurant,
   initialLog,
+  initialRating = 0,
+  initialNotes = "",
   isOpen,
   onClose,
   onSaved,
@@ -62,11 +68,10 @@ export function LogVisitModal({
     initialLog ? Boolean(initialLog.visitDate) : true,
   );
   const [visitDate, setVisitDate] = useState<string>(initialLog?.visitDate || todayStr);
-  const [rating, setRating] = useState<number>(initialLog?.rating || 0);
-  const [notes, setNotes] = useState<string>(initialLog?.notes || "");
+  const [rating, setRating] = useState<number>(initialLog?.rating || initialRating);
+  const [notes, setNotes] = useState<string>(initialLog ? initialLog.notes || "" : initialNotes);
   const [dishesList, setDishesList] = useState<string[]>(initialLog?.dishesTried || []);
   const [selectedTags, setSelectedTags] = useState<string[]>(initialLog?.tags || []);
-  const [photos, setPhotos] = useState<string[]>(initialLog?.photos || []);
   const [customDishInput, setCustomDishInput] = useState<string>("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [status, setStatus] = useState<"editing" | "sending" | "saved" | "pending">("editing");
@@ -82,18 +87,21 @@ export function LogVisitModal({
       setNotes(initialLog.notes || "");
       setDishesList(initialLog.dishesTried || []);
       setSelectedTags(initialLog.tags || []);
-      setPhotos(initialLog.photos || []);
     } else {
       setHasDate(true);
       setVisitDate(todayStr);
-      setRating(0);
-      setNotes("");
+      setRating(initialRating);
+      setNotes(initialNotes);
       setDishesList([]);
       setSelectedTags([]);
-      setPhotos([]);
     }
     setValidationError(null);
-  }, [initialLog, isOpen, todayStr]);
+  }, [initialLog, isOpen]);
+
+  useEffect(() => {
+    setRating((current) => current || initialRating);
+    setNotes((current) => current || initialNotes);
+  }, [initialRating, initialNotes]);
 
   useEffect(() => {
     return () => {
@@ -132,29 +140,6 @@ export function LogVisitModal({
     );
   };
 
-  const handlePhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    const remaining = 3 - photos.length;
-    if (remaining <= 0) return;
-    const toProcess = Array.from(files).slice(0, remaining);
-    for (const file of toProcess) {
-      if (!file.type.startsWith("image/")) continue;
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          setPhotos((prev) => [...prev, reader.result as string].slice(0, 3));
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-    e.target.value = "";
-  };
-
-  const handleRemovePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
-  };
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!user || status !== "editing") return;
@@ -182,10 +167,10 @@ export function LogVisitModal({
         cuisine: restaurant.cuisine,
         visitDate: hasDate && visitDate ? visitDate : undefined,
         rating: rating > 0 ? rating : (initialLog?.rating ?? 4.5),
-        notes: comment,
-        dishesTried: dishesList,
-        tags: selectedTags,
-        photos,
+        // Left blank in a new entry: if there is already one from that day, it keeps its own.
+        notes: comment || initialLog || initialNotes ? comment : undefined,
+        dishesTried: initialLog || dishesList.length > 0 ? dishesList : undefined,
+        tags: initialLog || selectedTags.length > 0 ? selectedTags : undefined,
         review:
           rating > 0 && fitsReview
             ? {
@@ -198,7 +183,7 @@ export function LogVisitModal({
             : undefined,
       });
     } catch {
-      setValidationError(tx("The visit was not saved: this device has no space left. Remove a photo and try again."));
+      setValidationError(tx("The visit was not saved: this device has no space left. Deleting an old visit with photos frees some."));
       return;
     }
 
@@ -231,7 +216,8 @@ export function LogVisitModal({
     }
   };
 
-  return (
+  // Out of the map's panel: its blur filter would trap a fixed dialog inside it, under the header.
+  return createPortal(
     <div ref={dialogRef} tabIndex={-1} className="auth-dialog-backdrop" onClick={close} role="dialog" aria-modal="true" aria-labelledby="log-visit-title">
       <div
         className="auth-dialog-modal log-visit-modal-card"
@@ -239,7 +225,7 @@ export function LogVisitModal({
       >
         <div className="auth-dialog-header">
           <div>
-            <h2 id="log-visit-title" className="auth-dialog-title">{tx("Log a restaurant visit & review")}</h2>
+            <h2 id="log-visit-title" className="auth-dialog-title">{initialLog ? tx("Edit review & visit log") : tx("Log a restaurant visit & review")}</h2>
             <p className="auth-dialog-subtitle">{restaurant.name}</p>
           </div>
           <button
@@ -329,7 +315,7 @@ export function LogVisitModal({
                     onChange={(e) => setHasDate(e.target.checked)}
                   />
                   <span>
-                    <Calendar size={14} aria-hidden="true" style={{ verticalAlign: "middle", marginRight: 4 }} />
+                    <Calendar size={14} aria-hidden="true" />
                     {tx("Include visit date (defaults to today)")}
                   </span>
                 </label>
@@ -368,91 +354,13 @@ export function LogVisitModal({
               />
             </div>
 
-            {/* Photo Upload Section */}
-            <div className="log-visit-field">
-              <label className="log-visit-label">
-                <span>📷 {tx("Add photos to review (max 3)")}</span>
-              </label>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.4rem" }}>
-                {photos.map((src, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      position: "relative",
-                      width: "68px",
-                      height: "68px",
-                      borderRadius: "8px",
-                      overflow: "hidden",
-                      border: "1px solid var(--line, #cbd5e1)",
-                    }}
-                  >
-                    <img
-                      src={src}
-                      alt={`Review photo ${idx + 1}`}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePhoto(idx)}
-                      style={{
-                        position: "absolute",
-                        top: "2px",
-                        right: "2px",
-                        background: "rgba(0,0,0,0.65)",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "50%",
-                        width: "20px",
-                        height: "20px",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                      title={tx("Remove photo")}
-                      aria-label={tx("Remove photo")}
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                ))}
-                {photos.length < 3 && (
-                  <label
-                    style={{
-                      width: "68px",
-                      height: "68px",
-                      borderRadius: "8px",
-                      border: "2px dashed var(--line, #cbd5e1)",
-                      background: "var(--bg-subtle, #f8fafc)",
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      cursor: "pointer",
-                      color: "var(--text-muted, #64748b)",
-                      fontSize: "0.72rem",
-                      gap: "2px",
-                    }}
-                  >
-                    <Camera size={18} />
-                    <span>{tx("Photo")}</span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      multiple
-                      onChange={handlePhotoUpload}
-                      className="sr-only"
-                    />
-                  </label>
-                )}
-              </div>
-            </div>
-
             {/* Dishes Section: Quick Suggestions from Menu + Free Text for Off-Menu Specials */}
-            <div className="log-visit-field">
-              <label className="log-visit-label">
+            <details className="log-visit-fold">
+              <summary>
                 <span>🌱 {tx("Dishes")}</span>
-              </label>
+                {dishesList.length > 0 && <span className="log-visit-fold-count">{dishesList.length}</span>}
+                <ChevronDown aria-hidden="true" />
+              </summary>
 
               {dishesList.length > 0 && (
                 <div className="log-visit-selected-tags">
@@ -522,14 +430,16 @@ export function LogVisitModal({
                   <span>{tx("Add")}</span>
                 </button>
               </div>
-            </div>
+            </details>
 
-            {/* Standard Venue Tags matching Map Filters */}
-            <div className="log-visit-field">
-              <label className="log-visit-label">
-                <span>🏷️ {tx("Tags & features (matching map filters)")}</span>
-              </label>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.4rem" }}>
+            {/* The same list as the map filters, but these tags do not change them. */}
+            <details className="log-visit-fold">
+              <summary>
+                <span>🏷️ {tx("Tags")}</span>
+                {selectedTags.length > 0 && <span className="log-visit-fold-count">{selectedTags.length}</span>}
+                <ChevronDown aria-hidden="true" />
+              </summary>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
                 {CATEGORY_FILTERS.filter((t) => t.id !== "menu_catala" || language === "ca").map((t) => {
                   const isSelected = selectedTags.includes(t.id);
                   return (
@@ -559,11 +469,11 @@ export function LogVisitModal({
                   );
                 })}
               </div>
-            </div>
+            </details>
 
             {/* Form Actions */}
             <div className="log-visit-actions-bar">
-              {initialLog ? (
+              {initialLog && (
                 <button
                   type="button"
                   className="log-visit-delete-btn"
@@ -573,8 +483,6 @@ export function LogVisitModal({
                   <Trash2 size={16} aria-hidden="true" />
                   <span>{tx("Delete visit")}</span>
                 </button>
-              ) : (
-                <div />
               )}
 
               <div className="log-visit-actions">
@@ -606,6 +514,7 @@ export function LogVisitModal({
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

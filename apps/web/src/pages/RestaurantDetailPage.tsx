@@ -49,7 +49,6 @@ import {
 } from "../components/DietIcons";
 import { getDirectionsUrl } from "../utils/navigation";
 import { getCachedRestaurant, saveCachedRestaurant } from "../utils/restaurantCache";
-import { LogVisitModal } from "../components/LogVisitModal";
 import { RestaurantReviews } from "../components/RestaurantReviews";
 import { AuthDialog } from "../components/AuthDialog";
 import { useAuth } from "../auth";
@@ -57,7 +56,6 @@ import {
   deleteVisitLog,
   getLogsForRestaurant,
   useDiaryLogs,
-  type RestaurantVisitLog,
 } from "../utils/diary";
 import { tx, useLanguage } from "../i18n";
 import { formatOpeningHours } from "../utils/openingHours";
@@ -74,11 +72,8 @@ export function RestaurantDetailPage() {
   // The id, not a flag: a late answer must not mark the venue the person moved on to.
   const [closedId, setClosedId] = useState<string>();
   const [loading, setLoading] = useState(true);
-  const [showLogModal, setShowLogModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [pendingAuthAction, setPendingAuthAction] = useState<"log" | "edit" | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [selectedLog, setSelectedLog] = useState<RestaurantVisitLog | null>(null);
   const [menuDishes, setMenuDishes] = useState<string[]>([]);
   const [copiedShare, setCopiedShare] = useState(false);
 
@@ -260,19 +255,8 @@ export function RestaurantDetailPage() {
     }
   };
 
-  const handleOpenLogModal = (log?: RestaurantVisitLog | null) => {
-    if (!user) {
-      setPendingAuthAction("log");
-      setShowAuthModal(true);
-      return;
-    }
-    setSelectedLog(log || null);
-    setShowLogModal(true);
-  };
-
   const handleOpenEditModal = () => {
     if (!user) {
-      setPendingAuthAction("edit");
       setShowAuthModal(true);
       return;
     }
@@ -488,8 +472,7 @@ export function RestaurantDetailPage() {
       <section className="restaurant-community-reviews-section">
         <RestaurantReviews
           restaurant={restaurant}
-          onOpenLogModal={() => handleOpenLogModal(null)}
-          reviewUpdateTrigger={visitLogs.length}
+          menuDishes={menuDishes}
         />
       </section>
 
@@ -592,35 +575,16 @@ export function RestaurantDetailPage() {
         />
       )}
 
-      {/* Log Visit Modal */}
-      {showLogModal && (
-        <LogVisitModal
-          restaurant={restaurant}
-          initialLog={selectedLog}
-          isOpen={showLogModal}
-          onClose={() => setShowLogModal(false)}
-          menuDishes={menuDishes}
-        />
-      )}
-
       {/* Auth Dialog */}
       {showAuthModal && (
         <AuthDialog
           isOpen={showAuthModal}
-          title={pendingAuthAction === "edit" ? tx("Sign in to edit this place") : tx("Sign in to log your visit")}
-          subtitle={pendingAuthAction === "edit" ? tx("Your corrections help the whole community.") : undefined}
-          onClose={() => {
-            setShowAuthModal(false);
-            setPendingAuthAction(null);
-          }}
+          title={tx("Sign in to edit this place")}
+          subtitle={tx("Your corrections help the whole community.")}
+          onClose={() => setShowAuthModal(false)}
           onSuccess={() => {
             setShowAuthModal(false);
-            if (pendingAuthAction === "edit") {
-              setIsEditModalOpen(true);
-            } else if (pendingAuthAction === "log") {
-              setShowLogModal(true);
-            }
-            setPendingAuthAction(null);
+            setIsEditModalOpen(true);
           }}
         />
       )}

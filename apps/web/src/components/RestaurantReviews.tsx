@@ -14,6 +14,7 @@ import {
 import { deleteRestaurantReview, getRestaurantReviews } from "../api";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
+import { getLogsForRestaurant, syncUserDiaryFromCloud, type RestaurantVisitLog } from "../utils/diary";
 import { AuthDialog } from "./AuthDialog";
 import { LeafRating } from "./LeafRating";
 import { LogVisitModal } from "./LogVisitModal";
@@ -21,11 +22,19 @@ import { CATEGORY_FILTERS } from "./FilterPills";
 
 interface RestaurantReviewsProps {
   restaurant: RestaurantCandidate;
-  onOpenLogModal?: () => void;
-  reviewUpdateTrigger?: number;
+  /** Dishes of its menu, to suggest them in the visit. */
+  menuDishes?: string[];
 }
 
-export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrigger }: RestaurantReviewsProps) {
+/** What the edit button waits for the visits of other devices before it opens with those of this one. */
+const DIARY_WAIT_MS = 2_000;
+
+/** One per place: on the map the panel stays when the place changes, and a review must not follow it. */
+export function RestaurantReviews(props: RestaurantReviewsProps) {
+  return <PlaceReviews key={props.restaurant.id} {...props} />;
+}
+
+function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
   const language = useLanguage();
   const { user, token } = useAuth();
 
@@ -38,6 +47,10 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
   const [loading, setLoading] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  /** The leaves just tapped, for the dialog to start from. */
+  const [tappedRating, setTappedRating] = useState<number>();
+  const [editedVisit, setEditedVisit] = useState<RestaurantVisitLog>();
+  const [isFindingVisit, setIsFindingVisit] = useState(false);
 
   const fetchReviews = async () => {
     try {
@@ -54,19 +67,38 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
 
   useEffect(() => {
     void fetchReviews();
-  }, [restaurant.id, reviewUpdateTrigger]);
+  }, [restaurant.id]);
 
   const myReview = user ? reviews.find((r) => r.userId === user.id) : undefined;
+  // There is one review per place, and a new one replaces it: the dialog starts from what it says now,
+  // also when it is still waiting to be sent.
+  const unsentReview = isFormOpen
+    ? getLogsForRestaurant(restaurant.id, user?.id).find((log) => log.unpublishedReview)?.unpublishedReview
+    : undefined;
+  const currentReview = unsentReview ?? myReview;
 
-  const handleOpenReviewForm = () => {
-    // The page that owns the visit log also handles signing in.
-    if (onOpenLogModal) {
-      onOpenLogModal();
-    } else if (!user || !token) {
+  const handleOpenReviewForm = (rating?: number, visit?: RestaurantVisitLog) => {
+    setTappedRating(rating);
+    setEditedVisit(visit);
+    if (!user || !token) {
       setShowAuthModal(true);
     } else {
       setIsFormOpen(true);
     }
+  };
+
+  /** Opens the last visit, so that a correction does not log one that did not happen. */
+  const handleEditLastVisit = async () => {
+    if (!user) return;
+    setIsFindingVisit(true);
+    await Promise.race([
+      syncUserDiaryFromCloud(user.id, token),
+      new Promise((resolve) => setTimeout(resolve, DIARY_WAIT_MS)),
+    ]);
+    setIsFindingVisit(false);
+    const day = (visit: RestaurantVisitLog) => visit.visitDate ?? visit.createdAt;
+    const [lastVisit] = getLogsForRestaurant(restaurant.id, user.id).sort((a, b) => day(b).localeCompare(day(a)));
+    handleOpenReviewForm(undefined, lastVisit);
   };
 
   const handleDeleteReview = async () => {
@@ -157,7 +189,7 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
           <LeafRating
             value={myReview ? myReview.leavesScore : 0}
             interactive
-            onChange={() => handleOpenReviewForm()}
+            onChange={(rating) => handleOpenReviewForm(rating)}
             size={26}
             ariaLabel={tx("Leaf rating")}
           />
@@ -167,7 +199,8 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
           <button
             type="button"
             className="add-review-trigger-btn secondary-button"
-            onClick={handleOpenReviewForm}
+            onClick={() => (myReview ? void handleEditLastVisit() : handleOpenReviewForm())}
+            disabled={isFindingVisit}
             style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", padding: "0.5rem 1.1rem", fontSize: "0.88rem", fontWeight: 700 }}
           >
             <Edit2 size={15} aria-hidden="true" />
@@ -303,10 +336,13 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
         )}
       </div>
 
-      {/* Internal LogVisitModal fallback if not managed by parent */}
       {isFormOpen && (
         <LogVisitModal
           restaurant={restaurant}
+          initialLog={editedVisit}
+          initialRating={tappedRating ?? currentReview?.leavesScore}
+          initialNotes={currentReview?.comment}
+          menuDishes={menuDishes}
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}
           onSaved={() => {
@@ -322,11 +358,7 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
         onClose={() => setShowAuthModal(false)}
         onSuccess={() => {
           setShowAuthModal(false);
-          if (onOpenLogModal) {
-            onOpenLogModal();
-          } else {
-            setIsFormOpen(true);
-          }
+          setIsFormOpen(true);
         }}
       />
     </section>
