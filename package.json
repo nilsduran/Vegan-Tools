@@ -32,6 +32,7 @@
     "test:coverage": "tsx scripts/benchmark-restaurant-coverage.ts",
     "build:lexicon": "node scripts/build-animal-lexicon.mjs",
     "audit:pins": "node scripts/audit-curated-pins.mjs",
+    "curated:oldest": "node scripts/oldest-curated.mjs",
     "audit:cuisine-tags": "tsx scripts/audit-cuisine-tag-coverage.ts",
     "audit:restaurant-taxonomy": "tsx scripts/audit-restaurant-taxonomy-coverage.ts",
     "check:secrets": "node scripts/check-bundle-secrets.mjs",
