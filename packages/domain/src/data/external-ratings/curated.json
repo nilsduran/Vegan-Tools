@@ -56,16 +56,16 @@
     ]
   },
   "ber-brammibals": {
-    "rating": 4.9,
+    "rating": 4.6,
     "weight": 5,
     "votes": 0,
     "sources": [
       {
         "source": "spinach",
         "sourceName": "Spinach Guide",
-        "sourceUrl": "https://spinach.guide/venues/brammibal-s-donuts-24868/",
-        "rating": 4.9,
-        "rawAverage": 4.9,
+        "sourceUrl": "https://spinach.guide/venues/brammibal-s-donuts-maybachufer-23037/",
+        "rating": 4.6,
+        "rawAverage": 4.6,
         "capturedAt": "2026-12-13"
       }
     ]
@@ -638,7 +638,7 @@
   },
   "lon-tofu-vegan": {
     "rating": 5,
-    "weight": 1,
+    "weight": 5,
     "votes": 1,
     "sources": [
       {
@@ -650,6 +650,14 @@
         "rawAverage": 100,
         "votes": 1,
         "capturedAt": "2026-12-12"
+      },
+      {
+        "source": "spinach",
+        "sourceName": "Spinach Guide",
+        "sourceUrl": "https://spinach.guide/venues/tofu-vegan-islington-15481/",
+        "rating": 5,
+        "rawAverage": 5,
+        "capturedAt": "2026-12-13"
       }
     ]
   },
@@ -861,16 +869,16 @@
     ]
   },
   "par-land-monkeys": {
-    "rating": 4.6,
+    "rating": 4.9,
     "weight": 5,
     "votes": 0,
     "sources": [
       {
         "source": "spinach",
         "sourceName": "Spinach Guide",
-        "sourceUrl": "https://spinach.guide/venues/land-monkeys-2980/",
-        "rating": 4.6,
-        "rawAverage": 4.6,
+        "sourceUrl": "https://spinach.guide/venues/land-monkeys-beaumarchais-2899/",
+        "rating": 4.9,
+        "rawAverage": 4.9,
         "capturedAt": "2026-12-13"
       }
     ]

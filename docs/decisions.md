@@ -10,6 +10,18 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — Posició dels 100 locals curats
+
+- **Encàrrec.** Issue #46: posar cada punt del mapa al lloc de la seva adreça. **(Nils)** S'han geocodificat les adreces dels 100 locals i se n'han mogut 58, els que eren a 20 m o més. El més lluny era Casa Albets, a 8,2 km; quinze més eren entre 200 m i 1 km lluny.
+- **Dues fonts independents per punt**, a menys de 45 m l'una de l'altra: el registre oficial d'adreces (ICGC a Catalunya, Berlín, Base Adresse Nationale a França, cens dels Estats Units, GSI al Japó) i OpenStreetMap o Spinach. A Londres i Toronto, on no hi ha cap registre obert, OpenStreetMap i Spinach. Photon i Nominatim compten com una sola font, perquè tots dos surten d'OpenStreetMap; Photon no responia. **(deduït)** Consulta: 24-12-2026.
+- **Vuit centres de `FEATURED_CITY_HUBS`** eren una còpia del punt antic del seu únic local, i s'han mogut amb ell.
+- **Adreces**: Herbivore és al número 2 del Raval de Sant Pere, i no al 4 ([el seu web](https://www.herbivore.es/contacto/)), i Casa Albets no es diu «Can Albets».
+- **Valoracions**: amb els punts nous, Brammibal's i Land&Monkeys agafen la de la botiga correcta i no la d'una altra de la mateixa cadena.
+- **Sense resoldre**: el número 47 de chaochao. (Pequín), que cap font no situa; el punt és al seu carrer. T's Tantan és dins de l'estació de Tòquio i el punt és el de l'estació.
+- **El Petit Vegà** és a Tavertet. Spinach i Macarfi encara el situen a Camprodon, on era abans; les [ressenyes de setembre del 2026](https://gastroranking.es/r/el-petit-vega-den-pep-i-la-laura_221019/) ja són de Tavertet.
+
+---
+
 ## 2026-12-24 — Revisió dels 130 locals curats: en queden 100
 
 - **Encàrrec.** Trobar quins locals curats han tancat, s'han mogut o ja no són vegans, i decidir-ho amb una taula. En Nils ha aprovat totes les propostes. **(Nils)** Fonts consultades els dies 23 i 24-12-2026. La base són la guia Spinach («Fully vegan», que no mostra els locals tancats que s'hi van buscar) i, a Barcelona, Barcelona Veg Friendly; la resta, el web de cada local i premsa local. HappyCow, Tripadvisor i Wanderlog s'han fet servir per saber si un local és obert, on és i si és vegà, sense copiar-ne valoracions ni textos; per a Cat Tuong, Bloom Sushi i part de Pequín són l'única font.
