@@ -11,6 +11,9 @@ const VEGETARIAN_NAME_HINTS = ["vegetarian", "vegetarià", "vegetariano"];
  * disagree. OpenStreetMap `diet:*=yes` means the place has options, not that it is vegan or
  * vegetarian: only `=only` (or the API's own `isVegan` / `isVegetarian`) does.
  *
+ * A name with "vegan" in it never makes a place all vegan: it may serve anything else too. At most
+ * it hints at vegan options, and only when nothing says that the place is vegetarian.
+ *
  * An explicit `false` comes from people's corrections and wins over the name and the tags.
  */
 export function getRestaurantDiet(restaurant: RestaurantCandidate): RestaurantDiet | undefined {
@@ -23,8 +26,7 @@ export function getRestaurantDiet(restaurant: RestaurantCandidate): RestaurantDi
     (restaurant.isVegan !== false &&
       (tags.includes("vegan") ||
         tags.includes("diet:vegan=only") ||
-        cuisine === "vegan" ||
-        VEGAN_NAME_HINTS.some((hint) => name.includes(hint))))
+        cuisine === "vegan"))
   ) {
     return "all_vegan";
   }
@@ -40,6 +42,11 @@ export function getRestaurantDiet(restaurant: RestaurantCandidate): RestaurantDi
     return "vegetarian";
   }
 
-  if (tags.some((t) => t.includes("vegan"))) return "vegan_options";
+  if (
+    tags.some((t) => t.includes("vegan")) ||
+    (restaurant.isVegan !== false && VEGAN_NAME_HINTS.some((hint) => name.includes(hint)))
+  ) {
+    return "vegan_options";
+  }
   return undefined;
 }

@@ -10,6 +10,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — El nom d'un local no fa dir mai «100 % vegà»
+
+- **Problema**: `getRestaurantDiet` llegia el nom abans que `isVegetarian`. Un local d'OpenStreetMap vegetarià que es digués «Restaurante Vegetariano y Vegano» sortia com a «100 % vegà» a la llista, al panell i al pin. **(comprovat al codi)**
+- **Decisió**: «vegà» al nom vol dir, com a molt, «Carta mixta», i només si cap dada no diu que és vegetarià. Els 100 locals curats ja porten `isVegan: true`: cap no depenia del nom. **(deduït)**
+- **El filtre «Vegà» fa servir la mateixa lectura que l'etiqueta i el pin.** Un local que només és vegà pel nom surt a «Carta mixta». Conseqüència: els vegans de debò que OpenStreetMap no marca (`diet:vegan=only`) surten d'aquest filtre fins que algú ho digui a la classificació. **(deduït)**
+- **Canviar el nom d'un local tampoc no li dona opcions veganes**: es manté la regla de les correccions de la comunitat.
+
+---
+
 ## 2026-12-24 — El disseny nou a l'app: inici, mapa, carta i escàner
 
 - **Encàrrec**: aplicar les maquetes aprovades («no acaba de ser perfecte, però és un bon primer disseny»). **(Nils)** La resta de pantalles ja tenen els colors i les lletres nous; la seva distribució va en altres PR.

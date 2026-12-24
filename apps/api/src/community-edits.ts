@@ -268,8 +268,8 @@ export class EditSnapshot {
     }
 
     if (!dietSaid) {
-      // Writing "vegan" in a name is not saying that the place is.
-      if (dietLevel(shown) > baseLevel) {
+      // Writing "vegan" in a name is not saying that the place is, nor that it has options.
+      if (dietLevel(shown) > baseLevel || (getRestaurantDiet(shown) && !getRestaurantDiet(base))) {
         shown.isVegan = false;
         shown.isVegetarian = baseLevel === 1;
       }
