@@ -1,6 +1,6 @@
 ---
 name: tancar-tasca
-description: Tancar una tasca de codi o documentació a Vegan Tools - revisar el diff, comprovar-lo, actualitzar decisions i roadmap, i deixar la PR a punt de fusionar-se. Fes-la servir quan la feina sembla acabada, abans de dir que ho està.
+description: Tancar una tasca de codi o documentació a Vegan Tools - revisar el diff, comprovar-lo, actualitzar decisions i issues, i deixar la PR a punt de fusionar-se. Fes-la servir quan la feina sembla acabada, abans de dir que ho està.
 ---
 
 # Tancar una tasca
@@ -31,7 +31,7 @@ En acabar, `npm run check` sencer si s'ha tocat res més que documentació. Si a
 ## 3. Documentació
 
 - `docs/decisions.md`: entrada curta a dalt de tot si hi ha una decisió no òbvia, amb l'origen (**Nils** o **deduït**). No marquis com a decisió d'en Nils res que no hagi dit.
-- `docs/roadmap.md`: esborra el que s'ha completat i afegeix-hi el que queda pendent.
+- Issues: el que queda pendent va a una issue (regles a `AGENTS.md` §4.1), no només a `decisions.md`. `docs/roadmap.md` no porta estat.
 - Si `docs/architecture.md` o el README ja no descriuen el codi, corregeix-los.
 
 ## 4. Commits
@@ -43,7 +43,7 @@ En acabar, `npm run check` sencer si s'ha tocat res més que documentació. Si a
 
 ## 5. PR i fusió
 
-Les regles són a `AGENTS.md` §4.1. La descripció de la PR diu què canvia, per què, com s'ha comprovat i què no s'ha pogut provar.
+Les regles són a `AGENTS.md` §4.1. La descripció de la PR porta `Closes #n` (o `Part de #n`) i diu què canvia, per què, com s'ha comprovat i què no s'ha pogut provar.
 
 1. **Falta alguna cosa que només pot fer o decidir en Nils?** Repassa la llista d'excepcions amb el diff al davant: `git diff --name-only origin/main...HEAD -- supabase/migrations .env.example` ensenya les dues que més s'escapen.
    - **Sí**: la PR es queda en esborrany, amb l'apartat «Abans de fusionar». Digues-li què ha de fer, pas per pas.
