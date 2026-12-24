@@ -71,7 +71,8 @@ export function RestaurantDetailPage() {
   const { user, token } = useAuth();
 
   const [restaurant, setRestaurant] = useState<RestaurantCandidate | null>(null);
-  const [closed, setClosed] = useState(false);
+  // The id, not a flag: a late answer must not mark the venue the person moved on to.
+  const [closedId, setClosedId] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [showLogModal, setShowLogModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -102,7 +103,6 @@ export function RestaurantDetailPage() {
     if (!id) return;
     let cancelled = false;
     setLoading(true);
-    setClosed(false);
 
     // 1. Check curated in-memory dataset first (instant)
     const found = FEATURED_RESTAURANTS.find((r) => r.id === id);
@@ -112,7 +112,7 @@ export function RestaurantDetailPage() {
       setLoading(false);
       // The one in the app does not have people's corrections.
       void getRestaurantById(id, () => {
-        if (!cancelled) setClosed(true);
+        setClosedId(id);
       }).then((current) => {
         if (!current || cancelled) return;
         setRestaurant(current);
@@ -121,16 +121,14 @@ export function RestaurantDetailPage() {
     } else {
       // 2. Check local client cache (instant)
       const cached = getCachedRestaurant(id);
-      if (cached) {
-        setRestaurant(cached);
-        setLoading(false);
-      }
+      setRestaurant(cached ?? null);
+      if (cached) setLoading(false);
 
       // 3. Query API by ID endpoint, curated list, or text search
       let isClosed = false;
       getRestaurantById(id, () => {
         isClosed = true;
-        if (!cancelled) setClosed(true);
+        setClosedId(id);
       })
         .then((candidate) => {
           if (candidate) {
@@ -219,6 +217,7 @@ export function RestaurantDetailPage() {
   }
 
   if (!restaurant) {
+    const closed = closedId === id;
     return (
       <div className="page restaurant-detail-page">
         <div className="restaurant-not-found">
@@ -310,7 +309,7 @@ export function RestaurantDetailPage() {
       </nav>
 
       {/* Permanently closed warning banner if reported */}
-      {(closed || isPermanentlyClosedVenue(restaurant)) && (
+      {(closedId === restaurant.id || isPermanentlyClosedVenue(restaurant)) && (
         <aside
           role="status"
           style={{
@@ -588,7 +587,7 @@ export function RestaurantDetailPage() {
           onSaved={(updated, isClosed) => {
             setRestaurant(updated);
             saveCachedRestaurant(updated);
-            setClosed(isClosed);
+            setClosedId(isClosed ? updated.id : undefined);
           }}
         />
       )}
