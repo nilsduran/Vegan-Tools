@@ -43,3 +43,6 @@ if (retentionDays >= 1 && menuSourceStore instanceof SupabaseMenuSourceStore) {
 const port = Number(process.env.PORT ?? 3001);
 
 await app.listen({ port, host: "0.0.0.0" });
+
+// Render stops the API this way on every deploy and when it goes to sleep. Closing writes the last counts.
+process.once("SIGTERM", () => void app.close());

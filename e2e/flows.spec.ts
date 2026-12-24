@@ -72,6 +72,11 @@ test("log a visit in the diary and see it on the profile", async ({ page }) => {
   await rating.press("ArrowRight");
   await page.getByRole("button", { name: /Save visit & review/ }).click();
 
+  // The API does not answer here: the visit stays on the device, and nobody is told the review is out.
+  await expect(page.getByRole("alert")).toContainText("the review is not published yet");
+  await expect(page.getByText("Saved!")).toHaveCount(0);
+  await page.getByRole("alert").getByRole("button", { name: "Close" }).click();
+
   await page.goto("/profile");
   await expect(page.getByText("Asante").first()).toBeVisible({ timeout: 15_000 });
 });

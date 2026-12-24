@@ -2285,6 +2285,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   color: #475569;
 }
 
+.log-visit-auth-required p { margin-bottom: 1.25rem; }
+
 /* =========================================================================
    Profile Visit Diary & Badges
    ========================================================================= */

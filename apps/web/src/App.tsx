@@ -1,11 +1,11 @@
 /**
  * @file App.tsx
  * @description Root application shell and routing architecture.
- * Configures lazy-loaded page routes, suspense boundaries, navigation bar, header language switcher,
+ * Configures lazy-loaded page routes, suspense and error boundaries, navigation bar, header language switcher,
  * and authentication context.
  */
 
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { CookingPot, Home, Leaf, MapPin, ScanBarcode, Settings, User } from "lucide-react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -14,41 +14,38 @@ import { AuthProvider, useAuth } from "./auth";
 import { useTheme } from "./theme";
 import { OnboardingModal } from "./components/OnboardingModal";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
+import { PageErrorBoundary } from "./components/PageErrorBoundary";
+import { PageMessage } from "./components/PageMessage";
 import { RECIPES_ENABLED } from "./features";
 import { Announcer } from "./utils/announce";
+import { lazyPage } from "./utils/lazyPage";
 
 /** An address that matches no page used to show an empty screen. */
 function NotFoundPage() {
   return (
-    <div className="page" style={{ textAlign: "center", padding: "4rem 1.5rem" }}>
-      <h1 style={{ marginBottom: "0.5rem", fontSize: "1.6rem" }}>{tx("Page not found")}</h1>
-      <p style={{ color: "var(--muted)", marginBottom: "1.5rem" }}>
-        {tx("This address does not exist, or it has moved.")}
-      </p>
-      <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
-        <NavLink to="/" className="primary-button">{tx("Back to Home")}</NavLink>
-        <NavLink to="/map" className="secondary-button">{tx("Find restaurants")}</NavLink>
-      </div>
-    </div>
+    <PageMessage title={tx("Page not found")} text={tx("This address does not exist, or it has moved.")}>
+      <NavLink to="/" className="primary-button">{tx("Back to Home")}</NavLink>
+      <NavLink to="/map" className="secondary-button">{tx("Find restaurants")}</NavLink>
+    </PageMessage>
   );
 }
 
-const HomePage = lazy(() => import("./pages/HomePage").then((m) => ({ default: m.HomePage })));
-const MenuReaderPage = lazy(() => import("./pages/MenuReaderPage").then((m) => ({ default: m.MenuReaderPage })));
-const ProductScannerPage = lazy(() => import("./pages/ProductScannerPage").then((m) => ({ default: m.ProductScannerPage })));
-const PublicMenuPage = lazy(() => import("./pages/PublicMenuPage").then((m) => ({ default: m.PublicMenuPage })));
-const RecipeVeganizerPage = lazy(() => import("./pages/RecipeVeganizerPage").then((m) => ({ default: m.RecipeVeganizerPage })));
-const ProfilePage = lazy(() => import("./pages/ProfilePage").then((m) => ({ default: m.ProfilePage })));
-const RestaurantDetailPage = lazy(() => import("./pages/RestaurantDetailPage").then((m) => ({ default: m.RestaurantDetailPage })));
-const RestaurantMenuPage = lazy(() => import("./pages/RestaurantMenuPage").then((m) => ({ default: m.RestaurantMenuPage })));
-const ValuesPage = lazy(() => import("./pages/ValuesPage").then((m) => ({ default: m.ValuesPage })));
-const ResourcesPage = lazy(() => import("./pages/ResourcesPage").then((m) => ({ default: m.ResourcesPage })));
-const RecipeDetailPage = lazy(() => import("./pages/RecipeDetailPage").then((m) => ({ default: m.RecipeDetailPage })));
-const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
-const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage })));
-const TermsPage = lazy(() => import("./pages/TermsPage").then((m) => ({ default: m.TermsPage })));
-const ScannedMenuPage = lazy(() => import("./pages/ScannedMenuPage").then((m) => ({ default: m.ScannedMenuPage })));
-const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const HomePage = lazyPage(() => import("./pages/HomePage").then((m) => m.HomePage));
+const MenuReaderPage = lazyPage(() => import("./pages/MenuReaderPage").then((m) => m.MenuReaderPage));
+const ProductScannerPage = lazyPage(() => import("./pages/ProductScannerPage").then((m) => m.ProductScannerPage));
+const PublicMenuPage = lazyPage(() => import("./pages/PublicMenuPage").then((m) => m.PublicMenuPage));
+const RecipeVeganizerPage = lazyPage(() => import("./pages/RecipeVeganizerPage").then((m) => m.RecipeVeganizerPage));
+const ProfilePage = lazyPage(() => import("./pages/ProfilePage").then((m) => m.ProfilePage));
+const RestaurantDetailPage = lazyPage(() => import("./pages/RestaurantDetailPage").then((m) => m.RestaurantDetailPage));
+const RestaurantMenuPage = lazyPage(() => import("./pages/RestaurantMenuPage").then((m) => m.RestaurantMenuPage));
+const ValuesPage = lazyPage(() => import("./pages/ValuesPage").then((m) => m.ValuesPage));
+const ResourcesPage = lazyPage(() => import("./pages/ResourcesPage").then((m) => m.ResourcesPage));
+const RecipeDetailPage = lazyPage(() => import("./pages/RecipeDetailPage").then((m) => m.RecipeDetailPage));
+const AboutPage = lazyPage(() => import("./pages/AboutPage").then((m) => m.AboutPage));
+const PrivacyPage = lazyPage(() => import("./pages/PrivacyPage").then((m) => m.PrivacyPage));
+const TermsPage = lazyPage(() => import("./pages/TermsPage").then((m) => m.TermsPage));
+const ScannedMenuPage = lazyPage(() => import("./pages/ScannedMenuPage").then((m) => m.ScannedMenuPage));
+const SettingsPage = lazyPage(() => import("./pages/SettingsPage").then((m) => m.SettingsPage));
 
 function PageLoader() {
   return (
@@ -150,34 +147,36 @@ export function App() {
         </header>
 
         <main>
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/map" element={<MenuReaderPage />} />
-              <Route path="/menus" element={<MenuReaderPage />} />
-              <Route path="/scanner" element={<ProductScannerPage />} />
-              <Route path="/product/:gtin" element={<ProductScannerPage />} />
-              <Route path="/scan/menu" element={<ScannedMenuPage />} />
-              <Route path="/recipes" element={RECIPES_ENABLED ? <RecipeVeganizerPage /> : <Navigate to="/" replace />} />
-              <Route path="/recipes/:slug" element={RECIPES_ENABLED ? <RecipeDetailPage /> : <Navigate to="/" replace />} />
-              <Route path="/receptes/:slug" element={RECIPES_ENABLED ? <RecipeDetailPage /> : <Navigate to="/" replace />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/configuracio" element={<SettingsPage />} />
-              <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
-              <Route path="/restaurant/:id/menu" element={<RestaurantMenuPage />} />
-              <Route path="/menu/:id" element={<RestaurantMenuPage />} />
-              <Route path="/resources" element={<ResourcesPage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/sobre" element={<AboutPage />} />
-              <Route path="/privacy" element={<PrivacyPage />} />
-              <Route path="/privacitat" element={<PrivacyPage />} />
-              <Route path="/terms" element={<TermsPage />} />
-              <Route path="/condicions" element={<TermsPage />} />
-              <Route path="/m/:slug" element={<PublicMenuPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </Suspense>
+          <PageErrorBoundary pathname={pathname}>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/map" element={<MenuReaderPage />} />
+                <Route path="/menus" element={<MenuReaderPage />} />
+                <Route path="/scanner" element={<ProductScannerPage />} />
+                <Route path="/product/:gtin" element={<ProductScannerPage />} />
+                <Route path="/scan/menu" element={<ScannedMenuPage />} />
+                <Route path="/recipes" element={RECIPES_ENABLED ? <RecipeVeganizerPage /> : <Navigate to="/" replace />} />
+                <Route path="/recipes/:slug" element={RECIPES_ENABLED ? <RecipeDetailPage /> : <Navigate to="/" replace />} />
+                <Route path="/receptes/:slug" element={RECIPES_ENABLED ? <RecipeDetailPage /> : <Navigate to="/" replace />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/configuracio" element={<SettingsPage />} />
+                <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
+                <Route path="/restaurant/:id/menu" element={<RestaurantMenuPage />} />
+                <Route path="/menu/:id" element={<RestaurantMenuPage />} />
+                <Route path="/resources" element={<ResourcesPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/sobre" element={<AboutPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/privacitat" element={<PrivacyPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/condicions" element={<TermsPage />} />
+                <Route path="/m/:slug" element={<PublicMenuPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Suspense>
+          </PageErrorBoundary>
         </main>
 
         {/* Mobile Bottom Navigation (icon and label) */}
