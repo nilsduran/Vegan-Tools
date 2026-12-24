@@ -3,10 +3,10 @@
     "id": "featured-baix-llobregat-la-luciernaga",
     "name": "La Luciérnaga Obrador & Pastisseria",
     "address": "Carrer del Pintor Serra Santa, 18, 08860 Castelldefels",
-    "latitude": 41.2785,
-    "longitude": 1.9772,
+    "latitude": 41.28235,
+    "longitude": 1.97365,
     "websiteUrl": "https://www.laluciernaga.shop",
-    "mapUrl": "https://www.openstreetmap.org/?mlat=41.2785&mlon=1.9772#map=17/41.2785/1.9772",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.28235&mlon=1.97365#map=17/41.28235/1.97365",
     "provider": "curated",
     "lastChecked": "2026-12-24",
     "cuisine": "cafe_bakery",
@@ -14,7 +14,7 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.9,
-    "openingHours": "Mo-Sa 09:00-14:00, 16:30-20:00",
+    "openingHours": "Mo-Fr 10:00-16:00, 17:00-19:00; Sa 10:00-14:00",
     "imageUrl": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80"
   }
 ]
