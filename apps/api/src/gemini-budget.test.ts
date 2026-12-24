@@ -7,7 +7,7 @@ const LITE = "gemini-3.5-flash-lite";
 const CENT = { promptTokenCount: 0, candidatesTokenCount: 4_000 };
 
 function setup(limitUsd: string | undefined, saved?: number | "down") {
-  const counters = { increment: vi.fn(), flush: vi.fn(async () => {}) };
+  const counters = { increment: vi.fn(), flush: vi.fn(async () => true) };
   const read = vi.fn(async () =>
     saved === "down" ? { data: null, error: { message: "down" } } : { data: saved ? { count: saved } : null, error: null });
   const query = { select: () => query, eq: () => query, abortSignal: () => query, maybeSingle: read };
