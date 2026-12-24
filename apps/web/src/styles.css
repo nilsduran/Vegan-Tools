@@ -2057,6 +2057,41 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   color: #334155;
 }
 
+.log-visit-fold {
+  border: 1px solid var(--line, #cbd5e1);
+  border-radius: 10px;
+}
+
+.log-visit-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  color: #334155;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.log-visit-fold > summary::-webkit-details-marker { display: none; }
+.log-visit-fold > summary > svg { margin-left: auto; transition: transform 0.15s ease; }
+.log-visit-fold[open] > summary > svg { transform: rotate(180deg); }
+.log-visit-fold > :not(summary) { margin: 0 0.85rem 0.85rem; }
+
+.log-visit-fold-count {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--green, #047857);
+  color: #fff;
+  font-size: 0.75rem;
+}
+
 .log-visit-hint {
   font-size: 0.75rem;
   color: #64748b;

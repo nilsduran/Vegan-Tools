@@ -1168,7 +1168,7 @@ export const caPhrases = {
   "Rating": "Puntuació",
   "Tap leaves to rate": "Toca les fulles per valorar",
   "Remove": "Elimina",
-  "Tags & features (matching map filters)": "Etiquetes i característiques (coincidents amb els filtres del mapa)",
+  "Tags": "Etiquetes",
   "Save visit & review": "Desa la visita i ressenya",
   "Edit review & visit log": "Edita la ressenya i visita",
   // Favourites & Profile

@@ -85,6 +85,24 @@ test("log a visit in the diary and see it on the profile", async ({ page }) => {
   await expect(page.getByText("Asante").first()).toBeVisible({ timeout: 15_000 });
 });
 
+test("the leaves tapped on the page are kept in the review, also after signing in", async ({ page }) => {
+  await page.goto("/restaurant/asante-bcn");
+  const leaves = page.getByRole("slider", { name: "Leaf rating" });
+  // The left half of the fourth leaf.
+  await leaves.getByTestId("leaf-slot-3").click({ position: { x: 8, y: 16 } });
+  await page.getByRole("button", { name: /Log in as\s*tester_local/ }).click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("slider", { name: "Rating" })).toHaveAttribute("aria-valuenow", "3.5");
+
+  // Dishes and tags are folded until they are wanted.
+  const tag = dialog.getByRole("button", { name: "Italian" });
+  await expect(tag).toBeHidden();
+  await dialog.getByText("Tags").click();
+  await tag.click();
+  await expect(tag).toHaveAttribute("aria-pressed", "true");
+});
+
 test("add a menu from the restaurant's pane, and go back to it", async ({ page, isMobile }) => {
   await mockJson(page, /\/v1\/restaurants\/search\?/, [restaurant]);
   await mockJson(page, /\/v1\/restaurants\/menu-analys|\/v1\/menus/, menu);

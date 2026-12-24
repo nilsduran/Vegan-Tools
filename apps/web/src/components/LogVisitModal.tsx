@@ -2,11 +2,11 @@
  * @file LogVisitModal.tsx
  * @description Unified modal dialog allowing users to record a restaurant review and visit log.
  * Integrates leaves rating (1 to 5, no default rating), optional visit date, dishes tried,
- * personal notes/review, and venue tags matching map search filters to help populate the community database.
+ * personal notes/review, and tags. Dishes and tags are folded, so that the form stays short.
  */
 
 import { useState, useRef, useEffect, type FormEvent } from "react";
-import { Calendar, Check, Plus, Trash2, X } from "lucide-react";
+import { Calendar, Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { deleteVisitLog, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
@@ -348,10 +348,12 @@ export function LogVisitModal({
             </div>
 
             {/* Dishes Section: Quick Suggestions from Menu + Free Text for Off-Menu Specials */}
-            <div className="log-visit-field">
-              <label className="log-visit-label">
+            <details className="log-visit-fold">
+              <summary>
                 <span>🌱 {tx("Dishes")}</span>
-              </label>
+                {dishesList.length > 0 && <span className="log-visit-fold-count">{dishesList.length}</span>}
+                <ChevronDown aria-hidden="true" />
+              </summary>
 
               {dishesList.length > 0 && (
                 <div className="log-visit-selected-tags">
@@ -421,14 +423,16 @@ export function LogVisitModal({
                   <span>{tx("Add")}</span>
                 </button>
               </div>
-            </div>
+            </details>
 
-            {/* Standard Venue Tags matching Map Filters */}
-            <div className="log-visit-field">
-              <label className="log-visit-label">
-                <span>🏷️ {tx("Tags & features (matching map filters)")}</span>
-              </label>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.4rem" }}>
+            {/* The same list as the map filters, but these tags do not change them. */}
+            <details className="log-visit-fold">
+              <summary>
+                <span>🏷️ {tx("Tags")}</span>
+                {selectedTags.length > 0 && <span className="log-visit-fold-count">{selectedTags.length}</span>}
+                <ChevronDown aria-hidden="true" />
+              </summary>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
                 {CATEGORY_FILTERS.filter((t) => t.id !== "menu_catala" || language === "ca").map((t) => {
                   const isSelected = selectedTags.includes(t.id);
                   return (
@@ -458,7 +462,7 @@ export function LogVisitModal({
                   );
                 })}
               </div>
-            </div>
+            </details>
 
             {/* Form Actions */}
             <div className="log-visit-actions-bar">
