@@ -92,13 +92,13 @@ async function checkedFetch(input: string, init?: RequestInit): Promise<Response
     );
   }
   if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { message?: string };
+    const body = (await response.json().catch(() => ({}))) as { code?: string; message?: string };
     if (response.status === 404 && body.message?.startsWith("Route ")) {
       throw new Error(
         "The API server is out of date. Restart it and try again; this is not a missing-secret error.",
       );
     }
-    throw new Error(body.message ?? `Request failed (${response.status})`);
+    throw Object.assign(new Error(body.message ?? `Request failed (${response.status})`), { code: body.code });
   }
   return response;
 }
@@ -257,12 +257,14 @@ export async function searchRestaurants(
   return data;
 }
 
-export async function getRestaurantById(id: string): Promise<RestaurantCandidate | null> {
+/** `onClosed` tells a venue that has permanently closed from one that was not found: both give null. */
+export async function getRestaurantById(id: string, onClosed?: () => void): Promise<RestaurantCandidate | null> {
   if (!id) return null;
   try {
     const response = await checkedFetch(`/v1/restaurants/${encodeURIComponent(id)}`);
     return restaurantCandidateSchema.parse(await response.json());
-  } catch {
+  } catch (error) {
+    if ((error as { code?: string }).code === "RESTAURANT_CLOSED") onClosed?.();
     return null;
   }
 }
