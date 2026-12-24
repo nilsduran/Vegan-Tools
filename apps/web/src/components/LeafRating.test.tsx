@@ -87,4 +87,13 @@ describe("LeafRating Component", () => {
     fireEvent.keyDown(containerEl!, { key: "ArrowLeft" });
     expect(handleChange).toHaveBeenCalledWith(2.5);
   });
+
+  it("answers to Enter without choosing a rating", () => {
+    const onChange = vi.fn();
+    const onConfirm = vi.fn();
+    render(<LeafRating interactive onChange={onChange} onConfirm={onConfirm} ariaLabel="Leaves" />);
+    fireEvent.keyDown(screen.getByRole("slider", { name: "Leaves" }), { key: "Enter" });
+    expect(onConfirm).toHaveBeenCalledOnce();
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

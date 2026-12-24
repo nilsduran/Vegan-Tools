@@ -238,9 +238,10 @@ export function RestaurantDetailPage() {
   // Directions URL: standard geo: on mobile, Google Maps on desktop
   const directionsUrl = getDirectionsUrl(restaurant);
   const cuisines = getCuisineTags(restaurant).slice(0, 3);
-  const diet = getRestaurantDiet(restaurant);
+  // Here a name with «vegan» in it is not enough to say that a place is vegan.
+  const diet = getRestaurantDiet({ ...restaurant, isVegan: Boolean(restaurant.isVegan) });
   const photo = restaurant.imageUrl !== brokenPhoto ? restaurant.imageUrl : undefined;
-  const rating = ratingHere?.id === restaurant.id ? ratingHere.value : restaurant.rating;
+  const rating = (ratingHere?.id === restaurant.id && ratingHere.value) || restaurant.rating;
   const hours = restaurant.openingHours ? formatOpeningHours(restaurant.openingHours, language) : [];
 
   const handleShare = async () => {
@@ -263,12 +264,12 @@ export function RestaurantDetailPage() {
     }
   };
 
-  const run = (action: "edit" | "liked" | "wantToGo") => {
-    if (action === "edit") setIsEditModalOpen(true);
+  const runSignedIn = (action: "edit" | "liked" | "wantToGo") => {
+    if (!user) setPendingAction(action);
+    else if (action === "edit") setIsEditModalOpen(true);
     else if (action === "liked") saved.toggleLiked();
     else saved.toggleWantToGo();
   };
-  const runSignedIn = (action: "edit" | "liked" | "wantToGo") => (user ? run(action) : setPendingAction(action));
 
   const handleBack = () => {
     if (location.key !== "default" || (typeof window !== "undefined" && window.history.length > 1)) {
@@ -404,7 +405,8 @@ export function RestaurantDetailPage() {
               <h2>{tx("Visit diary")}</h2>
               <ul className="restaurant-visits-list card-list">
                 {datedVisitLogs.map((log) => {
-                  const date = new Date(log.visitDate!);
+                  // Midnight here, not in UTC, which is the day before in America.
+                  const date = new Date(`${log.visitDate!.slice(0, 10)}T00:00`);
                   const locale = language === "ca" ? "ca-ES" : "en-US";
                   const isThisYear = date.getFullYear() === new Date().getFullYear();
                   return (
@@ -474,7 +476,8 @@ export function RestaurantDetailPage() {
           }
           onClose={() => setPendingAction(undefined)}
           onSuccess={() => {
-            run(pendingAction);
+            if (pendingAction === "edit") setIsEditModalOpen(true);
+            else saved.add(pendingAction);
             setPendingAction(undefined);
           }}
         />

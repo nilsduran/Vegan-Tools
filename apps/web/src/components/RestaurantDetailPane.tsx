@@ -247,7 +247,7 @@ export function RestaurantDetailPane({
   const [loadingMenu, setLoadingMenu] = useState(false);
   const saved = useSavedPlace(restaurant.id, Boolean(user));
   const [ratingHere, setRatingHere] = useState<{ id: string; value: number }>();
-  const rating = ratingHere?.id === restaurant.id ? ratingHere.value : restaurant.rating;
+  const rating = (ratingHere?.id === restaurant.id && ratingHere.value) || restaurant.rating;
   const [isListModalOpen, setIsListModalOpen] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -554,9 +554,9 @@ export function RestaurantDetailPane({
           onSuccess={() => {
             setShowAuthModal(false);
             if (pendingAuthAction === "liked") {
-              saved.toggleLiked();
+              saved.add("liked");
             } else if (pendingAuthAction === "want_to_go") {
-              saved.toggleWantToGo();
+              saved.add("wantToGo");
             } else if (pendingAuthAction === "lists") {
               setIsListModalOpen(true);
             } else if (pendingAuthAction === "edit") {

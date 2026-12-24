@@ -22,7 +22,7 @@ interface RestaurantReviewsProps {
   restaurant: RestaurantCandidate;
   /** Dishes of its menu, to suggest them in the visit. */
   menuDishes?: string[];
-  /** The rating shown here, with the reviews in it, so that the place shows the same one everywhere. */
+  /** The rating shown here, with the reviews in it (0: none), so that the place shows the same one everywhere. */
   onRating?: (rating: number) => void;
   /** What goes under the reviews. */
   children?: ReactNode;
@@ -123,7 +123,7 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
   const provisional = Boolean(external) && isProvisionalRating(stats.totalReviews, externalWeight);
 
   useEffect(() => {
-    if (shownRating > 0) onRating?.(shownRating);
+    onRating?.(shownRating);
   }, [shownRating]);
 
   return (
@@ -134,6 +134,7 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
           value={myReview ? myReview.leavesScore : 0}
           interactive
           onChange={(rating) => handleOpenReviewForm(rating)}
+          onConfirm={() => handleOpenReviewForm()}
           size={34}
           activeColor="var(--lime)"
           emptyColor="var(--on-green-soft)"
@@ -144,7 +145,7 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
             <button type="button" className="reviews-edit" onClick={() => void handleEditLastVisit()} disabled={isFindingVisit}>
               {tx("Edit review")}
             </button>
-            <button type="button" className="reviews-delete" onClick={() => void handleDeleteReview()}>
+            <button type="button" className="reviews-delete" aria-label={tx("Delete review")} onClick={() => void handleDeleteReview()}>
               {tx("Delete")}
             </button>
           </div>

@@ -213,6 +213,28 @@ describe("RestaurantDetailPage", () => {
     });
   });
 
+  it("does not say a vegetarian place is vegan because of its name", async () => {
+    vi.spyOn(apiModule, "getRestaurantById").mockResolvedValue({
+      id: "node-77",
+      name: "Restaurante Vegetariano y Vegano",
+      address: "Carrer Major, 1, Barcelona",
+      latitude: 41.39,
+      longitude: 2.16,
+      mapUrl: "https://www.openstreetmap.org/node/77",
+      provider: "openstreetmap",
+      isVegetarian: true,
+    } as never);
+    render(
+      <MemoryRouter initialEntries={["/restaurant/node-77"]}>
+        <Routes>
+          <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Vegetarian")).toBeDefined();
+    expect(screen.queryByText("100% Vegan")).toBeNull();
+  });
+
   it("asks to sign in before saving a place", async () => {
     render(
       <MemoryRouter initialEntries={["/restaurant/asante-bcn"]}>

@@ -19,6 +19,12 @@ export function useSavedPlace(restaurantId: string | undefined, isSignedIn: bool
 
   return {
     ...saved,
+    /** After signing in: while signed out, a place already in the list looked as if it was not. */
+    add: (list: "liked" | "wantToGo") => {
+      if (!restaurantId) return;
+      if (list === "liked" && !isLiked(restaurantId)) toggleLiked(restaurantId);
+      if (list === "wantToGo" && !isWantToGo(restaurantId)) toggleWantToGo(restaurantId);
+    },
     toggleLiked: () => {
       if (restaurantId) toggleLiked(restaurantId);
     },

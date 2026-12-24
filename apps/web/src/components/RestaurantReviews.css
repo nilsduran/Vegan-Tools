@@ -30,7 +30,7 @@
 .review strong { display: block; overflow: hidden; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 .review small { display: block; color: var(--text-secondary); font-size: var(--fs-xs); }
 .review-initial { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--text-primary); background: var(--bg-subtle); font: 800 var(--fs-lg)/1 var(--font-head); }
-.review-initial.vegan { color: #fff; background: var(--diet-vegan); }
+.review-initial.vegan { color: var(--on-green); background: var(--diet-vegan); }
 .review-initial.vegetarian { color: var(--on-veg); background: var(--diet-vegetarian); }
 .review-initial.non-veg, .review-initial.non_veg { color: var(--on-veg); background: var(--diet-mixed); }
 .review > p { margin-top: 10px; overflow-wrap: anywhere; }

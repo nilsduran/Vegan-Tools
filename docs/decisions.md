@@ -14,7 +14,8 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 - **Encàrrec** ([issue 102](https://github.com/nilsduran/Vegan-Tools/issues/102)): portar la distribució de les maquetes a la resta de pantalles, en PR petites. Aquesta és la primera.
 - **Un local ensenya una sola puntuació**: la de la capçalera és la mateixa que surt amb les ressenyes, també al panell del mapa. Abans la capçalera no comptava les valoracions de la gent. **(deduït)** La llista i els marcadors del mapa encara ensenyen la del catàleg, perquè no carreguen les ressenyes de cada local.
-- **Fora el botó «Valora o apunta una visita»**: les fulles ja fan la mateixa feina, i la maqueta no el té. **(deduït)**
+- **Fora el botó «Valora o apunta una visita»**, que la maqueta no té: s'hi entra tocant les fulles. **(deduït)** De passada, qui toca una fulla publica una ressenya; abans, amb el botó, es podia apuntar una visita sense puntuar-la, i el diari hi posava un 4,5 que ningú havia triat.
+- **La fitxa només diu «100% Vegà» si ho diu la dada**, no si ho sembla pel nom. El mapa i el panell encara fan servir el nom. **(deduït)**
 - **On la maqueta i una decisió anterior no coincideixen, guanya la decisió**: el diàleg de visita no demana fotos, i els plats i les etiquetes continuen plegats. **(deduït)**
 - **Es pot treure la data d'una visita** amb una creu al costat, en lloc de la casella que hi havia. **(deduït)**
 - **Cada puntuació té una paraula** (Fluix, Regular, Bo, Molt bo, Excel·lent). «Molt bo» és de la maqueta; les altres són una proposta. **(deduït)**
