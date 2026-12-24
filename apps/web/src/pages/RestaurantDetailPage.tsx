@@ -238,8 +238,7 @@ export function RestaurantDetailPage() {
   // Directions URL: standard geo: on mobile, Google Maps on desktop
   const directionsUrl = getDirectionsUrl(restaurant);
   const cuisines = getCuisineTags(restaurant).slice(0, 3);
-  // Here a name with «vegan» in it is not enough to say that a place is vegan.
-  const diet = getRestaurantDiet({ ...restaurant, isVegan: Boolean(restaurant.isVegan) });
+  const diet = getRestaurantDiet(restaurant);
   const photo = restaurant.imageUrl !== brokenPhoto ? restaurant.imageUrl : undefined;
   const rating = (ratingHere?.id === restaurant.id && ratingHere.value) || restaurant.rating;
   const hours = restaurant.openingHours ? formatOpeningHours(restaurant.openingHours, language) : [];
