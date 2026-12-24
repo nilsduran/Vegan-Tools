@@ -26,7 +26,7 @@ import type { DishFeedbackPolisher } from "../dish-feedback-polisher.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 import { usageCounters } from "../usage-counters.js";
 import { trustedRestaurantDiet } from "../curated-restaurants.js";
-import { KnownRestaurants } from "../known-restaurants.js";
+import { curatedWebsiteDiet, KnownRestaurants } from "../known-restaurants.js";
 
 async function withTimeout<T>(
   promise: Promise<T>,
@@ -281,6 +281,8 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         });
         return withTimeout(
           menuAnalyzer.analyze(draft, [discovered.upload], {
+            // A pasted link names no restaurant, but the server may know whose website it is.
+            ...(!restaurant || knownRestaurants.isOwnWebsite(restaurant.id, crawledWebsite) ? curatedWebsiteDiet(crawledWebsite) : {}),
             ...trustedRestaurantDiet(restaurant),
             restaurantName,
           }),
