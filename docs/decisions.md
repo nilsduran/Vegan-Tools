@@ -86,6 +86,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — El navegador ja pot esborrar: la llista de mètodes del CORS va escrita
+
+- **Problema**: `@fastify/cors` només permet `GET, HEAD, POST` si no se li diu res més. Des del web, el navegador blocava eliminar una ressenya, una visita o el compte i desar els restaurants preferits. **(comprovat a producció i en un navegador)**
+- **`methods` porta els que fan servir les rutes**, i els orígens permesos no canvien. Si una ruta nova en fa servir un altre, s'ha d'afegir allà. **(deduït)**
+- **Les proves unitàries i les E2E no ho veien**: les unes no passen per cap navegador i les altres simulen l'API. Ara ho miren una prova de l'API i `npm run smoke:api`, que pregunta a l'API desplegada el mateix que un navegador.
+
+---
+
 ## 2026-12-24 — Les tasques passen a issues de GitHub
 
 - **Les issues són l'única llista de feina**; `docs/roadmap.md` es queda amb objectius i fases. En Nils ha vist la llista i ha aprovat publicar-la: 39 issues, de la 40 a la 78. **(Nils)** El context es perdia entre xats en paral·lel.
