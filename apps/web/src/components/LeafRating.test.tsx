@@ -38,8 +38,10 @@ describe("LeafRating Component", () => {
       return edge;
     });
     expect(edges).toEqual([...new Set(edges)].sort((a, b) => a - b));
-    expect(edges[0]).toBeGreaterThan(0);
-    expect(edges.at(-1)).toBeLessThan(1);
+    // Half the area of the leaf is a little to the right of the middle of the drawing.
+    expect(edges[4]! * 24).toBeCloseTo(12.8);
+    expect(edges[0]! * 24).toBeCloseTo(7.2);
+    expect(edges[8]! * 24).toBeCloseTo(18.3);
   });
 
   it("agrees with the number next to it when the average is not round", () => {
