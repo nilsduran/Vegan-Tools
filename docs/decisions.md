@@ -15,7 +15,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **El diàleg de visita ja no demana fotos.** No es publicaven mai, i es quedaven al dispositiu sense que l'app ho digués. **(Nils)** La ressenya tampoc no les envia a l'API, que les descartava.
 - **Les fotos que algú ja tenia** es conserven i es continuen veient al diari del local, només en aquell dispositiu. **(deduït)**
 - **Descartat per ara**: desar-les només al dispositiu, perquè es perden en canviar de mòbil i omplen l'espai de les llistes i del Top 4; i publicar-les, perquè `docs/values.md` obliga que algú les revisi abans. **(deduït)**
-- **Pendent (#56)**: què fer amb les etiquetes del mateix diàleg. No arriben al compte ni canvien cap filtre del mapa.
+- **Plats i etiquetes, plegats per defecte**, perquè el formulari era massa llarg. **(Nils)** El títol de les etiquetes ja no diu que coincideixen amb els filtres del mapa, perquè no els canvien. **(deduït)**
+- **Les fulles es pinten a la dècima**: un 4,3 té la cinquena al 30 %. **(Nils)** Cada pas pinta la mateixa àrea i no la mateixa amplada, perquè per amplada el 10 % semblava buida i el 90 % plena. Se segueix triant de mitja en mitja. **(deduït)**
+- **La valoració que es toca a la fitxa passa al diàleg.** **(Nils)** Si ja hi ha una ressenya, el diàleg s'obre amb el seu text i la seva puntuació, perquè n'hi ha una per local i desar-la en blanc l'esborrava. **(deduït)**
+- **Pendent (#56)**: les etiquetes encara no arriben al compte ni es veuen enlloc. I si s'inicia sessió amb Google, la pàgina es recarrega i la valoració tocada es perd.
+
+---
+
 ## 2026-12-24 — Posició i horaris dels 100 locals curats
 
 - **Encàrrec.** Issue #46: posar cada punt del mapa al lloc de la seva adreça. **(Nils)** S'han geocodificat les adreces dels 100 locals i se n'han mogut 58, els que eren a 20 m o més. El més lluny era Casa Albets, a 8,2 km; catorze més eren entre 200 m i 1 km lluny.
