@@ -69,6 +69,8 @@ export function RestaurantDetailPage() {
   const { user, token } = useAuth();
 
   const [restaurant, setRestaurant] = useState<RestaurantCandidate | null>(null);
+  // The id, not a flag: a late answer must not mark the venue the person moved on to.
+  const [closedId, setClosedId] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -105,20 +107,22 @@ export function RestaurantDetailPage() {
     } else {
       // 2. Check local client cache (instant)
       const cached = getCachedRestaurant(id);
-      if (cached) {
-        setRestaurant(cached);
-        setLoading(false);
-      }
+      setRestaurant(cached ?? null);
+      if (cached) setLoading(false);
 
       // 3. Query API by ID endpoint, curated list, or text search
-      getRestaurantById(id)
+      let isClosed = false;
+      getRestaurantById(id, () => {
+        isClosed = true;
+        setClosedId(id);
+      })
         .then((candidate) => {
           if (candidate) {
             setRestaurant(candidate);
             saveCachedRestaurant(candidate);
             return null;
           }
-          return getCuratedRestaurants();
+          return isClosed ? null : getCuratedRestaurants();
         })
         .then((curated) => {
           if (!curated) return null;
@@ -196,11 +200,12 @@ export function RestaurantDetailPage() {
   }
 
   if (!restaurant) {
+    const closed = closedId === id;
     return (
       <div className="page restaurant-detail-page">
         <div className="restaurant-not-found">
-          <h2>{tx("Restaurant not found")}</h2>
-          <p>{tx("The requested dining spot could not be located.")}</p>
+          <h2>{closed ? tx("This restaurant is permanently closed") : tx("Restaurant not found")}</h2>
+          {!closed && <p>{tx("The requested dining spot could not be located.")}</p>}
           <Link to="/map" className="primary-button">
             <Compass size={16} aria-hidden="true" />
             <span>{tx("Explore Map")}</span>
@@ -276,7 +281,7 @@ export function RestaurantDetailPage() {
       </nav>
 
       {/* Permanently closed warning banner if reported */}
-      {isRestaurantClosed(restaurant) && (
+      {(closedId === restaurant.id || isRestaurantClosed(restaurant)) && (
         <aside
           role="status"
           style={{
