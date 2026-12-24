@@ -347,7 +347,8 @@ describe("API", () => {
     expect(response.statusCode).toBe(200);
     const results = response.json();
     expect(results.length).toBeGreaterThanOrEqual(1);
-    expect(results[0]?.name).toBe("Purezza Camden");
+    // Temple of Seitan is next door, so either can come first.
+    expect(results.map((r: { name: string }) => r.name)).toContain("Purezza Camden");
 
     const geoapifyCall = fetchMock.mock.calls.find(([input]) =>
       new URL(String(input)).hostname === "api.geoapify.com"
