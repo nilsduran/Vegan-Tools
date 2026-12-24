@@ -666,6 +666,34 @@ describe("API", () => {
     await app.close();
   });
 
+  it("knows that a pasted link belongs to a curated vegan venue, but not because the client says so", async () => {
+    const contexts: Array<boolean | undefined> = [];
+    const analyzer: MenuAnalyzer = {
+      async analyze(menu, _uploads, options) {
+        contexts.push(options?.isVegan);
+        return { ...menu, status: "ready", sections: [] };
+      },
+    };
+    const discoverer: MenuDiscoverer = {
+      async discover(websiteUrl) {
+        return { sourceUrl: websiteUrl, upload: { filename: "menu.txt", mimetype: "text/plain", buffer: Buffer.from("menu") } };
+      },
+    };
+    const app = await buildApp(new MemoryRepository(), analyzer, undefined, discoverer);
+    const steakhouse = { id: "osm-N-1", name: "Steakhouse", address: "", latitude: 41.39, longitude: 2.17, provider: "openstreetmap", mapUrl: "https://www.openstreetmap.org/", isVegan: true };
+    for (const payload of [
+      { websiteUrl: "https://www.madmadvegan.com" },
+      { websiteUrl: "https://example.com/" },
+      { websiteUrl: "https://www.madmadvegan.com", restaurant: steakhouse },
+    ]) {
+      const created = await app.inject({ method: "POST", url: "/v1/menus/discover", payload });
+      expect(created.statusCode).toBe(202);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    expect(contexts).toEqual([true, undefined, undefined]);
+    await app.close();
+  });
+
   it("says when a scanned link is not a menu, and accepts delivery pages but not social profiles", async () => {
     const analyzer: MenuAnalyzer = {
       async analyze() {

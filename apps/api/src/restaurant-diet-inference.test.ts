@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findCuratedVenue, trustedRestaurantDiet } from "./curated-restaurants.js";
+import { curatedWebsiteDiet } from "./known-restaurants.js";
 import { inferTagsAndVegan } from "./routes/restaurants.js";
 
 // Blu Bar is a curated 100 % vegan venue in Barcelona (41.3994, 2.2041).
@@ -56,5 +57,28 @@ describe("trustedRestaurantDiet: a client cannot claim a 100 % vegan context", (
 
   it("keeps the vegan context for a curated venue, by id or by name and place", () => {
     expect(trustedRestaurantDiet({ id: "osm-N-2", name: "Blu Bar", ...BLU_BAR }).isVegan).toBe(true);
+  });
+});
+
+describe("curatedWebsiteDiet: whose website a pasted link is", () => {
+  it("recognises the own domain of a curated vegan venue, on any page", () => {
+    expect(curatedWebsiteDiet("https://www.madmadvegan.com")).toEqual({ isVegan: true });
+    expect(curatedWebsiteDiet("https://madmadvegan.com/carta.pdf")).toEqual({ isVegan: true });
+    // Listed as vrutal.es/ca, its home page in Catalan.
+    expect(curatedWebsiteDiet("https://vrutal.es/es/menu")).toEqual({ isVegan: true });
+  });
+
+  it("says nothing about other websites, look-alike domains, markets and social networks", () => {
+    for (const url of [
+      "https://example.com/",
+      "https://madmadvegan.com.example.com/",
+      "https://not-madmadvegan.com/",
+      // Souls is a curated stall inside a food market that also sells meat.
+      "https://torvehallernekbh.dk/stade/another-stall",
+      // The website of a restaurant group, where only one of them is curated.
+      "https://ts-restaurant.jp/another",
+      "https://www.instagram.com/some.restaurant/",
+      "not a url",
+    ]) expect(curatedWebsiteDiet(url), url).toEqual({});
   });
 });
