@@ -12,15 +12,11 @@ import {
   Pencil,
   X,
 } from "lucide-react";
-import type { RestaurantCandidate } from "@vegan-tools/domain";
+import { getRestaurantDiet, type RestaurantCandidate, type RestaurantEditRequest } from "@vegan-tools/domain";
 import { useAuth } from "../auth";
 import { submitRestaurantEdit } from "../api";
 import { tx } from "../i18n";
-import {
-  getWeeklyEditQuota,
-  saveRestaurantEdit,
-  type RestaurantEditSubmission,
-} from "../utils/restaurantEdits";
+import { saveErrorText } from "../utils/saveError";
 import { AuthDialog } from "./AuthDialog";
 import { VeganBadgeIcon, VegetarianBadgeIcon, VeganOptionsBadgeIcon } from "./DietIcons";
 
@@ -33,18 +29,18 @@ export function EditRestaurantModal({
   isOpen: boolean;
   restaurant: RestaurantCandidate;
   onClose: () => void;
-  onSaved?: (updated: RestaurantCandidate) => void;
+  onSaved?: (updated: RestaurantCandidate, closed: boolean) => void;
 }) {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const [showAuthDialog, setShowAuthDialog] = useState(false);
 
   const [name, setName] = useState(restaurant.name || "");
   const [address, setAddress] = useState(restaurant.address || "");
   const [websiteUrl, setWebsiteUrl] = useState(restaurant.websiteUrl || "");
   const [openingHours, setOpeningHours] = useState(restaurant.openingHours || "");
-  const [dietType, setDietType] = useState<"vegan" | "vegetarian" | "veg_friendly">(
-    restaurant.isVegan ? "vegan" : restaurant.isVegetarian ? "vegetarian" : "veg_friendly",
-  );
+  const shownDiet = getRestaurantDiet(restaurant);
+  const initialDiet = shownDiet === "all_vegan" ? "vegan" : shownDiet === "vegetarian" ? "vegetarian" : "veg_friendly";
+  const [dietType, setDietType] = useState<"vegan" | "vegetarian" | "veg_friendly">(initialDiet);
   const [permanentlyClosed, setPermanentlyClosed] = useState(false);
   const [notes, setNotes] = useState("");
 
@@ -54,8 +50,6 @@ export function EditRestaurantModal({
 
   if (!isOpen) return null;
 
-  const quota = getWeeklyEditQuota(user?.id);
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) {
@@ -63,56 +57,46 @@ export function EditRestaurantModal({
       return;
     }
 
-    if (!quota.canEdit) {
-      setErrorMessage(
-        tx("You have reached the limit of 50 edits this week to prevent automated spam. Please try again next week."),
-      );
-      return;
-    }
-
-    if (!name.trim()) {
+    if (!permanentlyClosed && !name.trim()) {
       setErrorMessage(tx("Restaurant name is required."));
       return;
     }
 
+    // Only what this person changed: the rest may have been corrected by someone else meanwhile.
+    const edit: RestaurantEditRequest = {};
+    if (permanentlyClosed) {
+      edit.permanentlyClosed = true;
+    } else {
+      if (name.trim() !== (restaurant.name || "")) edit.name = name.trim();
+      if (address.trim() !== (restaurant.address || "")) edit.address = address.trim();
+      if (websiteUrl.trim() !== (restaurant.websiteUrl || "")) edit.websiteUrl = websiteUrl.trim();
+      if (openingHours.trim() !== (restaurant.openingHours || "")) edit.openingHours = openingHours.trim();
+      if (dietType !== initialDiet) {
+        edit.isVegan = dietType === "vegan";
+        edit.isVegetarian = dietType !== "veg_friendly";
+      }
+    }
+    if (Object.keys(edit).length === 0) {
+      setErrorMessage(tx("You have not changed anything."));
+      return;
+    }
+    if (notes.trim()) edit.notes = notes.trim();
+
     setSubmitting(true);
     setErrorMessage("");
-
     try {
-      const submission: RestaurantEditSubmission = {
-        restaurantId: restaurant.id,
-        name: name.trim(),
-        address: address.trim(),
-        websiteUrl: websiteUrl.trim() || undefined,
-        openingHours: openingHours.trim() || undefined,
-        isVegan: dietType === "vegan",
-        isVegetarian: dietType === "vegan" || dietType === "vegetarian",
-        permanentlyClosed,
-        notes: notes.trim() || undefined,
-      };
-
-      const updated = saveRestaurantEdit(submission, user.id);
-
-      // Also send to the API (authenticated); local persistence already succeeded.
-      if (token) {
-        const { restaurantId: _restaurantId, ...edit } = submission;
-        void submitRestaurantEdit(restaurant.id, edit, token).catch((error) => {
-          console.warn("Failed to sync restaurant edit:", error);
-        });
-      }
-
+      const saved = await submitRestaurantEdit(restaurant.id, edit);
       setSuccessMessage(
-        permanentlyClosed
-          ? tx("Thank you. You will not see it on this device any more. It will disappear for everyone when another person confirms it.")
-          : tx("Restaurant details have been updated successfully!"),
+        saved.closed
+          ? tx("Saved. It will no longer appear for anyone.")
+          : tx("Saved. Everyone will see the change."),
       );
-
       setTimeout(() => {
-        onSaved?.(updated);
+        onSaved?.(saved.restaurant, saved.closed);
         onClose();
       }, 1600);
-    } catch (err) {
-      setErrorMessage(tx("Failed to save changes. Please try again."));
+    } catch (error) {
+      setErrorMessage(saveErrorText(error));
     } finally {
       setSubmitting(false);
     }
@@ -191,28 +175,12 @@ export function EditRestaurantModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="edit-restaurant-form" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            {/* Weekly Quota Badge */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "0.5rem 0.8rem",
-                background: "var(--bg-card)",
-                border: "1px solid var(--line)",
-                borderRadius: "0.5rem",
-                fontSize: "0.85rem",
-                color: "var(--text-secondary)",
-              }}
-            >
-              <span>{tx("Weekly community edits quota:")}</span>
-              <strong style={{ color: quota.remaining < 5 ? "#e11d48" : "var(--green)" }}>
-                {quota.remaining} / {quota.max} {tx("available")}
-              </strong>
-            </div>
+            <p style={{ margin: 0, fontSize: "0.88rem", color: "var(--text-secondary)" }}>
+              {tx("Your changes are for everyone. You can make up to 20 a day.")}
+            </p>
 
             {errorMessage && (
-              <div className="error-banner" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <div className="error-banner" role="alert" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <AlertCircle size={16} />
                 <span>{errorMessage}</span>
               </div>
@@ -220,6 +188,7 @@ export function EditRestaurantModal({
 
             {successMessage && (
               <div
+                role="status"
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -259,7 +228,7 @@ export function EditRestaurantModal({
                     <span>{tx("This restaurant is permanently closed")}</span>
                   </div>
                   <p style={{ margin: "0.2rem 0 0", fontSize: "0.82rem", color: "var(--text-secondary)" }}>
-                    {tx("It disappears for you now, and for everyone when a second person reports it.")}
+                    {tx("It will disappear from the map and the search for everyone.")}
                   </p>
                 </div>
               </label>
@@ -390,7 +359,7 @@ export function EditRestaurantModal({
               <button
                 type="submit"
                 className="primary-button"
-                disabled={submitting || !quota.canEdit}
+                disabled={submitting || Boolean(successMessage)}
                 style={{ flex: 1 }}
               >
                 {submitting ? (

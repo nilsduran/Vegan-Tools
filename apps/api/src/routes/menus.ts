@@ -594,7 +594,11 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       const known = knownRestaurants.get(restaurantId);
       const shared = await findSharedMenu(restaurantId, restaurantMenuCache, await currentEdits(request), known);
       const dish = shared?.menu.sections.flatMap((section) => section.items).find((item) => item.id === request.params.dishId);
-      const user = dish ? await authenticateRequest(request, verifyToken) : undefined;
+      const own = await repo.getMenu(request.params.id, request.query.token ?? "");
+      const ownDish = own?.sections.flatMap((section) => section.items).find((item) => item.id === request.params.dishId);
+      // Dish ids can repeat between menus: a draft read from elsewhere must not correct another dish here.
+      const sameDish = !own || (dish && ownDish && dishKey(ownDish.originalName || ownDish.name) === dishKey(dish.originalName || dish.name));
+      const user = dish && sameDish ? await authenticateRequest(request, verifyToken) : undefined;
       if (shared && dish && user) {
         const polished = await dishFeedbackPolisher.polishDishFeedback({
           dishName: dish.name || dish.originalName,
@@ -624,7 +628,6 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         }
 
         const current = await currentEdits(request);
-        const own = await repo.getMenu(request.params.id, request.query.token ?? "");
         const corrected = current.menu(shared.place, own ?? shared.menu);
         if (own) await repo.setMenu(corrected);
         const updatedDish = corrected.sections.flatMap((section) => section.items).find((item) => item.id === dish.id);

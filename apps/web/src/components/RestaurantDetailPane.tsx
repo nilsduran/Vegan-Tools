@@ -248,7 +248,7 @@ export function RestaurantDetailPane({
   onClose: () => void;
   onOpenMenu: (restaurant: RestaurantCandidate) => void;
   onUploadMenu: (restaurant: RestaurantCandidate) => void;
-  onUpdateRestaurant?: (updated: RestaurantCandidate) => void;
+  onUpdateRestaurant?: (updated: RestaurantCandidate, closed: boolean) => void;
 }) {
   const language = useLanguage();
   const { user } = useAuth();
@@ -676,15 +676,14 @@ export function RestaurantDetailPane({
           </button>
         </div>
 
-        <EditRestaurantModal
-          isOpen={isEditModalOpen}
-          restaurant={restaurant}
-          onClose={() => setIsEditModalOpen(false)}
-          onSaved={(updated) => {
-            setIsEditModalOpen(false);
-            onUpdateRestaurant?.(updated);
-          }}
-        />
+        {isEditModalOpen && (
+          <EditRestaurantModal
+            isOpen
+            restaurant={restaurant}
+            onClose={() => setIsEditModalOpen(false)}
+            onSaved={onUpdateRestaurant}
+          />
+        )}
 
         <AuthDialog
           isOpen={showAuthModal}

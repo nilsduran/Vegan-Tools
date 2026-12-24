@@ -17,6 +17,7 @@ export function MenuEditor({
   initialMenu,
   sourceFiles = [],
   onRefresh,
+  restaurantId,
   onUpdateMenu,
   onEditSources,
 }: {
@@ -24,6 +25,7 @@ export function MenuEditor({
   sourceFiles?: File[];
   cached?: boolean;
   onRefresh?: () => void;
+  restaurantId?: string;
   onUpdateMenu?: (updated: MenuDraft) => void;
   onEditSources?: () => void;
 }) {
@@ -96,6 +98,7 @@ export function MenuEditor({
         <div className="review-menu-preview">
           <MenuView
             menu={initialMenu}
+            restaurantId={restaurantId}
             onUpdateMenu={onUpdateMenu}
             onEditSources={onEditSources}
             onSourceReference={firstSourceType === "application/pdf"

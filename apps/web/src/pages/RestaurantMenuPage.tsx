@@ -115,6 +115,9 @@ export function RestaurantMenuPage() {
           setMenuDraft(curated);
           setLoadingMenu(false);
         }
+        // The one in the app does not have people's corrections.
+        const current = await getRestaurantMenu(id);
+        if (current && !isCancelled) setMenuDraft((open) => (open === curated ? current : open));
         return;
       }
 
@@ -336,6 +339,7 @@ export function RestaurantMenuPage() {
         <MenuView
           showTitle={false}
           menu={menuDraft}
+          restaurantId={id}
           onUpdateMenu={(updated) => setMenuDraft(updated)}
           onRefreshFromSource={menuDraft.sourceUrl ? () => void handleRefreshFromSource() : undefined}
           isRefreshing={isRefreshingMenu}

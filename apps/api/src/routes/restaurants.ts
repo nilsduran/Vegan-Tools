@@ -656,18 +656,19 @@ export async function restaurantRoutes(
     return presentRestaurants(byName ? [...added, ...payload] : [...payload, ...added], edits);
   });
 
-  /** Saves a change and answers why when it could not be saved; undefined means that it is saved. */
-  async function saveEdit(request: FastifyRequest, reply: FastifyReply, edit: NewCommunityEdit) {
+  /** Saves a change, or says why it could not. It does not send the answer: awaiting a Fastify reply gives undefined. */
+  async function saveEdit(request: FastifyRequest, edit: NewCommunityEdit) {
     try {
       if (await communityEdits.add(edit)) return undefined;
     } catch (error) {
       request.log.error({ error, placeId: edit.place.id }, "Community edit could not be saved");
-      return reply.code(503).send({ code: "EDIT_NOT_SAVED", message: "Your change could not be saved. Please try again." });
+      return { status: 503, code: "EDIT_NOT_SAVED", message: "Your change could not be saved. Please try again." };
     }
-    return reply.code(429).send({
+    return {
+      status: 429,
       code: "DAILY_LIMIT",
       message: `You have reached the limit of ${DAILY_EDIT_LIMIT} changes a day. Please try again tomorrow.`,
-    });
+    };
   }
 
   // Restaurant menu endpoint
@@ -2047,8 +2048,8 @@ export async function restaurantRoutes(
       return reply.code(400).send({ code: "NOTHING_CHANGED", message: "You have not changed anything." });
     }
 
-    const failure = await saveEdit(request, reply, { place, userId: user.id, changes, note: notes });
-    if (failure) return failure;
+    const failure = await saveEdit(request, { place, userId: user.id, changes, note: notes });
+    if (failure) return reply.code(failure.status).send({ code: failure.code, message: failure.message });
 
     const { restaurant, closed } = (await currentEdits(request)).place(place);
     return { success: true, closed, restaurant: withExternalRating(restaurant) };
@@ -2190,7 +2191,7 @@ export async function restaurantRoutes(
     const existing = [...CURATED_RESTAURANTS, ...(await currentEdits(request)).added()].find((venue) => isSamePlace(venue, place));
     if (existing) return existing;
 
-    const failure = await saveEdit(request, reply, {
+    const failure = await saveEdit(request, {
       place,
       userId: user.id,
       changes: {
@@ -2199,7 +2200,7 @@ export async function restaurantRoutes(
         websiteUrl: websiteUrl || undefined,
       },
     });
-    if (failure) return failure;
+    if (failure) return reply.code(failure.status).send({ code: failure.code, message: failure.message });
     const added = (await currentEdits(request)).added().find((restaurant) => restaurant.id === place.id);
     return reply.code(201).send(added);
   });

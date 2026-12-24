@@ -126,6 +126,8 @@ test("add a menu from the restaurant's pane, and go back to it", async ({ page, 
   await expect(form.getByText("carta.pdf")).toBeVisible();
   await form.getByRole("button", { name: /Analy[sz]e/i }).click();
   await expect(page.getByText("Bol de quinoa i cigrons")).toBeVisible({ timeout: 15_000 });
+  // The menu shows a moment before it is in the history.
+  await expect(page).toHaveURL(/[?&]menu=1/);
 
   await page.goBack();
   await expect(page.getByRole("button", { name: "Upload the menu (photos or PDF)" })).toBeVisible();
@@ -141,4 +143,24 @@ test("closing a restaurant opened from a link leaves the map in view", async ({ 
   await expect(page.getByRole("heading", { name: restaurant.name })).toBeVisible();
   await page.locator(".bottom-sheet-container").getByRole("button", { name: /^(Close|Back)/ }).first().click();
   await expect(sheet).toHaveClass(/snap-collapsed/);
+});
+
+test("correct a restaurant from the map: only what the API saves is said to be saved", async ({ page }) => {
+  await mockJson(page, new RegExp(`/v1/restaurants/${restaurant.id}$`), restaurant);
+  await mockJson(page, /\/v1\/restaurants\/search\?/, [restaurant]);
+  await page.goto(`/map?place=${restaurant.id}`);
+
+  await page.getByRole("button", { name: /Edit restaurant or report closed/ }).click();
+  await page.getByRole("button", { name: /Log in as\s*tester_local/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Vegetarian" }).click();
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Your change was not saved");
+
+  const corrected = { ...restaurant, isVegan: false, isVegetarian: true };
+  await mockJson(page, new RegExp(`/v1/restaurants/${restaurant.id}/edit$`), { success: true, closed: false, restaurant: corrected });
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Everyone will see the change");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".bottom-sheet-container")).toContainText("Vegetarian");
 });

@@ -21,7 +21,9 @@ import {
   type MenuPatch,
   type ProductResult,
   type RecipeAnalysis,
+  type AddRestaurantRequest,
   type RestaurantCandidate,
+  type RestaurantEditRequest,
   type RestaurantReview,
   type RestaurantReviewStats,
   type RestaurantVisitLog,
@@ -67,6 +69,14 @@ function normalizeMenuError(menu: MenuDraft): MenuDraft {
   return menu;
 }
 
+/** The browser keeps some answers for a minute. After saving something they are asked for again. */
+let skipBrowserCacheUntil = 0;
+
+function forgetCachedRestaurants() {
+  clientSearchCache.clear();
+  skipBrowserCacheUntil = Date.now() + 2 * 60_000;
+}
+
 let authToken: string | null = null;
 
 /** The signed-in account's token (set by AuthProvider), sent with every request. */
@@ -79,6 +89,7 @@ async function checkedFetch(input: string, init?: RequestInit): Promise<Response
   if (authToken && init?.method && init.method !== "GET") {
     init = { ...init, headers: { Authorization: `Bearer ${authToken}`, ...(init?.headers as Record<string, string> | undefined) } };
   }
+  if (Date.now() < skipBrowserCacheUntil && !init?.method) init = { ...init, cache: "reload" };
   let response: Response;
   const url = `${API_URL}${input}`;
   try {
@@ -321,21 +332,16 @@ export async function discoverRestaurantMenu(
   return menuDraftSchema.parse(await response.json());
 }
 
-export async function createCustomRestaurant(data: {
-  name: string;
-  address?: string;
-  websiteUrl?: string;
-  latitude?: number;
-  longitude?: number;
-}): Promise<RestaurantCandidate> {
+/** Adds a restaurant for everyone. Throws, with the reason, when it was not saved. */
+export async function createCustomRestaurant(data: AddRestaurantRequest): Promise<RestaurantCandidate> {
   const response = await checkedFetch("/v1/restaurants/custom", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
+  forgetCachedRestaurants();
   return restaurantCandidateSchema.parse(await response.json());
 }
-
 
 export async function discoverMenuByUrl(
   websiteUrl: string,
@@ -457,9 +463,11 @@ export async function submitDishFeedback(
     verdict: string;
     rawNote: string;
     targetModification?: "vegan" | "vegetarian";
+    /** Whose menu it is, to correct the one everyone sees. */
+    restaurantId?: string;
   },
   token?: string,
-): Promise<{ menu: MenuDraft; updatedDish: any }> {
+): Promise<{ menu: MenuDraft; updatedDish: any; shared: boolean }> {
   const query = token ? `?token=${encodeURIComponent(token)}` : "";
   const response = await checkedFetch(
     `/v1/menus/${encodeURIComponent(menuId)}/dishes/${encodeURIComponent(dishId)}/feedback${query}`,
@@ -470,9 +478,11 @@ export async function submitDishFeedback(
     },
   );
   const data = await response.json();
+  if (data.shared) forgetCachedRestaurants();
   return {
     menu: menuDraftSchema.parse(data.menu),
     updatedDish: data.updatedDish,
+    shared: Boolean(data.shared),
   };
 }
 
@@ -515,6 +525,13 @@ export async function getCuratedRestaurants(coords?: {
   return Array.isArray(data)
     ? data.map((item) => restaurantCandidateSchema.parse(item))
     : [];
+}
+
+/** The catalogue's restaurants that people have corrected: the app carries them as they were when it was built. */
+export async function getCuratedChanges(): Promise<{ closed: string[]; restaurants: RestaurantCandidate[] }> {
+  const response = await checkedFetch("/v1/restaurants/curated/changes");
+  const { closed, restaurants } = (await response.json()) as { closed: string[]; restaurants: unknown };
+  return { closed, restaurants: restaurantCandidateSchema.array().parse(restaurants) };
 }
 
 export async function getRestaurantReviews(restaurantId: string): Promise<{
@@ -725,26 +742,17 @@ export async function saveUserTop4Api(
 
 
 
+/** Corrects a restaurant for everyone. Throws, with the reason, when it was not saved. */
 export async function submitRestaurantEdit(
   restaurantId: string,
-  edit: {
-    name?: string;
-    address?: string;
-    websiteUrl?: string;
-    openingHours?: string;
-    isVegan?: boolean;
-    isVegetarian?: boolean;
-    permanentlyClosed?: boolean;
-    notes?: string;
-  },
-  token: string,
-): Promise<void> {
-  await checkedFetch(`/v1/restaurants/${encodeURIComponent(restaurantId)}/edit`, {
+  edit: RestaurantEditRequest,
+): Promise<{ closed: boolean; restaurant: RestaurantCandidate }> {
+  const response = await checkedFetch(`/v1/restaurants/${encodeURIComponent(restaurantId)}/edit`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(edit),
   });
+  forgetCachedRestaurants();
+  const saved = (await response.json()) as { closed: boolean; restaurant: unknown };
+  return { closed: saved.closed, restaurant: restaurantCandidateSchema.parse(saved.restaurant) };
 }

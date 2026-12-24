@@ -26,12 +26,12 @@ import {
 } from "lucide-react";
 import {
   FEATURED_RESTAURANTS,
+  isPermanentlyClosedVenue,
   evaluateOpeningHours,
   findCuratedMenu,
   shortAddress,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
-import { isRestaurantClosed } from "../utils/restaurantEdits";
 import { EditRestaurantModal } from "../components/EditRestaurantModal";
 import {
   getCuratedRestaurants,
@@ -100,6 +100,7 @@ export function RestaurantDetailPage() {
 
   useEffect(() => {
     if (!id) return;
+    let cancelled = false;
     setLoading(true);
     setClosed(false);
 
@@ -109,6 +110,14 @@ export function RestaurantDetailPage() {
       setRestaurant(found);
       saveCachedRestaurant(found);
       setLoading(false);
+      // The one in the app does not have people's corrections.
+      void getRestaurantById(id, () => {
+        if (!cancelled) setClosed(true);
+      }).then((current) => {
+        if (!current || cancelled) return;
+        setRestaurant(current);
+        saveCachedRestaurant(current);
+      });
     } else {
       // 2. Check local client cache (instant)
       const cached = getCachedRestaurant(id);
@@ -193,6 +202,9 @@ export function RestaurantDetailPage() {
         }
       })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   if (loading) {
@@ -298,7 +310,7 @@ export function RestaurantDetailPage() {
       </nav>
 
       {/* Permanently closed warning banner if reported */}
-      {(closed || isRestaurantClosed(restaurant)) && (
+      {(closed || isPermanentlyClosedVenue(restaurant)) && (
         <aside
           role="status"
           style={{
@@ -573,7 +585,11 @@ export function RestaurantDetailPage() {
           isOpen={isEditModalOpen}
           restaurant={restaurant}
           onClose={() => setIsEditModalOpen(false)}
-          onSaved={(updated) => setRestaurant(updated)}
+          onSaved={(updated, isClosed) => {
+            setRestaurant(updated);
+            saveCachedRestaurant(updated);
+            setClosed(isClosed);
+          }}
         />
       )}
 
