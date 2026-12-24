@@ -31,6 +31,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — Menys feines obertes alhora, i una skill per organitzar-les
+
+- **Context.** En Nils tenia la sensació d'obrir massa PR, i va preguntar per un orquestrador i per branques per temàtica o per user story. **(Nils)**
+- **El problema no era el nombre de PR**: moltes de petites entraven en minuts. S'encallaven les grans, com la PR 35 (31 commits), on una decisió sobre la portada aturava la correcció de les cartes antigues. I les decisions pendents estaven repartides entre xats. **(deduït)**
+- **Els errors petits de la mateixa zona van junts**, un commit per error. **(Nils)** Menys builds a Render, sense barrejar temes.
+- **Màxim quatre feines obertes, com a avís i no com a bloqueig.** L'agent en va proposar tres; **quatre ho ha dit en Nils**. `npm run feina` ho compta.
+- **Skill `organitzar`**, que es consulta quan cal. **(Nils)** Es descarta un xat orquestrador permanent: gastaria més, quedaria antic i seria una altra llista per mantenir.
+- **Es descarten les branques llargues per temàtica**: acumulen conflictes i un sol dubte ho atura tot. Una feina gran es parteix en issues que van a `main`.
+
+---
+
 ## 2026-12-24 — Un local vegà també es reconeix pel seu enllaç
 
 - **Problema**: a MadMad, «Calamares rebozados» sortia «No vegà». Des de la fitxa del local ja es dona per vegà, però en enganxar-ne l'enllaç (o llegir-ne el QR) ningú deia de quin restaurant era, i s'analitzava com qualsevol altre. **(Nils: si el local és vegà, els plats també)**
@@ -115,6 +126,9 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Límits de peticions**: `CF-Connecting-IP` només compta a Render (variable `RENDER`); fora d'allà la podria escriure el client. En IPv6 es compta per xarxa /64.
 - **Un sol compte no pot pujar un local a vegà o vegetarià**, només baixar-lo.
 - **Cartes desades de locals marcats vegans o vegetarians**: es donen per bones des del migdia (UTC) del 22-12-2026, no des de la mitjanit. L'etiqueta «100 % vegà» dels locals de Geoapify va ser errònia a `main` fins a les 07:55 UTC d'aquell dia. **(comprovat a l'historial)**
+
+---
+
 ## 2026-12-23 — Els errors es veuen: pàgines que no s'obren i coses que no s'han desat
 
 - **Encàrrec.** Que els errors els vegi qui fa servir l'app, i en Nils. **(Nils, transmès per una altra sessió)** Els detalls següents són **(deduït)**.
