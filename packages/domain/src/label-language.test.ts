@@ -26,7 +26,7 @@ describe("everyday animal words missing from the taxonomy", () => {
 
 describe("lists in a language the animal words do not cover", () => {
   it.each([
-    "tarwebloem, suiker, kaas, zout", "mąka pszenna, cukier, jaja, mleko, masło", "făină de grâu, zahăr, brânză", "hvedemel, sukker, mælk, æg",
+    "tarwebloem, suiker, kaas, zout", "mąka pszenna, cukier, jaja, mleko, masło", "făină de grâu, zahăr, brânză", "amidon, lapte, ouă", "hvedemel, sukker, mælk, æg",
     "irina, azukrea, gazta, arrautza", "小麦粉, 砂糖, 卵, 牛乳, バター, 食塩", "αλεύρι, ζάχαρη, τυρί, αυγό", "мука, сахар, яйца, молоко", "طحين، سكر، حليب",
   ])("are not vegan just because nothing was recognised: %s", (text) => expect(verdictOf(text)).not.toMatch(/vegan/));
 
