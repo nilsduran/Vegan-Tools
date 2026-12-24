@@ -14,6 +14,7 @@ import {
 import { deleteRestaurantReview, getRestaurantReviews } from "../api";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
+import { getLogsForRestaurant, syncUserDiaryFromCloud, type RestaurantVisitLog } from "../utils/diary";
 import { AuthDialog } from "./AuthDialog";
 import { LeafRating } from "./LeafRating";
 import { LogVisitModal } from "./LogVisitModal";
@@ -21,11 +22,19 @@ import { CATEGORY_FILTERS } from "./FilterPills";
 
 interface RestaurantReviewsProps {
   restaurant: RestaurantCandidate;
-  onOpenLogModal?: () => void;
-  reviewUpdateTrigger?: number;
+  /** Dishes of its menu, to suggest them in the visit. */
+  menuDishes?: string[];
 }
 
-export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrigger }: RestaurantReviewsProps) {
+/** What the edit button waits for the visits of other devices before it opens with those of this one. */
+const DIARY_WAIT_MS = 2_000;
+
+/** One per place: on the map the panel stays when the place changes, and a review must not follow it. */
+export function RestaurantReviews(props: RestaurantReviewsProps) {
+  return <PlaceReviews key={props.restaurant.id} {...props} />;
+}
+
+function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
   const language = useLanguage();
   const { user, token } = useAuth();
 
@@ -38,6 +47,10 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
   const [loading, setLoading] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  /** The leaves just tapped, for the dialog to start from. */
+  const [tappedRating, setTappedRating] = useState<number>();
+  const [editedVisit, setEditedVisit] = useState<RestaurantVisitLog>();
+  const [isFindingVisit, setIsFindingVisit] = useState(false);
 
   const fetchReviews = async () => {
     try {
@@ -54,19 +67,38 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
 
   useEffect(() => {
     void fetchReviews();
-  }, [restaurant.id, reviewUpdateTrigger]);
+  }, [restaurant.id]);
 
   const myReview = user ? reviews.find((r) => r.userId === user.id) : undefined;
+  // There is one review per place, and a new one replaces it: the dialog starts from what it says now,
+  // also when it is still waiting to be sent.
+  const unsentReview = isFormOpen
+    ? getLogsForRestaurant(restaurant.id, user?.id).find((log) => log.unpublishedReview)?.unpublishedReview
+    : undefined;
+  const currentReview = unsentReview ?? myReview;
 
-  const handleOpenReviewForm = () => {
-    // The page that owns the visit log also handles signing in.
-    if (onOpenLogModal) {
-      onOpenLogModal();
-    } else if (!user || !token) {
+  const handleOpenReviewForm = (rating?: number, visit?: RestaurantVisitLog) => {
+    setTappedRating(rating);
+    setEditedVisit(visit);
+    if (!user || !token) {
       setShowAuthModal(true);
     } else {
       setIsFormOpen(true);
     }
+  };
+
+  /** Opens the last visit, so that a correction does not log one that did not happen. */
+  const handleEditLastVisit = async () => {
+    if (!user) return;
+    setIsFindingVisit(true);
+    await Promise.race([
+      syncUserDiaryFromCloud(user.id, token),
+      new Promise((resolve) => setTimeout(resolve, DIARY_WAIT_MS)),
+    ]);
+    setIsFindingVisit(false);
+    const day = (visit: RestaurantVisitLog) => visit.visitDate ?? visit.createdAt;
+    const [lastVisit] = getLogsForRestaurant(restaurant.id, user.id).sort((a, b) => day(b).localeCompare(day(a)));
+    handleOpenReviewForm(undefined, lastVisit);
   };
 
   const handleDeleteReview = async () => {
@@ -91,10 +123,10 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
         <div className="reviews-summary-left">
           {shownRating > 0 && (
             <div className="reviews-leaves-large">
-              <span className="leaves-score-number" style={{ fontSize: "1.75rem", fontWeight: 800 }}>
+              <span className="leaves-score-number" style={{ fontSize: "var(--fs-2xl)", fontWeight: 700 }}>
                 {shownRating.toFixed(1)}
               </span>
-              <span className="leaves-score-max" style={{ fontSize: "0.95rem", color: "var(--text-secondary)" }}>
+              <span className="leaves-score-max" style={{ fontSize: "var(--fs-sm)", color: "var(--text-secondary)" }}>
                 / 5.0
               </span>
             </div>
@@ -105,7 +137,7 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
                 <LeafRating value={shownRating} size={18} />
               </span>
             ) : null}
-            <span className="reviews-count-label" style={{ fontSize: "0.82rem", color: "var(--text-secondary)", fontWeight: 600 }}>
+            <span className="reviews-count-label" style={{ fontSize: "var(--fs-xs)", color: "var(--text-secondary)", fontWeight: 600 }}>
               {stats.totalReviews === 0
                 ? tx("No community ratings yet")
                 : stats.totalReviews === 1
@@ -113,7 +145,7 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
                 : `${stats.totalReviews} ${tx("community reviews")}`}
             </span>
             {provisional && external ? (
-              <span className="reviews-provisional-label" style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+              <span className="reviews-provisional-label" style={{ fontSize: "var(--fs-xs)", color: "var(--text-secondary)" }}>
                 {tx("Provisional rating")} ·{" "}
                 {external.sources.map((source, index) => (
                   <span key={source.source}>
@@ -145,9 +177,9 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
           alignItems: "center",
           justifyContent: "center",
           padding: "1.25rem 1rem",
-          background: "var(--bg-card, #ffffff)",
-          borderRadius: "1rem",
-          border: "1px solid var(--line, #e2e8f0)",
+          background: "var(--bg-card)",
+          borderRadius: "var(--R)",
+          border: "1px solid var(--line)",
           margin: "1rem 0",
           gap: "0.85rem",
           textAlign: "center",
@@ -157,7 +189,7 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
           <LeafRating
             value={myReview ? myReview.leavesScore : 0}
             interactive
-            onChange={() => handleOpenReviewForm()}
+            onChange={(rating) => handleOpenReviewForm(rating)}
             size={26}
             ariaLabel={tx("Leaf rating")}
           />
@@ -167,8 +199,9 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
           <button
             type="button"
             className="add-review-trigger-btn secondary-button"
-            onClick={handleOpenReviewForm}
-            style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", padding: "0.5rem 1.1rem", fontSize: "0.88rem", fontWeight: 700 }}
+            onClick={() => (myReview ? void handleEditLastVisit() : handleOpenReviewForm())}
+            disabled={isFindingVisit}
+            style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", padding: "0.5rem 1.1rem", fontSize: "var(--fs-sm)", fontWeight: 700 }}
           >
             <Edit2 size={15} aria-hidden="true" />
             <span>{myReview ? tx("Edit review & visit log") : tx("Rate or log a visit")}</span>
@@ -180,7 +213,7 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
               className="icon-button"
               onClick={() => void handleDeleteReview()}
               title={tx("Delete review")}
-              style={{ color: "#ef4444" }}
+              style={{ color: "var(--red)" }}
             >
               <Trash2 size={16} />
             </button>
@@ -255,9 +288,9 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
                             display: "block",
                             width: "72px",
                             height: "72px",
-                            borderRadius: "8px",
+                            borderRadius: "var(--r)",
                             overflow: "hidden",
-                            border: "1px solid var(--line, #cbd5e1)",
+                            border: "1px solid var(--line)",
                           }}
                         >
                           <img
@@ -278,12 +311,12 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
                           <span
                             key={tagId}
                             style={{
-                              fontSize: "0.75rem",
+                              fontSize: "var(--fs-xs)",
                               fontWeight: 600,
                               padding: "0.15rem 0.5rem",
                               borderRadius: "999px",
-                              background: "var(--bg-subtle, #f1f5f9)",
-                              color: "var(--text-muted, #64748b)",
+                              background: "var(--bg-subtle)",
+                              color: "var(--text-muted)",
                               display: "inline-flex",
                               alignItems: "center",
                               gap: "0.25rem",
@@ -303,10 +336,13 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
         )}
       </div>
 
-      {/* Internal LogVisitModal fallback if not managed by parent */}
       {isFormOpen && (
         <LogVisitModal
           restaurant={restaurant}
+          initialLog={editedVisit}
+          initialRating={tappedRating ?? currentReview?.leavesScore}
+          initialNotes={currentReview?.comment}
+          menuDishes={menuDishes}
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}
           onSaved={() => {
@@ -322,11 +358,7 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
         onClose={() => setShowAuthModal(false)}
         onSuccess={() => {
           setShowAuthModal(false);
-          if (onOpenLogModal) {
-            onOpenLogModal();
-          } else {
-            setIsFormOpen(true);
-          }
+          setIsFormOpen(true);
         }}
       />
     </section>

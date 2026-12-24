@@ -47,7 +47,7 @@ export interface RestaurantVisitLog {
   updatedAt: string;
 }
 
-/** As it was written, whatever changes later in the visit. The photos are the visit's: twice would not fit. */
+/** As it was written, whatever changes later in the visit. Photos are never published. */
 export type VisitReview = Omit<CreateReviewRequest, "photos">;
 
 export interface RatingHistogramBin {
@@ -168,7 +168,7 @@ export interface SaveVisitLogInput {
 
 /**
  * Saves a visit on this device and notes it as pending; `sendVisit` takes it to the account.
- * Throws when the device has no space left (three photos can fill it).
+ * Throws when the device has no space left (the full-size photos of old visits can fill it).
  */
 export function saveVisitLog(input: SaveVisitLogInput): RestaurantVisitLog {
   if (!input.userId) {
@@ -182,13 +182,12 @@ export function saveVisitLog(input: SaveVisitLogInput): RestaurantVisitLog {
   // Clamp rating between 0.5 and 5.0
   const rating = Math.min(Math.max(Number(input.rating) || 5, 0.5), 5);
 
-  // If date is provided, enforce 1 log per restaurant per calendar day
-  // If no date, match strictly by id
-  const existingIndex = logs.findIndex((l) => {
-    if (input.id && l.id === input.id) return true;
-    if (dateStr && l.restaurantId === input.restaurantId && l.visitDate === dateStr) return true;
-    return false;
-  });
+  // The entry being edited, also if it moves to a day that already has one: the account joins them.
+  // A new one updates that day's, because there is 1 log per restaurant per calendar day.
+  let existingIndex = input.id ? logs.findIndex((l) => l.id === input.id) : -1;
+  if (existingIndex < 0 && dateStr) {
+    existingIndex = logs.findIndex((l) => l.restaurantId === input.restaurantId && l.visitDate === dateStr);
+  }
 
   let updatedLog: RestaurantVisitLog;
 
@@ -266,7 +265,7 @@ export async function sendVisit(log: RestaurantVisitLog, token: string): Promise
         token,
       ),
       log.unpublishedReview &&
-        submitRestaurantReview(log.restaurantId, { ...log.unpublishedReview, photos: log.photos }, token),
+        submitRestaurantReview(log.restaurantId, log.unpublishedReview, token),
     ]);
     const logs = getDiaryLogs(userId);
     const current = logs.find((l) => l.id === log.id);

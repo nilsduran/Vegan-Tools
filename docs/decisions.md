@@ -19,6 +19,29 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Al costat del mapa, a l'ordinador, surten els 20 destacats més propers** abans de cercar res. Amb tots, la llista era massa llarga i alentia la pàgina. **(deduït)**
 - **Tocar un local al mòbil obre la fitxa a mitja alçada**, i no sencera: així es veu on és. **(Nils, a la maqueta)**
 - **Les icones de cuina són provisionals** (`utils/cuisine-glyph.ts`): falta tancar la llista de cuines.
+## 2026-12-24 — La beta, sense fotos a les visites
+
+- **El diàleg de visita ja no demana fotos.** No es publicaven mai, i es quedaven al dispositiu sense que l'app ho digués. **(Nils)** La ressenya tampoc no les envia a l'API, que les descartava.
+- **Les fotos que algú ja tenia** es conserven i es continuen veient al diari del local, només en aquell dispositiu. **(deduït)**
+- **Descartat per ara**: desar-les només al dispositiu, perquè es perden en canviar de mòbil i omplen l'espai de les llistes i del Top 4; i publicar-les, perquè `docs/values.md` obliga que algú les revisi abans. **(deduït)**
+- **Plats i etiquetes, plegats per defecte**, perquè el formulari era massa llarg. **(Nils)** El títol de les etiquetes ja no diu que coincideixen amb els filtres del mapa, perquè no els canvien. **(deduït)**
+- **Les fulles es pinten a la dècima**: un 4,3 té la cinquena al 30 %. **(Nils)** Cada pas pinta la mateixa àrea i no la mateixa amplada, perquè per amplada el 10 % semblava buida i el 90 % plena. Se segueix triant de mitja en mitja. **(deduït)**
+- **La valoració que es toca a la fitxa passa al diàleg.** **(Nils)** Si ja hi ha una ressenya, el diàleg s'obre amb el seu text i la seva puntuació, perquè n'hi ha una per local i desar-la en blanc l'esborrava. **(deduït)**
+- **«Edita la ressenya i visita» obre l'última visita**, amb la data, els plats i les etiquetes que tenia. Per apuntar-ne una de nova es toquen les fulles. **(Nils)** Abans n'apuntava una amb la data d'avui, encara que només es corregís una falta. Primer posa al dia el diari, perquè la visita pot ser d'un altre dispositiu. **(deduït)**
+- **Pendent (#56)**: les etiquetes encara no arriben al compte ni es veuen enlloc. Si s'inicia sessió amb Google, la pàgina es recarrega i la valoració tocada es perd.
+
+---
+
+## 2026-12-24 — CI més curta sense treure tests, i avisos de seguretat
+
+- **Encàrrec.** Que la CI no creixi amb els tests ni s'acosti a cap límit, però que continuï sent un paracaigudes. **(Nils)** El límit no són els minuts, il·limitats en un repositori públic, sinó 20 jobs alhora.
+- **Els tests van en paral·lel a la CI.** S'executaven un fitxer darrere l'altre. Al portàtil continuen així, perquè hi pot haver uns quants xats provant alhora. **(deduït)**
+- **La CI se salta el que un canvi no pot trencar**: tot, si només hi ha documentació o instruccions; les proves de navegador, si no toca el web ni el domini. Es fa amb `if` a cada job: amb `paths`, GitHub deixaria la PR esperant per sempre. En cas de dubte s'executa tot. **(deduït)**
+- **A `main` no es cancel·la cap execució.** Render espera que passi la CI de cada commit; si la fusió següent la cancel·lés, aquell canvi es podria quedar sense desplegar. **(deduït)**
+- **Fora `@capacitor/cli`**: 18 dels 21 avisos venien del seu `tar`, i les apps natives estan aparcades. `capacitor.config.ts` es queda, i diu com tornar-la a posar. **(deduït)**
+- **Queden dos avisos mitjans** de `minimatch`, dins de `workbox-build`: només s'executa en compilar i amb patrons nostres.
+
+---
 
 ## 2026-12-24 — Les correccions i els restaurants afegits són per a tothom
 

@@ -130,6 +130,50 @@ describe("LogVisitModal", () => {
     );
   });
 
+  it("folds dishes and tags, and says how many are chosen", () => {
+    render(<LogVisitModal restaurant={sampleRestaurant} isOpen onClose={vi.fn()} menuDishes={["Hummus"]} />);
+    const dishes = screen.getByText(/Dishes/).closest("details")!;
+    const tags = screen.getByText(/Tags/).closest("details")!;
+    expect([dishes.open, tags.open]).toEqual([false, false]);
+
+    fireEvent.click(screen.getByText("Hummus"));
+    expect(dishes.querySelector("summary")!.textContent).toMatch(/1$/);
+    expect(tags.querySelector("summary")!.textContent).not.toMatch(/\d/);
+  });
+
+  it("does not ask for photos, and keeps those of a visit from before, its notes and its dishes", () => {
+    vi.spyOn(diaryModule, "sendVisit").mockResolvedValue(true);
+    const photos = ["data:image/png;base64,AA"];
+    diaryModule.saveVisitLog({
+      userId: mockUser.id,
+      restaurantId: sampleRestaurant.id,
+      restaurantName: sampleRestaurant.name,
+      visitDate: new Date().toISOString().slice(0, 10),
+      rating: 4,
+      photos,
+      notes: "Very good",
+      dishesTried: ["Hummus"],
+    });
+
+    render(<LogVisitModal restaurant={sampleRestaurant} isOpen onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog").querySelector("input[type=file]")).toBeNull();
+    expect(screen.queryByText(/photo/i)).toBeNull();
+
+    // Logged again on the same day: it is the same entry.
+    fireEvent.click(screen.getByRole("button", { name: /Save visit/i }));
+    expect(diaryModule.getDiaryLogs(mockUser.id)).toMatchObject([
+      { photos, notes: "Very good", dishesTried: ["Hummus"] },
+    ]);
+  });
+
+  it("empties the notes when the text it opened with is deleted", () => {
+    vi.spyOn(diaryModule, "sendVisit").mockResolvedValue(true);
+    render(<LogVisitModal restaurant={sampleRestaurant} initialNotes="Very good" isOpen onClose={vi.fn()} />);
+    fireEvent.change(screen.getByDisplayValue("Very good"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: /Save visit/i }));
+    expect(diaryModule.getDiaryLogs(mockUser.id)[0]!.notes).toBe("");
+  });
+
   describe("telling whether it was saved", () => {
     const openRated = (props: Partial<Parameters<typeof LogVisitModal>[0]> = {}) => {
       const onClose = vi.fn();

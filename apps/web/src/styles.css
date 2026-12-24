@@ -1163,6 +1163,46 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   color: var(--text-primary);
 }
 
+.log-visit-fold {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.log-visit-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  list-style: none;
+}
+
+.log-visit-fold > summary::-webkit-details-marker { display: none; }
+.log-visit-fold > summary > svg { margin-left: auto; transition: transform 0.15s ease; }
+.log-visit-fold[open] > summary > svg { transform: rotate(180deg); }
+.log-visit-fold > :not(summary) { margin: 0 0.85rem 0.85rem; }
+
+.log-visit-fold-count {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--green-fill);
+  color: var(--on-green);
+  font-size: var(--fs-xs);
+}
+
+.log-visit-hint {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+}
+
 .log-visit-input,
 .log-visit-textarea {
   width: 100%;
@@ -1197,10 +1237,13 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
+  margin-left: auto;
 }
 
 .log-visit-actions-bar {
   display: flex;
+  /* Deleting goes to a line of its own, below, when the three buttons do not fit. */
+  flex-wrap: wrap-reverse;
   align-items: center;
   justify-content: space-between;
   margin-top: 0.75rem;
@@ -1209,6 +1252,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 
 .log-visit-delete-btn {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 0.35rem;
   background: none;
@@ -1248,6 +1292,12 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   font-weight: 600;
   color: var(--text-primary);
   cursor: pointer;
+}
+
+.log-visit-checkbox-label > span {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
 }
 
 .log-visit-nodate-badge {

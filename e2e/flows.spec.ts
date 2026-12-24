@@ -102,6 +102,10 @@ test("log a visit in the diary and see it on the profile", async ({ page }) => {
   // Not signed in: the local test login (localhost only) stands in for an account.
   await page.getByRole("button", { name: /Log in as\s*tester_local/ }).click();
 
+  // No photos in the beta: they would stay on the device, and nobody would see them.
+  await expect(page.getByRole("heading", { name: "Log a restaurant visit & review" })).toBeVisible();
+  await expect(page.locator("input[type=file]")).toHaveCount(0);
+
   const rating = page.getByRole("slider", { name: "Rating", exact: true });
   await rating.focus();
   await rating.press("ArrowRight");
@@ -115,6 +119,67 @@ test("log a visit in the diary and see it on the profile", async ({ page }) => {
 
   await page.goto("/profile");
   await expect(page.getByText("Asante").first()).toBeVisible({ timeout: 15_000 });
+});
+
+test("the leaves tapped on the page are kept in the review, also after signing in", async ({ page }) => {
+  await page.goto("/restaurant/asante-bcn");
+  const leaves = page.getByRole("slider", { name: "Leaf rating" });
+  // The left half of the fourth leaf.
+  await leaves.getByTestId("leaf-slot-3").click({ position: { x: 8, y: 16 } });
+  await page.getByRole("button", { name: /Log in as\s*tester_local/ }).click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("slider", { name: "Rating" })).toHaveAttribute("aria-valuenow", "3.5");
+
+  // Dishes and tags are folded until they are wanted.
+  const tag = dialog.getByRole("button", { name: "Italian" });
+  await expect(tag).toBeHidden();
+  await dialog.getByText("Tags").click();
+  await tag.click();
+  await expect(tag).toHaveAttribute("aria-pressed", "true");
+});
+
+test("correcting a review edits its visit, and does not log another one", async ({ page }) => {
+  // An API that keeps the visits and the review it is sent.
+  const now = new Date().toISOString();
+  const stats = { averageLeaves: 4, totalReviews: 1, distribution: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 0 } };
+  const visits = new Map<string, { userId: string }>();
+  let review: object | undefined;
+  await page.route(/\/v1\/users\/[^/]+\/visits$/, async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { visits: [...visits.values()] } });
+    const visit = { createdAt: now, updatedAt: now, ...route.request().postDataJSON() };
+    visits.set(visit.id, visit);
+    await route.fulfill({ json: { visit } });
+  });
+  await page.route(/\/v1\/restaurants\/asante-bcn\/reviews$/, async (route) => {
+    const mine = { id: "r1", restaurantId: "asante-bcn", createdAt: now, updatedAt: now };
+    if (route.request().method() === "POST") review = { ...mine, ...route.request().postDataJSON() };
+    const written = review && { ...review, userId: [...visits.values()][0]?.userId ?? "" };
+    await route.fulfill({ json: { review: written, reviews: written ? [written] : [], stats } });
+  });
+
+  await page.goto("/restaurant/asante-bcn");
+  await page.getByRole("slider", { name: "Leaf rating" }).getByTestId("leaf-slot-3").click();
+  await page.getByRole("button", { name: /Log in as\s*tester_local/ }).click();
+
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Visit date", { exact: true }).fill("2026-01-15");
+  await dialog.getByLabel("Notes and review").fill("Grat brunch");
+  await dialog.getByRole("button", { name: "Save visit & review" }).click();
+
+  await page.getByRole("button", { name: "Edit review & visit log" }).click();
+  await expect(dialog.getByLabel("Visit date", { exact: true })).toHaveValue("2026-01-15");
+  // The three buttons fit in the dialog, also on a phone.
+  const card = (await dialog.locator(".log-visit-modal-card").boundingBox())!;
+  const save = (await dialog.getByRole("button", { name: "Save visit & review" }).boundingBox())!;
+  expect(save.x + save.width).toBeLessThanOrEqual(card.x + card.width);
+
+  await dialog.getByLabel("Notes and review").fill("Great brunch");
+  await dialog.getByRole("button", { name: "Save visit & review" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".restaurant-visits-list > li")).toHaveCount(1);
+  await expect(page.locator(".restaurant-visits-list")).toContainText("Great brunch");
+  expect(visits.size).toBe(1);
 });
 
 test("add a menu from the restaurant's pane, and go back to it", async ({ page, isMobile }) => {

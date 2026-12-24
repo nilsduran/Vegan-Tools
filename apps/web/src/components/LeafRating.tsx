@@ -1,6 +1,6 @@
 /**
  * @file LeafRating.tsx
- * @description Letterboxd-style 5-leaf rating component (0.5 to 5.0 with 0.5 increments).
+ * @description Letterboxd-style 5-leaf rating component: chosen in half leaves (0.5 to 5.0), shown to the tenth.
  * Features a single static leaf icon (modeled after the Vegan Tools logo with an elegant, thinner stem),
  * left-half / right-half interaction, all left leaves fully painted green, and empty outlines when unrated.
  */
@@ -9,7 +9,7 @@ import { useState, useId, type MouseEvent, type KeyboardEvent } from "react";
 import { tx } from "../i18n";
 
 interface LeafRatingProps {
-  /** Numeric rating between 0 and 5 (supports 0.5 increments) */
+  /** Numeric rating between 0 and 5, drawn to the tenth */
   value?: number;
   /** Max leaves (defaults to 5) */
   max?: number;
@@ -19,11 +19,11 @@ interface LeafRatingProps {
   onChange?: (value: number) => void;
   /** Icon size in pixels (defaults to 26 for interactive, 16 for compact) */
   size?: number;
-  /** Color when leaf is active (defaults to #16a34a) */
+  /** Color when leaf is active (defaults to the green of the app) */
   activeColor?: string;
-  /** Color of empty leaf interior (defaults to #ffffff) */
+  /** Color of empty leaf interior (defaults to the card behind it) */
   emptyFill?: string;
-  /** Color of stem and contours (defaults to #15803d) */
+  /** Color of stem and contours (defaults to the green of the app) */
   stemColor?: string;
   /** Optional accessible label */
   ariaLabel?: string;
@@ -32,26 +32,32 @@ interface LeafRatingProps {
 }
 
 /**
+ * How far the colour reaches, out of the 24 of the drawing, at 10 %, 20 %… 90 %. Each step paints the same
+ * area inside the outline: by width alone, 10 % looked empty and 90 % full.
+ */
+const TENTH_EDGES = [7.2, 8.8, 10.2, 11.5, 12.8, 14.2, 15.5, 16.9, 18.3];
+
+/**
  * Single static leaf SVG with high-contrast botanical stem and crisp white-filled unrated state.
  */
 function StaticLeafIcon({
-  fillType,
+  tenths,
   size,
   activeColor,
   emptyFill,
   stemColor,
   gradientId,
 }: {
-  fillType: "full" | "half" | "empty";
+  /** 0 is empty and 10 is full */
+  tenths: number;
   size: number;
   activeColor: string;
   emptyFill: string;
   stemColor: string;
   gradientId: string;
 }) {
-  const isFilled = fillType === "full";
-  const isHalf = fillType === "half";
-  const bladeFill = isFilled ? activeColor : isHalf ? `url(#${gradientId})` : emptyFill;
+  const edge = TENTH_EDGES[tenths - 1];
+  const bladeFill = edge ? `url(#${gradientId})` : tenths > 0 ? activeColor : emptyFill;
   const strokeColor = stemColor;
 
   return (
@@ -69,18 +75,19 @@ function StaticLeafIcon({
         minHeight: `${size}px`,
         display: "block",
         transition: "transform 0.12s ease, filter 0.12s ease",
-        filter: fillType === "empty"
+        filter: tenths === 0
           ? "drop-shadow(0 1px 2px rgba(0, 0, 0, 0.06))"
           : "drop-shadow(0 2px 5px rgba(22, 163, 74, 0.28))",
       }}
     >
-      <defs>
-        {/* Crisp split half-gradient for 0.5 increments */}
-        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="50%" stopColor={activeColor} />
-          <stop offset="50%" stopColor={emptyFill} />
-        </linearGradient>
-      </defs>
+      {edge && (
+        <defs>
+          <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0">
+            <stop offset={edge / 24} stopColor={activeColor} />
+            <stop offset={edge / 24} stopColor={emptyFill} />
+          </linearGradient>
+        </defs>
+      )}
 
       {/* Leaf Body (blade) */}
       <path
@@ -109,16 +116,17 @@ export function LeafRating({
   interactive = false,
   onChange,
   size,
-  activeColor = "#16a34a",
-  emptyFill = "#ffffff",
-  stemColor = "#15803d",
+  activeColor = "var(--green)",
+  emptyFill = "var(--bg-card)",
+  stemColor = "var(--green)",
   ariaLabel,
   showScore = false,
 }: LeafRatingProps) {
   const compId = useId().replace(/:/g, "");
   const [hoverValue, setHoverValue] = useState<number | null>(null);
 
-  const displayScore = hoverValue ?? value;
+  // Rounded like the number written next to it.
+  const displayScore = Number((hoverValue ?? value).toFixed(1));
   const leafSize = size ?? (interactive ? 26 : 16);
 
   const handleMouseMove = (index: number, e: MouseEvent<HTMLDivElement>) => {
@@ -149,13 +157,7 @@ export function LeafRating({
   };
 
   const leaves = Array.from({ length: max }, (_, index) => {
-    let fillType: "full" | "half" | "empty" = "empty";
-    if (displayScore >= index + 1) {
-      fillType = "full";
-    } else if (displayScore >= index + 0.5) {
-      fillType = "half";
-    }
-
+    const tenths = Math.min(10, Math.max(0, Math.round((displayScore - index) * 10)));
     const gradId = `leaf-grad-${compId}-${index}`;
 
     return (
@@ -173,7 +175,7 @@ export function LeafRating({
         }}
       >
         <StaticLeafIcon
-          fillType={fillType}
+          tenths={tenths}
           size={leafSize}
           activeColor={activeColor}
           emptyFill={emptyFill}
@@ -211,9 +213,9 @@ export function LeafRating({
           className="leaf-rating-score-text"
           style={{
             marginLeft: "6px",
-            fontSize: interactive ? "0.95rem" : "0.85rem",
+            fontSize: "var(--fs-sm)",
             fontWeight: 700,
-            color: displayScore > 0 ? activeColor : "var(--color-muted, #64748b)",
+            color: displayScore > 0 ? activeColor : "var(--color-muted)",
           }}
         >
           {displayScore > 0 ? displayScore.toFixed(1) : "—"}
