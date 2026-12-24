@@ -360,31 +360,6 @@ export async function discoverMenuByUrl(
   return menuDraftSchema.parse(await response.json());
 }
 
-/** Polls a menu analysis until it leaves the "processing" state (about 90 s at most). */
-export async function waitForMenuDraft(
-  initialDraft: MenuDraft,
-  isCancelled: () => boolean,
-): Promise<MenuDraft> {
-  if (initialDraft.status !== "processing" || !initialDraft.editToken) {
-    return initialDraft;
-  }
-  let current = initialDraft;
-  let askedAt = Date.now();
-  for (let poll = 0; poll < 45; poll++) {
-    // Every 2 s, counting the time the API held the last answer waiting for the menu.
-    await new Promise((resolve) => setTimeout(resolve, Math.max(0, askedAt + 2000 - Date.now())));
-    if (isCancelled()) return current;
-    askedAt = Date.now();
-    try {
-      current = await getMenuDraft(current.id, current.editToken);
-      if (current.status !== "processing") break;
-    } catch {
-      // Keep polling
-    }
-  }
-  return current;
-}
-
 export interface CachedRestaurantMenu {
   restaurant: RestaurantCandidate;
   menu: MenuDraft;
@@ -404,9 +379,10 @@ export async function getRecentRestaurantMenus(): Promise<CachedRestaurantMenu[]
   });
 }
 
-export async function getMenuDraft(id: string, token: string): Promise<MenuDraft> {
+/** While a menu is being read, the API answers as soon as it has more than `seen` dishes. */
+export async function getMenuDraft(id: string, token: string, seen = 0): Promise<MenuDraft> {
   const response = await checkedFetch(
-    `/v1/menus/analyses/${id}?token=${encodeURIComponent(token)}`,
+    `/v1/menus/analyses/${id}?token=${encodeURIComponent(token)}&seen=${seen}`,
   );
   return normalizeMenuError(menuDraftSchema.parse(await response.json()));
 }

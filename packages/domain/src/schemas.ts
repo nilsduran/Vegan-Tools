@@ -211,6 +211,8 @@ export const menuItemSchema = z.object({
   modifiableTo: z.enum(["vegan", "vegetarian"]).optional(),
   modifications: z.array(menuItemModificationSchema).default([]),
   sourcePage: z.number().int().positive().optional(),
+  /** Maybe vegan, still waiting for the second review: its verdict is "unknown" until then. */
+  checking: z.boolean().optional(),
 });
 export type MenuItem = z.infer<typeof menuItemSchema>;
 
@@ -233,6 +235,8 @@ export const menuDraftSchema = z.object({
   id: z.string(),
   editToken: z.string(),
   status: z.enum(["processing", "ready", "failed", "published"]),
+  /** Only while "processing": looking for the menu, reading its dishes, reviewing the vegan ones. */
+  stage: z.enum(["finding", "reading", "checking"]).optional(),
   restaurantName: z.string().default(""),
   sourceLabel: z.string().default("Uploaded menu"),
   sourceUrl: z.string().url().optional(),

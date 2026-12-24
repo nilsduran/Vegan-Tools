@@ -4,9 +4,9 @@
  * from packaged food photos and product labels.
  */
 
-import { BACKUP_MODEL } from "./universal-analyzer.js";
 import { GoogleGenAI } from "@google/genai";
 import { generateWithFallback } from "./gemini.js";
+import { SCAN_MODELS } from "./gemini-models.js";
 
 export interface IngredientImage {
   mimetype: string;
@@ -43,12 +43,7 @@ export class GeminiIngredientExtractor implements IngredientExtractor {
       },
       {
         feature: "label",
-        models: [
-          process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
-          "gemini-3.1-flash-lite",
-          "gemini-3.5-flash",
-          BACKUP_MODEL,
-        ],
+        models: SCAN_MODELS,
         // The route gives up after 30 s.
         budgetMs: 29_000,
         attemptTimeoutMs: 25_000,

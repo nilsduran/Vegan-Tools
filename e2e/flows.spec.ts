@@ -58,6 +58,42 @@ test("search a restaurant on the map and read its menu", async ({ page }) => {
   await expect(page.getByText("Bol de quinoa i cigrons")).toBeVisible({ timeout: 15_000 });
 });
 
+test("dishes appear while the menu is read, and stay in place when it is ready", async ({ page }) => {
+  const [quinoa, cheese] = menu.sections[0]!.items;
+  const checking = { ...quinoa, verdict: "unknown", checking: true };
+  const reading = { ...menu, status: "processing", stage: "finding", sections: [] as unknown[] };
+  const withDishes = (stage: string, items: unknown[]) => ({ ...reading, stage, sections: [{ id: "s1", name: "Plats", items }] });
+  let answer: unknown = reading;
+  await mockJson(page, /\/v1\/restaurants\/search\?/, [{ ...restaurant, websiteUrl: "https://green-bowl.example" }]);
+  await mockJson(page, new RegExp(`/v1/restaurants/${restaurant.id}/menu$`), { code: "NOT_FOUND" }, 404);
+  await mockJson(page, /\/v1\/restaurants\/(?:resolve|website)/, { ...restaurant, websiteUrl: "https://green-bowl.example" });
+  await mockJson(page, /\/v1\/(?:restaurants\/[^/]+\/)?menus?\/discover/, reading, 202);
+  await page.route(/\/v1\/menus\/analyses\//, (route) => route.fulfill({ json: answer }));
+
+  await page.goto("/map");
+  const search = page.getByRole("searchbox").or(page.getByPlaceholder(/Search for a restaurant/i)).first();
+  await search.fill("Green Bowl");
+  await search.press("Enter");
+  await page.locator(".restaurant-results li", { hasText: restaurant.name }).getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByText("Looking for the menu…").first()).toBeVisible({ timeout: 15_000 });
+
+  answer = withDishes("reading", [checking]);
+  const first = page.locator("article.menu-dish", { hasText: "Bol de quinoa" });
+  await expect(first.getByText("Being checked")).toBeVisible();
+  await expect(page.getByText("Reading the menu: 1 dish so far")).toBeVisible();
+
+  answer = withDishes("checking", [checking, cheese]);
+  await expect(page.locator("article.menu-dish")).toHaveCount(2);
+  await expect(page.locator(".menu-diet-label-vegan")).toHaveCount(0);
+  const before = await first.boundingBox();
+
+  answer = menu;
+  await expect(first.locator(".menu-diet-label-vegan")).toBeVisible();
+  await expect(page.locator("article.menu-dish")).toHaveCount(2);
+  const after = await first.boundingBox();
+  expect(Math.abs(after!.y - before!.y), "the list must not jump").toBeLessThanOrEqual(2);
+});
+
 test("log a visit in the diary and see it on the profile", async ({ page }) => {
   await page.goto("/restaurant/asante-bcn");
   await expect(page.locator("h1").first()).toContainText("Asante", { timeout: 15_000 });

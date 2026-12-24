@@ -4,12 +4,14 @@
  * here, and the page analyses it and shows what can be ordered.
  */
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, LoaderCircle } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { classifyScannedCode, NOT_A_MENU_ERROR } from "@vegan-tools/domain";
-import { analyzeScanUrl, discoverMenuByUrl, waitForMenuDraft } from "../api";
+import { classifyScannedCode, NOT_A_MENU_ERROR, type MenuDraft } from "@vegan-tools/domain";
+import { analyzeScanUrl, discoverMenuByUrl } from "../api";
 import { MenuView } from "../components/MenuView";
+import { followMenuDraft } from "../menu-polling";
 import { UniversalResult } from "../components/UniversalResult";
 import { tx, useLanguage } from "../i18n";
 import { useDocumentHead } from "../utils/seo";
@@ -25,9 +27,13 @@ export function ScannedMenuPage() {
   const url = scannedMenuUrl(searchParams.get("url"));
   useDocumentHead({ title: tx("Scanned menu"), path: "/scan/menu", type: "website" });
 
+  const [reading, setReading] = useState<MenuDraft>();
   const menu = useQuery({
     queryKey: ["scanned-menu", url],
-    queryFn: async () => waitForMenuDraft(await discoverMenuByUrl(url ?? ""), () => false),
+    queryFn: async ({ signal }) => {
+      setReading(undefined);
+      return followMenuDraft(await discoverMenuByUrl(url ?? ""), () => signal.aborted, setReading);
+    },
     enabled: Boolean(url),
     staleTime: Infinity,
     retry: false,
@@ -46,11 +52,14 @@ export function ScannedMenuPage() {
   });
   const linkResult = asLink.data && !asLink.data.menuUrl ? asLink.data : undefined;
   const checkingLink = notAMenu && asLink.isPending;
+  // The dishes found so far, while the rest of the menu is read.
+  const shown = menu.data ?? (menu.isPending ? reading : undefined);
+  const hasDishes = Boolean(shown && shown.sections.length > 0);
   const failed = !linkResult && !checkingLink && (!url || menu.isError || (menu.data && menu.data.sections.length === 0));
 
   return (
     <div className="page">
-      {url && (menu.isPending || checkingLink) && (
+      {url && ((menu.isPending && !hasDishes) || checkingLink) && (
         <div className="loading"><LoaderCircle className="spin" />{tx(checkingLink ? "This is not a menu. Checking the link…" : "Reading the menu…")}</div>
       )}
       {linkResult && <UniversalResult result={linkResult} />}
@@ -69,7 +78,7 @@ export function ScannedMenuPage() {
           </div>
         </div>
       )}
-      {menu.data && menu.data.sections.length > 0 && <MenuView menu={menu.data} />}
+      {shown && hasDishes && <MenuView key={shown.id} menu={shown} />}
     </div>
   );
 }

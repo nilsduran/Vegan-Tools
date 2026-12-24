@@ -113,6 +113,69 @@ describe("website menu discovery", () => {
   });
 });
 
+describe("choosing the menu page", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const dishes = (count: number) => Array.from({ length: count }, (_, index) => `<p>Plat ${index} ${index + 5},50 €</p>`).join("");
+  function site(pages: Record<string, string>) {
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(String(input));
+      const body = pages[url.href] ?? pages[url.pathname];
+      return new Response(body ?? "not found", { status: body ? 200 : 404, headers: { "Content-Type": "text/html" } });
+    }));
+  }
+  const sourceOf = async (address: string) => (await new WebsiteMenuDiscoverer().discover(address)).sourceUrl;
+
+  it("does not take the version numbers of a site builder for prices", async () => {
+    const versions = Array.from({ length: 30 }, (_, index) => `"^1.${index}.10","menu widget 1.${index}.0"`).join(",");
+    site({
+      "/": `<p>Carta, menu, tapes, postres i begudes</p><a href="/carta">Carta</a><script>var menu = [${versions}]</script>`,
+      "/carta": dishes(12),
+    });
+    expect(await sourceOf("https://example.com/")).toBe("https://example.com/carta");
+  });
+
+  it("prefers the menu page to a front page that shows a few dishes", async () => {
+    site({ "/": `${dishes(9)}<a href="/menu">Menu</a>`, "/menu": dishes(40) });
+    expect(await sourceOf("https://example.com/")).toBe("https://example.com/menu");
+  });
+
+  it("reads the page it was given inside a portal, not another restaurant's", async () => {
+    site({
+      "/restaurants/un": `<p>Carta: tapes, pizza, pasta, postres, begudes, vins, ramen, sushi, tofu, curry</p><a href="/restaurants/dos/menu">Menu</a>`,
+      "/restaurants/dos/menu": dishes(40),
+    });
+    expect(await sourceOf("https://portal.example/restaurants/un")).toBe("https://portal.example/restaurants/un");
+  });
+
+  it("does not leave the restaurant's website for an article", async () => {
+    site({
+      "/": `<p>Menu, tapas, pizza, postres i begudes al centre de la ciutat. Obrim cada dia de dimarts a diumenge, migdia i vespre.</p><a href="https://magazine.example/food-guide">Food guide: the best menu</a>`,
+      "https://magazine.example/food-guide": dishes(40),
+    });
+    expect(await sourceOf("https://example.com/")).toBe("https://example.com/");
+  });
+
+  it("does not accept an almost empty page because of its address", async () => {
+    site({ "/": "<p>Hola</p>", "/la-carta": "<p>Aquesta pàgina no existeix. Torna a l'inici per continuar navegant pel nostre web, gràcies per la visita.</p>" });
+    await expect(sourceOf("https://example.com/")).rejects.toThrow("No readable menu");
+  });
+});
+
+describe("countPrices", () => {
+  it("counts prices as menus write them", async () => {
+    const { countPrices } = await import("./menu-discovery.js");
+    expect(countPrices("Croquetes 8,8\nHummus 6,50 €\nPizza €12\nRamen 14€\nSoup £7.50\nTacos $9")).toBe(6);
+  });
+
+  it("ignores versions, links, percentages and dates", async () => {
+    const { countPrices } = await import("./menu-discovery.js");
+    expect(countPrices("^1.49.3 v2.10 ^0.44.0 /umd/1.48.0/x.js 4,6 % 12.10.2026 08.30-17 Pizza2.50x")).toBe(0);
+  });
+});
+
 describe("metaRefreshTarget", () => {
   it("follows a page that only redirects with a meta refresh", async () => {
     const { metaRefreshTarget } = await import("./menu-discovery.js");

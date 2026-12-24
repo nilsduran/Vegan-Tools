@@ -6,7 +6,8 @@
 
 import { GoogleGenAI } from "@google/genai";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
-import { recordGeminiCall } from "./usage-counters.js";
+import { generateOnce } from "./gemini.js";
+import { SEARCH_MODELS } from "./gemini-models.js";
 
 export interface RestaurantWebsiteFinder {
   find(
@@ -80,12 +81,6 @@ export class GoogleSearchRestaurantWebsiteFinder
     if (cached && cached.expiresAt > Date.now()) return cached.websiteUrl;
 
     const ai = new GoogleGenAI({ apiKey });
-    const modelsToTry = [
-      process.env.GEMINI_WEBSITE_MODEL,
-      "gemini-3.1-flash-lite",
-      "gemini-3.0-flash",
-      "gemini-2.5-flash",
-    ].filter(Boolean) as string[];
 
     const prompt = `Find the official website and online menu for this restaurant:
 Name: ${restaurant.name}
@@ -100,9 +95,9 @@ Return the official website URL if found, or NONE if no official website exists.
     let responseText: string | undefined;
     let groundedUris: string[] = [];
 
-    for (const model of [...new Set(modelsToTry)]) {
+    for (const model of SEARCH_MODELS) {
       try {
-        const response = await ai.models.generateContent({
+        const response = await generateOnce(ai, "website", {
           model,
           contents: [prompt],
           config: {
@@ -110,7 +105,6 @@ Return the official website URL if found, or NONE if no official website exists.
             temperature: 0,
           },
         });
-        recordGeminiCall("website", response);
         responseText = response.text;
         groundedUris = response.candidates?.flatMap((candidate) =>
           candidate.groundingMetadata?.groundingChunks?.flatMap(

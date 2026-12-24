@@ -41,7 +41,6 @@ import {
   getApproximateLocation,
   getCuratedChanges,
   getCuratedRestaurants,
-  getMenuDraft,
   getRestaurantById,
   getRestaurantMenu,
   resolveRestaurant,
@@ -49,6 +48,7 @@ import {
 } from "../api";
 import { AddRestaurantModal } from "../components/AddRestaurantModal";
 import { MenuEditor } from "../components/MenuEditor";
+import { followMenuDraft } from "../menu-polling";
 import { RestaurantDetailPane, getDietBadge } from "../components/RestaurantDetailPane";
 import { RestaurantMap, getCuisineIcon } from "../components/RestaurantMap";
 import { SearchTypeahead } from "../components/SearchTypeahead";
@@ -650,52 +650,16 @@ export function MenuReaderPage() {
   };
 
   useEffect(() => {
-    if (!draftId || !editToken || !draftStatus || draftStatus !== "processing") return;
-    let pollCount = 0;
-    const maxPolls = 45; // Max 90 seconds before transitioning to manual upload fallback
-
-    const interval = window.setInterval(async () => {
-      pollCount++;
-      if (pollCount > maxPolls) {
-        window.clearInterval(interval);
-        setDraft((prev) =>
-          prev
-            ? {
-                ...prev,
-                status: "failed",
-                error: tx(
-                  "Website analysis took too long. You can upload the menu directly as a photo or PDF.",
-                ),
-              }
-            : undefined,
-        );
-        return;
-      }
-
-      try {
-        const next = await getMenuDraft(draftId, editToken);
-        setDraft(next);
-        if (next.status !== "processing") {
-          window.clearInterval(interval);
-        }
-      } catch {
-        if (pollCount > 3) {
-          window.clearInterval(interval);
-          setDraft((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  status: "failed",
-                  error: tx(
-                    "Could not obtain official menu automatically. You can upload photos or PDF directly.",
-                  ),
-                }
-              : undefined,
-          );
-        }
-      }
-    }, 2_000);
-    return () => window.clearInterval(interval);
+    if (!draft || !editToken || draftStatus !== "processing") return;
+    let cancelled = false;
+    // The person may have closed this menu, or opened another one, in the meantime.
+    const show = (next: MenuDraft) => setDraft((prev) => (prev?.id === next.id ? next : prev));
+    void followMenuDraft(draft, () => cancelled, show).then((finished) => {
+      if (!cancelled) show(finished);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [draftId, draftStatus, editToken]);
 
   // Keep the open menu and the ?menu entry in step: Back (or Forward past it) closes the menu,
@@ -720,55 +684,7 @@ export function MenuReaderPage() {
     }
   }, [menuParamOpen, draft, setSearchParams]);
 
-  if (draft && draft.status === "processing") {
-    return (
-      <div className="page menu-view-page menu-loading-view" style={{ minHeight: "80vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem 1rem", textAlign: "center" }}>
-        <button
-          type="button"
-          className="back-to-search-btn"
-          style={{ position: "absolute", top: "1.5rem", left: "1.5rem" }}
-          onClick={closeMenu}
-        >
-          <ArrowLeft size={16} />
-          <span>{tx("Back to map")}</span>
-        </button>
-        <div style={{ maxWidth: "480px", width: "100%", background: "white", padding: "2.5rem 2rem", borderRadius: "18px", boxShadow: "0 10px 30px rgba(0,0,0,0.08)", border: "1px solid var(--line, #e2e8f0)" }}>
-          <LoaderCircle className="spin" size={48} style={{ color: "var(--green, #047857)", margin: "0 auto 1.5rem" }} />
-          <h2 style={{ fontSize: "1.5rem", fontWeight: 700, margin: "0 0 0.5rem" }}>{draft.restaurantName || selectedRestaurant?.name || tx("Discovering menu...")}</h2>
-          <p style={{ color: "var(--muted, #64748b)", fontSize: "0.95rem", lineHeight: 1.5, margin: "0 0 1.5rem" }}>
-            {tx("Reading official menu and analyzing dishes with artificial intelligence...")}
-          </p>
-          <div style={{ width: "100%", height: "6px", background: "#e2e8f0", borderRadius: "999px", overflow: "hidden", marginBottom: "1.5rem" }}>
-            <div style={{ width: "60%", height: "100%", background: "var(--green, #047857)", borderRadius: "999px", animation: "pulse 1.5s infinite" }} />
-          </div>
-          <button
-            type="button"
-            className="secondary-button"
-            style={{ fontSize: "0.88rem", padding: "0.6rem 1.25rem", margin: "0 auto", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}
-            onClick={() => {
-              const currentRestaurant = selectedRestaurant;
-              resetMenuState();
-              menuEntryPushedRef.current = false;
-              menuClosingRef.current = true;
-              if (currentRestaurant) {
-                handleSelectRestaurant(currentRestaurant, { closingMenu: true });
-              } else {
-                closeMenu();
-              }
-              window.setTimeout(() => {
-                showUploadRef.current();
-              }, 100);
-            }}
-          >
-            <Upload size={15} />
-            <span>{tx("Cancel and upload menu manually")}</span>
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (draft && draft.status === "failed") {
+  if (draft && draft.status === "failed" && draft.sections.length === 0) {
     return (
       <div className="page menu-view-page menu-failed-view" style={{ minHeight: "80vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem 1rem", textAlign: "center" }}>
         <button
@@ -937,7 +853,7 @@ export function MenuReaderPage() {
   }
 
 
-  if (draft && draft.sections && draft.sections.length > 0) {
+  if (draft && (draft.status === "processing" || draft.sections?.length > 0)) {
     return (
       <div className="page menu-view-page">
         <button
@@ -954,7 +870,15 @@ export function MenuReaderPage() {
           onUpdateMenu={(updated) => setDraft(updated)}
           cached={loadedFromCache}
           onEditSources={() => {
-            closeMenu();
+            const currentRestaurant = selectedRestaurant;
+            if (draft.status === "processing" && currentRestaurant) {
+              resetMenuState();
+              menuEntryPushedRef.current = false;
+              menuClosingRef.current = true;
+              handleSelectRestaurant(currentRestaurant, { closingMenu: true });
+            } else {
+              closeMenu();
+            }
             window.setTimeout(() => {
               showUploadRef.current();
             }, 100);

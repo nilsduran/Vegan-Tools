@@ -11,6 +11,9 @@ const fakeCamera = [
   `--use-file-for-fake-video-capture=${fakeCameraVideo}`,
 ];
 
+/** Two sessions testing at once need different ports, or one would test the other's build. */
+const port = process.env.E2E_PORT ?? "4173";
+
 /**
  * End-to-end tests against the production build (vite preview), in a desktop
  * and a mobile profile. The API is mocked per test, so these never call
@@ -26,7 +29,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: "http://localhost:4173",
+    baseURL: `http://localhost:${port}`,
     trace: "retain-on-failure",
     permissions: ["camera"],
     locale: "en-GB",
@@ -42,8 +45,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run preview -w @vegan-tools/web -- --port 4173 --strictPort",
-    url: "http://localhost:4173",
+    command: `npm run preview -w @vegan-tools/web -- --port ${port} --strictPort`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

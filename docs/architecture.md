@@ -127,12 +127,13 @@ Photos, links, product and brand searches, labels and menus share one fallback p
 
 ## ⚙️ 4. Environment Variables Reference
 
+The Gemini models are not configured here: they are chosen in `apps/api/src/gemini-models.ts`. Compare a candidate with `npm run eval:models -- <model>`.
+
 | Variable | Purpose | Example |
 | :--- | :--- | :--- |
 | `GEOAPIFY_API_KEY` | Primary restaurant search and place details | `a1b2c3d4e5f6...` |
 | `GEMINI_API_KEY` | Google GenAI API key for OCR, search grounding, and dish classification | `AIzaSy...` |
-| `GEMINI_MODEL` | Primary LLM for menu extraction and dish analysis | `gemini-3.1-flash-lite` / `gemini-2.5-flash` |
-| `GEMINI_WEBSITE_MODEL` | Model for official website search grounding | `gemini-3.1-flash-lite` |
+| `GEMINI_DAILY_BUDGET_USD` | Most that Gemini may cost per UTC day; then recognition stops until the next day (`gemini-budget.ts`). Empty = no limit. Set it wherever the key belongs to a project with billing | `0.05` |
 | `DEFAULT_RESTAURANT_NEAR` | Default city bias when searching without location | `Barcelona` |
 | `WEB_ORIGIN` | Allowed CORS origins for API requests | `https://vegantools.org,http://localhost:5173` |
 | `VITE_API_URL` | API base URL for the frontend bundle | `https://api.vegantools.org` |
@@ -158,7 +159,7 @@ Photos, links, product and brand searches, labels and menus share one fallback p
 ### Menus & OCR
 - `POST /v1/menus/discover` — Crawl restaurant website to extract HTML menus or PDF links.
 - `POST /v1/menus/analyses` — Start AI extraction of uploaded PDF or image menu files.
-- `GET /v1/menus/analyses/:id` — Poll extraction progress and retrieve structured draft.
+- `GET /v1/menus/analyses/:id` — Poll a menu while it is read: `stage` and the dishes so far; with `seen=N` it answers as soon as there are more than N. Dishes that may be vegan are `unknown` + `checking` until the second review ends.
 - `PATCH /v1/menus/analyses/:id` — Edit dish details, names, prices, or dietary verdicts.
 - `POST /v1/menus/:id/dishes/:dishId/feedback` — Correct a dish, with bilingual polishing: for everyone with `restaurantId` and an account, otherwise only in that copy of the menu.
 - `POST /v1/menus/:id/notes` — Save restaurant community notes (`communityNotes`, `communityNotesCa`).
