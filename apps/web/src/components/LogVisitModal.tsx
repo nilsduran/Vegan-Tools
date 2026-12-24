@@ -6,6 +6,7 @@
  */
 
 import { useState, useRef, useEffect, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { Calendar, Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { deleteVisitLog, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
@@ -210,7 +211,8 @@ export function LogVisitModal({
     }
   };
 
-  return (
+  // Out of the map's panel: its blur filter would trap a fixed dialog inside it, under the header.
+  return createPortal(
     <div ref={dialogRef} tabIndex={-1} className="auth-dialog-backdrop" onClick={close} role="dialog" aria-modal="true" aria-labelledby="log-visit-title">
       <div
         className="auth-dialog-modal log-visit-modal-card"
@@ -509,6 +511,7 @@ export function LogVisitModal({
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
