@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { RestaurantDetailPage } from "./RestaurantDetailPage";
 import { saveVisitLog } from "../utils/diary";
+import { saveCachedRestaurant } from "../utils/restaurantCache";
 import * as authModule from "../auth";
 import * as apiModule from "../api";
 
@@ -202,5 +203,66 @@ describe("RestaurantDetailPage", () => {
 
     expect(await screen.findByText(/Restaurant not found/i)).toBeDefined();
     expect(screen.queryByText("Somewhere Else")).toBeNull();
+  });
+
+  describe("when the API says the venue has closed", () => {
+    beforeEach(() => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(
+        JSON.stringify({ code: "RESTAURANT_CLOSED", message: "This establishment is permanently closed." }),
+        { status: 404 },
+      )));
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const open = () => render(
+      <MemoryRouter initialEntries={["/restaurant/node-777"]}>
+        <Routes>
+          <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    it("says so instead of 'not found', without searching elsewhere", async () => {
+      const search = vi.spyOn(apiModule, "searchRestaurants");
+      open();
+
+      expect(await screen.findByText("This restaurant is permanently closed")).toBeDefined();
+      expect(screen.queryByText(/Restaurant not found/i)).toBeNull();
+      expect(search).not.toHaveBeenCalled();
+    });
+
+    it("does not keep showing the venue the person came from", async () => {
+      render(
+        <MemoryRouter initialEntries={["/restaurant/asante-bcn"]}>
+          <Link to="/restaurant/node-777">next</Link>
+          <Routes>
+            <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      expect(await screen.findByText("Asante")).toBeDefined();
+      fireEvent.click(screen.getByText("next"));
+
+      expect(await screen.findByText("This restaurant is permanently closed")).toBeDefined();
+      expect(screen.queryByText("Asante")).toBeNull();
+    });
+
+    it("warns on the copy this browser had saved", async () => {
+      saveCachedRestaurant({
+        id: "node-777",
+        name: "Closed Since",
+        address: "Carrer Major, 1, Barcelona",
+        latitude: 41.4,
+        longitude: 2.1,
+        mapUrl: "https://www.openstreetmap.org/node/777",
+        provider: "openstreetmap",
+      });
+      open();
+
+      expect(await screen.findByText(/This establishment is permanently closed/)).toBeDefined();
+      expect(screen.getByText("Closed Since")).toBeDefined();
+    });
   });
 });
