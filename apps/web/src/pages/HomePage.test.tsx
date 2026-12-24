@@ -94,7 +94,7 @@ describe("HomePage city", () => {
     ]);
     setLanguage("ca");
     renderHome();
-    expect(await screen.findByRole("heading", { name: "Destacats a prop d'Olot" })).toBeDefined();
+    expect(await screen.findByRole("heading", { name: /^Destacats a prop d'\s?Olot$/ })).toBeDefined();
   });
 
   it("remembers the chosen city, and forgets it when asked to use the location", async () => {

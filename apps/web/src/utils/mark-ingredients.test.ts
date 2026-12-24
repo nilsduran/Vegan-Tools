@@ -13,7 +13,7 @@ describe("markIngredients", () => {
   });
 
   it("marks whole words only, also next to accents", () => {
-    expect(marked("Galletes, mel, caramel, meló", [finding("mel"), finding("llet")])).toEqual(["mel"]);
+    expect(marked("Galletes, mel, caramel, meló, llet", [finding("mel"), finding("llet")])).toEqual(["mel", "llet"]);
   });
 
   it.each([
