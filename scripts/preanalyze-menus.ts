@@ -25,6 +25,7 @@ import { execSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { config } from "dotenv";
+import { SEARCH_MODELS } from "../apps/api/src/gemini-models.ts";
 import { createOpenChecker, QuotaExhaustedError, type OpenCheck } from "./support/open-check.ts";
 import { dropDuplicates, rankPlaces, type OsmPlace, type Priorities, type Ranked } from "./support/menu-priority.ts";
 
@@ -205,8 +206,7 @@ const closedByGemini: Array<{ name: string; evidence: string; sources: string[] 
 if (flag("check-open")) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) throw new Error("--check-open needs GEMINI_API_KEY (in .env).");
-  const models = [process.env.GEMINI_WEBSITE_MODEL, "gemini-3.1-flash-lite", "gemini-2.5-flash"].filter((model): model is string => Boolean(model));
-  const check = createOpenChecker(apiKey, models);
+  const check = createOpenChecker(apiKey, SEARCH_MODELS);
   const cacheFile = option("open-cache");
   const known: Record<string, OpenCheck> = cacheFile && existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, "utf8")) : {};
   const today = new Date().toISOString().slice(0, 10);

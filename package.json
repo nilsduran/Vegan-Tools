@@ -27,6 +27,7 @@
     "explore": "node scripts/explore.mjs",
     "eval:scan": "tsx scripts/eval-scan.ts",
     "eval:menus": "tsx scripts/eval-menu-links.ts",
+    "eval:models": "tsx scripts/eval-models.ts",
     "preanalyze:menus": "tsx scripts/preanalyze-menus.ts",
     "try:product": "tsx scripts/try-product.ts",
     "test:coverage": "tsx scripts/benchmark-restaurant-coverage.ts",

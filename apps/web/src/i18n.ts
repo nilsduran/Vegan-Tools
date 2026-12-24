@@ -148,6 +148,14 @@ export const caPhrases = {
   "Photos or a PDF": "Fotos o un PDF",
   "Photos or a PDF, up to 8 files": "Fotos o un PDF",
   "Photos are read in this order.": "Les fotos es llegeixen en aquest ordre.",
+  "Looking for the menu…": "Buscant la carta…",
+  "Reading the dishes…": "Llegint els plats…",
+  "Checking the vegan dishes…": "Comprovant els plats vegans…",
+  "Being checked": "S'està comprovant",
+  "Not checked": "Sense comprovar",
+  "The reading stopped halfway.": "La lectura s'ha tallat a mig fer.",
+  "Dishes are missing, and the vegan ones could not be checked.": "Falten plats, i els vegans no s'han pogut comprovar.",
+  "Upload the menu": "Puja la carta",
   "Extracting dishes…": "S'estan extraient els plats de la carta…",
   "Cancel analysis": "Cancel·la l'anàlisi",
   "Is this vegan?": "Això és vegà?",
@@ -181,6 +189,8 @@ export const caPhrases = {
     "No es pot accedir a la càmera. Introdueix el codi de barres a continuació.",
   "Automatic recognition is busy right now. Try again in a minute.":
     "El reconeixement automàtic està saturat ara mateix. Torna-ho a provar d'aquí a un minut.",
+  "Automatic recognition has reached today's limit. Try again tomorrow.":
+    "El reconeixement automàtic ha arribat al límit d'avui. Torna-ho a provar demà.",
   "This link could not be checked.": "No s'ha pogut comprovar aquest enllaç.",
   "The photo could not be recognised.": "No s'ha pogut reconèixer la foto.",
   "The camera opened but sends no picture. Close other apps using it and retry, or take a photo.":
@@ -1189,7 +1199,6 @@ export const caPhrases = {
   "Website analysis took too long. You can upload the menu directly as a photo or PDF.": "L'anàlisi del web ha trigat massa. Pots pujar la carta directament en foto o PDF.",
   "Could not obtain official menu automatically. You can upload photos or PDF directly.": "No s'ha pogut obtenir la carta oficial automàticament. Pots pujar-ne fotos o el PDF directament.",
   "Discovering menu...": "Descobrint la carta...",
-  "Reading official menu and analyzing dishes with artificial intelligence...": "Llegint la carta oficial i analitzant els plats amb intel·ligència artificial...",
   "Cancel and upload menu manually": "Cancel·la i puja la carta manualment",
   "Or enter website or direct link to menu (PDF/web):": "O indica el web o l'enllaç directe a la carta (PDF/web):",
   "This establishment is permanently closed.": "Aquest establiment està tancat permanentment.",
