@@ -35,7 +35,7 @@ import { VerdictBadge, VerdictReason } from "../components/VerdictBadge";
 import { t, tx, useLanguage } from "../i18n";
 import { useAnnouncement } from "../utils/announce";
 import { useDocumentHead } from "../utils/seo";
-import { verdictAnnouncement, verdictLabel } from "../utils/verdict";
+import { reasonUnderBand, verdictAnnouncement, verdictLabel } from "../utils/verdict";
 import {
   localizeGeneratedText,
   localizeIngredientName,
@@ -211,7 +211,7 @@ export function ProductScannerPage() {
     announcement = [
       lookup.data.productName,
       verdictAnnouncement(productVerdict.verdict, productContext),
-      productVerdict.testsOnAnimals ? productVerdict.reason : localizeGeneratedText(lookup.data.reason, language),
+      productVerdict.testsOnAnimals ? productVerdict.reason : reasonUnderBand(lookup.data.reason, language),
     ].filter(Boolean).join(". ");
   } else if (photoScan.isPending) {
     announcement = tx("Recognising the photo…");
@@ -595,7 +595,7 @@ export function ProductScannerPage() {
                 <BrandVerdictPending />
               ) : (
                 <VerdictReason verdict={productVerdict.verdict} context={productContext}>
-                  {productVerdict.testsOnAnimals ? productVerdict.reason : localizeGeneratedText(lookup.data.reason, language)}
+                  {productVerdict.testsOnAnimals ? productVerdict.reason : reasonUnderBand(lookup.data.reason, language)}
                 </VerdictReason>
               )}
               <FlaggedIngredientChips findings={lookup.data.findings} language={language} />

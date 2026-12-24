@@ -7,13 +7,12 @@
 
 import type { ScanSubject, UniversalScanResult } from "@vegan-tools/domain";
 import { tx, useLanguage } from "../i18n";
-import { localizeGeneratedText } from "../generated-i18n";
 import { BrandCrueltyFree, BrandVerdictPending, useCosmeticVerdict } from "./BrandCrueltyFree";
 import { EvidenceNote } from "./EvidenceNote";
 import { IngredientFindings } from "./IngredientFindings";
 import { VerdictBadge, VerdictReason } from "./VerdictBadge";
 import { useAnnouncement } from "../utils/announce";
-import { verdictAnnouncement } from "../utils/verdict";
+import { reasonUnderBand, verdictAnnouncement } from "../utils/verdict";
 
 const SUBJECT_LABELS: Record<ScanSubject, string> = {
   ingredient_label: "Ingredient label",
@@ -37,7 +36,7 @@ export function UniversalResult({ result }: { result: UniversalScanResult }) {
   const cosmeticBrand = result.subject === "cosmetic" ? result.brand : undefined;
   const combined = useCosmeticVerdict(result.verdict, result.reason, cosmeticBrand);
   const context = isDietarySubject(result.subject) ? "diet" : "general";
-  const reason = fromRules && !combined.testsOnAnimals ? localizeGeneratedText(combined.reason, language) : combined.reason;
+  const reason = fromRules && !combined.testsOnAnimals ? reasonUnderBand(combined.reason, language) : combined.reason;
   useAnnouncement(
     combined.waiting
       ? undefined
