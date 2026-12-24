@@ -14,7 +14,7 @@ import {
 import { deleteRestaurantReview, getRestaurantReviews } from "../api";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
-import { getLogsForRestaurant } from "../utils/diary";
+import { getLogsForRestaurant, syncUserDiaryFromCloud, type RestaurantVisitLog } from "../utils/diary";
 import { AuthDialog } from "./AuthDialog";
 import { LeafRating } from "./LeafRating";
 import { LogVisitModal } from "./LogVisitModal";
@@ -25,6 +25,9 @@ interface RestaurantReviewsProps {
   /** Dishes of its menu, to suggest them in the visit. */
   menuDishes?: string[];
 }
+
+/** What the edit button waits for the visits of other devices before it opens with those of this one. */
+const DIARY_WAIT_MS = 2_000;
 
 /** One per place: on the map the panel stays when the place changes, and a review must not follow it. */
 export function RestaurantReviews(props: RestaurantReviewsProps) {
@@ -46,6 +49,8 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   /** The leaves just tapped, for the dialog to start from. */
   const [tappedRating, setTappedRating] = useState<number>();
+  const [editedVisit, setEditedVisit] = useState<RestaurantVisitLog>();
+  const [isFindingVisit, setIsFindingVisit] = useState(false);
 
   const fetchReviews = async () => {
     try {
@@ -72,13 +77,28 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
     : undefined;
   const currentReview = unsentReview ?? myReview;
 
-  const handleOpenReviewForm = (rating?: number) => {
+  const handleOpenReviewForm = (rating?: number, visit?: RestaurantVisitLog) => {
     setTappedRating(rating);
+    setEditedVisit(visit);
     if (!user || !token) {
       setShowAuthModal(true);
     } else {
       setIsFormOpen(true);
     }
+  };
+
+  /** Opens the last visit, so that a correction does not log one that did not happen. */
+  const handleEditLastVisit = async () => {
+    if (!user) return;
+    setIsFindingVisit(true);
+    await Promise.race([
+      syncUserDiaryFromCloud(user.id, token),
+      new Promise((resolve) => setTimeout(resolve, DIARY_WAIT_MS)),
+    ]);
+    setIsFindingVisit(false);
+    const day = (visit: RestaurantVisitLog) => visit.visitDate ?? visit.createdAt;
+    const [lastVisit] = getLogsForRestaurant(restaurant.id, user.id).sort((a, b) => day(b).localeCompare(day(a)));
+    handleOpenReviewForm(undefined, lastVisit);
   };
 
   const handleDeleteReview = async () => {
@@ -169,7 +189,7 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
           <LeafRating
             value={myReview ? myReview.leavesScore : 0}
             interactive
-            onChange={handleOpenReviewForm}
+            onChange={(rating) => handleOpenReviewForm(rating)}
             size={26}
             ariaLabel={tx("Leaf rating")}
           />
@@ -179,7 +199,8 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
           <button
             type="button"
             className="add-review-trigger-btn secondary-button"
-            onClick={() => handleOpenReviewForm()}
+            onClick={() => (myReview ? void handleEditLastVisit() : handleOpenReviewForm())}
+            disabled={isFindingVisit}
             style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", padding: "0.5rem 1.1rem", fontSize: "0.88rem", fontWeight: 700 }}
           >
             <Edit2 size={15} aria-hidden="true" />
@@ -318,6 +339,7 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
       {isFormOpen && (
         <LogVisitModal
           restaurant={restaurant}
+          initialLog={editedVisit}
           initialRating={tappedRating ?? currentReview?.leavesScore}
           initialNotes={currentReview?.comment}
           menuDishes={menuDishes}

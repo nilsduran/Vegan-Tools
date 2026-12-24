@@ -2162,10 +2162,13 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
+  margin-left: auto;
 }
 
 .log-visit-actions-bar {
   display: flex;
+  /* Deleting goes to a line of its own, below, when the three buttons do not fit. */
+  flex-wrap: wrap-reverse;
   align-items: center;
   justify-content: space-between;
   margin-top: 0.75rem;
@@ -2174,6 +2177,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 
 .log-visit-delete-btn {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 0.35rem;
   background: none;

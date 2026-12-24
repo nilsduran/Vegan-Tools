@@ -225,7 +225,7 @@ export function LogVisitModal({
       >
         <div className="auth-dialog-header">
           <div>
-            <h2 id="log-visit-title" className="auth-dialog-title">{tx("Log a restaurant visit & review")}</h2>
+            <h2 id="log-visit-title" className="auth-dialog-title">{initialLog ? tx("Edit review & visit log") : tx("Log a restaurant visit & review")}</h2>
             <p className="auth-dialog-subtitle">{restaurant.name}</p>
           </div>
           <button
@@ -473,7 +473,7 @@ export function LogVisitModal({
 
             {/* Form Actions */}
             <div className="log-visit-actions-bar">
-              {initialLog ? (
+              {initialLog && (
                 <button
                   type="button"
                   className="log-visit-delete-btn"
@@ -483,8 +483,6 @@ export function LogVisitModal({
                   <Trash2 size={16} aria-hidden="true" />
                   <span>{tx("Delete visit")}</span>
                 </button>
-              ) : (
-                <div />
               )}
 
               <div className="log-visit-actions">

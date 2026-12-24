@@ -7,6 +7,7 @@ import * as authModule from "../auth";
 import { setLanguage } from "../i18n";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 import * as api from "../api";
+import * as diary from "../utils/diary";
 import { saveVisitLog } from "../utils/diary";
 
 const mockRestaurant: RestaurantCandidate = {
@@ -145,6 +146,10 @@ describe("RestaurantReviews Component", () => {
         user: { id: "user-1", username: "nils", name: "@nils" },
         token: "token",
       } as ReturnType<typeof authModule.useAuth>);
+      vi.spyOn(api, "fetchUserVisits").mockResolvedValue([]);
+      vi.spyOn(api, "saveUserVisitApi").mockImplementation((log) =>
+        Promise.resolve(log as Awaited<ReturnType<typeof api.saveUserVisitApi>>),
+      );
     });
 
     afterEach(() => {
@@ -166,11 +171,43 @@ describe("RestaurantReviews Component", () => {
       expect(dialogNotes()).toBe("Molt bo");
     });
 
-    it("starts from the review when it is edited with the button", async () => {
-      await open([mine]);
+    const edit = async () => {
       fireEvent.click(screen.getByRole("button", { name: /Edita la ressenya/ }));
+      await screen.findByRole("dialog");
+    };
+    const visit = { userId: "user-1", restaurantId: mockRestaurant.id, restaurantName: mockRestaurant.name };
+
+    it("starts from the review when it is edited and there is no visit", async () => {
+      await open([mine]);
+      await edit();
       expect(dialogRating()).toBe("3");
       expect(dialogNotes()).toBe("Molt bo");
+    });
+
+    it("edits the last visit instead of logging one for today", async () => {
+      vi.spyOn(diary, "sendVisit").mockResolvedValue(true);
+      saveVisitLog({ ...visit, visitDate: "2026-11-02", rating: 5, notes: "La primera" });
+      const last = saveVisitLog({ ...visit, visitDate: "2026-12-01", rating: 3, notes: "Molt bo", dishesTried: ["Hummus"] });
+      await open([mine]);
+      await edit();
+      expect(screen.getByLabelText<HTMLInputElement>("Data de la visita").value).toBe("2026-12-01");
+      expect(screen.getByText("Hummus")).toBeDefined();
+
+      fireEvent.change(screen.getByLabelText("Notes i ressenya"), { target: { value: "Molt bo!" } });
+      fireEvent.click(screen.getByRole("button", { name: /Desa la visita/ }));
+      const saved = diary.getDiaryLogs("user-1");
+      expect(saved).toHaveLength(2);
+      expect(saved[0]).toMatchObject({ id: last.id, visitDate: "2026-12-01", notes: "Molt bo!", dishesTried: ["Hummus"] });
+    });
+
+    it("finds the last visit when it was logged on another device", async () => {
+      vi.spyOn(api, "fetchUserVisits").mockResolvedValue([
+        { ...visit, id: crypto.randomUUID(), visitDate: "2026-12-20", rating: 4, notes: "Des del mòbil", dishesTried: [], createdAt: "2026-12-20T10:00:00Z", updatedAt: "2026-12-20T10:00:00Z" },
+      ]);
+      await open([mine]);
+      await edit();
+      expect(screen.getByLabelText<HTMLInputElement>("Data de la visita").value).toBe("2026-12-20");
+      expect(dialogNotes()).toBe("Des del mòbil");
     });
 
     it("fills in the review if it arrives with the dialog already open", async () => {
@@ -186,16 +223,11 @@ describe("RestaurantReviews Component", () => {
     });
 
     it("starts from the review that is still waiting to be sent", async () => {
-      saveVisitLog({
-        userId: "user-1",
-        restaurantId: mockRestaurant.id,
-        restaurantName: mockRestaurant.name,
-        rating: 2,
-        review: { leavesScore: 2, comment: "Encara no enviada", userName: "nils" },
-      });
-      await open([mine]);
-      fireEvent.click(screen.getByRole("button", { name: /Edita la ressenya/ }));
-      expect(dialogRating()).toBe("2");
+      const review = { leavesScore: 2, comment: "Encara no enviada", userName: "nils" };
+      saveVisitLog({ ...visit, rating: 2, review });
+      const container = await open([mine]);
+      fireEvent.click(container.querySelector(".reviews-center-leaves [data-testid=leaf-slot-4]")!);
+      expect(dialogRating()).toBe("5");
       expect(dialogNotes()).toBe("Encara no enviada");
     });
 
