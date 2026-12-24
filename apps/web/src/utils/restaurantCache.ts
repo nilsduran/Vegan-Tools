@@ -11,13 +11,21 @@ import type { RestaurantCandidate } from "@vegan-tools/domain";
 const RESTAURANT_CACHE_KEY = "vegan-tools-restaurant-cache";
 const MAX_CACHED_ITEMS = 100;
 
+/** The map link of a favourite that is only known from the diary. No provider returns it. */
+export const UNKNOWN_PLACE_MAP_URL = "https://www.openstreetmap.org";
+
 export function getCachedRestaurantsMap(): Record<string, RestaurantCandidate> {
   if (typeof window === "undefined" || !window.localStorage) return {};
   try {
     const raw = localStorage.getItem(RESTAURANT_CACHE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, RestaurantCandidate>;
-    return typeof parsed === "object" && parsed !== null ? parsed : {};
+    if (typeof parsed !== "object" || parsed === null) return {};
+    // Until December 2026 these were saved, here and in the account, as vegan without any proof.
+    for (const place of Object.values(parsed)) {
+      if (place?.mapUrl === UNKNOWN_PLACE_MAP_URL) delete place.isVegan;
+    }
+    return parsed;
   } catch {
     return {};
   }
