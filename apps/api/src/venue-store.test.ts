@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MemoryVenueStore } from "./venue-store.js";
+import { MemoryVenueStore, SupabaseVenueStore } from "./venue-store.js";
 
 describe("VenueStore (System of Record & Tombstones)", () => {
   it("initializes with known featured restaurants and excludes tombstones", async () => {
@@ -52,6 +52,15 @@ describe("VenueStore (System of Record & Tombstones)", () => {
     ).rejects.toThrow(/Cannot modify or resurrect permanently closed venue/);
   });
 
+  it("needs two different people to close a venue", async () => {
+    const store = new MemoryVenueStore();
+    expect(await store.reportVenueClosed("asante-bcn", "ana", "closed")).toEqual({ closed: false });
+    expect(await store.reportVenueClosed("asante-bcn", "ana", "closed")).toEqual({ closed: false });
+    expect(await store.getVenue("asante-bcn")).toBeDefined();
+    expect(await store.reportVenueClosed("asante-bcn", "biel", "closed")).toEqual({ closed: true });
+    expect(await store.isTombstone("asante-bcn")).toBe(true);
+  });
+
   it("searches active venues by query and excludes closed ones", async () => {
     const store = new MemoryVenueStore();
     const results = await store.searchVenues({ query: "Vrutal" });
@@ -60,5 +69,37 @@ describe("VenueStore (System of Record & Tombstones)", () => {
 
     const closedResults = await store.searchVenues({ query: "Rasoterra" });
     expect(closedResults).toHaveLength(0);
+  });
+
+  it("never features a place that is not 100 % vegan, whatever the database says", async () => {
+    const saved: Array<Record<string, unknown>> = [];
+    const rowFor = (id: string) => ({
+      id, name: id, is_featured: true, status: "verified_active", latitude: 41.4, longitude: 2.1,
+      classification: id === "vegan" ? "100_percent_vegan" : id,
+    });
+    const client = {
+      from: () => {
+        let id = "";
+        const query = {
+          select: () => query,
+          neq: () => query,
+          eq: (column: string, value: string) => { if (column === "id") id = value; return query; },
+          // The tombstone lookup filters by status; none of these places is closed.
+          maybeSingle: async () => ({ data: id ? rowFor(id) : null, error: null }),
+          upsert: async (row: Record<string, unknown>) => { saved.push(row); return { error: null }; },
+          insert: async () => ({ error: null }),
+        };
+        return query;
+      },
+    };
+    const store = new SupabaseVenueStore(client as never);
+    expect((await store.getVenue("vegan"))?.isFeatured).toBe(true);
+    expect((await store.getVenue("vegetarian"))?.isFeatured).toBe(false);
+    expect((await store.getVenue("veg_friendly"))?.isFeatured).toBe(false);
+
+    store.isTombstone = async () => false;
+    const place = (await store.getVenue("vegetarian"))!;
+    await store.saveVenue({ ...place, isFeatured: true }, "someone", "EDIT");
+    expect(saved[0]?.is_featured).toBe(false);
   });
 });
