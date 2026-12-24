@@ -17,7 +17,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Fora el botó «Valora o apunta una visita»**, que la maqueta no té: s'hi entra tocant les fulles. **(deduït)** De passada, qui toca una fulla publica una ressenya; abans, amb el botó, es podia apuntar una visita sense puntuar-la, i el diari hi posava un 4,5 que ningú havia triat.
 - **On la maqueta i una decisió anterior no coincideixen, guanya la decisió**: el diàleg de visita no demana fotos, i els plats i les etiquetes continuen plegats. **(deduït)**
 - **Es pot treure la data d'una visita** amb una creu al costat, en lloc de la casella que hi havia. **(deduït)**
-- **Cada puntuació té una paraula** (Fluix, Regular, Bo, Molt bo, Excel·lent). «Molt bo» és de la maqueta; les altres són una proposta. **(deduït)**
+- **Sota les fulles no hi ha cap text** que digui quantes n'has triat ni què volen dir, encara que la maqueta en tingués. **(Nils)**
 
 ---
 

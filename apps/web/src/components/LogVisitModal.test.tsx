@@ -147,11 +147,6 @@ describe("LogVisitModal", () => {
     expect(dish.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("says in words how good the rating is", () => {
-    render(<LogVisitModal restaurant={sampleRestaurant} initialRating={4.5} isOpen onClose={vi.fn()} />);
-    expect(screen.getByText("4.5 leaves · Very good")).toBeDefined();
-  });
-
   it("does not ask for photos, and keeps those of a visit from before, its notes and its dishes", () => {
     vi.spyOn(diaryModule, "sendVisit").mockResolvedValue(true);
     const photos = ["data:image/png;base64,AA"];

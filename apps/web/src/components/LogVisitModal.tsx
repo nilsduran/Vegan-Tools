@@ -15,11 +15,7 @@ import { useLifestyle } from "../lifestyle";
 import { useDialog } from "../utils/dialog";
 import { LeafRating } from "./LeafRating";
 import { CATEGORY_FILTERS } from "./FilterPills";
-import { formatRating } from "../utils/rating";
 import "./LogVisitModal.css";
-
-/** What each whole leaf means, from one to five. */
-const RATING_WORDS = ["Poor", "Fair", "Good", "Very good", "Excellent"];
 
 /** Dishes of the menu offered to tap. The rest can be typed. */
 const SUGGESTED_DISHES = 8;
@@ -270,11 +266,6 @@ export function LogVisitModal({
                   emptyColor="var(--on-green-soft)"
                   ariaLabel={tx("Rating")}
                 />
-                <p className="visit-rating">
-                  {rating > 0
-                    ? `${rating % 1 ? formatRating(rating, language) : rating} ${rating === 1 ? tx("leaf") : tx("leaves")} · ${tx(RATING_WORDS[Math.max(1, Math.floor(rating)) - 1]!)}`
-                    : tx("Tap leaves to rate")}
-                </p>
               </div>
 
               <div className="visit-date">

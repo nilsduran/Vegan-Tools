@@ -595,12 +595,6 @@ export const caPhrases = {
   "Is anything wrong here?": "Hi ha res que no quadri?",
   "Correct the details": "Corregeix la fitxa",
   "Edit visit": "Edita la visita",
-  "leaf": "fulla",
-  "Poor": "Fluix",
-  "Fair": "Regular",
-  "Good": "Bo",
-  "Very good": "Molt bo",
-  "Excellent": "Excel·lent",
   "Remove the date": "Treu la data",
   "What did you eat?": "Què has menjat?",
   "Another dish": "Un altre plat",
@@ -1210,7 +1204,6 @@ export const caPhrases = {
   // Lists & Visits
   "Create": "Crear",
   "Rating": "Puntuació",
-  "Tap leaves to rate": "Toca les fulles per valorar",
   "Remove": "Elimina",
   // Favourites & Profile
   "Favourite restaurants": "Restaurants preferits",
