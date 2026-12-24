@@ -10,6 +10,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — Les tasques passen a issues de GitHub
+
+- **Les issues són l'única llista de feina**; `docs/roadmap.md` es queda amb objectius i fases. En Nils ha vist la llista i ha aprovat publicar-la: 39 issues, de la 40 a la 78. **(Nils)** El context es perdia entre xats en paral·lel.
+- **Quatre etiquetes**: `ara`, `després`, `aparcat` i `en curs`. **(Nils)** El nivell (1–4) va al text, i les idees llunyanes queden en una llista curta al roadmap. **(deduït)**
+- **`npm run feina` ja no té una llista pròpia.** Una issue està agafada quan una branca porta el seu número; els fitxers que toca cadascú surten de git, i no de zones escrites a mà. Substitueix el tauler del 22-12-2026. **(Nils; els detalls, deduïts)** Llegeix les issues per l'API pública, sense clau: `gh` trigava de 5 a 45 s amb l'ordinador carregat, i el ganxo d'inici en té 15. El límit són 60 consultes per hora.
+- **Cap vulnerabilitat sense corregir en una issue**: el repositori és públic. **(Nils)**
+- **Els agents pregunten abans d'obrir una issue per una idea seva**, perquè la llista no s'ompli de feina que ningú ha demanat. **(deduït)**
+- **Surten de la llista**: el pla per si Supabase es pausa (és a l'entrada del 16-11-2026), la mida de les icones de navegació (refeta el 22-12-2026) i la finestra del ping de Render. **(deduït)**
+
+---
+
 ## 2026-12-24 — Un idioma que no sabem llegir no és «Probablement vegà»
 
 - **Problema**: una etiqueta fotografiada en portuguès amb «queijo, ovo, leite» sortia «Probablement vegà», i una d'alemanya amb «Eier» també. La IA només transcriu les etiquetes; el veredicte és de les regles, que no coneixien aquestes paraules. **(comprovat al codi; va sortir d'una pregunta d'en Nils sobre els idiomes)**
@@ -81,7 +92,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Classificador `2026.12.2`**: les paraules de carta en català i castellà són en una llista escrita a mà (`menu-terms.ts`), perquè el lèxic d'Open Food Facts descriu productes envasats. Un plat que només a vegades porta ingredients animals (croquetes, canelons) surt com a dubtós, mai «no vegà». Les paraules que xoquen amb una altra llengua («be», «raps») només compten amb context.
 - **Accessibilitat: tot diàleg nou fa servir `useDialog`** (`utils/dialog.ts`: el focus hi entra i no en surt, Escape el tanca i el focus torna on era), i un resultat que surt lluny del focus es llegeix amb `useAnnouncement`. Falta `EditRestaurantModal`, que altres branques estan canviant.
 - **`e2e/accessibility.spec.ts` falla si apareix un problema nou** (axe, tema clar i perfil mòbil). Porta una llista de 7 errors acceptats que només es pot escurçar. Axe no ho veu tot: que la llista de resultats no es pot obrir amb el teclat va sortir recorrent la pàgina amb el tabulador, no de l'eina.
-- **Pendent d'en Nils: els canvis d'accessibilitat que es veuen** (grisos i verds més foscos, botons de 24 px com a mínim, enllaç per saltar al contingut) i el tema fosc, que té textos gairebé invisibles. Vegeu el punt d'accessibilitat del roadmap.
+- **Pendent d'en Nils: els canvis d'accessibilitat que es veuen** (grisos i verds més foscos, botons de 24 px com a mínim, enllaç per saltar al contingut) i el tema fosc, que té textos gairebé invisibles. Vegeu les issues [#48](https://github.com/nilsduran/Vegan-Tools/issues/48) i [#49](https://github.com/nilsduran/Vegan-Tools/issues/49).
 
 ---
 
@@ -119,7 +130,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **A l'inici (portada i mapa sense cerca) només surten els destacats**, amb un màxim de 20 per ciutat a les grans. Substitueix el límit de 10. **(Nils)** Per això els 5 locals de Barcelona i els 6 de Copenhaguen que ja eren al catàleg passen a destacats. **(deduït)**
 - **Tots els destacats han de tenir imatge.** **(Nils)** Ho comproven un test i `audit:pins`.
 - **L'anell daurat del pin es manté**: vol dir «destacat», i al principi el porten tots. Un pin verd sense anell és un local vegà trobat en cercar. **(deduït)**
-- **Ampliar el catàleg, també amb locals no 100 % vegans**, va al roadmap i no es fa ara. **(Nils)**
+- **Ampliar el catàleg, també amb locals no 100 % vegans**, és a la issue [#45](https://github.com/nilsduran/Vegan-Tools/issues/45) i no es fa ara. **(Nils)**
 - **Disseny**: de quatre propostes (A Afinat, B Parada de mercat, C Etiqueta, D Cartell), en Nils prefereix l'A, amb marge per explorar-la. De les quatre variants de l'A (Lletra, Color, Forma, Fotografia), les que més li agraden són Lletra i Fotografia, amb més pes de Lletra. **(Nils)**
 - **De les combinacions, la preferida és «Mana la lletra»**, sobretot l'inici del mòbil. Condicions: títols més petits; pins amb icona, mai amb fotos de plats; la carta plat per plat, més semblant a les propostes anteriors que al quadrat de color; i «Comprendre el veganisme» en poc espai vertical. **(Nils)**
 - **Segona volta**: la carta va amb targetes; «Comprendre el veganisme» és només un títol que porta a la pàgina; els destacats són daurats i prou, sense estrella. **(Nils)** Si els destacats són daurats, els pins vegetarians no poden ser ambre. **(deduït)** Les icones de cuina es revisen (emojis, de línia o pròpies): per decidir.

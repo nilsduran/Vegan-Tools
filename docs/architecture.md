@@ -292,7 +292,7 @@ JavaScript downloaded per route (gzip) is the hard gate, because it is determini
 | `/resources` | 290 kB | 200 kB |
 | `/map` | 700 kB | 665 kB (MapLibre is ~290 kB of it) |
 
-Raising a budget is allowed, in the same change that needs it, with the reason in the commit message. Measures below target are in the roadmap.
+Raising a budget is allowed, in the same change that needs it, with the reason in the commit message. Measures below target have a GitHub issue.
 
 Not covered yet: Render cold starts (about a minute after 15 idle minutes on the free plan) and menu analysis with Gemini, which depends on the restaurant's website and is not run in CI to avoid spending quota.
 
