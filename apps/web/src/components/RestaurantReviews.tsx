@@ -21,11 +21,11 @@ import { CATEGORY_FILTERS } from "./FilterPills";
 
 interface RestaurantReviewsProps {
   restaurant: RestaurantCandidate;
-  onOpenLogModal?: () => void;
-  reviewUpdateTrigger?: number;
+  /** Dishes of its menu, to suggest them in the visit. */
+  menuDishes?: string[];
 }
 
-export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrigger }: RestaurantReviewsProps) {
+export function RestaurantReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
   const language = useLanguage();
   const { user, token } = useAuth();
 
@@ -38,6 +38,8 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
   const [loading, setLoading] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  /** The leaves just tapped, for the dialog to start from. */
+  const [tappedRating, setTappedRating] = useState<number>();
 
   const fetchReviews = async () => {
     try {
@@ -54,15 +56,13 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
 
   useEffect(() => {
     void fetchReviews();
-  }, [restaurant.id, reviewUpdateTrigger]);
+  }, [restaurant.id]);
 
   const myReview = user ? reviews.find((r) => r.userId === user.id) : undefined;
 
-  const handleOpenReviewForm = () => {
-    // The page that owns the visit log also handles signing in.
-    if (onOpenLogModal) {
-      onOpenLogModal();
-    } else if (!user || !token) {
+  const handleOpenReviewForm = (rating?: number) => {
+    setTappedRating(rating);
+    if (!user || !token) {
       setShowAuthModal(true);
     } else {
       setIsFormOpen(true);
@@ -157,7 +157,7 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
           <LeafRating
             value={myReview ? myReview.leavesScore : 0}
             interactive
-            onChange={() => handleOpenReviewForm()}
+            onChange={handleOpenReviewForm}
             size={26}
             ariaLabel={tx("Leaf rating")}
           />
@@ -167,7 +167,7 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
           <button
             type="button"
             className="add-review-trigger-btn secondary-button"
-            onClick={handleOpenReviewForm}
+            onClick={() => handleOpenReviewForm()}
             style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", padding: "0.5rem 1.1rem", fontSize: "0.88rem", fontWeight: 700 }}
           >
             <Edit2 size={15} aria-hidden="true" />
@@ -303,10 +303,13 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
         )}
       </div>
 
-      {/* Internal LogVisitModal fallback if not managed by parent */}
       {isFormOpen && (
         <LogVisitModal
           restaurant={restaurant}
+          // There is one review per place, and this one replaces it: it starts from what it says now.
+          initialRating={tappedRating ?? myReview?.leavesScore}
+          initialNotes={myReview?.comment}
+          menuDishes={menuDishes}
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}
           onSaved={() => {
@@ -322,11 +325,7 @@ export function RestaurantReviews({ restaurant, onOpenLogModal, reviewUpdateTrig
         onClose={() => setShowAuthModal(false)}
         onSuccess={() => {
           setShowAuthModal(false);
-          if (onOpenLogModal) {
-            onOpenLogModal();
-          } else {
-            setIsFormOpen(true);
-          }
+          setIsFormOpen(true);
         }}
       />
     </section>

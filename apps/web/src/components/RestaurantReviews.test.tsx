@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { RestaurantReviews } from "./RestaurantReviews";
 import { AuthProvider } from "../auth";
+import * as authModule from "../auth";
 import { setLanguage } from "../i18n";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 import * as api from "../api";
@@ -115,6 +116,55 @@ describe("RestaurantReviews Component", () => {
     // Modal should now be open in Catalan
     expect(screen.getByRole("dialog", { name: /Inicia sessió per valorar/i })).toBeDefined();
     expect(screen.getByRole("button", { name: /Continua amb Google/i })).toBeDefined();
+  });
+
+  describe("starting a review", () => {
+    const stats = { averageLeaves: 3, totalReviews: 1, distribution: { 1: 0, 2: 0, 3: 1, 4: 0, 5: 0 } };
+    const mine = {
+      id: "rev-1",
+      restaurantId: mockRestaurant.id,
+      userId: "user-1",
+      userName: "@nils",
+      leavesScore: 3,
+      comment: "Molt bo",
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    };
+    const open = async (reviews: (typeof mine)[]) => {
+      vi.spyOn(authModule, "useAuth").mockReturnValue({
+        user: { id: "user-1", username: "nils", name: "@nils" },
+        token: "token",
+      } as ReturnType<typeof authModule.useAuth>);
+      vi.spyOn(api, "getRestaurantReviews").mockResolvedValue({ reviews, stats });
+      const { container } = render(<RestaurantReviews restaurant={mockRestaurant} />);
+      if (reviews.length > 0) await screen.findByText("Molt bo");
+      return container;
+    };
+    const dialogRating = () => screen.getByRole("slider", { name: "Puntuació" }).getAttribute("aria-valuenow");
+    const dialogNotes = () => (screen.getByLabelText("Notes i ressenya") as HTMLTextAreaElement).value;
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it("keeps the leaves that were tapped", async () => {
+      const container = await open([]);
+      fireEvent.click(container.querySelector(".reviews-center-leaves [data-testid=leaf-slot-3]")!);
+      expect(dialogRating()).toBe("4");
+      expect(dialogNotes()).toBe("");
+    });
+
+    it("keeps the text of the review it will replace", async () => {
+      const container = await open([mine]);
+      fireEvent.click(container.querySelector(".reviews-center-leaves [data-testid=leaf-slot-4]")!);
+      expect(dialogRating()).toBe("5");
+      expect(dialogNotes()).toBe("Molt bo");
+    });
+
+    it("starts from the review when it is edited with the button", async () => {
+      await open([mine]);
+      fireEvent.click(screen.getByRole("button", { name: /Edita la ressenya/ }));
+      expect(dialogRating()).toBe("3");
+      expect(dialogNotes()).toBe("Molt bo");
+    });
   });
 
   it("renders in English when language is switched to en", async () => {

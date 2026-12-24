@@ -37,6 +37,9 @@ interface LogVisitModalProps {
     cuisine?: string;
   };
   initialLog?: RestaurantVisitLog | null;
+  /** What a new entry starts with. Only read when it opens, so that nothing written is lost. */
+  initialRating?: number;
+  initialNotes?: string;
   isOpen: boolean;
   onClose: () => void;
   onSaved?: (log: RestaurantVisitLog) => void;
@@ -47,6 +50,8 @@ interface LogVisitModalProps {
 export function LogVisitModal({
   restaurant,
   initialLog,
+  initialRating = 0,
+  initialNotes = "",
   isOpen,
   onClose,
   onSaved,
@@ -62,8 +67,8 @@ export function LogVisitModal({
     initialLog ? Boolean(initialLog.visitDate) : true,
   );
   const [visitDate, setVisitDate] = useState<string>(initialLog?.visitDate || todayStr);
-  const [rating, setRating] = useState<number>(initialLog?.rating || 0);
-  const [notes, setNotes] = useState<string>(initialLog?.notes || "");
+  const [rating, setRating] = useState<number>(initialLog?.rating || initialRating);
+  const [notes, setNotes] = useState<string>(initialLog ? initialLog.notes || "" : initialNotes);
   const [dishesList, setDishesList] = useState<string[]>(initialLog?.dishesTried || []);
   const [selectedTags, setSelectedTags] = useState<string[]>(initialLog?.tags || []);
   const [customDishInput, setCustomDishInput] = useState<string>("");
@@ -84,8 +89,8 @@ export function LogVisitModal({
     } else {
       setHasDate(true);
       setVisitDate(todayStr);
-      setRating(0);
-      setNotes("");
+      setRating(initialRating);
+      setNotes(initialNotes);
       setDishesList([]);
       setSelectedTags([]);
     }
@@ -157,8 +162,9 @@ export function LogVisitModal({
         visitDate: hasDate && visitDate ? visitDate : undefined,
         rating: rating > 0 ? rating : (initialLog?.rating ?? 4.5),
         notes: comment,
-        dishesTried: dishesList,
-        tags: selectedTags,
+        // None chosen in a new entry: if there is already one from that day, it keeps its own.
+        dishesTried: initialLog || dishesList.length > 0 ? dishesList : undefined,
+        tags: initialLog || selectedTags.length > 0 ? selectedTags : undefined,
         review:
           rating > 0 && fitsReview
             ? {

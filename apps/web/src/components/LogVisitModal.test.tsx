@@ -148,9 +148,10 @@ describe("LogVisitModal", () => {
 
     // Logged again on the same day: it is the same entry.
     fireEvent.click(screen.getByRole("button", { name: /Save visit/i }));
-    expect(diaryModule.getDiaryLogs(mockUser.id)).toMatchObject([{ photos }]);
+    expect(diaryModule.getDiaryLogs(mockUser.id)).toMatchObject([{ photos, dishesTried: ["Hummus"] }]);
   });
 
+      dishesTried: ["Hummus"],
   describe("telling whether it was saved", () => {
     const openRated = (props: Partial<Parameters<typeof LogVisitModal>[0]> = {}) => {
       const onClose = vi.fn();

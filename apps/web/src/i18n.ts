@@ -379,7 +379,6 @@ export const caPhrases = {
   "Your corrections help the whole community.": "Les teves correccions ajuden tota la comunitat.",
   "Sign in to save this place": "Inicia sessió per desar aquest lloc",
   "Keep your places in lists and find them again.": "Desa els teus llocs en llistes i torna'ls a trobar.",
-  "Sign in to log your visit": "Inicia sessió per apuntar la visita",
   "Share your vegan experience to help the community.":
     "Comparteix la teva experiència vegana i ajuda a tota la comunitat.",
   "Continue with Google": "Continua amb Google",
