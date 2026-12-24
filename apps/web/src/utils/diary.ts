@@ -182,13 +182,12 @@ export function saveVisitLog(input: SaveVisitLogInput): RestaurantVisitLog {
   // Clamp rating between 0.5 and 5.0
   const rating = Math.min(Math.max(Number(input.rating) || 5, 0.5), 5);
 
-  // If date is provided, enforce 1 log per restaurant per calendar day
-  // If no date, match strictly by id
-  const existingIndex = logs.findIndex((l) => {
-    if (input.id && l.id === input.id) return true;
-    if (dateStr && l.restaurantId === input.restaurantId && l.visitDate === dateStr) return true;
-    return false;
-  });
+  // The entry being edited, also if it moves to a day that already has one: the account joins them.
+  // A new one updates that day's, because there is 1 log per restaurant per calendar day.
+  let existingIndex = input.id ? logs.findIndex((l) => l.id === input.id) : -1;
+  if (existingIndex < 0 && dateStr) {
+    existingIndex = logs.findIndex((l) => l.restaurantId === input.restaurantId && l.visitDate === dateStr);
+  }
 
   let updatedLog: RestaurantVisitLog;
 
