@@ -8,18 +8,19 @@ const place = (fields: Partial<RestaurantCandidate>): RestaurantCandidate => ({
 });
 const vegan = place({
   id: "osm-N-2", name: "Hummus Vegan", provider: "openstreetmap", latitude: 41.4001, cuisine: "vegan",
-  tags: ["vegan", "vegetarian", "cafe_bakery"], isVegan: true, isVegetarian: true, openingHours: "24/7",
+  tags: ["vegan", "vegetarian", "cafe_bakery"], isVegan: true, isVegetarian: true, websiteUrl: "https://vegan.example",
 });
 
 describe("deduplicateRestaurants", () => {
   it("does not make a place vegan because of a neighbour with a longer name", () => {
-    const [shown, ...rest] = deduplicateRestaurants([place({}), vegan]);
-    expect(rest).toEqual([]);
+    // Not its website either: the menu there is another place's.
+    expect(deduplicateRestaurants([place({}), vegan])).toEqual([place({})]);
+    expect(getRestaurantDiet(place({}))).toBeUndefined();
+  });
+
+  it("keeps the 'no' of a place whose neighbour says nothing", () => {
+    const [shown] = deduplicateRestaurants([place({ name: "Hummus Vegetarian", isVegetarian: false }), place({ id: "geoapify-2" })]);
     expect(getRestaurantDiet(shown!)).toBeUndefined();
-    expect(shown).toMatchObject({ name: "Hummus", tags: ["restaurant", "cafe_bakery"], openingHours: "24/7" });
-    expect(shown!.cuisine).toBeUndefined();
-    const vegetarian = { ...vegan, name: "Hummus Vegetarià", isVegan: undefined, cuisine: "vegetarian", tags: ["diet:vegetarian=only"] };
-    expect(getRestaurantDiet(deduplicateRestaurants([place({}), vegetarian])[0]!)).toBeUndefined();
   });
 
   it("does not take names in another alphabet for the same one", () => {
@@ -37,9 +38,10 @@ describe("deduplicateRestaurants", () => {
   });
 
   it("joins what two providers know of the same place", () => {
-    const merged = deduplicateRestaurants([place({ name: "Hummus vegán" }), vegan]);
-    expect(merged).toHaveLength(1);
-    expect(merged[0]).toMatchObject({ id: "geoapify-1", isVegan: true, isVegetarian: true, cuisine: "vegan" });
+    for (const name of ["Hummus vegán", "HummusVegan", "Hummus-Vegan!"]) {
+      const merged = deduplicateRestaurants([place({ name }), vegan]);
+      expect(merged).toMatchObject([{ id: "geoapify-1", isVegan: true, isVegetarian: true, cuisine: "vegan", websiteUrl: vegan.websiteUrl }]);
+    }
     const sameRecord = deduplicateRestaurants([place({}), { ...vegan, id: "geoapify-1" }]);
     expect(sameRecord).toMatchObject([{ name: "Hummus", isVegan: true }]);
   });

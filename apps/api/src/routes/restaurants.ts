@@ -121,17 +121,8 @@ export function normalizeNameForDeduplication(name: string): string {
     .replace(/[^a-z0-9]/g, "");
 }
 
-/** A record without anything that says how vegan the place is. */
-function withoutDiet(place: RestaurantCandidate): RestaurantCandidate {
-  const saysDiet = (value: string) => /veg/i.test(value);
-  return {
-    ...place,
-    isVegan: undefined,
-    isVegetarian: undefined,
-    cuisine: place.cuisine && saysDiet(place.cuisine) ? undefined : place.cuisine,
-    tags: place.tags?.filter((tag) => !saysDiet(tag)),
-  };
-}
+/** Unlike the one above, it keeps other alphabets: "寿司 Bar" and "野菜 Bar" are not the same name. */
+const compactVenueName = (name: string) => normalizeVenueName(name).replaceAll(" ", "");
 
 export function deduplicateRestaurants(candidates: RestaurantCandidate[]): RestaurantCandidate[] {
   const result: RestaurantCandidate[] = [];
@@ -172,21 +163,23 @@ export function deduplicateRestaurants(candidates: RestaurantCandidate[]): Resta
     if (matchedIndex >= 0) {
       const existing = result[matchedIndex]!;
       const prefersIncoming = incoming.provider === "curated" && existing.provider !== "curated";
-      // "Hummus" next to "Hummus Vegan" may be another place: it does not become vegan because of it.
-      const samePlace = existing.id === incoming.id || isSamePlace(existing, incoming);
-      const first = samePlace || !prefersIncoming ? existing : withoutDiet(existing);
-      const second = samePlace || prefersIncoming ? incoming : withoutDiet(incoming);
+      // "Hummus" next to "Hummus Vegan" may be another place: only one is shown, but it does not
+      // take the other's diet, website or hours.
+      if (existing.id !== incoming.id && compactVenueName(existing.name) !== compactVenueName(incoming.name)) {
+        if (prefersIncoming) result[matchedIndex] = { ...incoming };
+        continue;
+      }
 
       const merged: RestaurantCandidate = {
-        ...(prefersIncoming ? second : first),
-        websiteUrl: first.websiteUrl || second.websiteUrl,
-        openingHours: first.openingHours || second.openingHours,
-        rating: first.rating ?? second.rating,
-        cuisine: first.cuisine || second.cuisine,
-        isVegan: first.isVegan || second.isVegan,
-        isVegetarian: first.isVegetarian || second.isVegetarian,
-        isOpenNow: first.isOpenNow !== undefined ? first.isOpenNow : second.isOpenNow,
-        tags: Array.from(new Set([...(first.tags || []), ...(second.tags || [])])),
+        ...(prefersIncoming ? incoming : existing),
+        websiteUrl: existing.websiteUrl || incoming.websiteUrl,
+        openingHours: existing.openingHours || incoming.openingHours,
+        rating: existing.rating ?? incoming.rating,
+        cuisine: existing.cuisine || incoming.cuisine,
+        isVegan: existing.isVegan || incoming.isVegan,
+        isVegetarian: existing.isVegetarian || incoming.isVegetarian,
+        isOpenNow: existing.isOpenNow !== undefined ? existing.isOpenNow : incoming.isOpenNow,
+        tags: Array.from(new Set([...(existing.tags || []), ...(incoming.tags || [])])),
       };
       result[matchedIndex] = merged;
     } else {
