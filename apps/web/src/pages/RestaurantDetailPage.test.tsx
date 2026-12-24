@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { RestaurantDetailPage } from "./RestaurantDetailPage";
 import { saveVisitLog } from "../utils/diary";
 import { saveCachedRestaurant } from "../utils/restaurantCache";
@@ -231,6 +231,22 @@ describe("RestaurantDetailPage", () => {
       expect(await screen.findByText("This restaurant is permanently closed")).toBeDefined();
       expect(screen.queryByText(/Restaurant not found/i)).toBeNull();
       expect(search).not.toHaveBeenCalled();
+    });
+
+    it("does not keep showing the venue the person came from", async () => {
+      render(
+        <MemoryRouter initialEntries={["/restaurant/asante-bcn"]}>
+          <Link to="/restaurant/node-777">next</Link>
+          <Routes>
+            <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      expect(await screen.findByText("Asante")).toBeDefined();
+      fireEvent.click(screen.getByText("next"));
+
+      expect(await screen.findByText("This restaurant is permanently closed")).toBeDefined();
+      expect(screen.queryByText("Asante")).toBeNull();
     });
 
     it("warns on the copy this browser had saved", async () => {
