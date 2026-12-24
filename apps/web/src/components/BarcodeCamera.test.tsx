@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // A reader that, like ZBar did, throws on formats it does not know: the
@@ -28,6 +28,17 @@ vi.mock("barcode-detector/ponyfill", () => ({
 import { BarcodeCamera, createBarcodeDetector, PHOTO_BARCODE_FORMATS } from "./BarcodeCamera";
 
 const fakeStream = () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream;
+
+const shutter = () => screen.getByRole<HTMLButtonElement>("button", { name: "Take a photo" });
+
+/** A camera that sends its first frame only when the test says so. */
+function cameraWaitingForFirstFrame() {
+  let sendFirstFrame = () => {};
+  vi.mocked(HTMLMediaElement.prototype.play).mockImplementationOnce(
+    () => new Promise<void>((resolve) => { sendFirstFrame = resolve; }),
+  );
+  return { sendFirstFrame: () => act(async () => sendFirstFrame()) };
+}
 
 /** A phone's rear camera: it can zoom and focus continuously. */
 function phoneStream(applyConstraints: (constraints: MediaTrackConstraints) => Promise<void>) {
@@ -89,6 +100,59 @@ describe("BarcodeCamera without a native BarcodeDetector (iPhone, Firefox, Chrom
     unmount();
     render(<BarcodeCamera onDetected={vi.fn()} onPhoto={vi.fn()} />);
     expect(await screen.findByRole("button", { name: "Take a photo" })).toBeTruthy();
+  });
+
+  it("does not accept a photo before the first frame, and takes it afterwards", async () => {
+    vi.spyOn(HTMLVideoElement.prototype, "videoWidth", "get").mockReturnValue(1280);
+    vi.spyOn(HTMLVideoElement.prototype, "videoHeight", "get").mockReturnValue(720);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) => done(new Blob(["photo"])));
+    const camera = cameraWaitingForFirstFrame();
+    const onPhoto = vi.fn();
+    render(<BarcodeCamera onDetected={vi.fn()} onPhoto={onPhoto} />);
+    await waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalled());
+    fireEvent.click(shutter());
+    expect(shutter().disabled).toBe(true);
+
+    await camera.sendFirstFrame();
+    expect(onPhoto).not.toHaveBeenCalled();
+    expect(shutter().disabled).toBe(false);
+    fireEvent.click(shutter());
+    await waitFor(() => expect(onPhoto).toHaveBeenCalledExactlyOnceWith(expect.any(File)));
+    expect(shutter().disabled).toBe(false);
+  });
+
+  it("enables the shutter when the camera only sends frames in another mode", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      cameraWaitingForFirstFrame(); // the first mode never sends a frame
+      render(<BarcodeCamera onDetected={vi.fn()} onPhoto={vi.fn()} />);
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(shutter().disabled).toBe(true);
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(2);
+      expect(shutter().disabled).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("waits for a new first frame after a retry", async () => {
+    // The camera works but the reader fails, so the shutter had been enabled.
+    (globalThis as { BarcodeDetector?: unknown }).BarcodeDetector = class {
+      constructor() { throw new Error("no reader"); }
+    };
+    render(<BarcodeCamera onDetected={vi.fn()} onPhoto={vi.fn()} />);
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    delete (globalThis as { BarcodeDetector?: unknown }).BarcodeDetector;
+
+    const camera = cameraWaitingForFirstFrame();
+    fireEvent.click(retry);
+    await waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2));
+    expect(shutter().disabled).toBe(true);
+    await camera.sendFirstFrame();
+    expect(shutter().disabled).toBe(false);
   });
 
   it("shows the live camera instead of a permission error", async () => {

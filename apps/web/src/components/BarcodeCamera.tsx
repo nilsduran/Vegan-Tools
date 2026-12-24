@@ -161,6 +161,9 @@ export function BarcodeCamera({ onDetected, onPhoto }: { onDetected: (value: str
   const [torchAvailable, setTorchAvailable] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
   const [capturing, setCapturing] = useState(false);
+  // Until the first frame arrives there is nothing to photograph: the shutter
+  // stays disabled, so that a press is never silently lost.
+  const [hasPicture, setHasPicture] = useState(false);
 
   useEffect(() => {
     if (!started) return;
@@ -207,6 +210,7 @@ export function BarcodeCamera({ onDetected, onPhoto }: { onDetected: (value: str
           stream = undefined;
         }
         if (!playing || !stream) throw new DOMException("The camera sends no image.", "NotReadableError");
+        setHasPicture(true);
         try {
           const track = stream.getVideoTracks?.()[0] ?? null;
           trackRef.current = track;
@@ -274,6 +278,7 @@ export function BarcodeCamera({ onDetected, onPhoto }: { onDetected: (value: str
       stream?.getTracks().forEach((track) => track.stop());
       trackRef.current = null;
       setTorchOn(false);
+      setHasPicture(false);
     };
   }, [onDetected, started, retryCount]);
 
@@ -360,7 +365,7 @@ export function BarcodeCamera({ onDetected, onPhoto }: { onDetected: (value: str
         <button
           type="button"
           className="camera-shutter"
-          disabled={capturing}
+          disabled={capturing || !hasPicture}
           aria-label={tx("Take a photo")}
           onClick={() => {
             const video = videoRef.current;

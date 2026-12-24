@@ -1,4 +1,5 @@
 import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
+import { databaseFetch } from "./database-fetch.js";
 import { supabaseCredentialsFromEnvironment } from "./environment.js";
 import { CURATED_MENUS } from "./curated-menus.js";
 import { findCuratedVenue, isSamePlace, SAME_PLACE_RADIUS_METERS } from "./curated-restaurants.js";
@@ -157,7 +158,7 @@ export class SupabaseRestaurantMenuCache implements RestaurantMenuCache {
   async save(restaurant: RestaurantCandidate, menu: MenuDraft) {
     const endpoint = new URL("/rest/v1/restaurant_menu_cache", this.url);
     endpoint.searchParams.set("on_conflict", "restaurant_key");
-    const response = await fetch(endpoint, {
+    const response = await databaseFetch(endpoint, {
       method: "POST",
       headers: this.headers({
         Prefer: "resolution=merge-duplicates,return=minimal",

@@ -7,8 +7,7 @@
 
 import { useState, useRef, useEffect, type FormEvent, type ChangeEvent } from "react";
 import { Calendar, Camera, Check, Plus, Trash2, X } from "lucide-react";
-import { deleteVisitLog, saveVisitLog, type RestaurantVisitLog } from "../utils/diary";
-import { submitRestaurantReview } from "../api";
+import { deleteVisitLog, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
 import { useLifestyle } from "../lifestyle";
@@ -21,6 +20,13 @@ export const STANDARD_VENUE_TAGS = CATEGORY_FILTERS.map((f) => ({
   labelKey: f.labelKey,
   icon: f.icon,
 }));
+
+/** The API rejects longer reviews, and more tags (the database does not keep them yet). */
+const MAX_REVIEW_LENGTH = 500;
+const MAX_REVIEW_TAGS = 12;
+
+/** A free server takes up to a minute to wake up: past this, better to say it is pending than to wait. */
+const SEND_WAIT_MS = 4_000;
 
 interface LogVisitModalProps {
   restaurant: {
@@ -63,7 +69,8 @@ export function LogVisitModal({
   const [photos, setPhotos] = useState<string[]>(initialLog?.photos || []);
   const [customDishInput, setCustomDishInput] = useState<string>("");
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [savedSuccess, setSavedSuccess] = useState(false);
+  const [status, setStatus] = useState<"editing" | "sending" | "saved" | "pending">("editing");
+  const [savedLog, setSavedLog] = useState<RestaurantVisitLog | null>(null);
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -96,7 +103,13 @@ export function LogVisitModal({
     };
   }, []);
 
-  const dialogRef = useDialog(isOpen, onClose);
+  // It can be closed before the account has answered: the visit is already on the device.
+  const close = () => {
+    if (savedLog) onSaved?.(savedLog);
+    onClose();
+  };
+
+  const dialogRef = useDialog(isOpen, close);
 
   if (!isOpen) return null;
 
@@ -142,16 +155,24 @@ export function LogVisitModal({
     setPhotos((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || status !== "editing") return;
     setValidationError(null);
 
-    const effectiveRating = rating > 0 ? rating : (initialLog?.rating ?? 4.5);
+    // Only a rated visit is published as a review.
+    const comment = notes.trim();
+    const fitsReview = comment.length <= MAX_REVIEW_LENGTH;
+    // In an old entry with long notes, never published, the rest can still be changed.
+    const isNewReview = comment !== initialLog?.notes || rating !== initialLog?.rating;
+    if (rating > 0 && !fitsReview && isNewReview) {
+      setValidationError(tx("A review can have up to 500 characters. Shorten the notes to publish it."));
+      return;
+    }
 
-    // 1. Save unified visit log in local diary / Supabase visits
-    const saved = saveVisitLog(
-      {
+    let saved: RestaurantVisitLog;
+    try {
+      saved = saveVisitLog({
         id: initialLog?.id,
         userId: user.id,
         restaurantId: restaurant.id,
@@ -160,36 +181,42 @@ export function LogVisitModal({
         restaurantImage: restaurant.imageUrl,
         cuisine: restaurant.cuisine,
         visitDate: hasDate && visitDate ? visitDate : undefined,
-        rating: effectiveRating,
-        notes: notes.trim(),
+        rating: rating > 0 ? rating : (initialLog?.rating ?? 4.5),
+        notes: comment,
         dishesTried: dishesList,
         tags: selectedTags,
         photos,
-      },
-      token || undefined,
-    );
-
-    // 2. Submit community leaf review if authenticated and rating was provided
-    if (token && rating > 0) {
-      void submitRestaurantReview(
-        restaurant.id,
-        {
-          leavesScore: rating,
-          comment: notes.trim(),
-          userName: user.username || user.name || "Usuari",
-          userLifestyle: lifestyle,
-          tags: selectedTags,
-          photos,
-        },
-        token,
-      ).catch(() => {
-        // Handled silently; offline local save succeeded
+        review:
+          rating > 0 && fitsReview
+            ? {
+                leavesScore: rating,
+                comment,
+                userName: user.username || user.name || "Usuari",
+                userLifestyle: lifestyle,
+                tags: selectedTags.slice(0, MAX_REVIEW_TAGS),
+              }
+            : undefined,
       });
+    } catch {
+      setValidationError(tx("The visit was not saved: this device has no space left. Remove a photo and try again."));
+      return;
     }
 
-    setSavedSuccess(true);
+    setSavedLog(saved);
+    setStatus("sending");
+    const tooLong = new Promise<boolean>((resolve) => {
+      timerRef.current = setTimeout(() => resolve(false), SEND_WAIT_MS);
+    });
+    const sent = token ? await Promise.race([sendVisit(saved, token), tooLong]) : false;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (!dialogRef.current) return; // Closed meanwhile.
+
+    if (!sent) {
+      setStatus("pending");
+      return;
+    }
+    setStatus("saved");
     timerRef.current = setTimeout(() => {
-      setSavedSuccess(false);
       onSaved?.(saved);
       onClose();
     }, 600);
@@ -205,7 +232,7 @@ export function LogVisitModal({
   };
 
   return (
-    <div ref={dialogRef} tabIndex={-1} className="auth-dialog-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="log-visit-title">
+    <div ref={dialogRef} tabIndex={-1} className="auth-dialog-backdrop" onClick={close} role="dialog" aria-modal="true" aria-labelledby="log-visit-title">
       <div
         className="auth-dialog-modal log-visit-modal-card"
         onClick={(e) => e.stopPropagation()}
@@ -218,7 +245,7 @@ export function LogVisitModal({
           <button
             type="button"
             className="auth-dialog-close-btn"
-            onClick={onClose}
+            onClick={close}
             aria-label={tx("Close")}
           >
             <X size={20} />
@@ -233,6 +260,17 @@ export function LogVisitModal({
               className="primary-button"
               onClick={onClose}
             >
+              <span>{tx("Close")}</span>
+            </button>
+          </div>
+        ) : status === "pending" ? (
+          <div className="log-visit-auth-required" role="alert">
+            <p>
+              {savedLog?.unpublishedReview
+                ? tx("Your visit is saved on this device, but the review is not published yet. Both will be sent the next time you open your profile.")
+                : tx("Your visit is saved on this device, but not in your account yet. It will be sent the next time you open your profile.")}
+            </p>
+            <button type="button" className="primary-button" onClick={close} autoFocus>
               <span>{tx("Close")}</span>
             </button>
           </div>
@@ -543,16 +581,18 @@ export function LogVisitModal({
                 <button
                   type="button"
                   className="secondary-button"
-                  onClick={onClose}
+                  onClick={close}
                 >
-                  {tx("Cancel")}
+                  {status === "editing" ? tx("Cancel") : tx("Close")}
                 </button>
                 <button
                   type="submit"
                   className="primary-button log-visit-submit-btn"
-                  disabled={savedSuccess}
+                  disabled={status !== "editing"}
                 >
-                  {savedSuccess ? (
+                  {status === "sending" ? (
+                    <span>{tx("Saving…")}</span>
+                  ) : status === "saved" ? (
                     <>
                       <Check size={16} aria-hidden="true" />
                       <span>{tx("Saved!")}</span>
