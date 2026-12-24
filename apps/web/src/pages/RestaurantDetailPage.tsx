@@ -71,6 +71,7 @@ export function RestaurantDetailPage() {
   const { user, token } = useAuth();
 
   const [restaurant, setRestaurant] = useState<RestaurantCandidate | null>(null);
+  const [closed, setClosed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showLogModal, setShowLogModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -100,6 +101,7 @@ export function RestaurantDetailPage() {
   useEffect(() => {
     if (!id) return;
     setLoading(true);
+    setClosed(false);
 
     // 1. Check curated in-memory dataset first (instant)
     const found = FEATURED_RESTAURANTS.find((r) => r.id === id);
@@ -116,14 +118,18 @@ export function RestaurantDetailPage() {
       }
 
       // 3. Query API by ID endpoint, curated list, or text search
-      getRestaurantById(id)
+      let isClosed = false;
+      getRestaurantById(id, () => {
+        isClosed = true;
+        setClosed(true);
+      })
         .then((candidate) => {
           if (candidate) {
             setRestaurant(candidate);
             saveCachedRestaurant(candidate);
             return null;
           }
-          return getCuratedRestaurants();
+          return isClosed ? null : getCuratedRestaurants();
         })
         .then((curated) => {
           if (!curated) return null;
@@ -204,8 +210,8 @@ export function RestaurantDetailPage() {
     return (
       <div className="page restaurant-detail-page">
         <div className="restaurant-not-found">
-          <h2>{tx("Restaurant not found")}</h2>
-          <p>{tx("The requested dining spot could not be located.")}</p>
+          <h2>{closed ? tx("This restaurant is permanently closed") : tx("Restaurant not found")}</h2>
+          {!closed && <p>{tx("The requested dining spot could not be located.")}</p>}
           <Link to="/map" className="primary-button">
             <Compass size={16} aria-hidden="true" />
             <span>{tx("Explore Map")}</span>
@@ -292,7 +298,7 @@ export function RestaurantDetailPage() {
       </nav>
 
       {/* Permanently closed warning banner if reported */}
-      {isRestaurantClosed(restaurant) && (
+      {(closed || isRestaurantClosed(restaurant)) && (
         <aside
           role="status"
           style={{
