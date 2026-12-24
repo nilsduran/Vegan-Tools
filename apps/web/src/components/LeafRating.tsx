@@ -19,11 +19,11 @@ interface LeafRatingProps {
   onChange?: (value: number) => void;
   /** Icon size in pixels (defaults to 26 for interactive, 16 for compact) */
   size?: number;
-  /** Color when leaf is active (defaults to #16a34a) */
+  /** Color when leaf is active (defaults to the green of the app) */
   activeColor?: string;
-  /** Color of empty leaf interior (defaults to #ffffff) */
+  /** Color of empty leaf interior (defaults to the card behind it) */
   emptyFill?: string;
-  /** Color of stem and contours (defaults to #15803d) */
+  /** Color of stem and contours (defaults to the green of the app) */
   stemColor?: string;
   /** Optional accessible label */
   ariaLabel?: string;
@@ -116,9 +116,9 @@ export function LeafRating({
   interactive = false,
   onChange,
   size,
-  activeColor = "#16a34a",
-  emptyFill = "#ffffff",
-  stemColor = "#15803d",
+  activeColor = "var(--green)",
+  emptyFill = "var(--bg-card)",
+  stemColor = "var(--green)",
   ariaLabel,
   showScore = false,
 }: LeafRatingProps) {
@@ -213,9 +213,9 @@ export function LeafRating({
           className="leaf-rating-score-text"
           style={{
             marginLeft: "6px",
-            fontSize: interactive ? "0.95rem" : "0.85rem",
+            fontSize: "var(--fs-sm)",
             fontWeight: 700,
-            color: displayScore > 0 ? activeColor : "var(--color-muted, #64748b)",
+            color: displayScore > 0 ? activeColor : "var(--color-muted)",
           }}
         >
           {displayScore > 0 ? displayScore.toFixed(1) : "—"}

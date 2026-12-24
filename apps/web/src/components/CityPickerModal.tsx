@@ -242,10 +242,10 @@ export function CityPickerModal({
 
         <header className="auth-dialog-header" style={{ marginBottom: "1.2rem" }}>
           <div className="auth-dialog-leaf-badge" aria-hidden="true">📍</div>
-          <h2 id="city-picker-title" style={{ fontSize: "1.35rem", margin: "0.4rem 0 0.2rem" }}>
+          <h2 id="city-picker-title" style={{ fontSize: "var(--fs-lg)", margin: "0.4rem 0 0.2rem" }}>
             {tx("Select city")}
           </h2>
-          <p className="auth-dialog-subtitle" style={{ fontSize: "0.88rem", margin: 0 }}>
+          <p className="auth-dialog-subtitle" style={{ fontSize: "var(--fs-sm)", margin: 0 }}>
             {tx("Explore 100% vegan dining spots in your chosen city")}
           </p>
         </header>
@@ -288,9 +288,9 @@ export function CityPickerModal({
             style={{
               width: "100%",
               padding: "0.75rem 2.4rem 0.75rem 2.6rem",
-              borderRadius: "12px",
+              borderRadius: "var(--R)",
               border: "1px solid var(--line)",
-              fontSize: "0.95rem",
+              fontSize: "var(--fs-sm)",
               outline: "none",
               background: "var(--bg-subtle)",
               color: "var(--text-primary)",
@@ -317,7 +317,7 @@ export function CityPickerModal({
             <div style={{ marginBottom: "1rem" }}>
               <span
                 style={{
-                  fontSize: "0.75rem",
+                  fontSize: "var(--fs-xs)",
                   fontWeight: 700,
                   textTransform: "uppercase",
                   letterSpacing: "0.04em",
@@ -349,12 +349,12 @@ export function CityPickerModal({
                         alignItems: "center",
                         justifyContent: "space-between",
                         padding: "0.6rem 0.8rem",
-                        borderRadius: "10px",
+                        borderRadius: "var(--r)",
                         border: isSelected ? "2px solid var(--green)" : "1px solid var(--line)",
                         background: isSelected ? "var(--green-light)" : "var(--bg-card)",
                         color: isSelected ? "var(--green-dark)" : "var(--text-primary)",
                         fontWeight: isSelected ? 700 : 500,
-                        fontSize: "0.88rem",
+                        fontSize: "var(--fs-sm)",
                         cursor: "pointer",
                         transition: "all 0.15s ease",
                       }}
@@ -363,7 +363,7 @@ export function CityPickerModal({
                       {isSelected ? (
                         <Check size={14} style={{ color: "var(--green)" }} />
                       ) : (
-                        <span style={{ fontSize: "0.74rem", color: "var(--muted)" }}>
+                        <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>
                           {hub.restaurants.length}
                         </span>
                       )}
@@ -379,7 +379,7 @@ export function CityPickerModal({
             <div>
               <span
                 style={{
-                  fontSize: "0.75rem",
+                  fontSize: "var(--fs-xs)",
                   fontWeight: 700,
                   textTransform: "uppercase",
                   letterSpacing: "0.04em",
@@ -403,12 +403,12 @@ export function CityPickerModal({
                         alignItems: "center",
                         gap: "0.6rem",
                         padding: "0.65rem 0.85rem",
-                        borderRadius: "10px",
+                        borderRadius: "var(--r)",
                         border: "1px solid var(--line)",
                         background: "var(--bg-card)",
                         textAlign: "left",
                         cursor: "pointer",
-                        fontSize: "0.9rem",
+                        fontSize: "var(--fs-sm)",
                         color: "var(--text-primary)",
                         transition: "background 0.15s ease",
                       }}
@@ -420,7 +420,7 @@ export function CityPickerModal({
                 </div>
               ) : (
                 !searching && (
-                  <p style={{ fontSize: "0.85rem", color: "var(--muted)", margin: "0.5rem 0" }}>
+                  <p style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", margin: "0.5rem 0" }}>
                     {tx("No cities found")}
                   </p>
                 )

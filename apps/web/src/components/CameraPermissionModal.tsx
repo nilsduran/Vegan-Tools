@@ -39,10 +39,10 @@ export function CameraPermissionModal({
       <div className="auth-dialog-modal camera-permission-dialog">
         <div className="auth-dialog-header">
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <div className="camera-icon-badge" style={{ background: "#fee2e2", color: "#dc2626", padding: "0.4rem", borderRadius: "50%", display: "flex" }}>
+            <div className="camera-icon-badge" style={{ background: "var(--red-light)", color: "var(--red)", padding: "0.4rem", borderRadius: "50%", display: "flex" }}>
               <CameraOff size={20} aria-hidden="true" />
             </div>
-            <h2 id="camera-permission-title" style={{ fontSize: "1.1rem", margin: 0 }}>
+            <h2 id="camera-permission-title" style={{ fontSize: "var(--fs-md)", margin: 0 }}>
               {tx("Camera permission required")}
             </h2>
           </div>

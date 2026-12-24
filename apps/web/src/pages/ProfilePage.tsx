@@ -141,7 +141,7 @@ export function ProfilePage() {
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "0.3rem" }}>
                 <span
                   style={{
-                    fontSize: "0.78rem",
+                    fontSize: "var(--fs-xs)",
                     fontWeight: 600,
                     padding: "0.2rem 0.6rem",
                     borderRadius: "999px",
@@ -203,16 +203,16 @@ export function ProfilePage() {
           className="profile-reviews-section profile-reviews-card"
           style={{ padding: "2.5rem 1.75rem", textAlign: "center" }}
         >
-          <h1 style={{ fontSize: "1.45rem", marginBottom: "0.5rem" }}>
+          <h1 style={{ fontSize: "var(--fs-xl)", marginBottom: "0.5rem" }}>
             {tx("Sign in to manage your reviews")}
           </h1>
           <p
             style={{
               maxWidth: "540px",
               margin: "0 auto 1.5rem",
-              color: "var(--color-muted, #64748b)",
+              color: "var(--color-muted)",
               lineHeight: 1.5,
-              fontSize: "0.95rem",
+              fontSize: "var(--fs-sm)",
             }}
           >
             {tx("Sign in or create an account to start your dining diary, Top 4 favorites, and restaurant reviews.")}
@@ -224,8 +224,8 @@ export function ProfilePage() {
             onClick={() => setShowAuthModal(true)}
             style={{
               padding: "0.85rem 1.75rem",
-              fontSize: "1rem",
-              borderRadius: "10px",
+              fontSize: "var(--fs-md)",
+              borderRadius: "var(--r)",
               display: "inline-flex",
               alignItems: "center",
               gap: "0.5rem",
@@ -260,16 +260,16 @@ export function ProfilePage() {
             <div
               style={{
                 padding: "1rem",
-                borderRadius: "12px",
+                borderRadius: "var(--R)",
                 background: "var(--bg-subtle)",
                 border: "1px solid var(--line)",
               }}
             >
-              <div style={{ fontSize: "1.3rem", marginBottom: "0.4rem" }}>⭐️</div>
-              <strong style={{ display: "block", fontSize: "0.92rem", marginBottom: "0.2rem" }}>
+              <div style={{ fontSize: "var(--fs-lg)", marginBottom: "0.4rem" }}>⭐️</div>
+              <strong style={{ display: "block", fontSize: "var(--fs-sm)", marginBottom: "0.2rem" }}>
                 {tx("Top 4 Favorites")}
               </strong>
-              <span style={{ fontSize: "0.82rem", color: "var(--muted)", lineHeight: 1.4, display: "block" }}>
+              <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", lineHeight: 1.4, display: "block" }}>
                 {tx("Showcase your 4 essential spots")}
               </span>
             </div>
@@ -277,16 +277,16 @@ export function ProfilePage() {
             <div
               style={{
                 padding: "1rem",
-                borderRadius: "12px",
+                borderRadius: "var(--R)",
                 background: "var(--bg-subtle)",
                 border: "1px solid var(--line)",
               }}
             >
-              <div style={{ fontSize: "1.3rem", marginBottom: "0.4rem" }}>📖</div>
-              <strong style={{ display: "block", fontSize: "0.92rem", marginBottom: "0.2rem" }}>
+              <div style={{ fontSize: "var(--fs-lg)", marginBottom: "0.4rem" }}>📖</div>
+              <strong style={{ display: "block", fontSize: "var(--fs-sm)", marginBottom: "0.2rem" }}>
                 {tx("Dining Diary")}
               </strong>
-              <span style={{ fontSize: "0.82rem", color: "var(--muted)", lineHeight: 1.4, display: "block" }}>
+              <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", lineHeight: 1.4, display: "block" }}>
                 {tx("Track your favorite spots, dishes tried and notes")}
               </span>
             </div>
@@ -294,16 +294,16 @@ export function ProfilePage() {
             <div
               style={{
                 padding: "1rem",
-                borderRadius: "12px",
+                borderRadius: "var(--R)",
                 background: "var(--bg-subtle)",
                 border: "1px solid var(--line)",
               }}
             >
-              <div style={{ fontSize: "1.3rem", marginBottom: "0.4rem" }}>🍃</div>
-              <strong style={{ display: "block", fontSize: "0.92rem", marginBottom: "0.2rem" }}>
+              <div style={{ fontSize: "var(--fs-lg)", marginBottom: "0.4rem" }}>🍃</div>
+              <strong style={{ display: "block", fontSize: "var(--fs-sm)", marginBottom: "0.2rem" }}>
                 {tx("Community Reviews")}
               </strong>
-              <span style={{ fontSize: "0.82rem", color: "var(--muted)", lineHeight: 1.4, display: "block" }}>
+              <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", lineHeight: 1.4, display: "block" }}>
                 {tx("Share your ratings and leaf reviews to guide vegans")}
               </span>
             </div>
@@ -311,16 +311,16 @@ export function ProfilePage() {
             <div
               style={{
                 padding: "1rem",
-                borderRadius: "12px",
+                borderRadius: "var(--R)",
                 background: "var(--bg-subtle)",
                 border: "1px solid var(--line)",
               }}
             >
-              <div style={{ fontSize: "1.3rem", marginBottom: "0.4rem" }}>🌱</div>
-              <strong style={{ display: "block", fontSize: "0.92rem", marginBottom: "0.2rem" }}>
+              <div style={{ fontSize: "var(--fs-lg)", marginBottom: "0.4rem" }}>🌱</div>
+              <strong style={{ display: "block", fontSize: "var(--fs-sm)", marginBottom: "0.2rem" }}>
                 {tx("Dietary preference")}
               </strong>
-              <span style={{ fontSize: "0.82rem", color: "var(--muted)", lineHeight: 1.4, display: "block" }}>
+              <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", lineHeight: 1.4, display: "block" }}>
                 {tx("Choose how you identify to personalize your experience.")}
               </span>
             </div>
@@ -341,7 +341,7 @@ export function ProfilePage() {
           <section className="profile-reviews-section profile-reviews-card">
             <div className="profile-reviews-header">
               <div className="profile-reviews-title-wrap">
-                <Calendar size={20} style={{ color: "#059669" }} aria-hidden="true" />
+                <Calendar size={20} style={{ color: "var(--green)" }} aria-hidden="true" />
                 <h2>{tx("My Visit Diary")}</h2>
               </div>
               <span className="profile-reviews-count-badge">
@@ -478,7 +478,7 @@ export function ProfilePage() {
           <section className="profile-reviews-section profile-reviews-card">
             <div className="profile-reviews-header">
               <div className="profile-reviews-title-wrap">
-                <MessageSquare size={20} style={{ color: "#059669" }} aria-hidden="true" />
+                <MessageSquare size={20} style={{ color: "var(--green)" }} aria-hidden="true" />
                 <h2>{tx("My Restaurant Reviews")}</h2>
               </div>
               <span className="profile-reviews-count-badge">

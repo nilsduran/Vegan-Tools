@@ -1,7 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { Filter, Leaf, RotateCcw } from "lucide-react";
+import { Filter, RotateCcw } from "lucide-react";
 import { tx, useLanguage, type CatalanPhraseKey } from "../i18n";
 import { findCuratedMenu, type RestaurantCandidate } from "@vegan-tools/domain";
+import { glyphForEmoji } from "../utils/cuisine-glyph";
+import { CuisineGlyph } from "./CuisineGlyph";
+import { RatingLeafMark } from "./Rating";
 import { GlutenFreeIcon } from "./GlutenFreeIcon";
 import { VeganBadgeIcon, VegetarianBadgeIcon, VeganOptionsBadgeIcon, RestaurantBadgeIcon } from "./DietIcons";
 
@@ -20,7 +23,7 @@ export const PRIMARY_FILTERS: FilterDefinition[] = [
   {
     id: "leaves_4plus",
     labelKey: "4+ leaves",
-    icon: "🍃",
+    icon: null,
     match: (c) => Boolean(c.rating !== undefined && c.rating >= 4),
   },
   {
@@ -465,7 +468,7 @@ export const CATEGORY_FILTERS: FilterDefinition[] = [
   {
     id: "menu_catala",
     labelKey: "Menu in Catalan",
-    icon: "📜",
+    icon: null,
     match: (c) => {
       const text = `${c.name} ${c.cuisine || ""} ${(c.tags || []).join(" ")}`.toLowerCase();
       const curated = findCuratedMenu(c.id, c.name);
@@ -573,13 +576,7 @@ export function FilterPills({
                 title={tx("4+ leaves")}
                 onClick={() => onToggleFilter(f.id)}
               >
-                <span className="leaves-group" aria-hidden="true">
-                  <Leaf className="rating-leaf-icon" />
-                  <Leaf className="rating-leaf-icon" />
-                  <Leaf className="rating-leaf-icon" />
-                  <Leaf className="rating-leaf-icon" />
-                  <span className="rating-plus">+</span>
-                </span>
+                <span className="leaves-group" aria-hidden="true"> 4+ <RatingLeafMark /></span>
               </button>
             );
           }
@@ -591,7 +588,9 @@ export function FilterPills({
               aria-pressed={isActive}
               onClick={() => onToggleFilter(f.id)}
             >
-              <span className="pill-icon" aria-hidden="true">{f.icon}</span>
+              <span className="pill-icon" aria-hidden="true">
+                  {typeof f.icon === "string" && glyphForEmoji(f.icon) ? <CuisineGlyph emoji={f.icon} size={20} /> : f.icon}
+                </span>
               <span className="pill-label">{tx(f.labelKey)}</span>
             </button>
           );
@@ -642,7 +641,9 @@ export function FilterPills({
                 aria-pressed={isActive}
                 onClick={() => onToggleFilter(f.id)}
               >
-                {f.icon && <span className="pill-icon" aria-hidden="true">{f.icon}</span>}
+                {f.icon && <span className="pill-icon" aria-hidden="true">
+                  {typeof f.icon === "string" && glyphForEmoji(f.icon) ? <CuisineGlyph emoji={f.icon} size={20} /> : f.icon}
+                </span>}
                 <span className="pill-label">{tx(f.labelKey)}</span>
               </button>
             );

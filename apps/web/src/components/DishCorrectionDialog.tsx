@@ -123,7 +123,7 @@ export function DishCorrectionDialog({
         ) : (
         <form onSubmit={handleSubmit} className="modal-form">
           {restaurantId && (
-            <p style={{ margin: 0, fontSize: "0.88rem", color: "var(--text-secondary)" }}>
+            <p style={{ margin: 0, fontSize: "var(--fs-sm)", color: "var(--text-secondary)" }}>
               {user
                 ? tx("Your changes are for everyone. You can make up to 20 a day.")
                 : tx("Sign in so that everyone sees your correction.")}

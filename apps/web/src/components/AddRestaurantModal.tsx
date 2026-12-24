@@ -126,8 +126,8 @@ export function AddRestaurantModal({
               width: "48px",
               height: "48px",
               borderRadius: "50%",
-              background: "#ecfdf5",
-              color: "var(--green, #047857)",
+              background: "var(--bg-subtle)",
+              color: "var(--green)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -136,10 +136,10 @@ export function AddRestaurantModal({
           >
             <Utensils size={24} aria-hidden="true" />
           </div>
-          <h2 id="add-restaurant-title" style={{ fontSize: "1.35rem", margin: "0 0 0.4rem", fontWeight: 700 }}>
+          <h2 id="add-restaurant-title" style={{ fontSize: "var(--fs-lg)", margin: "0 0 0.4rem", fontWeight: 700 }}>
             {tx("Add restaurant")}
           </h2>
-          <p className="auth-dialog-subtitle" style={{ fontSize: "0.88rem", margin: 0, color: "var(--muted)" }}>
+          <p className="auth-dialog-subtitle" style={{ fontSize: "var(--fs-sm)", margin: 0, color: "var(--muted)" }}>
             {tx("Everyone will see it on the map. Write the street, the number and the town so that we can locate it.")}
           </p>
         </header>
@@ -154,7 +154,7 @@ export function AddRestaurantModal({
           <div>
             <label
               htmlFor="add-restaurant-name"
-              style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.35rem" }}
+              style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 600, marginBottom: "0.35rem" }}
             >
               {tx("Restaurant name")} *
             </label>
@@ -169,11 +169,11 @@ export function AddRestaurantModal({
               style={{
                 width: "100%",
                 padding: "0.65rem 0.85rem",
-                borderRadius: "8px",
-                border: "1px solid var(--line, #cbd5e1)",
-                fontSize: "0.95rem",
-                background: "var(--bg, #fff)",
-                color: "var(--text, #1e293b)",
+                borderRadius: "var(--r)",
+                border: "1px solid var(--line)",
+                fontSize: "var(--fs-sm)",
+                background: "var(--bg)",
+                color: "var(--text)",
               }}
             />
           </div>
@@ -181,7 +181,7 @@ export function AddRestaurantModal({
           <div>
             <label
               htmlFor="add-restaurant-address"
-              style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.35rem" }}
+              style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 600, marginBottom: "0.35rem" }}
             >
               {tx("Address or street")} *
             </label>
@@ -195,11 +195,11 @@ export function AddRestaurantModal({
               style={{
                 width: "100%",
                 padding: "0.65rem 0.85rem",
-                borderRadius: "8px",
-                border: "1px solid var(--line, #cbd5e1)",
-                fontSize: "0.95rem",
-                background: "var(--bg, #fff)",
-                color: "var(--text, #1e293b)",
+                borderRadius: "var(--r)",
+                border: "1px solid var(--line)",
+                fontSize: "var(--fs-sm)",
+                background: "var(--bg)",
+                color: "var(--text)",
               }}
             />
           </div>
@@ -207,7 +207,7 @@ export function AddRestaurantModal({
           <div>
             <label
               htmlFor="add-restaurant-website"
-              style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.35rem" }}
+              style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 600, marginBottom: "0.35rem" }}
             >
               {tx("Website or menu link (optional)")}
             </label>
@@ -221,11 +221,11 @@ export function AddRestaurantModal({
               style={{
                 width: "100%",
                 padding: "0.65rem 0.85rem",
-                borderRadius: "8px",
-                border: "1px solid var(--line, #cbd5e1)",
-                fontSize: "0.95rem",
-                background: "var(--bg, #fff)",
-                color: "var(--text, #1e293b)",
+                borderRadius: "var(--r)",
+                border: "1px solid var(--line)",
+                fontSize: "var(--fs-sm)",
+                background: "var(--bg)",
+                color: "var(--text)",
               }}
             />
           </div>

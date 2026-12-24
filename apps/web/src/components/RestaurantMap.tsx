@@ -14,7 +14,9 @@ import { Crosshair, Info, LoaderCircle, Maximize2, Search } from "lucide-react";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 import { getApproximateLocation } from "../api";
 import { clusterPoints } from "../utils/cluster";
-import { tx, useLanguage } from "../i18n";
+import { tx, useLanguage, type Language } from "../i18n";
+import { DIET_COLOURS, pinHtml, pinSize } from "../utils/map-pin";
+import { formatRating } from "../utils/rating";
 import { useTheme } from "../theme";
 
 function distanceInMeters(left: L.LatLng, right: L.LatLng): number {
@@ -29,71 +31,30 @@ function distanceInMeters(left: L.LatLng, right: L.LatLng): number {
   return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-import { getRestaurantDiet, type RestaurantDiet } from "@vegan-tools/domain";
+import { getRestaurantDiet } from "@vegan-tools/domain";
 
 export { getCuisineIcon, getCuisineIcons } from "../utils/cuisine-icon";
 
-const PIN_COLORS: Record<RestaurantDiet | "unknown", string> = {
-  all_vegan: "#047857", // Forest emerald
-  vegetarian: "#d97706", // Amber
-  vegan_options: "#64748b", // Metallic slate
-  unknown: "#64748b",
-};
-const FEATURED_RING = "#facc15";
-
-// Custom modern gastronomic marker: circular dome + sleek needle tip + top centered rating badge
+/** The pin of a place, anchored at its tip. */
 function createRestaurantIcon(
   restaurant: RestaurantCandidate,
+  language: Language,
   isSelected: boolean,
   isHovered: boolean = false,
   showRating: boolean = false,
 ) {
-  const isFeatured = Boolean(restaurant.isFeatured);
-
-  // The colour always says how vegan the place is, with the same reading as the list label and the
-  // detail badge. Featured places add a gold ring and star: a gold pin looked like a vegetarian one.
-  const pinColor = PIN_COLORS[getRestaurantDiet(restaurant) ?? "unknown"];
-  const strokeColor = isSelected ? "#fef08a" : isFeatured ? FEATURED_RING : "#ffffff";
-  const icon = getCuisineIcon(restaurant);
-
-  const hasRating =
-    typeof restaurant.rating === "number" &&
-    Number.isFinite(restaurant.rating) &&
-    restaurant.rating > 0;
-  const ratingLabel = isFeatured
-    ? `${restaurant.rating?.toFixed(1) || "5.0"}`
-    : (hasRating ? restaurant.rating!.toFixed(1) : "");
-
-  // Render exactly one prominent cuisine emoji
-  const emojisHtml = `<span class="pin-cuisine-emoji single">${icon}</span>`;
-
-  // Rating pill centered horizontally directly above the dome, displayed only with high zoom (zoom >= 16)
-  const ratingPillHtml = (showRating && (hasRating || isFeatured))
-    ? `<div class="vegan-map-pin-rating" style="color: ${pinColor}; border-color: ${pinColor};">
-         ★ ${ratingLabel}
-       </div>`
-    : "";
-
-  const html = `
-    <div class="vegan-map-pin-wrapper ${isSelected ? "selected" : ""} ${isHovered ? "hovered" : ""}">
-      <div class="vegan-map-pin-body" style="background-color: ${pinColor}; border-color: ${strokeColor};">
-        <div class="vegan-map-pin-disc">
-          ${emojisHtml}
-        </div>
-      </div>
-      ${isFeatured && !ratingPillHtml ? '<span class="vegan-map-pin-star">★</span>' : ""}
-      <div class="vegan-map-pin-needle" style="border-top-color: ${pinColor};"></div>
-      ${ratingPillHtml}
-    </div>
-  `;
-
-  // Width: 38px, Height: 41px (dome 36px + needle 6px - 1px overlap = 41px)
-  const width = 38;
-  const height = 41;
-
+  const { rating } = restaurant;
+  const [width, height] = pinSize(isSelected);
   return L.divIcon({
-    html,
-    className: "vegan-map-pin-leaflet-icon",
+    html: pinHtml({
+      diet: getRestaurantDiet(restaurant) ?? "unknown",
+      cuisine: getCuisineIcon(restaurant),
+      featured: Boolean(restaurant.isFeatured),
+      selected: isSelected,
+      hovered: isHovered,
+      rating: (showRating || isSelected) && rating ? formatRating(rating, language) : undefined,
+    }),
+    className: "map-marker",
     iconSize: [width, height],
     iconAnchor: [width / 2, height],
     popupAnchor: [0, -height],
@@ -107,22 +68,12 @@ export function tooltipText(name: string): HTMLElement {
   return label;
 }
 
-// Custom modern circular cluster badge with count
+/** Several places drawn as one, with how many there are. */
 function createClusterIcon(count: number, hasSelected: boolean, hasFeatured: boolean = false) {
-  const size = count < 10 ? 46 : count < 50 ? 54 : 62;
-  const bgColor = hasSelected ? "#064e3b" : hasFeatured ? "#065f46" : "#047857";
-  const borderColor = hasSelected ? "#a7f3d0" : hasFeatured ? FEATURED_RING : "#d9f99d";
-  const borderWidth = hasSelected ? 3.5 : hasFeatured ? 3.5 : 3;
-
-  const html = `
-    <div class="vegan-tools-map-cluster ${hasSelected ? "selected" : ""} ${hasFeatured ? "has-featured" : ""}" style="position: relative; width: ${size}px; height: ${size}px; line-height: ${size}px; font-size: ${size >= 54 ? "1.1rem" : "0.95rem"}; background: ${bgColor}; border: ${borderWidth}px solid ${borderColor};">
-      <span>${count}</span>
-    </div>
-  `;
-
+  const size = count < 10 ? 44 : count < 50 ? 50 : 58;
   return L.divIcon({
-    html,
-    className: "vegan-tools-map-cluster-container",
+    html: `<div class="map-cluster${hasFeatured ? " featured" : ""}${hasSelected ? " selected" : ""}">${count}</div>`,
+    className: "map-marker",
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   });
@@ -254,7 +205,7 @@ export function RestaurantMap({
         const isSelected = selectedRestaurant?.id === restaurant.id;
         const isHovered = hoveredId === restaurant.id;
         const marker = L.marker([restaurant.latitude, restaurant.longitude], {
-          icon: createRestaurantIcon(restaurant, isSelected, isHovered, showPinRating),
+          icon: createRestaurantIcon(restaurant, language, isSelected, isHovered, showPinRating),
           zIndexOffset: isSelected ? 1000 : isHovered ? 900 : 0,
         });
 
@@ -308,7 +259,7 @@ export function RestaurantMap({
         if (hasHovered) appliedHoverRef.current = hoveredId;
       }
     }
-  }, [restaurants, selectedRestaurant, onSelectRestaurant]);
+  }, [restaurants, selectedRestaurant, onSelectRestaurant, language]);
 
   // Hover: restyle only the previously and newly hovered pins (or their clusters).
   useEffect(() => {
@@ -322,7 +273,7 @@ export function RestaurantMap({
       const single = singleMarkersRef.current.get(id);
       if (single) {
         const isSelected = selectedRestaurant?.id === id;
-        single.marker.setIcon(createRestaurantIcon(single.restaurant, isSelected, hovered, showPinRating));
+        single.marker.setIcon(createRestaurantIcon(single.restaurant, language, isSelected, hovered, showPinRating));
         single.marker.setZIndexOffset(isSelected ? 1000 : hovered ? 900 : 0);
         if (hovered) bindNameTooltip(single.marker, single.restaurant, isSelected);
         single.marker.getTooltip()?.getElement()?.classList.toggle("hovered", hovered);
@@ -340,7 +291,7 @@ export function RestaurantMap({
       apply(hoveredRestaurantId, true);
       appliedHoverRef.current = hoveredRestaurantId;
     }
-  }, [hoveredRestaurantId, selectedRestaurant]);
+  }, [hoveredRestaurantId, selectedRestaurant, language]);
 
   const renderClustersRef = useRef(renderClustersAndMarkers);
   const onSearchAreaRef = useRef(onSearchArea);
@@ -529,9 +480,10 @@ export function RestaurantMap({
         Number.isFinite(selectedRestaurant.longitude) &&
         !(selectedRestaurant.latitude === 0 && selectedRestaurant.longitude === 0)
       ) {
-        map.flyTo([selectedRestaurant.latitude, selectedRestaurant.longitude], 16, {
-          duration: 0.8,
-        });
+        // On a phone the sheet covers the lower half: the pin goes to the middle of what is left.
+        const covered = window.matchMedia?.("(max-width: 768px)").matches ? map.getSize().y * 0.18 : 0;
+        const point = map.project([selectedRestaurant.latitude, selectedRestaurant.longitude], 16);
+        map.flyTo(map.unproject([point.x, point.y + covered], 16), 16, { duration: 0.8 });
       }
     }
   }, [selectedRestaurant]);
@@ -597,6 +549,14 @@ export function RestaurantMap({
 
   return (
     <div className="restaurant-map-container" aria-label={tx("Explore map")}>
+      {/* The metal of the featured pins (utils/map-pin.ts). */}
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+        <linearGradient id="map-pin-gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffe27a" />
+          <stop offset=".45" stopColor="#eebc34" />
+          <stop offset="1" stopColor="#c98a12" />
+        </linearGradient>
+      </svg>
       <div ref={mapContainerRef} className="leaflet-map-canvas" />
 
       {/* Floating Search this area button */}
@@ -670,13 +630,13 @@ export function RestaurantMap({
         </button>
         {showLegend && (
           <ul className="map-legend" aria-label={tx("Map legend")}>
-            <li><span className="map-legend-dot" style={{ background: PIN_COLORS.all_vegan }} />{tx("100% Vegan")}</li>
-            <li><span className="map-legend-dot" style={{ background: PIN_COLORS.vegetarian }} />{tx("Vegetarian")}</li>
+            <li><span className="map-legend-dot" style={{ background: DIET_COLOURS.all_vegan }} />{tx("100% Vegan")}</li>
+            <li><span className="map-legend-dot" style={{ background: DIET_COLOURS.vegetarian }} />{tx("Vegetarian")}</li>
             <li>
-              <span className="map-legend-dot" style={{ background: PIN_COLORS.vegan_options }} />
+              <span className="map-legend-dot" style={{ background: DIET_COLOURS.vegan_options }} />
               {tx("Vegan options")} / {tx("Not enough information")}
             </li>
-            <li><span className="map-legend-dot" style={{ background: "transparent", borderColor: FEATURED_RING }} />{tx("Featured")}</li>
+            <li><span className="map-legend-dot featured" />{tx("Featured")}</li>
           </ul>
         )}
       </div>

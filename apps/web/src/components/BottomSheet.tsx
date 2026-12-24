@@ -79,8 +79,8 @@ export function BottomSheet({
     setIsDragging(false);
     setDragOffset(0);
 
-    // Click/tap
-    if (Math.abs(deltaY) < 6 && deltaTime < 220) {
+    // Tap
+    if (Math.abs(deltaY) < 6) {
       cycleSnapPoint();
       return;
     }
@@ -142,7 +142,10 @@ export function BottomSheet({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowUp") {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      cycleSnapPoint();
+    } else if (e.key === "ArrowUp") {
       e.preventDefault();
       if (snapPoint === "collapsed") onSnapChange("half");
       else if (snapPoint === "half") onSnapChange("expanded");
@@ -156,62 +159,58 @@ export function BottomSheet({
   const dynamicTransform = isDragging && dragOffset !== 0 ? `translateY(${dragOffset}px)` : undefined;
 
   return (
-    <aside
-      className={`map-floating-sidebar bottom-sheet-container snap-${snapPoint} ${
-        isCompact ? "compact-sidebar" : ""
-      } ${className}`}
-      aria-label={ariaLabel || tx("Search restaurants")}
-      style={dynamicTransform ? { transform: dynamicTransform, transition: "none" } : undefined}
-    >
-      {/* Mobile drag handle bar */}
-      <div
-        className="bottom-sheet-handle-bar"
-        style={!allowDrag && snapPoint === "collapsed" ? { display: "none" } : undefined}
-        onClick={cycleSnapPoint}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onTouchStart={(e) => {
-          const touch = e.touches[0];
-          if (touch) onDragStart(touch.clientY);
-        }}
-        onTouchMove={(e) => {
-          const touch = e.touches[0];
-          if (touch) onDragMove(touch.clientY);
-        }}
-        onTouchEnd={(e) => {
-          const touch = e.changedTouches[0];
-          if (touch) onDragEnd(touch.clientY);
-        }}
-        onKeyDown={handleKeyDown}
-        role="button"
-        tabIndex={0}
-        aria-label={
-          snapPoint === "expanded"
-            ? tx("Collapse panel")
-            : snapPoint === "half"
-            ? tx("Expand panel")
-            : tx("Open panel")
-        }
-        aria-expanded={snapPoint !== "collapsed"}
+    <div className={`map-panel ${className}`}>
+      <div className="map-panel-header">{header}</div>
+      <aside
+        className={`bottom-sheet-container snap-${snapPoint} ${
+          isCompact ? "is-empty" : ""
+        }`}
+        aria-label={ariaLabel || tx("Search restaurants")}
+        style={dynamicTransform ? { transform: dynamicTransform, transition: "none" } : undefined}
       >
-        <div className="bottom-sheet-handle" />
-      </div>
+        {/* Mobile drag handle bar */}
+        <div
+          className="bottom-sheet-handle-bar"
+          style={!allowDrag && snapPoint === "collapsed" ? { display: "none" } : undefined}
+          // A tap already counts when the finger lifts; this is for screen readers, which only click.
+          onClick={(e) => {
+            if (e.detail === 0) cycleSnapPoint();
+          }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onTouchStart={(e) => {
+            const touch = e.touches[0];
+            if (touch) onDragStart(touch.clientY);
+          }}
+          onTouchMove={(e) => {
+            const touch = e.touches[0];
+            if (touch) onDragMove(touch.clientY);
+          }}
+          onTouchEnd={(e) => {
+            const touch = e.changedTouches[0];
+            if (touch) onDragEnd(touch.clientY);
+          }}
+          onKeyDown={handleKeyDown}
+          role="button"
+          tabIndex={0}
+          aria-label={
+            snapPoint === "expanded"
+              ? tx("Collapse panel")
+              : snapPoint === "half"
+              ? tx("Expand panel")
+              : tx("Open panel")
+          }
+          aria-expanded={snapPoint !== "collapsed"}
+        >
+          <div className="bottom-sheet-handle" />
+        </div>
 
-      <div
-        className="bottom-sheet-header-area"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-      >
-        {header}
-      </div>
-
-      <div className="bottom-sheet-content-area sidebar-content-area" ref={contentRef}>
-        {children}
-      </div>
-    </aside>
+        <div className="bottom-sheet-content-area" ref={contentRef}>
+          {children}
+        </div>
+      </aside>
+    </div>
   );
 }

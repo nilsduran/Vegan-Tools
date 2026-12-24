@@ -16,13 +16,13 @@ describe("LeafRating Component", () => {
 
   it("renders 4 full leaves and 1 empty leaf for score 4.0", () => {
     const { container } = render(<LeafRating value={4.0} />);
-    const paths = container.querySelectorAll("path[fill='#16a34a']");
+    const paths = container.querySelectorAll("path[fill='var(--green)']");
     expect(paths.length).toBe(4);
   });
 
   it("renders 3 full leaves and 1 half leaf for score 3.5", () => {
     const { container } = render(<LeafRating value={3.5} />);
-    const fullPaths = container.querySelectorAll("path[fill='#16a34a']");
+    const fullPaths = container.querySelectorAll("path[fill='var(--green)']");
     expect(fullPaths.length).toBe(3);
 
     const halfPaths = container.querySelectorAll("path[fill*='url(#leaf-grad']");
@@ -32,7 +32,7 @@ describe("LeafRating Component", () => {
   it("paints each tenth of a leaf, a bit more every time", () => {
     const edges = [4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9].map((score) => {
       const { container, unmount } = render(<LeafRating value={score} />);
-      expect(container.querySelectorAll("path[fill='#16a34a']")).toHaveLength(4);
+      expect(container.querySelectorAll("path[fill='var(--green)']")).toHaveLength(4);
       const edge = Number(container.querySelector("stop")!.getAttribute("offset"));
       unmount();
       return edge;
@@ -47,7 +47,7 @@ describe("LeafRating Component", () => {
   it("agrees with the number next to it when the average is not round", () => {
     const { container } = render(<LeafRating value={3.96} showScore />);
     expect(screen.getByText("4.0")).toBeDefined();
-    expect(container.querySelectorAll("path[fill='#16a34a']")).toHaveLength(4);
+    expect(container.querySelectorAll("path[fill='var(--green)']")).toHaveLength(4);
     expect(container.querySelector("stop")).toBeNull();
   });
 

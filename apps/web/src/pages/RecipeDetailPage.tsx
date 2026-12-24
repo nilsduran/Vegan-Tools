@@ -139,7 +139,7 @@ export function RecipeDetailPage() {
         </nav>
         <div className="recipe-not-found" style={{ textAlign: "center", padding: "4rem 1rem" }}>
           <h2>{tx("Recipe not found")}</h2>
-          <p style={{ color: "var(--color-muted, #64748b)", margin: "1rem 0" }}>
+          <p style={{ color: "var(--color-muted)", margin: "1rem 0" }}>
             {tx("The requested recipe could not be found.")}
           </p>
           <Link to="/recipes" className="primary-button" style={{ display: "inline-flex", marginTop: "1rem" }}>
@@ -171,11 +171,11 @@ export function RecipeDetailPage() {
             alignItems: "center",
             gap: "0.4rem",
             padding: "0.45rem 0.85rem",
-            borderRadius: "8px",
-            border: "1px solid var(--line, #e2e8f0)",
-            background: "var(--bg-card, #ffffff)",
-            color: copiedShare ? "var(--green, #16a34a)" : "var(--color-text, #1e293b)",
-            fontSize: "0.85rem",
+            borderRadius: "var(--r)",
+            border: "1px solid var(--line)",
+            background: "var(--bg-card)",
+            color: copiedShare ? "var(--green)" : "var(--color-text)",
+            fontSize: "var(--fs-sm)",
             fontWeight: 600,
             cursor: "pointer",
             transition: "all 0.15s ease",
@@ -194,7 +194,7 @@ export function RecipeDetailPage() {
           className="recipe-detail-hero"
           style={{
             position: "relative",
-            borderRadius: "16px",
+            borderRadius: "var(--R)",
             overflow: "hidden",
             height: "420px",
             minHeight: "380px",
@@ -232,7 +232,7 @@ export function RecipeDetailPage() {
                 </span>
               )}
             </div>
-            <h1 className="recipe-detail-title" style={{ fontSize: "2rem", margin: "0.5rem 0" }}>
+            <h1 className="recipe-detail-title" style={{ fontSize: "var(--fs-2xl)", margin: "0.5rem 0" }}>
               {recipe.title[language] ?? recipe.title.ca}
             </h1>
           </div>
@@ -240,7 +240,7 @@ export function RecipeDetailPage() {
 
         {/* Content Section */}
         <div className="recipe-detail-content" style={{ marginTop: "1.5rem" }}>
-          <p className="recipe-detail-desc" style={{ fontSize: "1.08rem", lineHeight: "1.6", color: "var(--color-text-secondary, #334155)" }}>
+          <p className="recipe-detail-desc" style={{ fontSize: "var(--fs-md)", lineHeight: "1.6", color: "var(--color-text-secondary)" }}>
             {recipe.description[language] ?? recipe.description.ca}
           </p>
 
@@ -252,17 +252,17 @@ export function RecipeDetailPage() {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "0.5rem",
-                fontSize: "0.86rem",
-                color: "var(--color-muted, #64748b)",
+                fontSize: "var(--fs-sm)",
+                color: "var(--color-muted)",
                 marginTop: "0.5rem",
                 marginBottom: "0.5rem",
                 padding: "0.4rem 0.75rem",
-                backgroundColor: "var(--color-bg-secondary, #f8fafc)",
-                borderRadius: "8px",
-                border: "1px solid var(--color-border, #e2e8f0)",
+                backgroundColor: "var(--color-bg-secondary)",
+                borderRadius: "var(--r)",
+                border: "1px solid var(--color-border)",
               }}
             >
-              <BookOpen size={15} aria-hidden="true" color="#16a34a" />
+              <BookOpen size={15} aria-hidden="true" color="var(--green)" />
               <span>
                 {tx("Inspired by")}:{" "}
                 {recipe.source.url ? (
@@ -270,12 +270,12 @@ export function RecipeDetailPage() {
                     href={recipe.source.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "#16a34a", fontWeight: 600, textDecoration: "underline" }}
+                    style={{ color: "var(--green)", fontWeight: 600, textDecoration: "underline" }}
                   >
                     {recipe.source.name}
                   </a>
                 ) : (
-                  <strong style={{ color: "var(--color-text, #1e293b)" }}>{recipe.source.name}</strong>
+                  <strong style={{ color: "var(--color-text)" }}>{recipe.source.name}</strong>
                 )}
                 {recipe.source.author && ` · ${recipe.source.author}`}
               </span>
@@ -289,11 +289,11 @@ export function RecipeDetailPage() {
                 <span
                   key={tag}
                   style={{
-                    fontSize: "0.78rem",
+                    fontSize: "var(--fs-xs)",
                     padding: "0.2rem 0.6rem",
                     borderRadius: "999px",
-                    backgroundColor: "var(--color-bg-secondary, #f1f5f9)",
-                    color: "var(--color-text-secondary, #475569)",
+                    backgroundColor: "var(--color-bg-secondary)",
+                    color: "var(--color-text-secondary)",
                     fontWeight: 500,
                   }}
                 >
@@ -306,26 +306,26 @@ export function RecipeDetailPage() {
           {/* Quick Metrics & Servings Stepper: Less is More */}
           <div className="recipe-detail-metrics" style={{ margin: "1.5rem 0", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem" }}>
             <div className="metric-box" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <Clock size={19} color="#16a34a" aria-hidden="true" />
-              <strong style={{ fontSize: "1.05rem" }}>
+              <Clock size={19} color="var(--green)" aria-hidden="true" />
+              <strong style={{ fontSize: "var(--fs-md)" }}>
                 {(recipe.prepTimeMinutes ?? 0) + (recipe.cookTimeMinutes ?? 0)} {tx("min")}
               </strong>
             </div>
 
             <div className="metric-box" style={{ display: "flex", alignItems: "center" }}>
-              <span style={{ fontSize: "0.95rem", fontWeight: 600, color: "var(--color-muted, #64748b)" }}>
+              <span style={{ fontSize: "var(--fs-sm)", fontWeight: 600, color: "var(--color-muted)" }}>
                 {difficultyLabels[recipe.difficulty] ?? recipe.difficulty}
               </span>
             </div>
 
             <div className="metric-box" style={{ display: "flex", alignItems: "center" }}>
-              <strong style={{ fontSize: "1.1rem", letterSpacing: "2px", color: "#16a34a" }}>
+              <strong style={{ fontSize: "var(--fs-md)", letterSpacing: "2px", color: "var(--green)" }}>
                 {currSym.repeat(Number(recipe.cost ?? "1"))}
               </strong>
             </div>
 
             <div className="metric-box servings-metric-box" style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-              <Users size={18} color="#16a34a" aria-hidden="true" />
+              <Users size={18} color="var(--green)" aria-hidden="true" />
               <div className="servings-stepper">
                 <button
                   type="button"
@@ -363,11 +363,11 @@ export function RecipeDetailPage() {
                 justifyContent: "center",
                 gap: "0.6rem",
                 padding: "0.85rem 1.25rem",
-                backgroundColor: "#16a34a",
-                color: "#ffffff",
-                borderRadius: "10px",
+                backgroundColor: "var(--green-fill)",
+                color: "#fff",
+                borderRadius: "var(--r)",
                 border: "none",
-                fontSize: "1.05rem",
+                fontSize: "var(--fs-md)",
                 fontWeight: 700,
                 cursor: "pointer",
                 boxShadow: "0 2px 8px rgba(22, 163, 74, 0.25)",
@@ -382,9 +382,9 @@ export function RecipeDetailPage() {
           <div className="recipe-detail-single-column" style={{ display: "flex", flexDirection: "column", gap: "2.5rem" }}>
             {/* 1. Ingredients Checklist */}
             <section className="recipe-ingredients-section">
-              <h2 style={{ fontSize: "1.3rem", marginBottom: "0.75rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
+              <h2 style={{ fontSize: "var(--fs-lg)", marginBottom: "0.75rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
                 <span>🌱 {tx("Ingredients")}</span>
-                <span style={{ fontSize: "0.85rem", fontWeight: "normal", color: "var(--color-muted, #64748b)" }}>
+                <span style={{ fontSize: "var(--fs-sm)", fontWeight: "normal", color: "var(--color-muted)" }}>
                   ({servings} {tx("Servings").toLowerCase()})
                 </span>
               </h2>
@@ -417,16 +417,16 @@ export function RecipeDetailPage() {
                         gap: "0.6rem",
                         padding: "0.5rem 0",
                         cursor: "pointer",
-                        borderBottom: "1px solid var(--color-border, #e2e8f0)",
+                        borderBottom: "1px solid var(--color-border)",
                         textDecoration: isChecked ? "line-through" : "none",
                         opacity: isChecked ? 0.6 : 1,
                       }}
                     >
                       <span className="ingredient-checkbox-icon" style={{ marginTop: "2px" }}>
                         {isChecked ? (
-                          <CheckSquare size={17} color="#16a34a" aria-hidden="true" />
+                          <CheckSquare size={17} color="var(--green)" aria-hidden="true" />
                         ) : (
-                          <Square size={17} color="var(--color-muted, #94a3b8)" aria-hidden="true" />
+                          <Square size={17} color="var(--color-muted)" aria-hidden="true" />
                         )}
                       </span>
                       <div className="ingredient-text">
@@ -437,7 +437,7 @@ export function RecipeDetailPage() {
                         )}
                         <span>{nameStr}</span>
                         {notesStr && (
-                          <span style={{ display: "block", fontSize: "0.82rem", color: "var(--color-muted, #64748b)" }}>
+                          <span style={{ display: "block", fontSize: "var(--fs-xs)", color: "var(--color-muted)" }}>
                             {notesStr}
                           </span>
                         )}
@@ -450,7 +450,7 @@ export function RecipeDetailPage() {
 
             {/* 2. Preparation Steps */}
             <section className="recipe-steps-section">
-              <h2 style={{ fontSize: "1.3rem", marginBottom: "0.75rem" }}>
+              <h2 style={{ fontSize: "var(--fs-lg)", marginBottom: "0.75rem" }}>
                 <span>👩‍🍳 {tx("Instructions")}</span>
               </h2>
 
@@ -476,13 +476,13 @@ export function RecipeDetailPage() {
                           minWidth: "28px",
                           height: "28px",
                           borderRadius: "50%",
-                          backgroundColor: "#16a34a",
-                          color: "#ffffff",
+                          backgroundColor: "var(--green-fill)",
+                          color: "#fff",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
                           fontWeight: 700,
-                          fontSize: "0.85rem",
+                          fontSize: "var(--fs-sm)",
                           flexShrink: 0,
                           marginTop: "2px",
                         }}
@@ -490,7 +490,7 @@ export function RecipeDetailPage() {
                         {step.stepNumber}
                       </div>
                       <div className="step-body" style={{ flex: 1 }}>
-                        <p style={{ margin: 0, lineHeight: "1.55", color: "var(--color-text, #1e293b)" }}>
+                        <p style={{ margin: 0, lineHeight: "1.55", color: "var(--color-text)" }}>
                           {instruction}
                         </p>
                         {step.durationMinutes && (
@@ -500,8 +500,8 @@ export function RecipeDetailPage() {
                               display: "inline-flex",
                               alignItems: "center",
                               gap: "4px",
-                              fontSize: "0.78rem",
-                              color: "var(--color-muted, #64748b)",
+                              fontSize: "var(--fs-xs)",
+                              color: "var(--color-muted)",
                               marginTop: "4px",
                             }}
                           >
@@ -515,11 +515,11 @@ export function RecipeDetailPage() {
                             style={{
                               marginTop: "6px",
                               padding: "0.5rem 0.75rem",
-                              backgroundColor: "var(--color-bg-secondary, #f8fafc)",
-                              borderLeft: "3px solid #16a34a",
-                              borderRadius: "4px",
-                              fontSize: "0.84rem",
-                              color: "var(--color-text-secondary, #475569)",
+                              backgroundColor: "var(--color-bg-secondary)",
+                              borderLeft: "3px solid var(--green)",
+                              borderRadius: "var(--r)",
+                              fontSize: "var(--fs-sm)",
+                              color: "var(--color-text-secondary)",
                             }}
                           >
                             <strong>Tip:</strong> {tip}
@@ -539,9 +539,9 @@ export function RecipeDetailPage() {
             style={{
               marginTop: "2.5rem",
               padding: "1.75rem 1.5rem",
-              borderRadius: "14px",
-              backgroundColor: "var(--color-bg-secondary, #f8fafc)",
-              border: "1px solid var(--color-border, #e2e8f0)",
+              borderRadius: "var(--R)",
+              backgroundColor: "var(--color-bg-secondary)",
+              border: "1px solid var(--color-border)",
               textAlign: "center",
               display: "flex",
               flexDirection: "column",
@@ -549,7 +549,7 @@ export function RecipeDetailPage() {
               gap: "0.85rem",
             }}
           >
-            <h3 style={{ margin: 0, fontSize: "1.25rem", color: "var(--color-text, #1e293b)" }}>
+            <h3 style={{ margin: 0, fontSize: "var(--fs-lg)", color: "var(--color-text)" }}>
               {userRating > 0
                 ? `${tx("Rate this recipe")} (${userRating}/5)`
                 : tx("Rate this recipe")}
@@ -563,8 +563,8 @@ export function RecipeDetailPage() {
             {ratingMessage && (
               <span
                 style={{
-                  fontSize: "0.88rem",
-                  color: "#16a34a",
+                  fontSize: "var(--fs-sm)",
+                  color: "var(--green)",
                   fontWeight: 600,
                   transition: "opacity 0.3s ease",
                 }}

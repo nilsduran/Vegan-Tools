@@ -30,11 +30,12 @@ import { BrandCrueltyFree, BrandVerdictPending, useCosmeticVerdict } from "../co
 import { UniversalResult } from "../components/UniversalResult";
 import { BarcodeCamera, readCodeFromPhoto } from "../components/BarcodeCamera";
 import { IngredientFindings } from "../components/IngredientFindings";
-import { VerdictBadge } from "../components/VerdictBadge";
+import { markIngredients } from "../utils/mark-ingredients";
+import { VerdictBadge, VerdictReason } from "../components/VerdictBadge";
 import { t, tx, useLanguage } from "../i18n";
 import { useAnnouncement } from "../utils/announce";
 import { useDocumentHead } from "../utils/seo";
-import { verdictLabel } from "../utils/verdict";
+import { reasonUnderBand, verdictAnnouncement, verdictLabel } from "../utils/verdict";
 import {
   localizeGeneratedText,
   localizeIngredientName,
@@ -57,6 +58,21 @@ function cleanBrand(brand: string | undefined, productName: string | undefined) 
       .map((value) => value.trim())
       .filter((value) => value && value.toLowerCase() !== product),
   )].join(", ");
+}
+
+/** The ingredient list of the label, with what is of animal origin underlined. */
+function ProductIngredients({ text, findings }: { text?: string; findings: IngredientFinding[] }) {
+  if (!text?.trim()) return null;
+  return (
+    <>
+      <h3>{tx("Ingredients")}</h3>
+      <p className="product-ingredients">
+        {markIngredients(text, findings).map((part, index) =>
+          part.marked ? <mark key={index}>{part.text}</mark> : part.text,
+        )}
+      </p>
+    </>
+  );
 }
 
 function FlaggedIngredientChips({
@@ -194,8 +210,8 @@ export function ProductScannerPage() {
   } else if (lookup.data && !productVerdict.waiting) {
     announcement = [
       lookup.data.productName,
-      verdictLabel(productVerdict.verdict, productContext),
-      productVerdict.testsOnAnimals ? productVerdict.reason : localizeGeneratedText(lookup.data.reason, language),
+      verdictAnnouncement(productVerdict.verdict, productContext),
+      productVerdict.testsOnAnimals ? productVerdict.reason : reasonUnderBand(lookup.data.reason, language),
     ].filter(Boolean).join(". ");
   } else if (photoScan.isPending) {
     announcement = tx("Recognising the photo…");
@@ -323,8 +339,8 @@ export function ProductScannerPage() {
   checkLinkRef.current = checkLink;
 
   return (
-    <div className="page narrow-page">
-      <header className="page-heading page-heading--compact">
+    <div className="page narrow-page scanner-page">
+      <header className={routeGtin ? "sr-only" : "page-heading page-heading--compact"}>
         <h1>{t("scanner")}</h1>
         <p>{tx("Scan any product or paste any link, and we'll tell you whether it's vegan.")}</p>
       </header>
@@ -566,63 +582,27 @@ export function ProductScannerPage() {
               </div>
             )}
             <div className="product-result-body">
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem", marginBottom: "0.4rem" }}>
-                <span className="product-category-chip">
-                  {{ food: tx("Food"), beauty: tx("Cosmetics & Care"), other: tx("Other product") }[productCategory(lookup.data)]}
-                </span>
-                {lookup.data.crueltyFree && (
-                  <span
-                    style={{
-                      fontSize: "0.78rem",
-                      fontWeight: 700,
-                      padding: "0.2rem 0.6rem",
-                      borderRadius: "999px",
-                      background: "#ecfdf5",
-                      border: "1px solid #10b981",
-                      color: "#065f46",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.3rem",
-                    }}
-                  >
-                    🐰 {tx("Cruelty-Free")}
-                  </span>
-                )}
-              </div>
               <h2>{lookup.data.productName ?? `Product ${lookup.data.gtin}`}</h2>
-              {cleanBrand(lookup.data.brand, lookup.data.productName) && (
-                <p className="muted">
-                  {cleanBrand(lookup.data.brand, lookup.data.productName)}
-                </p>
-              )}
-              {lookup.data.crueltyFreeCertifications && lookup.data.crueltyFreeCertifications.length > 0 && (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", margin: "0.35rem 0" }}>
-                  {lookup.data.crueltyFreeCertifications.map((cert) => (
-                    <span
-                      key={cert}
-                      style={{
-                        fontSize: "0.72rem",
-                        fontWeight: 600,
-                        padding: "0.15rem 0.45rem",
-                        borderRadius: "6px",
-                        background: "var(--green-light)",
-                        color: "var(--green-dark)",
-                        border: "1px solid var(--green-border)",
-                      }}
-                    >
-                      ✓ {cert}
-                    </span>
-                  ))}
-                </div>
-              )}
+              <p className="product-facts">
+                {[
+                  cleanBrand(lookup.data.brand, lookup.data.productName),
+                  { food: tx("Food"), beauty: tx("Cosmetics & Care"), other: tx("Other product") }[productCategory(lookup.data)],
+                  lookup.data.crueltyFree && tx("Cruelty-Free"),
+                  ...(lookup.data.crueltyFreeCertifications ?? []),
+                ].filter(Boolean).join(" · ")}
+              </p>
               {productVerdict.waiting ? (
                 <BrandVerdictPending />
               ) : (
-                <p className="result-reason">
-                  {productVerdict.testsOnAnimals ? productVerdict.reason : localizeGeneratedText(lookup.data.reason, language)}
-                </p>
+                <VerdictReason verdict={productVerdict.verdict} context={productContext}>
+                  {productVerdict.testsOnAnimals ? productVerdict.reason : reasonUnderBand(lookup.data.reason, language)}
+                </VerdictReason>
               )}
               <FlaggedIngredientChips findings={lookup.data.findings} language={language} />
+              <ProductIngredients
+                text={lookup.data.evidence.find((item) => item.ingredientsText)?.ingredientsText}
+                findings={lookup.data.findings}
+              />
               {cosmeticBrand && <BrandCrueltyFree brand={cosmeticBrand} />}
               <EvidenceNote
                 assurance={lookup.data.assurance}
@@ -646,7 +626,7 @@ export function ProductScannerPage() {
               )}
               <div className="result-actions">
                 <button
-                  className="secondary-button"
+                  className="primary-button"
                   onClick={() => {
                     void navigate("/scanner");
                   }}

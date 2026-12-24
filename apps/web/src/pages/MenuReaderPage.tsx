@@ -27,7 +27,6 @@ import {
   Images,
   LoaderCircle,
   MapPin,
-  Navigation,
   PlusCircle,
   Search,
   Upload,
@@ -49,14 +48,18 @@ import {
 import { AddRestaurantModal } from "../components/AddRestaurantModal";
 import { MenuEditor } from "../components/MenuEditor";
 import { followMenuDraft } from "../menu-polling";
-import { RestaurantDetailPane, getDietBadge } from "../components/RestaurantDetailPane";
+import "../map.css";
+import { CuisineGlyph } from "../components/CuisineGlyph";
+import { DietTag } from "../components/DietTag";
+import { Rating } from "../components/Rating";
+import { getRestaurantDiet } from "@vegan-tools/domain";
+import { RestaurantDetailPane, getCuisineTags } from "../components/RestaurantDetailPane";
 import { RestaurantMap, getCuisineIcon } from "../components/RestaurantMap";
 import { SearchTypeahead } from "../components/SearchTypeahead";
 import { FilterPills, filterRestaurants } from "../components/FilterPills";
 import { BottomSheet, type SnapPoint } from "../components/BottomSheet";
 import { t, tx, useLanguage } from "../i18n";
 import { useDocumentHead } from "../utils/seo";
-import { getDirectionsUrl } from "../utils/navigation";
 import { formatDistance, calculateDistanceKm } from "../utils/distance";
 import { getChosenCity } from "../utils/chosenCity";
 import { getCustomRestaurants } from "../utils/restaurantCache";
@@ -72,7 +75,35 @@ const MENU_PARAM = "menu";
 /** Marks "Add the menu" as open on a phone, where it covers the map; Back closes it too. */
 const UPLOAD_PARAM = "upload";
 
-const isPhoneLayout = () => window.matchMedia?.("(max-width: 768px)").matches ?? false;
+const PHONE_LAYOUT = "(max-width: 768px)";
+
+const isPhoneLayout = () => window.matchMedia?.(PHONE_LAYOUT).matches ?? false;
+
+function usePhoneLayout(): boolean {
+  const [phone, setPhone] = useState(isPhoneLayout);
+  useEffect(() => {
+    const media = window.matchMedia?.(PHONE_LAYOUT);
+    const update = () => setPhone(isPhoneLayout());
+    media?.addEventListener?.("change", update);
+    return () => media?.removeEventListener?.("change", update);
+  }, []);
+  return phone;
+}
+
+const FEATURED_LIST_LENGTH = 20;
+
+/** The closest places first. Without a position they keep their order. */
+function nearestPlaces(
+  places: RestaurantCandidate[],
+  origin: { latitude: number; longitude: number } | undefined,
+  length: number,
+): RestaurantCandidate[] {
+  if (!origin) return places.slice(0, length);
+  const eastWest = Math.cos((origin.latitude * Math.PI) / 180);
+  const distance = (place: RestaurantCandidate) =>
+    Math.hypot(place.latitude - origin.latitude, (place.longitude - origin.longitude) * eastWest);
+  return [...places].sort((a, b) => distance(a) - distance(b)).slice(0, length);
+}
 
 function sameRestaurant(left?: RestaurantCandidate, right?: RestaurantCandidate): boolean {
   if (!left || !right) return false;
@@ -93,13 +124,18 @@ export function MenuReaderPage() {
     type: "website",
   });
   const [searchParams, setSearchParams] = useSearchParams();
+  const phoneLayout = usePhoneLayout();
   const navigate = useNavigate();
   const [files, setFiles] = useState<File[]>([]);
   const [draft, setDraft] = useState<MenuDraft>();
   const [menuRestaurantId, setMenuRestaurantId] = useState<string>();
   const [error, setError] = useState("");
   const uploadSectionRef = useRef<HTMLElement>(null);
-  const [restaurantQuery, setRestaurantQuery] = useState("");
+  // The home page sends what was typed there as ?q=.
+  const [restaurantQuery, setRestaurantQuery] = useState(() => searchParams.get("q") ?? "");
+  const appliedQuery = useRef(searchParams.get("q"));
+  // The last text whose search has finished: until then, "not found" would be false.
+  const [answeredQuery, setAnsweredQuery] = useState("");
   const [restaurantResults, setRestaurantResults] = useState<RestaurantCandidate[]>([]);
   const [curatedPins, setCuratedPins] = useState<RestaurantCandidate[]>(() =>
     FEATURED_RESTAURANTS.filter((r) => !isPermanentlyClosedVenue(r)),
@@ -144,7 +180,7 @@ export function MenuReaderPage() {
   const editToken = draft?.editToken;
   const draftStatus = draft?.status;
   const [sheetSnapPoint, setSheetSnapPoint] = useState<SnapPoint>(() =>
-    searchParams.get("place") ? "expanded" : "collapsed",
+    searchParams.get("place") ? "half" : "collapsed",
   );
   // Starts empty so a link that opens the map on a place (?place=…) resolves it on the first render.
   const previousPlaceIdRef = useRef<string | null>(null);
@@ -166,7 +202,7 @@ export function MenuReaderPage() {
 
     setSelectedRestaurant(restaurant);
     if (restaurant) {
-      setSheetSnapPoint("expanded");
+      setSheetSnapPoint("half");
       if (restaurant.websiteUrl) {
         setWebsiteUrlInput(restaurant.websiteUrl);
       }
@@ -403,7 +439,7 @@ export function MenuReaderPage() {
   useEffect(() => {
     if (hadSelectionRef.current && !selectedRestaurant) {
       const hasResults = restaurantResults.length > 0;
-      setSheetSnapPoint((snap) => (snap === "expanded" ? (hasResults ? "half" : "collapsed") : snap));
+      setSheetSnapPoint((snap) => (snap === "collapsed" ? snap : hasResults ? "half" : "collapsed"));
     }
     hadSelectionRef.current = Boolean(selectedRestaurant);
   }, [selectedRestaurant]);
@@ -446,7 +482,7 @@ export function MenuReaderPage() {
       curatedPins.find((r) => withoutPrefix(r.id) === cleanId);
     if (match) {
       setSelectedRestaurant(match);
-      setSheetSnapPoint("expanded");
+      setSheetSnapPoint("half");
       if (autoScan) {
         void selectRestaurant(match);
       }
@@ -455,7 +491,7 @@ export function MenuReaderPage() {
       void getRestaurantById(cleanId).then((candidate) => {
         if (candidate) {
           setSelectedRestaurant(candidate);
-          setSheetSnapPoint("expanded");
+          setSheetSnapPoint("half");
           if (autoScan) {
             void selectRestaurant(candidate);
           }
@@ -465,10 +501,10 @@ export function MenuReaderPage() {
   }, [searchParams, restaurantResults, curatedPins, selectedRestaurant, setSearchParams]);
 
   useEffect(() => {
+    // Once each: a search that was cleared must not come back with the next change of address.
     const qParam = searchParams.get("q");
-    if (qParam && !restaurantQuery) {
-      setRestaurantQuery(qParam);
-    }
+    if (qParam && qParam !== appliedQuery.current) setRestaurantQuery(qParam);
+    appliedQuery.current = qParam;
   }, [searchParams]);
 
   // Debounced unified real-time search
@@ -519,6 +555,7 @@ export function MenuReaderPage() {
       } finally {
         if (!controller.signal.aborted) {
           setSearchingRestaurants(false);
+          setAnsweredQuery(query);
         }
       }
     }, 300);
@@ -572,6 +609,7 @@ export function MenuReaderPage() {
       setSheetSnapPoint("half");
     } finally {
       setSearchingRestaurants(false);
+      setAnsweredQuery(query);
     }
   };
 
@@ -696,27 +734,27 @@ export function MenuReaderPage() {
           <ArrowLeft size={16} />
           <span>{tx("Back to map")}</span>
         </button>
-        <div style={{ maxWidth: "500px", width: "100%", background: "white", padding: "2.5rem 2rem", borderRadius: "18px", boxShadow: "0 10px 30px rgba(0,0,0,0.08)", border: "1px solid var(--line, #e2e8f0)" }}>
-          <div style={{ width: "52px", height: "52px", borderRadius: "50%", background: "#fef2f2", color: "#dc2626", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.25rem" }}>
+        <div style={{ maxWidth: "500px", width: "100%", background: "var(--bg-card)", padding: "2.5rem 2rem", borderRadius: "var(--R)", boxShadow: "0 10px 30px rgba(0,0,0,0.08)", border: "1px solid var(--line)" }}>
+          <div style={{ width: "52px", height: "52px", borderRadius: "50%", background: "var(--bg-subtle)", color: "var(--red)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.25rem" }}>
             <AlertCircle size={28} />
           </div>
-          <h2 style={{ fontSize: "1.35rem", fontWeight: 700, margin: "0 0 0.5rem" }}>
+          <h2 style={{ fontSize: "var(--fs-lg)", fontWeight: 700, margin: "0 0 0.5rem" }}>
             {draft.restaurantName || selectedRestaurant?.name || tx("Menu not available automatically")}
           </h2>
-          <p style={{ color: "var(--muted, #64748b)", fontSize: "0.92rem", lineHeight: 1.5, margin: "0 0 1.5rem" }}>
+          <p style={{ color: "var(--muted)", fontSize: "var(--fs-sm)", lineHeight: 1.5, margin: "0 0 1.5rem" }}>
             {draft.error
               ? tx(draft.error)
               : tx("No readable menu page or PDF was found on the restaurant website. Upload the menu instead.")}
           </p>
 
-          <div style={{ border: "2px dashed var(--line, #cbd5e1)", borderRadius: "14px", padding: "1.5rem 1rem", background: "var(--bg-subtle)", marginBottom: "1.25rem" }}>
+          <div style={{ border: "2px dashed var(--line)", borderRadius: "var(--R)", padding: "1.5rem 1rem", background: "var(--bg-subtle)", marginBottom: "1.25rem" }}>
             <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.6rem", cursor: "pointer" }}>
-              <div style={{ display: "flex", gap: "0.5rem", color: "var(--green, #047857)" }}>
+              <div style={{ display: "flex", gap: "0.5rem", color: "var(--green)" }}>
                 <Camera size={24} />
                 <FileText size={24} />
               </div>
-              <span style={{ fontWeight: 600, fontSize: "0.92rem" }}>{tx("Choose menu photos or a PDF")}</span>
-              <span style={{ fontSize: "0.78rem", color: "var(--muted, #64748b)" }}>{tx("JPG, PNG or PDF (max. 8 pages)")}</span>
+              <span style={{ fontWeight: 600, fontSize: "var(--fs-sm)" }}>{tx("Choose menu photos or a PDF")}</span>
+              <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>{tx("JPG, PNG or PDF (max. 8 pages)")}</span>
               <input
                 type="file"
                 accept="application/pdf,image/jpeg,image/png,image/webp"
@@ -736,7 +774,7 @@ export function MenuReaderPage() {
             <label
               style={{
                 display: "block",
-                fontSize: "0.85rem",
+                fontSize: "var(--fs-sm)",
                 fontWeight: 600,
                 marginBottom: "0.35rem",
                 color: "var(--text)",
@@ -791,17 +829,17 @@ export function MenuReaderPage() {
                 style={{
                   flex: 1,
                   padding: "0.55rem 0.75rem",
-                  borderRadius: "8px",
-                  border: "1px solid var(--line, #cbd5e1)",
-                  background: "var(--bg-subtle, #f8fafc)",
-                  fontSize: "0.88rem",
+                  borderRadius: "var(--r)",
+                  border: "1px solid var(--line)",
+                  background: "var(--bg-subtle)",
+                  fontSize: "var(--fs-sm)",
                 }}
               />
               <button
                 type="submit"
                 className="primary-button"
                 disabled={submittingUrl || !websiteUrlInput.trim()}
-                style={{ padding: "0.55rem 0.9rem", fontSize: "0.88rem", whiteSpace: "nowrap" }}
+                style={{ padding: "0.55rem 0.9rem", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}
               >
                 {submittingUrl ? (
                   <LoaderCircle className="spin" size={15} />
@@ -815,7 +853,7 @@ export function MenuReaderPage() {
 
           {files.length > 0 && (
             <div style={{ marginBottom: "1.25rem", textAlign: "left" }}>
-              <div style={{ fontWeight: 600, fontSize: "0.85rem", marginBottom: "0.5rem", color: "var(--text)" }}>
+              <div style={{ fontWeight: 600, fontSize: "var(--fs-sm)", marginBottom: "0.5rem", color: "var(--text)" }}>
                 {files.length} {files.length === 1 ? (language === "ca" ? "pàgina a punt" : "page ready") : (language === "ca" ? "pàgines a punt" : "pages ready")}
               </div>
               <button
@@ -947,15 +985,26 @@ export function MenuReaderPage() {
       ? [selectedRestaurant, ...baseDisplayedRestaurants]
       : baseDisplayedRestaurants;
 
+  // Next to the map there is room for a list, so it starts with the featured places.
+  const showsFeatured =
+    !phoneLayout && filteredResults.length === 0 && !searchSubmitted && restaurantQuery.trim().length < 2;
+  const listedRestaurants = showsFeatured
+    ? nearestPlaces(filteredCurated, searchOrigin, FEATURED_LIST_LENGTH)
+    : filteredResults;
+  const hiddenByFilters =
+    activeFilters.length > 0 && listedRestaurants.length === 0 && (showsFeatured || restaurantResults.length > 0);
+  const waitingForSearch =
+    searchingRestaurants || (restaurantQuery.trim().length >= 2 && restaurantQuery.trim() !== answeredQuery);
+
   return (
     <div className="page fullscreen-map-page">
       <div className="map-view-hero">
         <BottomSheet
           snapPoint={sheetSnapPoint}
           onSnapChange={setSheetSnapPoint}
-          isCompact={!selectedRestaurant && filteredResults.length === 0 && !restaurantQuery.trim() && !searchSubmitted}
+          isCompact={!selectedRestaurant && !hiddenByFilters && listedRestaurants.length === 0 && !restaurantQuery.trim() && !searchSubmitted}
           allowDrag={Boolean(selectedRestaurant || filteredResults.length > 0 || searchingRestaurants || searchSubmitted || restaurantQuery.trim().length >= 2)}
-          className={selectedRestaurant && filteredResults.length > 0 ? "has-split-pane" : ""}
+          className={selectedRestaurant && listedRestaurants.length > 0 ? "has-split-pane" : ""}
           ariaLabel={tx("Search restaurants")}
           header={
             <div className="sidebar-search-header">
@@ -1015,23 +1064,38 @@ export function MenuReaderPage() {
           }
         >
           {(() => {
-            const resultsListSource = filteredResults;
+            const resultsListSource = listedRestaurants;
             if (!selectedRestaurant && resultsListSource.length === 0) {
+              if (hiddenByFilters) {
+                return (
+                  <div className="sidebar-empty-state">
+                    <p>{tx("No places with these filters.")}</p>
+                    <button type="button" className="secondary-button" onClick={() => setActiveFilters([])}>
+                      {tx("Reset filters")}
+                    </button>
+                  </div>
+                );
+              }
+              if (waitingForSearch) {
+                return (
+                  <div className="sidebar-empty-state">
+                    <p>{tx("Searching restaurants…")}</p>
+                  </div>
+                );
+              }
               if (restaurantQuery.trim().length >= 2 || searchSubmitted) {
                 return (
-                  <div className="sidebar-empty-state" style={{ padding: "1.75rem 1rem", textAlign: "center" }}>
-                    <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>🍽️</div>
-                    <p style={{ fontWeight: 600, margin: "0 0 0.35rem", fontSize: "1rem", color: "var(--text)" }}>
+                  <div className="sidebar-empty-state">
+                    <p>
                       {tx("No matching restaurant was found. Try adding a city or area.")}
                     </p>
-                    <p style={{ color: "var(--muted)", fontSize: "0.88rem", margin: "0 0 1.25rem" }}>
+                    <p>
                       {tx("Can't find your restaurant? Add it")}
                     </p>
                     <button
                       type="button"
                       className="primary-button"
                       onClick={() => setIsAddRestaurantOpen(true)}
-                      style={{ margin: "0 auto", fontSize: "0.92rem", padding: "0.6rem 1.2rem", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}
                     >
                       <PlusCircle size={16} aria-hidden="true" />
                       <span>{tx("Add restaurant manually")}</span>
@@ -1044,17 +1108,17 @@ export function MenuReaderPage() {
 
             const resultsListView = (
               <div className="sidebar-results-list">
+                {showsFeatured && <h2>{tx("Featured")}</h2>}
                 {resultsListSource.length > 0 ? (
                   <ul className="restaurant-results">
                     {resultsListSource.map((restaurant) => {
-                      const directionsUrl = getDirectionsUrl(restaurant);
                       const distanceStr = formatDistance(
                         userCoords || (approximateLocation ? { lat: approximateLocation.latitude, lng: approximateLocation.longitude } : undefined),
                         { lat: restaurant.latitude, lng: restaurant.longitude },
                       );
 
                       const isCity = restaurant.placeType === "city";
-                      const dietBadge = isCity ? undefined : getDietBadge(restaurant);
+                      const diet = isCity ? undefined : getRestaurantDiet(restaurant);
 
                       return (
                         <li
@@ -1065,71 +1129,51 @@ export function MenuReaderPage() {
                           onMouseLeave={() => setHoveredRestaurantId(undefined)}
                         >
                           {isCity ? (
-                            <div className="city-navigation-item" style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                              <MapPin size={20} className="city-item-icon" style={{ color: "var(--green)", flexShrink: 0 }} aria-hidden="true" />
+                            <div className="city-navigation-item">
+                              <MapPin size={20} aria-hidden="true" />
                               <div>
                                 <strong>{restaurant.name}</strong>
-                                <span style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block" }}>{restaurant.address && restaurant.address !== restaurant.name ? restaurant.address.replace(`${restaurant.name}, `, "") : tx("Explore area")}</span>
+                                <span className="result-details">{restaurant.address && restaurant.address !== restaurant.name ? restaurant.address.replace(`${restaurant.name}, `, "") : tx("Explore area")}</span>
                               </div>
                             </div>
                           ) : (
-                            <div>
-                              <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                                <span aria-hidden="true" style={{ fontSize: "1.05rem" }}>{getCuisineIcon(restaurant)}</span>
-                                <strong>{restaurant.name}</strong>
-                              </div>
-                              {dietBadge && (
-                                <span className={`vegan-status-badge result-diet-badge ${dietBadge.className}`}>
-                                  <span aria-hidden="true">{dietBadge.icon}</span>
-                                  <span>{dietBadge.label}</span>
-                                </span>
+                            <>
+                              {restaurant.imageUrl ? (
+                                <img src={restaurant.imageUrl} alt="" loading="lazy" />
+                              ) : (
+                                <span className="result-drawing"><CuisineGlyph emoji={getCuisineIcon(restaurant)} size={40} /></span>
                               )}
-                              <span>{[distanceStr, shortAddress(restaurant.address)].filter(Boolean).join(" · ")}</span>
-                              <div className="restaurant-links">
-                                <button
-                                  type="button"
-                                  className="restaurant-link-btn"
-                                  disabled={searchingRestaurants || openingMenuRestaurantId === restaurant.id}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    void selectRestaurant(restaurant);
-                                  }}
-                                >
-                                  {openingMenuRestaurantId === restaurant.id ? (
-                                    <LoaderCircle className="spin" size={14} aria-hidden="true" />
-                                  ) : (
-                                    <Utensils aria-hidden="true" />
-                                  )}
-                                  <span>{tx("Menu")}</span>
-                                </button>
-                                {restaurant.websiteUrl && (
-                                  <a
-                                    href={restaurant.websiteUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
+                              <div className="result-text">
+                                <div className="result-name">
+                                  <strong>{restaurant.name}</strong>
+                                  {restaurant.rating ? <Rating value={restaurant.rating} /> : null}
+                                </div>
+                                <span className="result-details">
+                                  {[getCuisineTags(restaurant).slice(0, 1).map((c) => tx(c.label))[0], distanceStr, shortAddress(restaurant.address)]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </span>
+                                <div className="place-actions">
+                                  {diet && <DietTag diet={diet} />}
+                                  <button
+                                    type="button"
+                                    className="text-button"
+                                    disabled={searchingRestaurants || openingMenuRestaurantId === restaurant.id}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      void selectRestaurant(restaurant);
+                                    }}
                                   >
-                                    <Globe aria-hidden="true" />
-                                    <span>
-                                      {/instagram\.com/i.test(restaurant.websiteUrl)
-                                        ? tx("Instagram")
-                                        : /facebook\.com/i.test(restaurant.websiteUrl)
-                                          ? tx("Facebook")
-                                          : tx("Website")}
-                                    </span>
-                                  </a>
-                                )}
-                                <a
-                                  href={directionsUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <Navigation aria-hidden="true" />
-                                  <span>{tx("Directions")}</span>
-                                </a>
+                                    {openingMenuRestaurantId === restaurant.id ? (
+                                      <LoaderCircle className="spin" size={16} aria-hidden="true" />
+                                    ) : (
+                                      <Utensils size={16} aria-hidden="true" />
+                                    )}
+                                    <span>{tx("Menu")}</span>
+                                  </button>
+                                </div>
                               </div>
-                            </div>
+                            </>
                           )}
                         </li>
                       );
@@ -1137,20 +1181,6 @@ export function MenuReaderPage() {
                     <li
                       className="clickable add-restaurant-prompt-item"
                       onClick={() => setIsAddRestaurantOpen(true)}
-                      style={{
-                        borderTop: "1px dashed var(--line, #cbd5e1)",
-                        marginTop: "0.75rem",
-                        padding: "0.85rem 0.5rem",
-                        textAlign: "center",
-                        color: "var(--green, #047857)",
-                        fontWeight: 600,
-                        fontSize: "0.88rem",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "0.45rem",
-                        background: "transparent",
-                      }}
                     >
                       <PlusCircle size={16} aria-hidden="true" />
                       <span>{tx("Don't see what you're looking for? Add restaurant manually")}</span>
@@ -1254,7 +1284,7 @@ export function MenuReaderPage() {
             <Globe aria-hidden="true" />
             <h3>{tx("Website or menu link")}</h3>
           </div>
-          <p style={{ fontSize: "0.85rem", color: "var(--muted)", margin: "0.2rem 0 0.75rem" }}>
+          <p style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", margin: "0.2rem 0 0.75rem" }}>
             {tx("Enter the restaurant's website or direct link to their menu (PDF or web):")}
           </p>
           <form onSubmit={(e) => void handleUrlSubmit(e)} className="menu-url-form">
@@ -1278,7 +1308,7 @@ export function MenuReaderPage() {
           </form>
         </div>
 
-        <div style={{ textAlign: "center", margin: "1rem 0", color: "var(--muted)", fontSize: "0.85rem", fontWeight: 500 }}>
+        <div style={{ textAlign: "center", margin: "1rem 0", color: "var(--muted)", fontSize: "var(--fs-sm)", fontWeight: 500 }}>
           <span>— {tx("or upload photos / PDF")} —</span>
         </div>
 

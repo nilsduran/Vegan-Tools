@@ -116,7 +116,7 @@ export function EditRestaurantModal({
         <div className="modal-header">
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Pencil size={20} className="icon-green" aria-hidden="true" />
-            <h2 style={{ fontSize: "1.2rem", margin: 0 }}>
+            <h2 style={{ fontSize: "var(--fs-lg)", margin: 0 }}>
               {tx("Edit restaurant details")}
             </h2>
           </div>
@@ -151,7 +151,7 @@ export function EditRestaurantModal({
             <p
               style={{
                 color: "var(--text-secondary)",
-                fontSize: "0.95rem",
+                fontSize: "var(--fs-sm)",
                 maxWidth: "380px",
                 margin: "0 auto 1.2rem",
                 lineHeight: 1.5,
@@ -178,7 +178,7 @@ export function EditRestaurantModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="edit-restaurant-form" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            <p style={{ margin: 0, fontSize: "0.88rem", color: "var(--text-secondary)" }}>
+            <p style={{ margin: 0, fontSize: "var(--fs-sm)", color: "var(--text-secondary)" }}>
               {tx("Your changes are for everyone. You can make up to 20 a day.")}
             </p>
 
@@ -199,7 +199,7 @@ export function EditRestaurantModal({
                   padding: "0.75rem 1rem",
                   background: "rgba(4, 120, 87, 0.12)",
                   color: "var(--green)",
-                  borderRadius: "0.5rem",
+                  borderRadius: "var(--r)",
                   fontWeight: 500,
                 }}
               >
@@ -212,8 +212,8 @@ export function EditRestaurantModal({
             <div
               style={{
                 padding: "0.8rem",
-                borderRadius: "0.6rem",
-                border: `1.5px solid ${permanentlyClosed ? "#f43f5e" : "var(--line)"}`,
+                borderRadius: "var(--r)",
+                border: `1.5px solid ${permanentlyClosed ? "var(--red-line)" : "var(--line)"}`,
                 background: permanentlyClosed ? "rgba(244, 63, 94, 0.08)" : "var(--bg-card)",
                 transition: "all 0.15s ease",
               }}
@@ -226,11 +226,11 @@ export function EditRestaurantModal({
                   style={{ marginTop: "0.2rem", width: "18px", height: "18px", accentColor: "#e11d48" }}
                 />
                 <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 600, color: permanentlyClosed ? "#e11d48" : "var(--text)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 600, color: permanentlyClosed ? "var(--red)" : "var(--text)" }}>
                     <Ban size={16} />
                     <span>{tx("This restaurant is permanently closed")}</span>
                   </div>
-                  <p style={{ margin: "0.2rem 0 0", fontSize: "0.82rem", color: "var(--text-secondary)" }}>
+                  <p style={{ margin: "0.2rem 0 0", fontSize: "var(--fs-xs)", color: "var(--text-secondary)" }}>
                     {tx("It will disappear from the map and the search for everyone.")}
                   </p>
                 </div>
@@ -241,7 +241,7 @@ export function EditRestaurantModal({
             {!permanentlyClosed && (
               <>
                 <div className="form-group">
-                  <label htmlFor="edit-rest-name" style={{ display: "block", fontSize: "0.88rem", fontWeight: 500, marginBottom: "0.3rem" }}>
+                  <label htmlFor="edit-rest-name" style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 500, marginBottom: "0.3rem" }}>
                     {tx("Restaurant name")}
                   </label>
                   <input
@@ -255,7 +255,7 @@ export function EditRestaurantModal({
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="edit-rest-address" style={{ display: "block", fontSize: "0.88rem", fontWeight: 500, marginBottom: "0.3rem" }}>
+                  <label htmlFor="edit-rest-address" style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 500, marginBottom: "0.3rem" }}>
                     {tx("Full address (street and number)")}
                   </label>
                   <input
@@ -268,7 +268,7 @@ export function EditRestaurantModal({
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="edit-rest-website" style={{ display: "block", fontSize: "0.88rem", fontWeight: 500, marginBottom: "0.3rem" }}>
+                  <label htmlFor="edit-rest-website" style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 500, marginBottom: "0.3rem" }}>
                     {tx("Website / Instagram")}
                   </label>
                   <input
@@ -282,7 +282,7 @@ export function EditRestaurantModal({
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="edit-rest-hours" style={{ display: "block", fontSize: "0.88rem", fontWeight: 500, marginBottom: "0.3rem" }}>
+                  <label htmlFor="edit-rest-hours" style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 500, marginBottom: "0.3rem" }}>
                     {tx("Opening hours (e.g. Mo-Sa 13:00-16:00, 20:00-23:00)")}
                   </label>
                   <input
@@ -296,7 +296,7 @@ export function EditRestaurantModal({
 
                 {/* Diet Classification */}
                 <div className="form-group">
-                  <label style={{ display: "block", fontSize: "0.88rem", fontWeight: 500, marginBottom: "0.4rem" }}>
+                  <label style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 500, marginBottom: "0.4rem" }}>
                     {tx("Dietary classification")}
                   </label>
                   <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
@@ -334,7 +334,7 @@ export function EditRestaurantModal({
 
             {/* Notes / Reason */}
             <div className="form-group">
-              <label htmlFor="edit-rest-notes" style={{ display: "block", fontSize: "0.88rem", fontWeight: 500, marginBottom: "0.3rem" }}>
+              <label htmlFor="edit-rest-notes" style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 500, marginBottom: "0.3rem" }}>
                 {tx("Source or notes for this correction (optional)")}
               </label>
               <textarea

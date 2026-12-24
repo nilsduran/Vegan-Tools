@@ -1,28 +1,21 @@
 /**
  * @file HomePage.tsx
- * @description Main dashboard for Vegan Tools with a clean, unified single-column layout:
- * - Contextual greeting banner with automatic city detection.
- * - Primary quick action buttons (Scanner and Map).
- * - Featured 100% vegan dining spots carousel/grid.
- * - Culinary recipe veganization spotlight.
+ * @description Home: the title, the poster with the three things the app does, a search box and
+ * the featured vegan places of the city.
  */
 
-import { useState, useEffect } from "react";
-import {
-  ArrowRight,
-  ChevronDown,
-  CookingPot,
-  Heart,
-  MapPin,
-  ScanBarcode,
-  Utensils,
-} from "lucide-react";
-import { Link } from "react-router-dom";
-import { tx } from "../i18n";
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowRight, ChevronDown, Search } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { tx, useLanguage } from "../i18n";
 import { useDocumentHead } from "../utils/seo";
 import { getCuisineIcon } from "../utils/cuisine-icon";
 import { getCuisineTags } from "../components/RestaurantDetailPane";
 import { CityPickerModal, type SelectedCity } from "../components/CityPickerModal";
+import { CuisineGlyph } from "../components/CuisineGlyph";
+import { HomePoster } from "../components/HomePoster";
+import { Rating } from "../components/Rating";
+import "./HomePage.css";
 
 export function extractNeighborhood(address?: string): string {
   if (!address) return "";
@@ -70,24 +63,31 @@ export function extractNeighborhood(address?: string): string {
 
   return parts[0] || address || "";
 }
-import {
-  getApproximateLocation,
-  getCuratedRestaurants,
-  getRecentRestaurantMenus,
-  type CachedRestaurantMenu,
-} from "../api";
+import { getApproximateLocation, getCuratedRestaurants } from "../api";
 import {
   FEATURED_CITY_HUBS,
   findClosestCityHub,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
 import { RECIPES_ENABLED } from "../features";
+import { calculateDistanceKm } from "../utils/distance";
 import { getChosenCity, setChosenCity } from "../utils/chosenCity";
 
 /** Shown until the location is known, and when it cannot be known. */
 const DEFAULT_HUB = FEATURED_CITY_HUBS[0]!;
 
+/** Farther than this, the places are near the city, not in it. */
+const CITY_RADIUS_KM = 15;
+
+/** A barcode opens its product; anything else is a restaurant to look for on the map. */
+export function homeSearchTarget(query: string): string {
+  const digits = query.replace(/\s/g, "");
+  return /^\d{8,14}$/.test(digits) ? `/product/${digits}` : `/map?q=${encodeURIComponent(query.trim())}`;
+}
+
 export function HomePage() {
+  useLanguage();
+  const navigate = useNavigate();
   useDocumentHead({
     path: "/",
     type: "website",
@@ -104,7 +104,8 @@ export function HomePage() {
   );
   // Set when there is nothing featured near the person, so the list says which city it is from.
   const [featuredElsewhere, setFeaturedElsewhere] = useState<string>();
-  const [recentMenus, setRecentMenus] = useState<CachedRestaurantMenu[]>([]);
+  const [placesAreInCity, setPlacesAreInCity] = useState(true);
+  const [query, setQuery] = useState("");
 
   const handleSelectCity = (city: SelectedCity | undefined) => {
     setChosenCity(city);
@@ -118,6 +119,11 @@ export function HomePage() {
       if (!active) return;
       const hub = findClosestCityHub(latitude, longitude);
       setUserCity(name ?? hub?.name ?? "My location");
+      // Without a name of its own, the city shown is the hub's, so that is where to measure from.
+      const center = name || !hub ? { lat: latitude, lng: longitude } : { lat: hub.latitude, lng: hub.longitude };
+      const inCity = (places: RestaurantCandidate[]) =>
+        places.some((place) => calculateDistanceKm(center, { lat: place.latitude, lng: place.longitude }) <= CITY_RADIUS_KM);
+      setPlacesAreInCity(hub ? inCity(hub.restaurants) : true);
       setFeaturedPlaces((hub ?? DEFAULT_HUB).restaurants.filter((r) => r.isFeatured).slice(0, 8));
       setFeaturedElsewhere(hub ? undefined : DEFAULT_HUB.name);
 
@@ -127,6 +133,7 @@ export function HomePage() {
           if (!active || !curated || curated.length === 0) return;
           setFeaturedPlaces(curated.slice(0, 8));
           setFeaturedElsewhere(undefined);
+          setPlacesAreInCity(inCity(curated.slice(0, 8)));
         })
         .catch(() => {});
     };
@@ -161,230 +168,97 @@ export function HomePage() {
     };
   }, [pickedCity]);
 
-  useEffect(() => {
-    let active = true;
-    getRecentRestaurantMenus()
-      .then((recent) => {
-        if (!active) return;
-        setRecentMenus(recent.slice(0, 4));
-      })
-      .catch(() => {});
+  const handleSearch = (event: FormEvent) => {
+    event.preventDefault();
+    if (query.trim().length >= 2) void navigate(homeSearchTarget(query));
+  };
 
-    return () => {
-      active = false;
-    };
-  }, []);
+  const shownCity = featuredElsewhere ?? userCity;
+  const isMyLocation = shownCity === "My location";
+
+  let featuredLabel = `${tx(isMyLocation ? "Featured near" : placesAreInCity ? "Featured in" : "Featured around")} `;
+  // Catalan: "a prop d'Olot".
+  if (/^[aeiouhàèéíòóú]/i.test(tx(shownCity))) featuredLabel = featuredLabel.replace(/ de $/, " d'");
 
   return (
-    <div className="home-dashboard-layout">
-      {/* =========================================================================
-          MAIN COLUMN (Left on desktop, full-width on mobile)
-          ========================================================================= */}
-      <div className="home-main-col">
-        {/* Contextual Greeting Banner */}
-        <header className="home-greeting-banner">
-          <div className="home-greeting-title-wrap">
-            <h1 className="home-greeting-title">
-              {tx("Everyday vegan life, made easier")}
-            </h1>
-            <button
-              type="button"
-              className="home-location-badge home-location-btn"
-              onClick={() => setIsCityPickerOpen(true)}
-              title={tx("Change city")}
-              aria-label={`${tx("Change city")}: ${tx(userCity)}`}
-            >
-              <MapPin size={15} aria-hidden="true" />
-              <span>{tx(userCity)}</span>
-              <ChevronDown size={14} aria-hidden="true" style={{ opacity: 0.7 }} />
+    <div className="home page">
+      <header className="home-heading">
+        <h1>{tx("Everyday vegan life, made easier")}</h1>
+        <p>
+          {tx(
+            RECIPES_ENABLED
+              ? "Check ingredients in seconds, discover vegan-friendly restaurants on the map and veganize any recipe with ease."
+              : "Scan a product, read a restaurant's menu or find vegan places nearby.",
+          )}
+        </p>
+      </header>
+
+      <HomePoster mapLink={mapLink} />
+
+      <form className="search-field home-search" role="search" onSubmit={handleSearch}>
+        <Search size={20} aria-hidden="true" />
+        <input
+          type="search"
+          enterKeyHint="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={tx("Restaurant or barcode")}
+          aria-label={tx("Restaurant or barcode")}
+        />
+      </form>
+
+      <section aria-labelledby="featured-places-title">
+        <div className="home-section-heading">
+          <h2 id="featured-places-title">
+            {featuredLabel}
+            <button type="button" aria-haspopup="dialog" title={tx("Change city")} onClick={() => setIsCityPickerOpen(true)}>
+              {tx(isMyLocation ? "you" : shownCity)}
+              <ChevronDown size={20} aria-hidden="true" />
             </button>
-          </div>
-          <p className="home-greeting-subtitle">
-            {tx(
-              RECIPES_ENABLED
-                ? "Check ingredients in seconds, discover vegan-friendly restaurants on the map and veganize any recipe with ease."
-                : "Scan a product, read a restaurant's menu or find vegan places nearby.",
-            )}
+          </h2>
+          <Link to={mapLink} className="home-see-all">
+            {tx("See all on map")}
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+        {featuredElsewhere && (
+          <p className="home-elsewhere">
+            {tx("None in {city} yet.").replace("{city}", tx(userCity))}
           </p>
-        </header>
-
-        {/* Hero Quick Actions */}
-        <section
-          className="home-hero-actions-grid"
-          aria-label={tx("Primary actions")}
-        >
-          {/* Scanner Touch-First Button */}
-          <Link to="/scanner" className="home-hero-btn home-hero-btn-scanner">
-            <div className="home-hero-btn-content">
-              <span className="home-hero-btn-label">
-                <span className="mobile-only">{tx("Scan product")}</span>
-                <span className="desktop-only">
-                  {tx("Scan label or barcode")}
-                </span>
-              </span>
-            </div>
-            <div className="home-hero-btn-icon-wrap" aria-hidden="true">
-              <ScanBarcode size={32} />
-            </div>
-          </Link>
-
-          {/* Map Touch-First Button */}
-          <Link to={mapLink} className="home-hero-btn home-hero-btn-map">
-            <div className="home-hero-btn-content">
-              <span className="home-hero-btn-label">
-                <span className="mobile-only">{tx("Find restaurants")}</span>
-                <span className="desktop-only">
-                  {tx("Explore restaurants on map")}
-                </span>
-              </span>
-            </div>
-            <div className="home-hero-btn-icon-wrap" aria-hidden="true">
-              <MapPin size={32} />
-            </div>
-          </Link>
-        </section>
-
-        {/* Featured Vegan Places (Horizontal Scroll on Mobile, 4-col Grid on Desktop) */}
-        <section className="home-section" aria-labelledby="featured-places-title">
-          <div className="home-section-header">
-            <div className="home-section-title-wrap">
-              <h2 id="featured-places-title" className="home-section-title">
-                {featuredElsewhere ? `${tx("Featured in")} ${tx(featuredElsewhere)}` : tx("Featured")}
-              </h2>
-            </div>
-            <Link to={mapLink} className="home-section-link">
-              <span>{tx("See all on map")}</span>
-              <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="home-featured-scroll-container">
-            {featuredPlaces.map((place) => {
-              const cuisineTags = getCuisineTags(place);
-              const primaryCuisine = cuisineTags[0];
-              const neighborhood = extractNeighborhood(place.address);
-
-              return (
-                <Link
-                  key={place.id}
-                  to={`/restaurant/${place.id}`}
-                  state={{ from: "home" }}
-                  className="home-place-card"
-                >
-                  <div className="home-place-cover">
-                    {place.imageUrl ? (
-                      <img
-                        src={place.imageUrl}
-                        alt={place.name}
-                        className="home-place-img"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="home-place-cover-placeholder" aria-hidden="true">
-                        <span>{getCuisineIcon(place)}</span>
-                      </div>
-                    )}
-                    {place.rating ? (
-                      <span className="home-place-rating-badge">
-                        <span>★</span>
-                        <span>{place.rating.toFixed(1)}</span>
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="home-place-content">
-                    <h3 className="home-place-name">{place.name}</h3>
-                    <p className="home-place-address">{neighborhood}</p>
-                    <div className="home-place-footer">
-                      {primaryCuisine && (
-                        <span className="home-badge-cuisine">
-                          <span className="home-badge-icon" aria-hidden="true">{primaryCuisine.icon}</span>
-                          <span>{tx(primaryCuisine.label)}</span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Recipes Quick Card */}
-        {RECIPES_ENABLED && (
-        <section className="home-section">
-          <Link to="/recipes" className="home-recipe-card">
-            <div className="home-recipe-card-icon-wrap" aria-hidden="true">
-              <CookingPot size={28} />
-            </div>
-            <div className="home-recipe-card-text">
-              <h2 className="home-recipe-card-title">
-                {tx("Recipes")}
-              </h2>
-              <p className="home-recipe-card-desc">
-                {tx(
-                  "Paste any traditional recipe to get plant-based substitutions and tips instantly.",
-                )}
-              </p>
-            </div>
-            <div className="home-recipe-card-arrow" aria-hidden="true">
-              <ArrowRight size={20} />
-            </div>
-          </Link>
-        </section>
         )}
 
-        {/* Resources & Ethics Quick Card */}
-        <section className="home-section">
-          <Link to="/resources" className="home-recipe-card home-resources-card">
-            <div className="home-recipe-card-icon-wrap home-resources-card-icon-wrap" aria-hidden="true">
-              <Heart size={28} />
-            </div>
-            <div className="home-recipe-card-text">
-              <h2 className="home-recipe-card-title">
-                {tx("Understand veganism")}
-              </h2>
-              <p className="home-recipe-card-desc">
-                {tx(
-                  "History from ancient origins to modern thinkers, debates, essential books, and documentaries.",
+        <div className="home-places">
+          {featuredPlaces.map((place) => {
+            const cuisine = getCuisineTags(place)[0];
+            const details = [extractNeighborhood(place.address), cuisine && tx(cuisine.label)].filter(Boolean);
+            return (
+              <Link key={place.id} to={`/restaurant/${place.id}`} state={{ from: "home" }} className="home-place">
+                {place.imageUrl ? (
+                  <img src={place.imageUrl} alt="" loading="lazy" />
+                ) : (
+                  <span className="home-place-drawing"><CuisineGlyph emoji={getCuisineIcon(place)} size={64} /></span>
                 )}
-              </p>
-            </div>
-            <div className="home-recipe-card-arrow home-resources-card-arrow" aria-hidden="true">
-              <ArrowRight size={20} />
-            </div>
-          </Link>
-        </section>
+                <span className="home-place-name">
+                  <h3>{place.name}</h3>
+                  {place.rating ? <Rating value={place.rating} /> : null}
+                </span>
+                <span className="home-place-details">{details.join(" · ")}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
 
-        {/* Recent Community Activity Feed */}
-        {recentMenus.length > 0 && (
-          <section className="home-section home-recent-activity-section">
-            <div className="home-section-header">
-              <div className="home-section-title-wrap">
-                <Utensils size={18} className="home-icon-utensils" aria-hidden="true" />
-                <h2 className="home-section-title">
-                  {tx("Recent community activity")}
-                </h2>
-              </div>
-            </div>
-            <div className="home-recent-activity-grid">
-              {recentMenus.map((item) => (
-                <Link
-                  key={item.restaurant.id}
-                  to={`/map?q=${encodeURIComponent(item.restaurant.name)}`}
-                  className="home-recent-activity-card"
-                >
-                  <strong className="home-recent-activity-name">
-                    {item.restaurant.name}
-                  </strong>
-                  <span className="home-recent-activity-addr">
-                    {item.restaurant.address.split(",")[0]}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-      </div>
+      {RECIPES_ENABLED && (
+        <Link to="/recipes" className="home-more">
+          <h2>{tx("Recipes")}</h2>
+          <ArrowRight size={22} aria-hidden="true" />
+        </Link>
+      )}
+      <Link to="/resources" className="home-more">
+        <h2>{tx("Understand veganism")}</h2>
+        <ArrowRight size={22} aria-hidden="true" />
+      </Link>
 
       <CityPickerModal
         isOpen={isCityPickerOpen}

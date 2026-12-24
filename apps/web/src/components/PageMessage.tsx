@@ -14,7 +14,7 @@ export function PageMessage({
 }) {
   return (
     <div className="page" role={role} style={{ textAlign: "center", padding: "4rem 1.5rem" }}>
-      <h1 style={{ marginBottom: "0.5rem", fontSize: "1.6rem" }}>{title}</h1>
+      <h1 style={{ marginBottom: "0.5rem", fontSize: "var(--fs-xl)" }}>{title}</h1>
       <p style={{ color: "var(--muted)", marginBottom: "1.5rem" }}>{text}</p>
       <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>{children}</div>
     </div>

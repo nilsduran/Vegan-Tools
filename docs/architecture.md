@@ -17,7 +17,7 @@ vegan-tools/
 │   │                 # - Google Search Grounding for official website resolution
 │   │                 # - Deterministic HTML/PDF web crawler with SSRF protection
 │   │                 # - Supabase PostgreSQL + Storage persistence
-│   └── web/          # React 19 + Vite + plain CSS frontend
+│   └── web/          # React 19 + Vite + plain CSS frontend (design tokens in src/tokens.css)
 │                     # - Leaflet interactive map with custom clustering & anchor pins
 │                     # - Basemap chain: CARTO Voyager, Geoapify, OpenFreeMap (light/dark)
 │                     # - PWA service worker with offline precaching

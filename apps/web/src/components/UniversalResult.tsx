@@ -7,13 +7,12 @@
 
 import type { ScanSubject, UniversalScanResult } from "@vegan-tools/domain";
 import { tx, useLanguage } from "../i18n";
-import { localizeGeneratedText } from "../generated-i18n";
 import { BrandCrueltyFree, BrandVerdictPending, useCosmeticVerdict } from "./BrandCrueltyFree";
 import { EvidenceNote } from "./EvidenceNote";
 import { IngredientFindings } from "./IngredientFindings";
-import { VerdictBadge } from "./VerdictBadge";
+import { VerdictBadge, VerdictReason } from "./VerdictBadge";
 import { useAnnouncement } from "../utils/announce";
-import { verdictLabel } from "../utils/verdict";
+import { reasonUnderBand, verdictAnnouncement } from "../utils/verdict";
 
 const SUBJECT_LABELS: Record<ScanSubject, string> = {
   ingredient_label: "Ingredient label",
@@ -37,11 +36,11 @@ export function UniversalResult({ result }: { result: UniversalScanResult }) {
   const cosmeticBrand = result.subject === "cosmetic" ? result.brand : undefined;
   const combined = useCosmeticVerdict(result.verdict, result.reason, cosmeticBrand);
   const context = isDietarySubject(result.subject) ? "diet" : "general";
-  const reason = fromRules && !combined.testsOnAnimals ? localizeGeneratedText(combined.reason, language) : combined.reason;
+  const reason = fromRules && !combined.testsOnAnimals ? reasonUnderBand(combined.reason, language) : combined.reason;
   useAnnouncement(
     combined.waiting
       ? undefined
-      : [result.title, verdictLabel(combined.verdict, context), reason].filter(Boolean).join(". "),
+      : [result.title, verdictAnnouncement(combined.verdict, context), reason].filter(Boolean).join(". "),
   );
   if (combined.waiting) {
     return (
@@ -60,12 +59,9 @@ export function UniversalResult({ result }: { result: UniversalScanResult }) {
     <article className="product-result universal-result">
       <VerdictBadge banner verdict={combined.verdict} context={context} />
       <div className="product-result-body">
-        <div className="universal-result-badges">
-          <span className="product-category-chip">{tx(SUBJECT_LABELS[result.subject])}</span>
-        </div>
         {result.title && <h2>{result.title}</h2>}
-        {result.brand && <p className="muted">{result.brand}</p>}
-        {reason && <p className="result-reason">{reason}</p>}
+        <p className="product-facts">{[result.brand, tx(SUBJECT_LABELS[result.subject])].filter(Boolean).join(" · ")}</p>
+        <VerdictReason verdict={combined.verdict} context={context}>{reason}</VerdictReason>
         {concerns.length > 0 && (
           <ul className="universal-concerns">
             {concerns.map((concern) => <li key={concern}>{concern}</li>)}

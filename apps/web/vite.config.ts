@@ -46,8 +46,8 @@ export default defineConfig(({ mode }) => ({
         name: "Vegan Tools",
         short_name: "Vegan Tools",
         description: "Evidence-led tools for navigating a non-vegan world.",
-        theme_color: "#0f5c45",
-        background_color: "#f7f7f2",
+        theme_color: "#12694a",
+        background_color: "#f1f4ec",
         display: "standalone",
         start_url: "/",
         icons: [
@@ -61,7 +61,7 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         // Default patterns plus the barcode engine, so scanning works offline.
-        globPatterns: ["**/*.{js,css,html,wasm}"],
+        globPatterns: ["**/*.{js,css,html,wasm,woff2}"],
         runtimeCaching: [
           // OpenFreeMap style + TileJSON are unversioned: serve cached, refresh in background.
           {

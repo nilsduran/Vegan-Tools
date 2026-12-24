@@ -123,10 +123,10 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
         <div className="reviews-summary-left">
           {shownRating > 0 && (
             <div className="reviews-leaves-large">
-              <span className="leaves-score-number" style={{ fontSize: "1.75rem", fontWeight: 800 }}>
+              <span className="leaves-score-number" style={{ fontSize: "var(--fs-2xl)", fontWeight: 700 }}>
                 {shownRating.toFixed(1)}
               </span>
-              <span className="leaves-score-max" style={{ fontSize: "0.95rem", color: "var(--text-secondary)" }}>
+              <span className="leaves-score-max" style={{ fontSize: "var(--fs-sm)", color: "var(--text-secondary)" }}>
                 / 5.0
               </span>
             </div>
@@ -137,7 +137,7 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
                 <LeafRating value={shownRating} size={18} />
               </span>
             ) : null}
-            <span className="reviews-count-label" style={{ fontSize: "0.82rem", color: "var(--text-secondary)", fontWeight: 600 }}>
+            <span className="reviews-count-label" style={{ fontSize: "var(--fs-xs)", color: "var(--text-secondary)", fontWeight: 600 }}>
               {stats.totalReviews === 0
                 ? tx("No community ratings yet")
                 : stats.totalReviews === 1
@@ -145,7 +145,7 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
                 : `${stats.totalReviews} ${tx("community reviews")}`}
             </span>
             {provisional && external ? (
-              <span className="reviews-provisional-label" style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+              <span className="reviews-provisional-label" style={{ fontSize: "var(--fs-xs)", color: "var(--text-secondary)" }}>
                 {tx("Provisional rating")} ·{" "}
                 {external.sources.map((source, index) => (
                   <span key={source.source}>
@@ -177,9 +177,9 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
           alignItems: "center",
           justifyContent: "center",
           padding: "1.25rem 1rem",
-          background: "var(--bg-card, #ffffff)",
-          borderRadius: "1rem",
-          border: "1px solid var(--line, #e2e8f0)",
+          background: "var(--bg-card)",
+          borderRadius: "var(--R)",
+          border: "1px solid var(--line)",
           margin: "1rem 0",
           gap: "0.85rem",
           textAlign: "center",
@@ -201,7 +201,7 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
             className="add-review-trigger-btn secondary-button"
             onClick={() => (myReview ? void handleEditLastVisit() : handleOpenReviewForm())}
             disabled={isFindingVisit}
-            style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", padding: "0.5rem 1.1rem", fontSize: "0.88rem", fontWeight: 700 }}
+            style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", padding: "0.5rem 1.1rem", fontSize: "var(--fs-sm)", fontWeight: 700 }}
           >
             <Edit2 size={15} aria-hidden="true" />
             <span>{myReview ? tx("Edit review & visit log") : tx("Rate or log a visit")}</span>
@@ -213,7 +213,7 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
               className="icon-button"
               onClick={() => void handleDeleteReview()}
               title={tx("Delete review")}
-              style={{ color: "#ef4444" }}
+              style={{ color: "var(--red)" }}
             >
               <Trash2 size={16} />
             </button>
@@ -288,9 +288,9 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
                             display: "block",
                             width: "72px",
                             height: "72px",
-                            borderRadius: "8px",
+                            borderRadius: "var(--r)",
                             overflow: "hidden",
-                            border: "1px solid var(--line, #cbd5e1)",
+                            border: "1px solid var(--line)",
                           }}
                         >
                           <img
@@ -311,12 +311,12 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
                           <span
                             key={tagId}
                             style={{
-                              fontSize: "0.75rem",
+                              fontSize: "var(--fs-xs)",
                               fontWeight: 600,
                               padding: "0.15rem 0.5rem",
                               borderRadius: "999px",
-                              background: "var(--bg-subtle, #f1f5f9)",
-                              color: "var(--text-muted, #64748b)",
+                              background: "var(--bg-subtle)",
+                              color: "var(--text-muted)",
                               display: "inline-flex",
                               alignItems: "center",
                               gap: "0.25rem",

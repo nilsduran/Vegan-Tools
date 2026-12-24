@@ -318,7 +318,7 @@ export function RestaurantMenuPage() {
           <Link
             to={`/map?q=${encodeURIComponent(restaurant.name)}`}
             className="detail-back-link"
-            style={{ fontSize: "0.85rem" }}
+            style={{ fontSize: "var(--fs-sm)" }}
           >
             <MapPin size={15} aria-hidden="true" />
             <span>{tx("View on map")}</span>
@@ -329,8 +329,8 @@ export function RestaurantMenuPage() {
       {/* Restaurant Title Header */}
       <div style={{ marginBottom: "0.75rem" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <BookOpen size={22} style={{ color: "var(--green, #047857)" }} aria-hidden="true" />
-          <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 700 }}>
+          <BookOpen size={22} style={{ color: "var(--green)" }} aria-hidden="true" />
+          <h1 style={{ margin: 0, fontSize: "var(--fs-xl)", fontWeight: 700 }}>
             {restaurant?.name || menuDraft?.restaurantName || tx("Menu")}
           </h1>
         </div>
@@ -340,7 +340,7 @@ export function RestaurantMenuPage() {
       {(loadingMenu || loadingRestaurant) && !menuDraft && (
         <div style={{ padding: "3rem 1rem", textAlign: "center" }}>
           <LoaderCircle className="spin" size={32} style={{ margin: "0 auto 1rem", color: "var(--green)" }} />
-          <p style={{ color: "var(--text-muted, #64748b)", fontSize: "0.95rem" }}>
+          <p style={{ color: "var(--text-muted)", fontSize: "var(--fs-sm)" }}>
             {tx("Loading menu...")}
           </p>
         </div>
@@ -363,18 +363,18 @@ export function RestaurantMenuPage() {
       {!loadingMenu && (!menuDraft || !menuDraft.sections || menuDraft.sections.length === 0) && (
         <div
           style={{
-            background: "var(--bg-subtle, #f8fafc)",
-            border: "1px solid var(--line, #e2e8f0)",
-            borderRadius: "12px",
+            background: "var(--bg-subtle)",
+            border: "1px solid var(--line)",
+            borderRadius: "var(--R)",
             padding: "1.75rem",
             maxWidth: "540px",
             margin: "1rem auto",
           }}
         >
-          <h3 style={{ margin: "0 0 0.5rem 0", fontSize: "1.1rem" }}>
+          <h3 style={{ margin: "0 0 0.5rem 0", fontSize: "var(--fs-md)" }}>
             {tx("Menu not available yet")}
           </h3>
-          <p style={{ color: "var(--text-muted, #64748b)", fontSize: "0.9rem", lineHeight: 1.5, margin: 0 }}>
+          <p style={{ color: "var(--text-muted)", fontSize: "var(--fs-sm)", lineHeight: 1.5, margin: 0 }}>
             {tx("Could not obtain official menu automatically. You can enter a direct link to the menu or upload photos/PDF.")}
           </p>
 
@@ -383,10 +383,10 @@ export function RestaurantMenuPage() {
               style={{
                 marginTop: "0.85rem",
                 padding: "0.6rem 0.85rem",
-                borderRadius: "8px",
-                background: "#fef2f2",
-                color: "#dc2626",
-                fontSize: "0.85rem",
+                borderRadius: "var(--r)",
+                background: "var(--bg-subtle)",
+                color: "var(--red)",
+                fontSize: "var(--fs-sm)",
               }}
             >
               {menuError}
@@ -395,7 +395,7 @@ export function RestaurantMenuPage() {
 
           {/* Direct website/menu link */}
           <div style={{ marginTop: "1.2rem" }}>
-            <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.35rem" }}>
+            <label style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 600, marginBottom: "0.35rem" }}>
               {tx("Website or menu link")}
             </label>
             <form onSubmit={(e) => void handleCustomUrlSubmit(e)} style={{ display: "flex", gap: "0.5rem" }}>
@@ -413,17 +413,17 @@ export function RestaurantMenuPage() {
                   flex: 1,
                   minWidth: 0,
                   padding: "0.55rem 0.75rem",
-                  borderRadius: "8px",
-                  border: "1px solid var(--line, #cbd5e1)",
-                  fontSize: "0.88rem",
-                  background: "var(--card-bg, #fff)",
+                  borderRadius: "var(--r)",
+                  border: "1px solid var(--line)",
+                  fontSize: "var(--fs-sm)",
+                  background: "var(--bg-card)",
                 }}
               />
               <button
                 type="submit"
                 className="primary-button"
                 disabled={isAnalyzingCustomUrl || !customMenuUrl.trim()}
-                style={{ padding: "0.55rem 0.9rem", fontSize: "0.88rem", whiteSpace: "nowrap" }}
+                style={{ padding: "0.55rem 0.9rem", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}
               >
                 {isAnalyzingCustomUrl ? <LoaderCircle className="spin" size={15} /> : <Search size={15} />}
                 <span>{tx("Find menu")}</span>
@@ -440,21 +440,21 @@ export function RestaurantMenuPage() {
                 alignItems: "center",
                 gap: "0.4rem",
                 padding: "1rem",
-                border: "2px dashed var(--line, #cbd5e1)",
-                borderRadius: "10px",
-                background: "var(--card-bg, #fff)",
+                border: "2px dashed var(--line)",
+                borderRadius: "var(--r)",
+                background: "var(--bg-card)",
                 cursor: isUploadingMenuFiles ? "wait" : "pointer",
                 textAlign: "center",
               }}
             >
-              <div style={{ display: "flex", gap: "0.4rem", color: "var(--green, #047857)" }}>
+              <div style={{ display: "flex", gap: "0.4rem", color: "var(--green)" }}>
                 <Camera size={18} />
                 <FileText size={18} />
               </div>
-              <span style={{ fontSize: "0.88rem", fontWeight: 600 }}>
+              <span style={{ fontSize: "var(--fs-sm)", fontWeight: 600 }}>
                 {isUploadingMenuFiles ? tx("Extracting dishes…") : tx("Upload menu photo or PDF")}
               </span>
-              <span style={{ fontSize: "0.76rem", color: "var(--text-muted, #64748b)" }}>
+              <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-muted)" }}>
                 {tx("JPG, PNG or PDF (max. 8 pages)")}
               </span>
               <input

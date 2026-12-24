@@ -240,10 +240,27 @@ test("closing a restaurant opened from a link leaves the map in view", async ({ 
   await mockJson(page, new RegExp(`/v1/restaurants/${restaurant.id}$`), restaurant);
   await page.goto(`/map?place=${restaurant.id}`);
   const sheet = page.locator(".bottom-sheet-container");
-  await expect(sheet).toHaveClass(/snap-expanded/);
+  await expect(sheet).toHaveClass(/snap-half/);
   await expect(page.getByRole("heading", { name: restaurant.name })).toBeVisible();
   await page.locator(".bottom-sheet-container").getByRole("button", { name: /^(Close|Back)/ }).first().click();
   await expect(sheet).toHaveClass(/snap-collapsed/);
+});
+
+test("a restaurant tapped in the search results shows itself, not the list", async ({ page }) => {
+  await mockJson(page, /\/v1\/restaurants\/search\?/, [restaurant]);
+  await mockJson(page, new RegExp(`/v1/restaurants/${restaurant.id}$`), restaurant);
+  await page.goto(`/map?q=${encodeURIComponent(restaurant.name)}`);
+  await page.locator(".restaurant-results li", { hasText: restaurant.name }).first().click();
+  await expect(page.locator(".restaurant-detail-pane").getByRole("heading", { name: restaurant.name })).toBeInViewport();
+});
+
+test("a tap on the handle opens the half-height sheet fully", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the handle is only on a phone");
+  await mockJson(page, new RegExp(`/v1/restaurants/${restaurant.id}$`), restaurant);
+  await page.goto(`/map?place=${restaurant.id}`);
+  await expect(page.locator(".bottom-sheet-container")).toHaveClass(/snap-half/);
+  await page.locator(".bottom-sheet-handle-bar").tap();
+  await expect(page.locator(".bottom-sheet-container")).toHaveClass(/snap-expanded/);
 });
 
 test("correct a restaurant from the map: only what the API saves is said to be saved", async ({ page }) => {
