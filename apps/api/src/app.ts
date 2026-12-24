@@ -284,6 +284,12 @@ export async function buildApp(
       .send("ok");
   });
 
+  // Asked twice a day by scripts/smoke-api.mjs. The API can answer well while nothing is being saved.
+  app.get("/health/writes", async (_request, reply) => {
+    const health = await usageCounters.checkWrites();
+    return reply.code(health.ok ? 200 : 503).header("Cache-Control", "no-store").send(health);
+  });
+
   // RFC 9116 — Security vulnerability disclosure
   app.get("/.well-known/security.txt", async (_request, reply) => {
     return reply

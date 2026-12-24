@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { UsageCounters } from "./usage-counters.js";
 
 describe("UsageCounters", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("adds up counts per day and metric without a database", async () => {
     const counters = new UsageCounters(null);
     counters.increment("menus.cache.hit");
@@ -25,5 +27,16 @@ describe("UsageCounters", () => {
     await counters.flush();
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(Object.values(counters.peek())).toEqual([3]);
+  });
+
+  it("tries again by itself after the database was down, without waiting for another request", async () => {
+    vi.useFakeTimers();
+    const rpc = vi.fn().mockResolvedValueOnce({ error: { message: "down" } }).mockResolvedValue({ error: null });
+    const counters = new UsageCounters({ rpc } as never);
+    counters.countRejectedWrite("restaurant_visits");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(Object.values(counters.peek())).toEqual([1]);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(counters.peek()).toEqual({});
   });
 });

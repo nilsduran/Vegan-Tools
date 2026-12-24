@@ -7,6 +7,7 @@ import type { IngredientExtractor } from "./ingredient-extractor.js";
 import type { MenuDiscoverer } from "./menu-discovery.js";
 import type { RestaurantWebsiteFinder } from "./restaurant-website-finder.js";
 import { MemoryRestaurantMenuCache } from "./restaurant-menu-cache.js";
+import { usageCounters } from "./usage-counters.js";
 
 describe("API", () => {
   afterEach(() => {
@@ -34,6 +35,19 @@ describe("API", () => {
     }
     await app.close();
   }, 30_000);
+
+  it("answers 503 at /health/writes when what people write is not being kept", async () => {
+    const app = await buildApp(new MemoryRepository());
+    const withoutDatabase = await app.inject({ method: "GET", url: "/health/writes" });
+    expect(withoutDatabase.statusCode).toBe(503);
+    expect(withoutDatabase.json().problem).toMatch(/no database/);
+
+    vi.spyOn(usageCounters, "checkWrites").mockResolvedValueOnce({ ok: true });
+    const working = await app.inject({ method: "GET", url: "/health/writes" });
+    expect(working.statusCode).toBe(200);
+    expect(working.headers["cache-control"]).toBe("no-store");
+    await app.close();
+  });
 
   it("returns a request ID on successful and error responses", async () => {
     const app = await buildApp(new MemoryRepository());

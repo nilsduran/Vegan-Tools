@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   loadUserLists,
   isLiked,
@@ -59,5 +59,17 @@ describe("userLists utility", () => {
   it("prevents deleting default liked/want_to_go lists", () => {
     expect(deleteCustomList("liked")).toBe(false);
     expect(deleteCustomList("want_to_go")).toBe(false);
+  });
+
+  it("says so when the device has no space left, and does not show the place as saved", () => {
+    loadUserLists();
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+
+    expect(toggleLiked("node-1")).toBe(false);
+    expect(alert).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
   });
 });

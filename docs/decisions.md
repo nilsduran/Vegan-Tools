@@ -10,6 +10,38 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — A Supabase hi faltaven peces de tres migracions
+
+- **Què faltava**, comprovat amb una consulta peça per peça: la taula `user_top4`, la regla d'una visita per lloc i dia, dos permisos de lectura i `restore_backup_rows`. El Top 4 no s'havia desat mai a cap compte, i esborrar un compte hauria fallat en arribar-hi. En Nils hi ha executat un script amb només el que faltava. **(Nils)**
+- **`202610270001` ja no es pot executar tal com està**: toca `spatial_ref_sys`, que va desaparèixer en treure PostGIS. En un projecte nou, amb totes les migracions per ordre, funciona. **(deduït)**
+- **`usage_counters` sí que comptava**: l'API ja hi podia escriure. Substitueix el «probablement» de l'entrada de les còpies de seguretat.
+- **Que una migració s'hagi executat no vol dir que hi sigui tota.** Es comprova mirant si hi ha les taules, els índexs i els permisos.
+
+---
+
+## 2026-12-24 — GitHub avisa si la base de dades rebutja el que s'escriu
+
+- **Per què.** Les visites es van rebutjar durant mesos i la comprovació de producció continuava en verd, perquè només demanava `/` i `/health`.
+- **L'API compta cada escriptura rebutjada**, només amb el nom de la taula, a `usage_counters`. `/health/writes` escriu un comptador i falla si no pot, si no hi ha base de dades o si hi ha hagut rebuigs des d'ahir. `smoke-api.mjs` el consulta dos cops al dia i GitHub avisa per correu. **(Nils)**
+- **Es compta per sota dels magatzems** (`databaseFetch`), i no a cadascun, perquè el problema era justament el codi que ignora l'error. No es compten les lectures ni la fila que ja hi és (la mateixa visita des de dos dispositius). **(deduït)**
+- **Descartat**: un compte de prova que escrigui una visita real cada vegada. Demana una contrasenya a GitHub i deixa dades falses. **(deduït)**
+- **No veu** els errors que només passen al navegador, els que encara no ha provocat ningú, els fitxers de carta originals (Storage), ni una estona sense connexió amb Supabase entre dues comprovacions.
+- **Pot donar un avís fals** si algú envia a l'API dades mal formades a mà. S'accepta: rebutjar-les abans amagaria errors com el de les visites, que era un identificador mal format. **(deduït)**
+- **Trobat en provar-ho i pendent**: la base de dades rebutja totes les correccions dels locals que són a `venues`, perquè `city_hub` és obligatori i `saveVenue` no l'envia. En tancar un local que no hi és, també rebutja l'esdeveniment i el bloqueig. L'avís saltarà cada vegada que passi, fins que s'arregli amb les correccions compartides (#41).
+
+---
+
+## 2026-12-24 — Menys feines obertes alhora, i una skill per organitzar-les
+
+- **Context.** En Nils tenia la sensació d'obrir massa PR, i va preguntar per un orquestrador i per branques per temàtica o per user story. **(Nils)**
+- **El problema no era el nombre de PR**: moltes de petites entraven en minuts. S'encallaven les grans, com la PR 35 (31 commits), on una decisió sobre la portada aturava la correcció de les cartes antigues. I les decisions pendents estaven repartides entre xats. **(deduït)**
+- **Els errors petits de la mateixa zona van junts**, un commit per error. **(Nils)** Menys builds a Render, sense barrejar temes.
+- **Màxim quatre feines obertes, com a avís i no com a bloqueig.** L'agent en va proposar tres; **quatre ho ha dit en Nils**. `npm run feina` ho compta.
+- **Skill `organitzar`**, que es consulta quan cal. **(Nils)** Es descarta un xat orquestrador permanent: gastaria més, quedaria antic i seria una altra llista per mantenir.
+- **Es descarten les branques llargues per temàtica**: acumulen conflictes i un sol dubte ho atura tot. Una feina gran es parteix en issues que van a `main`.
+
+---
+
 ## 2026-12-24 — Un local vegà també es reconeix pel seu enllaç
 
 - **Problema**: a MadMad, «Calamares rebozados» sortia «No vegà». Des de la fitxa del local ja es dona per vegà, però en enganxar-ne l'enllaç (o llegir-ne el QR) ningú deia de quin restaurant era, i s'analitzava com qualsevol altre. **(Nils: si el local és vegà, els plats també)**
@@ -94,6 +126,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Límits de peticions**: `CF-Connecting-IP` només compta a Render (variable `RENDER`); fora d'allà la podria escriure el client. En IPv6 es compta per xarxa /64.
 - **Un sol compte no pot pujar un local a vegà o vegetarià**, només baixar-lo.
 - **Cartes desades de locals marcats vegans o vegetarians**: es donen per bones des del migdia (UTC) del 22-12-2026, no des de la mitjanit. L'etiqueta «100 % vegà» dels locals de Geoapify va ser errònia a `main` fins a les 07:55 UTC d'aquell dia. **(comprovat a l'historial)**
+
+---
+
+## 2026-12-23 — Els errors es veuen: pàgines que no s'obren i coses que no s'han desat
+
+- **Encàrrec.** Que els errors els vegi qui fa servir l'app, i en Nils. **(Nils, transmès per una altra sessió)** Els detalls següents són **(deduït)**.
+- **Una pàgina que falla no s'emporta l'app** (`PageErrorBoundary`): la capçalera i la navegació es queden. Abans, un sol fitxer que no arribava deixava la pantalla en blanc.
+- **Recàrrega automàtica només si el servidor té una altra versió**, i un cop per versió. Es mira a `index.html`. Recarregar sempre que falla un fitxer es va descartar: sense connexió, canviaria el missatge per la pàgina d'error del navegador.
+- **La ressenya va amb la visita**: queda pendent igual que ella, i s'envia el pròxim cop que s'obre el diari, si mentrestant no se n'ha escrit una altra del mateix lloc des d'un altre dispositiu. El diàleg diu «Desat!» només quan el compte ho té tot. Si en quatre segons no ho té (l'API de Render triga fins a un minut a despertar-se), diu que queda pendent. El Top 4 també queda pendent: abans, el del compte esborrava el canvi.
+- **Sense fer**: `EditRestaurantModal` encara diu que la correcció s'ha desat encara que l'API la rebutgi. L'està canviant una altra branca, i les correccions compartides l'han de refer.
+- **Trobat de passada i pendent**: les fotos i les etiquetes d'una ressenya no es publiquen, perquè la taula no té on posar-les, i l'app no ho diu. A més, una visita amb una foto de 4 MB no cap al dispositiu: ara l'app avisa que no s'ha desat, però cal treure la foto.
 
 ---
 

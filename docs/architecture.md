@@ -146,6 +146,7 @@ Photos, links, product and brand searches, labels and menus share one fallback p
 
 ### Restaurants & Discovery
 - `GET /health` — Health check endpoint (`200 OK`).
+- `GET /health/writes` — Whether what people write is being saved. It writes a counter, and answers `503` if it cannot, if there is no database, or if Supabase has rejected any write since yesterday (UTC), with the tables. One rejection keeps it red until a whole UTC day has passed without any, also after a fix or a passing outage; the answer gives them per day.
 - `GET /v1/location/approximate` — Approximate location from the hosting proxy's headers, or Barcelona. The visitor's IP is never sent to a third party.
 - `GET /v1/restaurants/curated` — Featured curated restaurants sorted by user distance.
 - `GET /v1/restaurants/search` — Search restaurants by name, keywords, radius, and coordinates.
@@ -260,13 +261,15 @@ What "good enough to ship" means, and which check enforces each part. `npm run c
 | Database contract | Vitest + embedded Postgres (`real-schema.test.ts`) | A store writing a column, type or relation that the migrations do not have | `npm test` |
 | Golden classification set | Vitest (`golden-benchmark.test.ts`) | Any animal product read as vegan; classifier speed | `npm test` |
 | End to end | Playwright (`e2e/`) | Real browser flows on a **desktop** and a **mobile** (Pixel 7, touch) profile, the scanner through a fake camera, speed budgets, new accessibility failures (axe) | `npm run test:e2e`, CI `E2E` |
-| Live providers | `npm run smoke:api` | Deployed API and provider keys work | Before a deploy, by hand |
+| Production | `npm run smoke:api` | The deployed API does not answer, or Supabase rejects what people write (`/health/writes`) | GitHub, twice a day (`production-smoke.yml`), and by hand after a deploy |
 | Real-world scans | `npm run eval:scan`, `npm run eval:menus` | Real barcodes, links and cosmetics brands (`eval/scan-cases.json`); real menus vs look-alikes (`eval/menu-links.json`). Spend Gemini quota | By hand, against an API without Supabase |
 | Camera frames | `scripts/bench-barcode-formats.ts`, `scripts/read-frame.ts` | Reader speed per format; why a saved real frame is or is not read | By hand |
 
 Rules:
 
 - **A feature that uses a device API** (camera, geolocation, file pickers) needs an E2E test in both profiles. Mocking the component in a page test is not coverage of that component: the scanner camera broke in October 2026 on every device without a native `BarcodeDetector`, and the only test mocked `BarcodeCamera` away.
+- **Nothing is shown as saved until it is.** A write that fails is told to the person, or stays pending and is sent later (`utils/diary.ts`). An empty `catch` is only for failures that lose nothing.
+- **Every write to a Supabase table goes through `databaseFetch`** (`getSupabaseClient()` already uses it), so that a rejected one is counted even if the code ignores the error. An expected rejection must be left out there, or the production check fails for nothing.
 - **E2E tests start with the API unreachable** and mock only what they need. Pages must render, and throw no uncaught error, when the API is down or cold.
 - **Known gap**: the fake camera exists only in Chromium, so iPhone Safari is covered through the same code path (ZXing-C++ in WebAssembly through the `barcode-detector` ponyfill, which Chromium on Linux and Windows also uses) but not by a real WebKit run.
 

@@ -41,4 +41,6 @@ async function wakeUp() {
 
 await wakeUp();
 await check("/", 200);
+// Is what people write being saved? The answer says which tables have rejected something.
+await check("/health/writes", 200);
 console.log(`API smoke test passed for ${baseUrl}`);
