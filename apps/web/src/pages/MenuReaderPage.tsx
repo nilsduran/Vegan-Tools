@@ -412,8 +412,9 @@ export function MenuReaderPage() {
       return;
     }
 
-    // Auto-normalize legacy or manual featured- prefix in the browser URL
-    const cleanId = rawPlaceId.replace(/^featured-/, "");
+    // Links leave out the "featured-" prefix that some curated ids have, so ids are compared without it.
+    const withoutPrefix = (id: string) => id.replace(/^featured-/, "");
+    const cleanId = withoutPrefix(rawPlaceId);
     if (rawPlaceId !== cleanId) {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
@@ -425,7 +426,7 @@ export function MenuReaderPage() {
     if (previousPlaceIdRef.current === cleanId) return;
     previousPlaceIdRef.current = cleanId;
 
-    if (selectedRestaurant?.id === cleanId) {
+    if (selectedRestaurant && withoutPrefix(selectedRestaurant.id) === cleanId) {
       if (autoScan && !draft) {
         void selectRestaurant(selectedRestaurant);
       }
@@ -433,8 +434,8 @@ export function MenuReaderPage() {
     }
 
     const match =
-      restaurantResults.find((r) => r.id === cleanId) ||
-      curatedPins.find((r) => r.id === cleanId);
+      restaurantResults.find((r) => withoutPrefix(r.id) === cleanId) ||
+      curatedPins.find((r) => withoutPrefix(r.id) === cleanId);
     if (match) {
       setSelectedRestaurant(match);
       setSheetSnapPoint("expanded");

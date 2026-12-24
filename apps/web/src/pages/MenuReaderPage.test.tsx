@@ -207,6 +207,20 @@ describe("MenuReaderPage Form UI", () => {
     expect(screen.getByText("Bar Options")).toBeDefined();
   });
 
+  it.each(["featured-tgn-veggiesseria", "tgn-veggiesseria"])(
+    "opens a curated place whose id has the featured- prefix from the link ?place=%s",
+    async (place) => {
+      render(
+        <MemoryRouter initialEntries={[`/map?place=${place}`]}>
+          <MenuReaderPage />
+        </MemoryRouter>
+      );
+
+      expect(await screen.findByRole("heading", { name: "La Veggiesseria" })).toBeDefined();
+      expect(api.getRestaurantById).not.toHaveBeenCalled();
+    },
+  );
+
   it("clears search query and results when clicking the X clear button", async () => {
     const candidate: RestaurantCandidate = {
       id: "foursquare-456",

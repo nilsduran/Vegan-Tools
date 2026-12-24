@@ -3,10 +3,10 @@
     "id": "featured-baix-emporda-madonna-vegan-palamos",
     "name": "Madonna Vegan Palamós",
     "address": "Avinguda Onze de Setembre, 75, 17230 Palamós",
-    "latitude": 41.8505,
-    "longitude": 3.1290,
+    "latitude": 41.84644,
+    "longitude": 3.12834,
     "websiteUrl": "https://madonnavegan.com",
-    "mapUrl": "https://www.openstreetmap.org/?mlat=41.8505&mlon=3.1290#map=17/41.8505/3.1290",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.84644&mlon=3.12834#map=17/41.84644/3.12834",
     "provider": "curated",
     "lastChecked": "2026-12-24",
     "cuisine": "ice_cream",
@@ -14,7 +14,6 @@
     "isVegan": true,
     "isFeatured": true,
     "rating": 4.8,
-    "openingHours": "Mo,Sa,Su 17:00-23:30",
     "imageUrl": "https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?auto=format&fit=crop&w=800&q=80"
   }
 ]
