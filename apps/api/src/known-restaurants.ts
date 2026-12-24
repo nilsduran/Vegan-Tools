@@ -27,11 +27,14 @@ const HOME_PATH = /^\/(?:[a-z]{2}\/?)?$/;
  * which restaurant it belongs to. Only venues that own the whole domain count: a page inside a
  * market's site or a social network says nothing about its neighbours.
  */
-export function curatedWebsiteDiet(url: string): { isVegan?: boolean } {
+export function curatedWebsiteDiet(
+  url: string,
+  asShown: (venue: RestaurantCandidate) => RestaurantCandidate = (venue) => venue,
+): { isVegan?: boolean } {
   const venues = CURATED_RESTAURANTS.filter(
     ({ websiteUrl }) => websiteUrl && HOME_PATH.test(new URL(websiteUrl).pathname) && host(websiteUrl) === host(url),
   );
-  return venues.length > 0 && venues.every((venue) => venue.isVegan) ? { isVegan: true } : {};
+  return venues.length > 0 && venues.every((venue) => asShown(venue).isVegan) ? { isVegan: true } : {};
 }
 
 export class KnownRestaurants {

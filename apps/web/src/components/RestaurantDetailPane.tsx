@@ -53,7 +53,7 @@ import { EditRestaurantModal } from "./EditRestaurantModal";
 import { AuthDialog } from "./AuthDialog";
 import { useAuth } from "../auth";
 import { VeganBadgeIcon, VegetarianBadgeIcon, VeganOptionsBadgeIcon } from "./DietIcons";
-import { getRestaurantDiet } from "../utils/diet";
+import { getRestaurantDiet } from "@vegan-tools/domain";
 
 export function getDietBadge(restaurant: RestaurantCandidate): {
   type: "all_vegan" | "vegetarian" | "vegan_options";

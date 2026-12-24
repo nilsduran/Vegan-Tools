@@ -8,13 +8,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { createReviewRequestSchema, type RestaurantReview, type RestaurantVisitLog } from "@vegan-tools/domain";
+import { createReviewRequestSchema, type RestaurantCandidate, type RestaurantReview, type RestaurantVisitLog } from "@vegan-tools/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { CommunityEdits, DAILY_EDIT_LIMIT, SupabaseCommunityEditStore, type EditChanges } from "./community-edits.js";
 import { SupabaseRestaurantReviewStore } from "./restaurant-review-store.js";
 import { SupabaseRestaurantVisitStore } from "./restaurant-visit-store.js";
 import { SupabaseRepository } from "./store.js";
 import { UsageCounters } from "./usage-counters.js";
-import { SupabaseVenueStore } from "./venue-store.js";
 
 type Row = Record<string, unknown>;
 
@@ -48,7 +48,7 @@ async function createDatabase(): Promise<PGlite> {
 
 /** The part of Supabase's REST API (PostgREST) that the stores use, as a fetch function. */
 function restApi(db: PGlite): typeof fetch {
-  const operators: Record<string, string> = { eq: "=", neq: "<>", gte: ">=" };
+  const operators: Record<string, string> = { eq: "=", neq: "<>", gte: ">=", gt: ">" };
   const notFilters = ["select", "order", "limit", "on_conflict", "columns"];
 
   return async (input, init = {}) => {
@@ -68,6 +68,8 @@ function restApi(db: PGlite): typeof fetch {
       const filters = [...url.searchParams]
         .filter(([name]) => !notFilters.includes(name))
         .map(([column, filter]) => {
+          if (filter === "is.null") return `"${column}" is null`;
+          if (filter === "not.is.null") return `"${column}" is not null`;
           const dot = filter.indexOf(".");
           const operator = operators[filter.slice(0, dot)];
           if (!operator) throw new Error(`Filter not supported by this test: ${filter}`);
@@ -88,6 +90,8 @@ function restApi(db: PGlite): typeof fetch {
       } else if (method === "GET") {
         const order = url.searchParams.get("order")?.replace(/\.(asc|desc).*/, " $1");
         sql = `select ${columns} from public.${table}${where}${order ? ` order by ${order}` : ""}`;
+        // Supabase never returns more than 1,000 rows.
+        sql += ` limit ${Math.min(Number(url.searchParams.get("limit") ?? 1_000), 1_000)}`;
       } else if (method === "DELETE") {
         sql = `delete from public.${table}${where}${returning}`;
       } else {
@@ -113,6 +117,7 @@ function restApi(db: PGlite): typeof fetch {
       }
 
       const { rows } = await db.query<Row>(sql, args);
+      if (table.startsWith("rpc/")) return Response.json(Object.values(rows[0]!)[0]);
       if (!headers.get("accept")?.includes("vnd.pgrst.object")) return Response.json(rows);
       return rows.length === 1
         ? Response.json(rows[0])
@@ -165,7 +170,7 @@ describe("Supabase stores on the real schema", () => {
   }, 60_000);
 
   beforeEach(async () => {
-    await db.exec("truncate restaurant_visits, restaurant_reviews, user_top4, menus, usage_counters, venue_closure_reports");
+    await db.exec("truncate restaurant_visits, restaurant_reviews, user_top4, menus, usage_counters, community_edits");
   });
 
   afterAll(async () => {
@@ -240,36 +245,102 @@ describe("Supabase stores on the real schema", () => {
     await expect(new SupabaseRestaurantReviewStore(client).saveReview(review({ leavesScore }))).rejects.toThrow();
   });
 
-  describe("closing a place", () => {
+  describe("community edits", () => {
     const ana = "55555555-5555-4555-8555-555555555555";
     const biel = "66666666-6666-4666-8666-666666666666";
-    // A new store each time, as after the API restarts: nothing is left in memory.
-    const report = (person: string, place = "node-123") => new SupabaseVenueStore(client).reportVenueClosed(place, person, "closed");
-    const reports = async () => (await db.query("select * from venue_closure_reports")).rows;
+    // A map place, with no row in "venues".
+    const place: RestaurantCandidate = {
+      id: "node-123", name: "Roots", address: "Carrer Inventat, 1, Barcelona", latitude: 41.4, longitude: 2.1,
+      mapUrl: "https://openstreetmap.org", provider: "openstreetmap",
+    };
+    // New objects each time, as after the API restarts: nothing is left in memory.
+    const open = () => new CommunityEdits(new SupabaseCommunityEditStore(client));
+    const edit = (userId: string, changes: EditChanges, extra: { dish?: string; note?: string } = {}) =>
+      open().add({ place, userId, changes, ...extra });
+    const shown = async () => (await open().current()).place(place);
 
     beforeEach(async () => {
       await db.query("insert into auth.users (id) values ($1), ($2) on conflict do nothing", [ana, biel]);
     });
 
-    it("needs two people, also for a map place and after the API restarts", async () => {
-      expect(await report(ana)).toEqual({ closed: false });
-      expect(await report(ana)).toEqual({ closed: false });
-      expect(await reports()).toHaveLength(1);
-      expect(await report(biel, "node-999")).toEqual({ closed: false });
-      expect(await report(biel)).toEqual({ closed: true });
+    it("keeps a correction after the API restarts", async () => {
+      expect(await edit(ana, { address: "Carrer Nou, 2, Barcelona" }, { note: "Hi he anat" })).toBe(true);
+      expect((await shown()).restaurant).toMatchObject({ name: "Roots", address: "Carrer Nou, 2, Barcelona" });
+      expect(await open().store.listByUser(ana)).toMatchObject([{ note: "Hi he anat" }]);
     });
 
-    it("forgets a report after 180 days", async () => {
-      await report(ana);
-      await db.exec("update venue_closure_reports set created_at = now() - interval '181 days'");
-      expect(await report(biel)).toEqual({ closed: false });
-      expect(await report(ana)).toEqual({ closed: true });
+    it("closes a place that is only on the map, also after the API restarts", async () => {
+      await edit(ana, { closed: true });
+      expect((await shown()).closed).toBe(true);
     });
 
-    it("deletes a person's reports with their account", async () => {
-      await report(ana);
+    it("keeps a dish as someone corrected it", async () => {
+      const dish = { verdict: "vegetarian" as const, reason: "It has milk.", modifications: [] };
+      await edit(ana, { dish }, { dish: "croquetes" });
+      expect(await open().store.list()).toMatchObject([{ dish: "croquetes", changes: { dish } }]);
+    });
+
+    it("has room for corrections to products, which are not about a place", async () => {
+      await db.exec(`insert into community_edits (product_code, changes) values ('4006381333931', '{"verdict": "vegan"}')`);
+      expect(await open().store.list()).toEqual([]);
+      await expect(db.exec("insert into community_edits (changes) values ('{}')")).rejects.toThrow(/about_check/);
+    });
+
+    it("undoes one change, or all of an account, with the statements of docs/backup.md", async () => {
+      const statements = readFileSync(new URL("../../../docs/backup.md", import.meta.url), "utf8")
+        .match(/^update public\.community_edits .*;$/gm)!;
+      expect(statements).toHaveLength(2);
+      await edit(ana, { name: "Dolent" });
+      await edit(ana, { address: "Enlloc" });
+      await edit(biel, { openingHours: "Mo-Su 13:00-16:00" });
+      const { rows } = await db.query<{ id: number }>("select id from community_edits order by id");
+
+      await db.exec(statements[0]!.replace("123", String(rows[0]!.id)));
+      expect((await shown()).restaurant).toMatchObject({ name: "Roots", address: "Enlloc" });
+      await db.exec(statements[1]!.replace(/'[0-9a-f-]{36}'/, `'${ana}'`));
+      expect((await shown()).restaurant).toMatchObject({ address: place.address, openingHours: "Mo-Su 13:00-16:00" });
+    });
+
+    it("stops an account at its daily limit, also with requests at the same time", async () => {
+      const saved = await Promise.all(Array.from({ length: DAILY_EDIT_LIMIT + 5 }, (_, i) => edit(ana, { name: `Roots ${i}` })));
+      expect(saved.filter(Boolean)).toHaveLength(DAILY_EDIT_LIMIT);
+      expect(await edit(biel, { name: "Roots" })).toBe(true);
+      await db.exec("update community_edits set created_at = now() - interval '25 hours'");
+      expect(await edit(ana, { name: "Roots" })).toBe(true);
+    });
+
+    it("reads every change, beyond the row limit of a request", async () => {
+      await db.exec(`insert into community_edits (place_id, place_name, latitude, longitude, changes)
+        select 'node-' || n, 'Local', 41, 2, '{"name": "Un altre"}' from generate_series(1, 2100) n`);
+      expect(await open().store.list()).toHaveLength(2100);
+    });
+
+    it("keeps the corrections of a deleted account without saying whose they were", async () => {
+      await edit(ana, { openingHours: "Mo-Su 13:00-16:00" }, { note: "Soc l'Ana" });
+      await open().store.forgetUser(ana);
       await db.query("delete from auth.users where id = $1", [ana]);
-      expect(await reports()).toEqual([]);
+      expect((await shown()).restaurant.openingHours).toBe("Mo-Su 13:00-16:00");
+      expect((await db.query("select user_id, note from community_edits")).rows).toEqual([{ user_id: null, note: null }]);
+
+      // Even if the API did not get to it, the account can be deleted.
+      await edit(biel, { name: "Roots 2" });
+      await db.query("delete from auth.users where id = $1", [biel]);
+    });
+
+    it("says so when a change cannot be saved", async () => {
+      await expect(edit("not-a-uuid", { name: "Roots" })).rejects.toThrow(/uuid/);
+    });
+
+    it("only lets the API in", async () => {
+      const { rows } = await db.query(`
+        select r as role, has_table_privilege(r, 'public.community_edits', 'select') as reads,
+          has_function_privilege(r, 'public.add_community_edit(text,text,double precision,double precision,text,text,uuid,jsonb,text,integer)', 'execute') as adds
+        from unnest(array['anon', 'authenticated', 'service_role']) r`);
+      expect(rows).toEqual([
+        { role: "anon", reads: false, adds: false },
+        { role: "authenticated", reads: false, adds: false },
+        { role: "service_role", reads: true, adds: true },
+      ]);
     });
   });
 

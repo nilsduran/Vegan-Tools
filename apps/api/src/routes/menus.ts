@@ -26,6 +26,8 @@ import type { DishFeedbackPolisher } from "../dish-feedback-polisher.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 import { usageCounters } from "../usage-counters.js";
 import { trustedRestaurantDiet } from "../curated-restaurants.js";
+import { type CommunityEdits, createCommunityEdits, DAILY_EDIT_LIMIT, dishKey } from "../community-edits.js";
+import { asShared, findSharedMenu } from "../shared-menu.js";
 import { curatedWebsiteDiet, KnownRestaurants } from "../known-restaurants.js";
 
 async function withTimeout<T>(
@@ -71,6 +73,7 @@ export interface MenuRoutesOptions {
   dishFeedbackPolisher: DishFeedbackPolisher;
   verifyToken?: TokenVerifier;
   knownRestaurants?: KnownRestaurants;
+  communityEdits?: CommunityEdits;
 }
 
 /** What a browser may send as a menu; the originals are served back with this type. */
@@ -91,6 +94,9 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
   } = options;
   const verifyToken = options.verifyToken ?? createTokenVerifier();
   const knownRestaurants = options.knownRestaurants ?? new KnownRestaurants();
+  const communityEdits = options.communityEdits ?? createCommunityEdits();
+  const currentEdits = (request: FastifyRequest) =>
+    communityEdits.current((error) => request.log.error({ error }, "Community edits could not be read"));
 
   /** The visitor's own draft, or a published menu when they are signed in. */
   async function editableMenu(request: FastifyRequest, id: string, token = "") {
@@ -145,12 +151,15 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       : undefined;
     const signedIn = await authenticateRequest(request, verifyToken);
     const known = knownRestaurants.get(restaurant?.id);
+    const edits = await currentEdits(request);
+    const asShown = (venue: RestaurantCandidate) => edits.place(venue).restaurant;
 
     // A menu someone already read is the answer: look for it before anything else,
     // above all before searching the web for the restaurant's site.
     if (restaurant) {
       try {
-        const cached = await restaurantMenuCache.get(restaurant);
+        const entry = await restaurantMenuCache.get(restaurant);
+        const cached = entry && asShared(entry, edits);
         const cacheHit = Boolean(cached?.menu && cached.menu.status === "ready" && cached.menu.sections.length > 0);
         usageCounters.increment(cacheHit ? "menus.cache.hit" : "menus.cache.miss");
         if (cached && cacheHit) {
@@ -282,8 +291,8 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         return withTimeout(
           menuAnalyzer.analyze(draft, [discovered.upload], {
             // A pasted link names no restaurant, but the server may know whose website it is.
-            ...(!restaurant || knownRestaurants.isOwnWebsite(restaurant.id, crawledWebsite) ? curatedWebsiteDiet(crawledWebsite) : {}),
-            ...trustedRestaurantDiet(restaurant),
+            ...(!restaurant || knownRestaurants.isOwnWebsite(restaurant.id, crawledWebsite) ? curatedWebsiteDiet(crawledWebsite, asShown) : {}),
+            ...trustedRestaurantDiet(restaurant, asShown),
             restaurantName,
           }),
           180_000,
@@ -389,6 +398,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       return reply.code(400).send({ code: "UNSUPPORTED_FILE", message: "Upload photos, a PDF or a text file." });
     }
 
+    const edits = await currentEdits(request);
     const draft = await repo.createMenu();
     // The originals are stored while the menu is read, not before.
     const saving = menuSourceStore.save(draft.id, uploads).catch((sourceError: unknown) => {
@@ -397,7 +407,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     });
     const work = withTimeout(
       menuAnalyzer.analyze(draft, uploads, {
-        ...trustedRestaurantDiet(restaurant),
+        ...trustedRestaurantDiet(restaurant, (venue) => edits.place(venue).restaurant),
         restaurantName: restaurantName || restaurant?.name,
       }),
       180_000,
@@ -436,7 +446,10 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
 
   app.get("/v1/menus/recent", async (request) => {
     try {
-      return await restaurantMenuCache.list(12);
+      const edits = await currentEdits(request);
+      return (await restaurantMenuCache.list(12)).flatMap((entry) =>
+        edits.place(entry.restaurant).closed ? [] : (asShared(entry, edits) ?? []),
+      );
     } catch (error) {
       request.log.warn({ error }, "Shared menu cache read failed");
       return [];
@@ -574,11 +587,57 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     if (!parsed.success) {
       return reply.code(400).send({ code: "INVALID_FEEDBACK", issues: parsed.error.issues });
     }
-    const { verdict, rawNote, targetModification } = parsed.data;
+    const { verdict, rawNote, targetModification, restaurantId } = parsed.data;
+
+    // With an account, the correction is for the menu everyone sees.
+    if (restaurantId) {
+      const known = knownRestaurants.get(restaurantId);
+      const shared = await findSharedMenu(restaurantId, restaurantMenuCache, await currentEdits(request), known);
+      const dish = shared?.menu.sections.flatMap((section) => section.items).find((item) => item.id === request.params.dishId);
+      const user = dish ? await authenticateRequest(request, verifyToken) : undefined;
+      if (shared && dish && user) {
+        const polished = await dishFeedbackPolisher.polishDishFeedback({
+          dishName: dish.name || dish.originalName,
+          dishDescription: dish.description,
+          verdict,
+          rawNote,
+          targetModification,
+        });
+        let saved: boolean;
+        try {
+          saved = await communityEdits.add({
+            place: shared.place,
+            dish: dishKey(dish.originalName || dish.name),
+            userId: user.id,
+            changes: { dish: { verdict, ...polished, modifiableTo: targetModification } },
+            note: rawNote.trim().slice(0, 500) || undefined,
+          });
+        } catch (error) {
+          request.log.error({ error, restaurantId }, "Dish correction could not be saved");
+          return reply.code(503).send({ code: "EDIT_NOT_SAVED", message: "Your change could not be saved. Please try again." });
+        }
+        if (!saved) {
+          return reply.code(429).send({
+            code: "DAILY_LIMIT",
+            message: `You have reached the limit of ${DAILY_EDIT_LIMIT} changes a day. Please try again tomorrow.`,
+          });
+        }
+
+        const current = await currentEdits(request);
+        const own = await repo.getMenu(request.params.id, request.query.token ?? "");
+        const corrected = current.menu(shared.place, own ?? shared.menu);
+        if (own) await repo.setMenu(corrected);
+        const updatedDish = corrected.sections.flatMap((section) => section.items).find((item) => item.id === dish.id);
+        return { menu: corrected, updatedDish, shared: true };
+      }
+    }
 
     const menu = await editableMenu(request, request.params.id, request.query.token);
     if (menu === "signin") {
       return reply.code(401).send({ code: "AUTH_REQUIRED", message: "Sign in to correct a published menu." });
+    }
+    if (!menu && restaurantId && !(await authenticateRequest(request, verifyToken))) {
+      return reply.code(401).send({ code: "AUTH_REQUIRED", message: "Sign in to correct this menu for everyone." });
     }
     if (!menu) {
       return reply.code(404).send({ code: "NOT_FOUND", message: "Menu not found." });
@@ -638,7 +697,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
 
     await repo.setMenu(updatedMenu);
 
-    return { menu: updatedMenu, updatedDish };
+    return { menu: updatedMenu, updatedDish, shared: menu.status === "published" };
   });
 
   app.post<{

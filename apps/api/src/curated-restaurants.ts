@@ -6,7 +6,7 @@
 import { FEATURED_RESTAURANTS, type RestaurantCandidate } from "@vegan-tools/domain";
 export const CURATED_RESTAURANTS: RestaurantCandidate[] = FEATURED_RESTAURANTS;
 
-function normalizeVenueName(name: string): string {
+export function normalizeVenueName(name: string): string {
   return name
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
@@ -53,10 +53,12 @@ export function findCuratedVenue(
 /**
  * The diet a menu analysis may assume for a restaurant. A 100 % vegan or vegetarian context makes
  * the analyzer mark every dish as such and skips the dish review, and the result is cached for
- * everyone, so it comes only from the curated catalog, never from what a client sends.
+ * everyone, so it comes only from the curated catalog, never from what a client sends. `asShown`
+ * applies people's corrections: they can say that a curated place is no longer vegan.
  */
 export function trustedRestaurantDiet(
-  restaurant?: Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude">,
+  restaurant: Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude"> | undefined,
+  asShown: (venue: RestaurantCandidate) => RestaurantCandidate = (venue) => venue,
 ): { isVegan?: boolean; isVegetarian?: boolean } {
   if (!restaurant) return {};
   const id = restaurant.id?.replace(/^featured-/, "");
@@ -64,5 +66,6 @@ export function trustedRestaurantDiet(
     CURATED_RESTAURANTS.find((venue) => venue.id === id) ??
     findCuratedVenue(restaurant.name, { latitude: restaurant.latitude, longitude: restaurant.longitude });
   if (!curated) return {};
-  return { isVegan: curated.isVegan || undefined, isVegetarian: curated.isVegetarian || undefined };
+  const { isVegan, isVegetarian } = asShown(curated);
+  return { isVegan: isVegan || undefined, isVegetarian: isVegetarian || undefined };
 }

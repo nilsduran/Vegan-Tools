@@ -20,3 +20,4 @@ export * from "./curated-menus.js";
 export * from "./closed-venues.js";
 export * from "./external-ratings.js";
 export * from "./scanned-code.js";
+export * from "./restaurant-diet.js";
