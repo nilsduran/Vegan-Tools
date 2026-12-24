@@ -21,7 +21,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const raw = JSON.parse(readFileSync(resolve(root, "data/dataset/raw/ingredients.json"), "utf-8"));
 const outFile = resolve(root, "packages/domain/src/data/animal-lexicon.json");
 
-const LANGUAGES = ["ca", "es", "en", "fr", "de", "it"];
+const LANGUAGES = ["ca", "es", "en", "fr", "de", "it", "pt"];
 const MAX_WORDS = 5;
 
 // Terms OFF lists under an animal entity that are too generic to flag on their own.
@@ -34,11 +34,14 @@ const BLOCKLIST = new Set([
   "os",
   // it "sole" (sun, as in sun-dried), en "rind" (citrus peel) vs de "Rind", and
   // obscure fish names that are ordinary words in another language.
-  "sole", "rind", "spot", "ling", "vive", "ente", "bull",
+  "sole", "rind", "spot", "ling", "vive", "bull",
   // ca "cocció" (cooking) collides with it "coccio".
   "coccio",
   // es "huesos de albaricoque" are apricot kernels.
   "hueso", "huesos",
+  // pt "polvo" (octopus) is es "powder", "choco" (cuttlefish) is chocolate, "peru" (turkey) a
+  // country and "suspiro" (meringue) a sigh. Listed below with their context.
+  "polvo", "choco", "peru", "suspiro",
   // Adjectives, not ingredients: lactic acid and lactic ferments are not dairy.
   "lactic", "lactico", "lactica", "lactique", "lactiques", "lattico", "lattici",
 ]);
@@ -100,12 +103,52 @@ for (const [id, entry] of Object.entries(raw)) {
   }
 }
 
-// Common label terms the taxonomy has no entry for.
-for (const term of [
-  "huhnerfleisch", "hahnchenfleisch", "putenfleisch", "entenfleisch", "kalbfleisch",
-  "lammfleisch", "hackfleisch", "wildfleisch", "fischfilet",
-]) terms.n.add(term);
-for (const term of ["yoghurt", "yoghourt", "yogur", "yogurt", "joghurt", "iogurt"]) terms.v.add(term);
+// Common label and menu words the taxonomy lacks. It has one name per language, so it knows
+// "Ei" but not "Eier", and it leaves some animals (lamb, rabbit) without a diet status.
+// Catalan and Spanish ones live in packages/domain/src/menu-terms.ts.
+const EXTRA = {
+  n: {
+    de: `Hühnerfleisch, Hähnchenfleisch, Putenfleisch, Entenfleisch, Kalbfleisch, Lammfleisch, Hackfleisch,
+      Wildfleisch, Fischfilet, Huhn, Hühner, Hähnchen, Hähnchenbrust, Hähnchenbrustfilet, Hühnerbrust, Hühnerbrühe,
+      Hühnerfett, Rinderbrühe, Rindertalg, Rinderfett, Rinderhack, Rindergelatine, Schweinegelatine, Schweineschmalz,
+      Schweinefett, Schweinehack, Schweineschwarte, Schweinebauch, Griebenschmalz, Gänseschmalz, Talg, Pute, Puten,
+      Putenbrust, Entenbrust, Gans, Gänse, Lamm, Lammkeule, Kalb, Kalbsbrühe, Kaninchen, Leberkäse, Hühnerleber,
+      Sardinen, Sardelle, Heringe, Makrele, Makrelen, Forelle, Forellen, Garnele, Garnelen, Krabbe, Krabben, Krebse,
+      Krebstiere, Tintenfisch, Tintenfische, Auster, Meeresfrüchte, Weichtiere, Fischsauce, Fischsoße, Fischöl,
+      Fischgelatine, Speisegelatine, vom Rind, Hirsch, Rebhuhn, Lammnieren`,
+    fr: `mouton, lapin, saucisse, suif, morue, merguez, boudin, andouille, andouillette, rillettes, gésiers,
+      graisse d'oie, coquillages, fruits de mer, crustacés, mollusques, encornet, encornets, bulots, langoustine,
+      saint jacques, maquereau, truite, lieu noir, biche, renne, perdrix`,
+    en: "deer, reindeer, elk, moose, partridge",
+    es: "reno",
+    it: `maiale, agnello, coniglio, cinghiale, pollame, salsicce, würstel, merluzzo, baccalà, acciuga, alici, trota, orata,
+      branzino, gambero, gamberetto, gamberetti, scampi, aragosta, cozza, vongola, ostrica, ostriche, seppie, totani,
+      crostacei, molluschi, frutti di mare, colla di pesce, sugna, nduja, cervo, renna, pernice`,
+    pt: `frango, frangos, vitela, coelho, cordeiro, leitão, cabrito, peito de peru, bife de peru, fiambre de peru, peru assado,
+      salsicha, salsichas, chouriço, chouriça, linguiça, alheira, morcela, farinheira, bife, bifana, anchova, anchovas,
+      camarões, chocos, polvo grelhado, polvo à lagareiro, salada de polvo, arroz de polvo, mexilhões, amêijoas,
+      berbigão, ostra, ostras, marisco, mariscos`,
+    gl: "tenreira, xamón, bacallau, camarón, luras, mexillón, mexillóns, polbo, touciño",
+  },
+  v: {
+    de: `Joghurt, Eier, Eiweiß, Hühnereier, Hühnereiweiß, Hühnereiklar, Hühnereigelb, Hühnervollei, Trockenei, Eipulver,
+      Volleipulver, Eigelbpulver, Sahne, Schlagsahne, Sahnepulver, Sauerrahm, Kasein, Kaseinat, Natriumkaseinat,
+      Calciumkaseinat, Süßmolke, Süßmolkenpulver, Molkepulver, Molkeneiweiß, Molkenprotein, Milcheiweiß, Milchfett,
+      Kondensmilch, Vollmilchpulver, Milchschokolade, Vollmilchschokolade, Frischkäse, Schafskäse, Ziegenkäse, Hartkäse,
+      Schmelzkäse, Weichkäse, Käsepulver, Ziegenmilch, Schafmilch, Bienenwachs`,
+    fr: "yoghourt, cire d'abeille",
+    it: `uovo, albume, albumi, tuorlo, tuorli, latticello, lattosio, caseinato, mascarpone, pecorino, parmigiano,
+      gorgonzola, burrata, stracchino, cera d'api`,
+    pt: "ovos, leites, queijos, natas, iogurtes, caseína, lactose, mel, cera de abelha, cera de abelhas",
+    gl: "queixo, manteiga",
+    en: "yoghurt, yogurt",
+    es: "yogur",
+    ca: "iogurt",
+  },
+};
+for (const kind of ["n", "v"]) {
+  for (const list of Object.values(EXTRA[kind])) for (const term of list.split(",")) terms[kind].add(normalize(term));
+}
 
 // A term tagged both ways across entities is treated as the more severe one.
 for (const term of terms.n) { terms.v.delete(term); terms.s.delete(term); }
