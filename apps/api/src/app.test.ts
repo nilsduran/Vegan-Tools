@@ -83,6 +83,38 @@ describe("API", () => {
     await app.close();
   });
 
+  it.each([
+    ["GET", "/v1/menus/recent"],
+    ["POST", "/v1/restaurants/venue-1/reviews"],
+    ["DELETE", "/v1/restaurants/venue-1/reviews"],
+    ["DELETE", "/v1/users/user-1/visits/visit-1"],
+    ["DELETE", "/v1/users/me"],
+    ["PUT", "/v1/users/user-1/top4"],
+    ["PATCH", "/v1/menus/analyses/menu-1"],
+  ])("lets the web, and no other site, call %s %s from a browser", async (method, url) => {
+    const app = await buildApp(new MemoryRepository());
+    const preflight = (origin: string) =>
+      app.inject({
+        method: "OPTIONS",
+        url,
+        headers: {
+          origin,
+          "access-control-request-method": method,
+          "access-control-request-headers": "authorization,content-type",
+        },
+      });
+
+    const allowed = await preflight("https://vegantools.org");
+    expect(allowed.statusCode).toBe(204);
+    expect(allowed.headers["access-control-allow-origin"]).toBe("https://vegantools.org");
+    expect(String(allowed.headers["access-control-allow-methods"]).split(/,\s*/)).toContain(method);
+    expect(allowed.headers["access-control-allow-headers"]).toBe("authorization,content-type");
+
+    const other = await preflight("https://example.com");
+    expect(other.headers["access-control-allow-origin"]).toBeUndefined();
+    await app.close();
+  });
+
   it("rejects an invalid GTIN before external lookup", async () => {
     const app = await buildApp(new MemoryRepository());
     const response = await app.inject({ method: "GET", url: "/v1/products/3017620422004" });

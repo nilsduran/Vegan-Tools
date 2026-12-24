@@ -216,6 +216,8 @@ export async function buildApp(
     /^https?:\/\/(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?::\d+)?$/;
 
   await app.register(cors, {
+    // What the routes use. Left out, the plugin allows only GET, HEAD and POST, and browsers block the rest.
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
     origin: (origin, callback) => {
       if (!origin) {
         callback(null, true);

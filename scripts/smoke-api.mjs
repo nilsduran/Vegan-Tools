@@ -21,6 +21,21 @@ async function check(path, expectedStatus, timeoutMs = REQUEST_MS) {
   console.log(`✓ ${path} (${response.status})`);
 }
 
+/** Browsers ask before sending these methods from another origin; Node does not, so `check` cannot see it. */
+async function checkBrowserMethods(path, methods) {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method: "OPTIONS",
+    headers: { origin: "https://vegantools.org", "access-control-request-method": methods[0] },
+    signal: AbortSignal.timeout(REQUEST_MS),
+  });
+  const allowed = (response.headers.get("access-control-allow-methods") ?? "").split(/,\s*/);
+  const blocked = methods.filter((method) => !allowed.includes(method));
+  if (blocked.length > 0) {
+    throw new Error(`Browsers cannot send ${blocked.join(", ")} to the API; it allows: ${allowed.join(", ") || "nothing"}`);
+  }
+  console.log(`✓ browsers may send ${methods.join(", ")}`);
+}
+
 async function wakeUp() {
   const started = Date.now();
   for (;;) {
@@ -40,6 +55,7 @@ async function wakeUp() {
 }
 
 await wakeUp();
+await checkBrowserMethods("/v1/users/me", ["DELETE", "PUT", "PATCH"]);
 await check("/", 200);
 // Is what people write being saved? The answer says which tables have rejected something.
 await check("/health/writes", 200);
