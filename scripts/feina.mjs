@@ -60,7 +60,7 @@ async function catchUp() {
 
   const behind = Number(await git(["rev-list", "--count", `HEAD..${main}`]));
   if (!behind) return;
-  if (branch !== "main") return console.log(`A aquesta branca li falten ${behind} commits d'${main}.`);
+  if (branch !== "main") return console.log(`A aquesta branca li falten ${behind} commits d'${main}. Integra'ls abans de continuar: git merge ${main}`);
   const before = (await git(["rev-parse", "HEAD"])).trim();
   const clean = !(await git(["status", "--porcelain", "-uno"]));
   if (!clean || !(await git(["merge", "-q", "--ff-only", main]).then(() => true, () => false))) {
