@@ -20,6 +20,9 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **La valoració que es toca a la fitxa passa al diàleg.** **(Nils)** Si ja hi ha una ressenya, el diàleg s'obre amb el seu text i la seva puntuació, perquè n'hi ha una per local i desar-la en blanc l'esborrava. **(deduït)**
 - **«Edita la ressenya i visita» obre l'última visita**, amb la data, els plats i les etiquetes que tenia. Per apuntar-ne una de nova es toquen les fulles. **(Nils)** Abans n'apuntava una amb la data d'avui, encara que només es corregís una falta. Primer posa al dia el diari, perquè la visita pot ser d'un altre dispositiu. **(deduït)**
 - **Pendent (#56)**: les etiquetes encara no arriben al compte ni es veuen enlloc. Si s'inicia sessió amb Google, la pàgina es recarrega i la valoració tocada es perd.
+
+---
+
 ## 2026-12-24 — CI més curta sense treure tests, i avisos de seguretat
 
 - **Encàrrec.** Que la CI no creixi amb els tests ni s'acosti a cap límit, però que continuï sent un paracaigudes. **(Nils)** El límit no són els minuts, il·limitats en un repositori públic, sinó 20 jobs alhora.
