@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import { RestaurantReviews } from "./RestaurantReviews";
 import { AuthProvider } from "../auth";
 import * as authModule from "../auth";
@@ -47,15 +47,9 @@ describe("RestaurantReviews Component", () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/Encara sense valoracions de la comunitat|No community ratings yet/i)
-      ).toBeDefined();
+      expect(screen.getByText(/Aquest restaurant encara no té valoracions/i)).toBeDefined();
     });
-
-    expect(
-      screen.getByText(/Aquest restaurant encara no té valoracions|This restaurant does not have community reviews/i)
-    ).toBeDefined();
-    expect(screen.getByRole("button", { name: /Valora o apunta una visita|Rate or log a visit/i })).toBeDefined();
+    expect(screen.getByText("Hi has estat?")).toBeDefined();
   });
 
   it("displays community reviews and leaves score badge", async () => {
@@ -88,11 +82,11 @@ describe("RestaurantReviews Component", () => {
     await waitFor(() => {
       expect(screen.getByText("Clara")).toBeDefined();
       expect(screen.getByText("Menjar increïble i 100% vegetal!")).toBeDefined();
-      expect(screen.getByText(/1 valoració de la comunitat/i)).toBeDefined();
+      expect(screen.getByText("1 valoració")).toBeDefined();
     });
   });
 
-  it("opens auth modal when clicking review trigger while unauthenticated", async () => {
+  it("asks to sign in when a leaf is tapped while signed out", async () => {
     vi.spyOn(api, "getRestaurantReviews").mockResolvedValue({
       reviews: [],
       stats: {
@@ -108,12 +102,7 @@ describe("RestaurantReviews Component", () => {
       </AuthProvider>
     );
 
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Valora o apunta una visita/i })).toBeDefined();
-    });
-
-    const triggerBtn = screen.getByRole("button", { name: /Valora o apunta una visita/i });
-    fireEvent.click(triggerBtn);
+    fireEvent.click(within(await screen.findByRole("slider", { name: "Puntuació de fulles" })).getByTestId("leaf-slot-3"));
 
     // Modal should now be open in Catalan
     expect(screen.getByRole("dialog", { name: /Inicia sessió per valorar/i })).toBeDefined();
@@ -159,14 +148,14 @@ describe("RestaurantReviews Component", () => {
 
     it("keeps the leaves that were tapped", async () => {
       const container = await open([]);
-      fireEvent.click(container.querySelector(".reviews-center-leaves [data-testid=leaf-slot-3]")!);
+      fireEvent.click(container.querySelector(".reviews-rate [data-testid=leaf-slot-3]")!);
       expect(dialogRating()).toBe("4");
       expect(dialogNotes()).toBe("");
     });
 
     it("keeps the text of the review it will replace", async () => {
       const container = await open([mine]);
-      fireEvent.click(container.querySelector(".reviews-center-leaves [data-testid=leaf-slot-4]")!);
+      fireEvent.click(container.querySelector(".reviews-rate [data-testid=leaf-slot-4]")!);
       expect(dialogRating()).toBe("5");
       expect(dialogNotes()).toBe("Molt bo");
     });
@@ -214,7 +203,7 @@ describe("RestaurantReviews Component", () => {
       const late = Promise.withResolvers<Awaited<ReturnType<typeof api.getRestaurantReviews>>>();
       vi.spyOn(api, "getRestaurantReviews").mockReturnValue(late.promise);
       const { container } = render(<RestaurantReviews restaurant={mockRestaurant} />);
-      fireEvent.click(container.querySelector(".reviews-center-leaves [data-testid=leaf-slot-4]")!);
+      fireEvent.click(container.querySelector(".reviews-rate [data-testid=leaf-slot-4]")!);
       expect(dialogNotes()).toBe("");
 
       late.resolve({ reviews: [mine], stats });
@@ -226,7 +215,7 @@ describe("RestaurantReviews Component", () => {
       const review = { leavesScore: 2, comment: "Encara no enviada", userName: "nils" };
       saveVisitLog({ ...visit, rating: 2, review });
       const container = await open([mine]);
-      fireEvent.click(container.querySelector(".reviews-center-leaves [data-testid=leaf-slot-4]")!);
+      fireEvent.click(container.querySelector(".reviews-rate [data-testid=leaf-slot-4]")!);
       expect(dialogRating()).toBe("5");
       expect(dialogNotes()).toBe("Encara no enviada");
     });
@@ -239,7 +228,7 @@ describe("RestaurantReviews Component", () => {
       await screen.findByText("Molt bo");
 
       rerender(<RestaurantReviews restaurant={{ ...mockRestaurant, id: "rest-test-2", name: "Another" }} />);
-      fireEvent.click(container.querySelector(".reviews-center-leaves [data-testid=leaf-slot-3]")!);
+      fireEvent.click(container.querySelector(".reviews-rate [data-testid=leaf-slot-3]")!);
       expect(dialogRating()).toBe("4");
       expect(dialogNotes()).toBe("");
     });
@@ -263,13 +252,12 @@ describe("RestaurantReviews Component", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("No community ratings yet")).toBeDefined();
       expect(screen.getByText("This place has no community reviews yet.")).toBeDefined();
-      expect(screen.getByRole("button", { name: "Rate or log a visit" })).toBeDefined();
+      expect(screen.getByText("Have you been here?")).toBeDefined();
     });
 
     // Open modal in English
-    fireEvent.click(screen.getByRole("button", { name: "Rate or log a visit" }));
+    fireEvent.click(within(screen.getByRole("slider", { name: "Leaf rating" })).getByTestId("leaf-slot-3"));
     expect(screen.getByRole("dialog", { name: "Sign in to rate" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeDefined();
   });
@@ -310,7 +298,7 @@ describe("RestaurantReviews Component", () => {
     );
 
     // (5 × 4.6 + 3) / 6 = 4.33…, shown with one decimal.
-    await waitFor(() => expect(screen.getByText("4.3")).toBeDefined());
+    await waitFor(() => expect(screen.getByText("4,3")).toBeDefined());
     expect(screen.getByText(/Valoració provisional/)).toBeDefined();
     expect(screen.getByRole("link", { name: "Barcelona Veg Friendly" })).toBeDefined();
   });

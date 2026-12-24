@@ -42,12 +42,9 @@ import {
   toggleRestaurantInList,
   loadUserLists,
   createCustomList,
-  isLiked,
-  isWantToGo,
-  toggleLiked,
-  toggleWantToGo,
   type UserRestaurantList,
 } from "../utils/userLists";
+import { useSavedPlace } from "../utils/savedPlace";
 import { ListSelectModal } from "./ListSelectModal";
 import { EditRestaurantModal } from "./EditRestaurantModal";
 import { AuthDialog } from "./AuthDialog";
@@ -248,27 +245,17 @@ export function RestaurantDetailPane({
   const [brokenPhoto, setBrokenPhoto] = useState<string>();
   const photo = restaurant.imageUrl !== brokenPhoto ? restaurant.imageUrl : undefined;
   const [loadingMenu, setLoadingMenu] = useState(false);
-  const [isLikedState, setIsLikedState] = useState(() => Boolean(user) && isLiked(restaurant.id));
-  const [isWantToGoState, setIsWantToGoState] = useState(() => Boolean(user) && isWantToGo(restaurant.id));
+  const saved = useSavedPlace(restaurant.id, Boolean(user));
+  const [ratingHere, setRatingHere] = useState<{ id: string; value: number }>();
+  const rating = ratingHere?.id === restaurant.id ? ratingHere.value : restaurant.rating;
   const [isListModalOpen, setIsListModalOpen] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
 
   useEffect(() => {
-    setIsLikedState(Boolean(user) && isLiked(restaurant.id));
-    setIsWantToGoState(Boolean(user) && isWantToGo(restaurant.id));
     setCopiedAddress(false);
     setCopiedShare(false);
-  }, [restaurant.id, user]);
-
-  useEffect(() => {
-    const handleUpdate = () => {
-      setIsLikedState(Boolean(user) && isLiked(restaurant.id));
-      setIsWantToGoState(Boolean(user) && isWantToGo(restaurant.id));
-    };
-    window.addEventListener("vt-user-lists-updated", handleUpdate);
-    return () => window.removeEventListener("vt-user-lists-updated", handleUpdate);
-  }, [restaurant.id, user]);
+  }, [restaurant.id]);
 
   const handleToggleLiked = () => {
     if (!user) {
@@ -276,8 +263,7 @@ export function RestaurantDetailPane({
       setShowAuthModal(true);
       return;
     }
-    const next = toggleLiked(restaurant.id);
-    setIsLikedState(next);
+    saved.toggleLiked();
   };
 
   const handleToggleWantToGo = () => {
@@ -286,8 +272,7 @@ export function RestaurantDetailPane({
       setShowAuthModal(true);
       return;
     }
-    const next = toggleWantToGo(restaurant.id);
-    setIsWantToGoState(next);
+    saved.toggleWantToGo();
   };
 
   const handleOpenLists = () => {
@@ -367,7 +352,7 @@ export function RestaurantDetailPane({
               {restaurant.name}
             </Link>
           </h2>
-          {restaurant.rating ? <Rating value={restaurant.rating} /> : null}
+          {rating ? <Rating value={rating} /> : null}
         </header>
         {cuisineTags.length > 0 && (
           <p className="detail-cuisines">{cuisineTags.map((cuisine) => tx(cuisine.label)).join(" · ")}</p>
@@ -382,7 +367,7 @@ export function RestaurantDetailPane({
               onClick={handleToggleLiked}
               title={tx("Liked")}
               aria-label={tx("Liked")}
-              aria-pressed={isLikedState}
+              aria-pressed={saved.liked}
             >
               <Heart size={21} aria-hidden="true" />
             </button>
@@ -392,7 +377,7 @@ export function RestaurantDetailPane({
               onClick={handleToggleWantToGo}
               title={tx("Want to go")}
               aria-label={tx("Want to go")}
-              aria-pressed={isWantToGoState}
+              aria-pressed={saved.wantToGo}
             >
               <Bookmark size={21} aria-hidden="true" />
             </button>
@@ -509,7 +494,7 @@ export function RestaurantDetailPane({
         </div>
 
         {/* Community Reviews & Leaf Ratings Section */}
-        <RestaurantReviews restaurant={restaurant} />
+        <RestaurantReviews restaurant={restaurant} onRating={(value) => setRatingHere({ id: restaurant.id, value })} />
 
         {/* Custom Lists Selection Modal */}
         <ListSelectModal
@@ -569,11 +554,9 @@ export function RestaurantDetailPane({
           onSuccess={() => {
             setShowAuthModal(false);
             if (pendingAuthAction === "liked") {
-              const next = toggleLiked(restaurant.id);
-              setIsLikedState(next);
+              saved.toggleLiked();
             } else if (pendingAuthAction === "want_to_go") {
-              const next = toggleWantToGo(restaurant.id);
-              setIsWantToGoState(next);
+              saved.toggleWantToGo();
             } else if (pendingAuthAction === "lists") {
               setIsListModalOpen(true);
             } else if (pendingAuthAction === "edit") {

@@ -1,0 +1,40 @@
+/* The reviews of a place: its rating, the leaves to add one's own, and what people wrote.
+   On the page of the place, RestaurantDetailPage.css puts the leaves in the other column. */
+
+.reviews { display: flex; flex-direction: column; }
+.reviews-main { display: contents; }
+.reviews-summary { order: 1; }
+.reviews-rate { order: 2; margin-bottom: 12px; }
+.reviews-list { order: 3; }
+.reviews-after { order: 4; }
+
+.reviews-summary h2 { margin: 20px 0 8px; font-size: var(--fs-xl); }
+.reviews-score { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.reviews-score > strong { color: var(--green); font: 800 3.375rem/1 var(--font-head); font-variant-numeric: lining-nums; letter-spacing: -.03em; }
+.reviews-score p { margin-top: 3px; color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.35; }
+
+.reviews-rate h2 { font-size: var(--fs-xl); }
+.reviews-rate p { color: var(--on-green-soft); font-size: var(--fs-sm); }
+.reviews-rate-actions { display: flex; justify-content: center; gap: 8px; }
+.reviews-rate-actions button { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r); font-weight: 600; }
+.reviews-edit { color: var(--on-lime); background: var(--lime); }
+.reviews-delete { color: var(--on-green); background: none; }
+
+.reviews-empty { padding: 24px 20px; border-radius: var(--R); color: var(--text-secondary); background: var(--bg-card); text-align: center; }
+.reviews-empty h3 { margin-bottom: 4px; color: var(--text-primary); font-size: var(--fs-lg); }
+
+.review { padding: 14px; }
+.review header { display: flex; align-items: center; gap: 11px; }
+.review header > div:not(.leaf-rating-container) { flex: 1; min-width: 0; }
+.review header .leaf-rating-container { flex: none; }
+.review strong { display: block; overflow: hidden; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.review small { display: block; color: var(--text-secondary); font-size: var(--fs-xs); }
+.review-initial { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--text-primary); background: var(--bg-subtle); font: 800 var(--fs-lg)/1 var(--font-head); }
+.review-initial.vegan { color: #fff; background: var(--diet-vegan); }
+.review-initial.vegetarian { color: var(--on-veg); background: var(--diet-vegetarian); }
+.review-initial.non-veg, .review-initial.non_veg { color: var(--on-veg); background: var(--diet-mixed); }
+.review > p { margin-top: 10px; overflow-wrap: anywhere; }
+.review > .review-tags { margin-top: 8px; color: var(--text-secondary); font-size: var(--fs-sm); }
+
+.photo-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.photo-strip img { width: 96px; height: 76px; border-radius: var(--r); object-fit: cover; }

@@ -1,34 +1,31 @@
 /**
  * @file RestaurantDetailPage.tsx
  * @description Dedicated public page for an individual restaurant (/restaurant/:id).
- * Displays full venue details, safe-space native photography, opening hours, directions,
- * visit logs (Letterboxd-style diary), and community leaf reviews.
+ * The photo, the details and what can be done there, the reviews, and the visits of the person.
  */
 
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
-  BookOpen,
-  Calendar,
+  Bookmark,
   Check,
   Clock,
-  Compass,
-  ExternalLink,
   Globe,
+  Heart,
+  Map as MapIcon,
   MapPin,
-  Pencil,
-  Plus,
+  Navigation,
   Share2,
-  Sparkles,
-  Star,
   Trash2,
+  Utensils,
 } from "lucide-react";
 import {
   FEATURED_RESTAURANTS,
   isPermanentlyClosedVenue,
   evaluateOpeningHours,
   findCuratedMenu,
+  getRestaurantDiet,
   shortAddress,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
@@ -42,14 +39,14 @@ import {
 } from "../api";
 import { getCuisineIcon } from "../utils/cuisine-icon";
 import { getCuisineTags } from "../components/RestaurantDetailPane";
-import {
-  VeganBadgeIcon,
-  VegetarianBadgeIcon,
-  VeganOptionsBadgeIcon,
-} from "../components/DietIcons";
+import { CuisineGlyph } from "../components/CuisineGlyph";
+import { DietTag } from "../components/DietTag";
+import { LeafRating } from "../components/LeafRating";
+import { Rating } from "../components/Rating";
 import { getDirectionsUrl } from "../utils/navigation";
 import { getCachedRestaurant, saveCachedRestaurant } from "../utils/restaurantCache";
-import { RestaurantReviews } from "../components/RestaurantReviews";
+import { useSavedPlace } from "../utils/savedPlace";
+import { PhotoStrip, RestaurantReviews } from "../components/RestaurantReviews";
 import { AuthDialog } from "../components/AuthDialog";
 import { useAuth } from "../auth";
 import {
@@ -60,6 +57,8 @@ import {
 import { tx, useLanguage } from "../i18n";
 import { formatOpeningHours } from "../utils/openingHours";
 import { useDocumentHead } from "../utils/seo";
+import { useAnnouncement } from "../utils/announce";
+import "./RestaurantDetailPage.css";
 
 export function RestaurantDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -72,10 +71,15 @@ export function RestaurantDetailPage() {
   // The id, not a flag: a late answer must not mark the venue the person moved on to.
   const [closedId, setClosedId] = useState<string>();
   const [loading, setLoading] = useState(true);
-  const [showAuthModal, setShowAuthModal] = useState(false);
+  /** What to do once signed in. */
+  const [pendingAction, setPendingAction] = useState<"edit" | "liked" | "wantToGo">();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [menuDishes, setMenuDishes] = useState<string[]>([]);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [ratingHere, setRatingHere] = useState<{ id: string; value: number }>();
+  const [brokenPhoto, setBrokenPhoto] = useState<string>();
+  const saved = useSavedPlace(restaurant?.id, Boolean(user));
+  useAnnouncement(copiedShare ? tx("Copied!") : undefined);
 
   const cameFromHome = Boolean((location.state as { from?: string } | null)?.from === "home");
 
@@ -216,10 +220,10 @@ export function RestaurantDetailPage() {
     return (
       <div className="page restaurant-detail-page">
         <div className="restaurant-not-found">
-          <h2>{closed ? tx("This restaurant is permanently closed") : tx("Restaurant not found")}</h2>
+          <h1>{closed ? tx("This restaurant is permanently closed") : tx("Restaurant not found")}</h1>
           {!closed && <p>{tx("The requested dining spot could not be located.")}</p>}
           <Link to="/map" className="primary-button">
-            <Compass size={16} aria-hidden="true" />
+            <MapPin size={20} aria-hidden="true" />
             <span>{tx("Explore Map")}</span>
           </Link>
         </div>
@@ -233,7 +237,11 @@ export function RestaurantDetailPage() {
 
   // Directions URL: standard geo: on mobile, Google Maps on desktop
   const directionsUrl = getDirectionsUrl(restaurant);
-  const cuisineTags = getCuisineTags(restaurant);
+  const cuisines = getCuisineTags(restaurant).slice(0, 3);
+  const diet = getRestaurantDiet(restaurant);
+  const photo = restaurant.imageUrl !== brokenPhoto ? restaurant.imageUrl : undefined;
+  const rating = ratingHere?.id === restaurant.id ? ratingHere.value : restaurant.rating;
+  const hours = restaurant.openingHours ? formatOpeningHours(restaurant.openingHours, language) : [];
 
   const handleShare = async () => {
     const shareUrl = window.location.href;
@@ -255,13 +263,12 @@ export function RestaurantDetailPage() {
     }
   };
 
-  const handleOpenEditModal = () => {
-    if (!user) {
-      setShowAuthModal(true);
-      return;
-    }
-    setIsEditModalOpen(true);
+  const run = (action: "edit" | "liked" | "wantToGo") => {
+    if (action === "edit") setIsEditModalOpen(true);
+    else if (action === "liked") saved.toggleLiked();
+    else saved.toggleWantToGo();
   };
+  const runSignedIn = (action: "edit" | "liked" | "wantToGo") => (user ? run(action) : setPendingAction(action));
 
   const handleBack = () => {
     if (location.key !== "default" || (typeof window !== "undefined" && window.history.length > 1)) {
@@ -271,154 +278,97 @@ export function RestaurantDetailPage() {
     }
   };
 
+  const saves = [
+    { action: "liked", label: tx("Liked"), Icon: Heart, isOn: saved.liked },
+    { action: "wantToGo", label: tx("Want to go"), Icon: Bookmark, isOn: saved.wantToGo },
+  ] as const;
+
   return (
     <div className="page restaurant-detail-page">
-      {/* Top back navigation */}
-      <nav className="detail-top-nav">
-        <button
-          type="button"
-          onClick={handleBack}
-          className="detail-back-link"
-          style={{ cursor: "pointer", fontFamily: "inherit" }}
-        >
-          <ArrowLeft size={18} aria-hidden="true" />
-          <span>{tx("Back")}</span>
-        </button>
-        {cameFromHome && (
-          <Link to={`/map?place=${encodeURIComponent(restaurant.id)}`} className="detail-map-link">
-            <MapPin size={16} aria-hidden="true" />
-            <span>{tx("View on map")}</span>
-          </Link>
-        )}
-      </nav>
-
-      {/* Permanently closed warning banner if reported */}
-      {(closedId === restaurant.id || isPermanentlyClosedVenue(restaurant)) && (
-        <aside
-          role="status"
-          style={{
-            margin: "0 0 1.25rem 0",
-            padding: "0.85rem 1.15rem",
-            borderRadius: "var(--r)",
-            background: "var(--red-light)",
-            border: "1px solid var(--red-line)",
-            color: "var(--red)",
-            fontSize: "var(--fs-sm)",
-            fontWeight: 600,
-            display: "flex",
-            alignItems: "center",
-            gap: "0.6rem",
-          }}
-        >
-          <span>⚠️ {tx("This establishment is permanently closed.")}</span>
-        </aside>
-      )}
-
-      {/* Hero Cover Image & Header */}
-      <header className="restaurant-hero-card">
-        <div className="restaurant-hero-cover">
-          {restaurant.imageUrl ? (
-            <img
-              src={restaurant.imageUrl}
-              alt={restaurant.name}
-              className="restaurant-hero-img"
-            />
+      <header className="place-hero">
+        <div className="place-photo">
+          {photo ? (
+            <img src={photo} alt="" onError={() => setBrokenPhoto(photo)} />
           ) : (
-            <div className="restaurant-hero-placeholder">
-              <span>{getCuisineIcon(restaurant)}</span>
-            </div>
+            <CuisineGlyph emoji={getCuisineIcon(restaurant)} size={72} />
           )}
-          <span className="restaurant-hero-cuisine-badge" aria-hidden="true">
-            {getCuisineIcon(restaurant)}
-          </span>
+          <button type="button" className="place-back" onClick={handleBack} aria-label={tx("Back")} title={tx("Back")}>
+            <ArrowLeft size={22} aria-hidden="true" />
+          </button>
         </div>
 
-        <div className="restaurant-hero-info">
-          <div className="restaurant-title-row">
-            <h1 className="restaurant-name">{restaurant.name}</h1>
-            {restaurant.rating && (
-              <span className="restaurant-rating-pill">
-                <Star size={16} fill="#f59e0b" color="#f59e0b" aria-hidden="true" />
-                <span>{restaurant.rating.toFixed(1)}</span>
-              </span>
-            )}
+        <div className="place-heading">
+          <h1>{restaurant.name}</h1>
+          {rating ? <Rating value={rating} /> : null}
+          <div className="place-kind">
+            {diet && <DietTag diet={diet} />}
+            {cuisines.length > 0 && <p>{cuisines.map((cuisine) => tx(cuisine.label)).join(" · ")}</p>}
           </div>
-
-          <p className="restaurant-address">
-            <MapPin size={15} aria-hidden="true" />
-            <span>{shortAddress(restaurant.address)}</span>
-          </p>
-
-          <div className="restaurant-badges-row">
-            {restaurant.isVegan && (
-              <span className="detail-badge-vegan">
-                <VeganBadgeIcon size={14} />
-                <span>{tx("Vegan")}</span>
-              </span>
-            )}
-            {restaurant.isVegetarian && !restaurant.isVegan && (
-              <span className="detail-badge-vegetarian">
-                <VegetarianBadgeIcon size={14} />
-                <span>{tx("Vegetarian")}</span>
-              </span>
-            )}
-            {!restaurant.isVegan &&
-              !restaurant.isVegetarian &&
-              (restaurant.tags?.includes("vegan_options") ||
-                restaurant.tags?.includes("diet.vegan")) && (
-                <span className="detail-badge-vegan-options">
-                  <VeganOptionsBadgeIcon size={14} />
-                  <span>{tx("Veg-friendly")}</span>
-                </span>
-              )}
-            {openStatus !== undefined && (
-              <span
-                className={`detail-badge-status ${
-                  openStatus ? "open" : "closed"
-                }`}
+          {/* On a wide screen these two are buttons with their name, further down. */}
+          <span className="detail-saves">
+            {saves.map(({ action, label, Icon, isOn }) => (
+              <button
+                key={action}
+                type="button"
+                className={`icon-button ${action === "liked" ? "detail-like" : ""}`}
+                onClick={() => runSignedIn(action)}
+                aria-label={label}
+                title={label}
+                aria-pressed={isOn}
               >
-                <Clock size={13} aria-hidden="true" />
-                <span>
-                  {openStatus ? tx("Open now") : tx("Closed now")}
-                </span>
-              </span>
-            )}
-            {cuisineTags.slice(0, 3).map((tag) => (
-              <span key={tag.label} className="detail-badge-cuisine">
-                <span aria-hidden="true">{tag.icon}</span>
-                <span>{tx(tag.label)}</span>
-              </span>
+                <Icon size={23} aria-hidden="true" />
+              </button>
             ))}
-          </div>
+          </span>
+        </div>
+      </header>
 
-          {/* Action buttons */}
-          <div className="restaurant-action-buttons">
-            <Link
-              to={`/restaurant/${restaurant.id}/menu`}
-              className="primary-button detail-action-btn"
-            >
-              <BookOpen size={16} aria-hidden="true" />
+      {(closedId === restaurant.id || isPermanentlyClosedVenue(restaurant)) && (
+        <p role="status" className="place-closed">{tx("This establishment is permanently closed.")}</p>
+      )}
+
+      <div className="place-columns">
+        <section className="place-info">
+          {restaurant.address && (
+            <p className="detail-info-row">
+              <MapPin size={20} aria-hidden="true" />
+              <span>{shortAddress(restaurant.address)}</span>
+            </p>
+          )}
+          {cameFromHome && (
+            <p className="detail-info-row">
+              <MapIcon size={20} aria-hidden="true" />
+              <Link to={`/map?place=${encodeURIComponent(restaurant.id)}`} className="place-link">{tx("View on map")}</Link>
+            </p>
+          )}
+          {restaurant.openingHours && (
+            <div className={`detail-info-row ${hours.length === 1 ? "place-hours-inline" : ""}`}>
+              <Clock size={20} aria-hidden="true" />
+              <span>
+                {openStatus !== undefined && (
+                  <strong className={`detail-hours-status ${openStatus ? "open" : "closed"}`}>
+                    {openStatus ? tx("Open now") : tx("Closed now")}
+                  </strong>
+                )}
+                {hours.map((line) => (
+                  <span key={line} className="detail-hours-line">{line}</span>
+                ))}
+              </span>
+            </div>
+          )}
+
+          <div className="detail-actions-grid">
+            <Link to={`/restaurant/${restaurant.id}/menu`} className="primary-button">
+              <Utensils size={20} aria-hidden="true" />
               <span>{tx("Menu")}</span>
             </Link>
-
-            <a
-              href={directionsUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="secondary-button detail-action-btn"
-            >
-              <Compass size={16} aria-hidden="true" />
+            <a href={directionsUrl} target="_blank" rel="noreferrer" className="secondary-button">
+              <Navigation size={20} aria-hidden="true" />
               <span>{tx("Directions")}</span>
             </a>
-
             {restaurant.websiteUrl && (
-              <a
-                href={restaurant.websiteUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="secondary-button detail-action-btn"
-              >
-                <Globe size={16} aria-hidden="true" />
+              <a href={restaurant.websiteUrl} target="_blank" rel="noreferrer" className="secondary-button">
+                <Globe size={20} aria-hidden="true" />
                 <span>
                   {/instagram\.com/i.test(restaurant.websiteUrl)
                     ? tx("Instagram")
@@ -426,86 +376,53 @@ export function RestaurantDetailPage() {
                       ? tx("Facebook")
                       : tx("Website")}
                 </span>
-                <ExternalLink size={13} aria-hidden="true" />
               </a>
             )}
-
-            <button
-              type="button"
-              className="secondary-button detail-action-btn edit-venue-btn"
-              onClick={handleOpenEditModal}
-              title={tx("Suggest edit or report closed")}
-            >
-              <Pencil size={16} aria-hidden="true" />
-              <span>{tx("Edit details")}</span>
-            </button>
-
-            <button
-              type="button"
-              className="secondary-button detail-action-btn"
-              onClick={() => void handleShare()}
-              title={tx("Share")}
-            >
-              {copiedShare ? <Check size={16} /> : <Share2 size={16} />}
+            <button type="button" className="secondary-button" onClick={() => void handleShare()}>
+              {copiedShare ? <Check size={20} aria-hidden="true" /> : <Share2 size={20} aria-hidden="true" />}
               <span>{copiedShare ? tx("Copied!") : tx("Share")}</span>
             </button>
           </div>
-        </div>
-      </header>
 
-      {/* Opening hours info if available */}
-      {restaurant.openingHours && (
-        <section className="restaurant-hours-section">
-          <h3 aria-level={2}>
-            <Clock size={16} aria-hidden="true" />
-            <span>{tx("Opening hours")}</span>
-          </h3>
-          <p className="restaurant-hours-text">
-            {formatOpeningHours(restaurant.openingHours, language).map((line) => (
-              <span key={line} style={{ display: "block" }}>{line}</span>
+          <div className="place-saves">
+            {saves.map(({ action, label, Icon, isOn }) => (
+              <button key={action} type="button" className="secondary-button" onClick={() => runSignedIn(action)} aria-pressed={isOn}>
+                <Icon size={20} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
             ))}
-          </p>
+          </div>
         </section>
-      )}
 
-      {/* Community Leaf Reviews & Submission Form */}
-      <section className="restaurant-community-reviews-section">
         <RestaurantReviews
           restaurant={restaurant}
           menuDishes={menuDishes}
-        />
-      </section>
-
-      {/* Diary Visits History Section — only shown when logged in with dated visits */}
-      {user && datedVisitLogs.length > 0 && (
-        <section className="restaurant-visits-section">
-          <div className="restaurant-visits-header">
-            <div className="restaurant-visits-title-wrap">
-              <Calendar size={18} aria-hidden="true" />
+          onRating={(value) => setRatingHere({ id: restaurant.id, value })}
+        >
+          {user && datedVisitLogs.length > 0 && (
+            <section>
               <h2>{tx("Visit diary")}</h2>
-            </div>
-          </div>
-
-          <ul className="restaurant-visits-list">
-            {datedVisitLogs.map((log) => {
-              const formattedDate = log.visitDate
-                ? new Date(log.visitDate).toLocaleDateString(
-                    language === "ca" ? "ca-ES" : "en-US",
-                    { month: "short", day: "numeric", year: "numeric" },
-                  )
-                : tx("No date");
-
-              return (
-                <li key={log.id} className="restaurant-visit-item">
-                  <div className="visit-item-header">
-                    <span className="visit-date">{formattedDate}</span>
-                    <div className="visit-item-header-right">
-                      <span className="visit-stars">
-                        ★ {log.rating.toFixed(1)}
-                      </span>
+              <ul className="restaurant-visits-list card-list">
+                {datedVisitLogs.map((log) => {
+                  const date = new Date(log.visitDate!);
+                  const locale = language === "ca" ? "ca-ES" : "en-US";
+                  const isThisYear = date.getFullYear() === new Date().getFullYear();
+                  return (
+                    <li key={log.id} className="visit">
+                      <time dateTime={log.visitDate}>
+                        <b>{date.getDate()}</b>
+                        {date.toLocaleDateString(locale, { month: "short" })}
+                        {!isThisYear && <span>{date.getFullYear()}</span>}
+                      </time>
+                      <div>
+                        <LeafRating value={log.rating} size={17} />
+                        {log.dishesTried && log.dishesTried.length > 0 && <p className="visit-dishes">{log.dishesTried.join(", ")}</p>}
+                        {log.notes && <p>{log.notes}</p>}
+                        {log.photos && log.photos.length > 0 && <PhotoStrip photos={log.photos} />}
+                      </div>
                       <button
                         type="button"
-                        className="visit-delete-btn"
+                        className="icon-button"
                         onClick={() => {
                           if (confirm(tx("Are you sure you want to delete this visit?"))) {
                             deleteVisitLog(log.id, user.id, token || undefined);
@@ -514,52 +431,23 @@ export function RestaurantDetailPage() {
                         title={tx("Delete entry")}
                         aria-label={tx("Delete entry")}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={18} aria-hidden="true" />
                       </button>
-                    </div>
-                  </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+        </RestaurantReviews>
 
-                  {log.dishesTried && log.dishesTried.length > 0 && (
-                    <div className="visit-dishes">
-                      <strong>🌱 {tx("Dishes")}:</strong>{" "}
-                      <span>{log.dishesTried.join(", ")}</span>
-                    </div>
-                  )}
-
-                  {log.photos && log.photos.length > 0 && (
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "0.5rem" }}>
-                      {log.photos.map((src, photoIdx) => (
-                        <a
-                          key={photoIdx}
-                          href={src}
-                          target="_blank"
-                          rel="noreferrer"
-                          style={{
-                            display: "block",
-                            width: "64px",
-                            height: "64px",
-                            borderRadius: "var(--r)",
-                            overflow: "hidden",
-                            border: "1px solid var(--line)",
-                          }}
-                        >
-                          <img
-                            src={src}
-                            alt={`Visit photo ${photoIdx + 1}`}
-                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                          />
-                        </a>
-                      ))}
-                    </div>
-                  )}
-
-                  {log.notes && <p className="visit-notes">{log.notes}</p>}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
+        <p className="place-fix">
+          {tx("Is anything wrong here?")}{" "}
+          <button type="button" className="place-link" onClick={() => runSignedIn("edit")}>
+            {tx("Correct the details")}
+          </button>
+        </p>
+      </div>
 
       {/* Edit Restaurant Modal */}
       {isEditModalOpen && (
@@ -575,16 +463,19 @@ export function RestaurantDetailPage() {
         />
       )}
 
-      {/* Auth Dialog */}
-      {showAuthModal && (
+      {pendingAction && (
         <AuthDialog
-          isOpen={showAuthModal}
-          title={tx("Sign in to edit this place")}
-          subtitle={tx("Your corrections help the whole community.")}
-          onClose={() => setShowAuthModal(false)}
+          isOpen
+          title={pendingAction === "edit" ? tx("Sign in to edit this place") : tx("Sign in to save this place")}
+          subtitle={
+            pendingAction === "edit"
+              ? tx("Your corrections help the whole community.")
+              : tx("Keep your places in lists and find them again.")
+          }
+          onClose={() => setPendingAction(undefined)}
           onSuccess={() => {
-            setShowAuthModal(false);
-            setIsEditModalOpen(true);
+            run(pendingAction);
+            setPendingAction(undefined);
           }}
         />
       )}

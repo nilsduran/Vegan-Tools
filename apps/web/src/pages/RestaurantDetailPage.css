@@ -1,0 +1,66 @@
+/* The page of a place. On a phone everything is in one column under the photo; on a wide
+   screen the name goes beside the photo, and what can be done in a column on the right. */
+
+.page.restaurant-detail-page { padding-top: 0; }
+
+.place-photo { position: relative; display: grid; place-items: center; overflow: hidden; height: 212px; margin: 0 -16px; background: var(--bg-subtle); --glyph-behind: var(--bg-subtle); }
+.place-photo:not(:has(img)) { height: 132px; }
+.place-photo img { width: 100%; height: 100%; object-fit: cover; }
+.place-back { position: absolute; top: 12px; left: 12px; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; color: var(--text-primary); background: var(--bg-page); }
+
+.place-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; margin-top: 14px; }
+.place-heading h1 { font-size: var(--fs-3xl); line-height: 1.02; overflow-wrap: anywhere; }
+.place-heading .rating { justify-self: end; font-size: var(--fs-xl); }
+.place-kind { display: flex; flex-wrap: wrap; align-items: center; align-self: center; gap: 4px 10px; grid-column: 1; min-height: 48px; padding: 8px 0 4px; }
+.place-heading .detail-saves { align-self: start; grid-column: 2; }
+
+.place-closed { margin-top: 12px; padding: 12px 16px; border: 1px solid var(--red-line); border-radius: var(--R); color: var(--red); background: var(--red-light); font-weight: 600; }
+
+.place-columns { display: flex; flex-direction: column; }
+.place-hours-inline :is(.detail-hours-status, .detail-hours-line) { display: inline; }
+.place-hours-inline .detail-hours-status::after { content: " · "; color: var(--text-primary); font-weight: 400; }
+.place-info .detail-actions-grid { margin-bottom: 0; }
+.place-saves { display: none; }
+.place-saves [aria-pressed="true"] svg { fill: currentColor; }
+.place-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; color: var(--green); background: none; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.detail-info-row .place-link { min-height: 28px; }
+.place-fix { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin: 14px 0 0; color: var(--text-secondary); }
+
+.reviews-after h2 { margin: 24px 0 10px; font-size: var(--fs-xl); }
+.visit { display: grid; grid-template-columns: 46px minmax(0, 1fr) 44px; gap: 12px; padding: 14px 4px 14px 14px; }
+.visit time { color: var(--text-secondary); font-size: var(--fs-xs); line-height: 1.3; text-align: center; }
+.visit time b { display: block; color: var(--green); font: 800 1.75rem/1 var(--font-head); font-variant-numeric: lining-nums; }
+.visit time span { display: block; }
+.visit p { margin-top: 5px; font-size: var(--fs-sm); line-height: 1.35; overflow-wrap: anywhere; }
+.visit .visit-dishes { color: var(--text-secondary); }
+.visit .icon-button { margin-top: -10px; }
+
+.restaurant-not-found { padding: 64px 0; text-align: center; }
+.restaurant-not-found h1 { font-size: var(--fs-2xl); }
+.restaurant-not-found p { margin-top: 8px; color: var(--text-secondary); }
+.restaurant-not-found .primary-button { margin-top: 20px; }
+
+@media (min-width: 900px) {
+  .page.restaurant-detail-page { padding-top: 8px; }
+  .place-hero { display: grid; grid-template-columns: 1.6fr 1fr; overflow: hidden; border-radius: var(--R); }
+  .place-photo, .place-photo:not(:has(img)) { height: auto; min-height: 340px; margin: 0; }
+  .place-photo img { position: absolute; inset: 0; }
+  .place-heading { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 10px; margin: 0; padding: 32px; color: var(--on-green); background: var(--green-fill); }
+  .place-heading .rating { order: 4; font-size: 1.75rem; }
+  .place-heading .rating-mark { color: var(--lime); }
+  .place-kind { display: contents; }
+  .place-kind .diet-tag { order: 1; }
+  .place-heading h1 { order: 2; }
+  .place-kind p { order: 3; }
+  .place-heading .detail-saves { display: none; }
+
+  .place-columns { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto auto 1fr; column-gap: 36px; margin-top: 34px; }
+  .place-info { grid-column: 2; grid-row: 1; margin-bottom: 14px; padding: 16px 18px 18px; border-radius: var(--R); background: var(--bg-card); }
+  .place-saves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .place-saves .secondary-button { padding: 0 6px; }
+  .place-columns .reviews { display: contents; }
+  .place-columns .reviews-main { display: block; grid-column: 1; grid-row: 1 / span 4; }
+  .place-columns .reviews-rate { grid-column: 2; grid-row: 2; margin: 0; }
+  .place-columns .reviews-summary h2 { margin-top: 0; }
+  .place-fix { grid-column: 2; grid-row: 3; align-self: start; }
+}

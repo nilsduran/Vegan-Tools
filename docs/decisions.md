@@ -10,6 +10,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-24 — El disseny nou a la fitxa, les ressenyes i la visita
+
+- **Encàrrec** ([issue 102](https://github.com/nilsduran/Vegan-Tools/issues/102)): portar la distribució de les maquetes a la resta de pantalles, en PR petites. Aquesta és la primera.
+- **Un local ensenya una sola puntuació**: la de la capçalera és la mateixa que surt amb les ressenyes, també al panell del mapa. Abans la capçalera no comptava les valoracions de la gent. **(deduït)** La llista i els marcadors del mapa encara ensenyen la del catàleg, perquè no carreguen les ressenyes de cada local.
+- **Fora el botó «Valora o apunta una visita»**: les fulles ja fan la mateixa feina, i la maqueta no el té. **(deduït)**
+- **On la maqueta i una decisió anterior no coincideixen, guanya la decisió**: el diàleg de visita no demana fotos, i els plats i les etiquetes continuen plegats. **(deduït)**
+- **Es pot treure la data d'una visita** amb una creu al costat, en lloc de la casella que hi havia. **(deduït)**
+- **Cada puntuació té una paraula** (Fluix, Regular, Bo, Molt bo, Excel·lent). «Molt bo» és de la maqueta; les altres són una proposta. **(deduït)**
+
+---
+
 ## 2026-12-24 — El disseny nou a l'app: inici, mapa, carta i escàner
 
 - **Encàrrec**: aplicar les maquetes aprovades («no acaba de ser perfecte, però és un bon primer disseny»). **(Nils)** La resta de pantalles ja tenen els colors i les lletres nous; la seva distribució va en altres PR.

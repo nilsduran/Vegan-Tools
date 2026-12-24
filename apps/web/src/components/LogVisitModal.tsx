@@ -1,13 +1,13 @@
 /**
  * @file LogVisitModal.tsx
  * @description Unified modal dialog allowing users to record a restaurant review and visit log.
- * Integrates leaves rating (1 to 5, no default rating), optional visit date, dishes tried,
- * personal notes/review, and tags. Dishes and tags are folded, so that the form stays short.
+ * Leaves (no default rating), optional date, dishes, notes and tags. Dishes and tags are
+ * folded, so that the form stays short.
  */
 
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { Calendar, Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { deleteVisitLog, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
@@ -15,12 +15,14 @@ import { useLifestyle } from "../lifestyle";
 import { useDialog } from "../utils/dialog";
 import { LeafRating } from "./LeafRating";
 import { CATEGORY_FILTERS } from "./FilterPills";
+import { formatRating } from "../utils/rating";
+import "./LogVisitModal.css";
 
-export const STANDARD_VENUE_TAGS = CATEGORY_FILTERS.map((f) => ({
-  id: f.id,
-  labelKey: f.labelKey,
-  icon: f.icon,
-}));
+/** What each whole leaf means, from one to five. */
+const RATING_WORDS = ["Poor", "Fair", "Good", "Very good", "Excellent"];
+
+/** Dishes of the menu offered to tap. The rest can be typed. */
+const SUGGESTED_DISHES = 8;
 
 /** The API rejects longer reviews, and more tags (the database does not keep them yet). */
 const MAX_REVIEW_LENGTH = 500;
@@ -64,10 +66,8 @@ export function LogVisitModal({
   const language = useLanguage();
   const todayStr = new Date().toISOString().slice(0, 10);
 
-  const [hasDate, setHasDate] = useState<boolean>(
-    initialLog ? Boolean(initialLog.visitDate) : true,
-  );
-  const [visitDate, setVisitDate] = useState<string>(initialLog?.visitDate || todayStr);
+  /** Empty when the person does not remember the day. */
+  const [visitDate, setVisitDate] = useState<string>(initialLog ? initialLog.visitDate ?? "" : todayStr);
   const [rating, setRating] = useState<number>(initialLog?.rating || initialRating);
   const [notes, setNotes] = useState<string>(initialLog ? initialLog.notes || "" : initialNotes);
   const [dishesList, setDishesList] = useState<string[]>(initialLog?.dishesTried || []);
@@ -81,14 +81,12 @@ export function LogVisitModal({
 
   useEffect(() => {
     if (initialLog) {
-      setHasDate(Boolean(initialLog.visitDate));
-      setVisitDate(initialLog.visitDate || todayStr);
+      setVisitDate(initialLog.visitDate ?? "");
       setRating(initialLog.rating || 0);
       setNotes(initialLog.notes || "");
       setDishesList(initialLog.dishesTried || []);
       setSelectedTags(initialLog.tags || []);
     } else {
-      setHasDate(true);
       setVisitDate(todayStr);
       setRating(initialRating);
       setNotes(initialNotes);
@@ -121,8 +119,8 @@ export function LogVisitModal({
 
   if (!isOpen) return null;
 
-  const handleAddDish = (dishName?: string) => {
-    const clean = (dishName || customDishInput).trim();
+  const handleAddDish = () => {
+    const clean = customDishInput.trim();
     if (!clean) return;
     if (!dishesList.includes(clean)) {
       setDishesList((prev) => [...prev, clean]);
@@ -130,8 +128,8 @@ export function LogVisitModal({
     setCustomDishInput("");
   };
 
-  const handleRemoveDish = (dishToRemove: string) => {
-    setDishesList((prev) => prev.filter((d) => d !== dishToRemove));
+  const toggleDish = (dish: string) => {
+    setDishesList((prev) => (prev.includes(dish) ? prev.filter((d) => d !== dish) : [...prev, dish]));
   };
 
   const toggleTag = (tagId: string) => {
@@ -165,7 +163,7 @@ export function LogVisitModal({
         restaurantAddress: restaurant.address,
         restaurantImage: restaurant.imageUrl,
         cuisine: restaurant.cuisine,
-        visitDate: hasDate && visitDate ? visitDate : undefined,
+        visitDate: visitDate || undefined,
         rating: rating > 0 ? rating : (initialLog?.rating ?? 4.5),
         // Left blank in a new entry: if there is already one from that day, it keeps its own.
         notes: comment || initialLog || initialNotes ? comment : undefined,
@@ -216,81 +214,50 @@ export function LogVisitModal({
     }
   };
 
+  const suggestedDishes = [...new Set(menuDishes)].slice(0, SUGGESTED_DISHES);
+  const dishes = [...suggestedDishes, ...dishesList.filter((dish) => !suggestedDishes.includes(dish))];
+  const tags = CATEGORY_FILTERS.filter((tag) => tag.id !== "menu_catala" || language === "ca");
+
   // Out of the map's panel: its blur filter would trap a fixed dialog inside it, under the header.
   return createPortal(
-    <div ref={dialogRef} tabIndex={-1} className="auth-dialog-backdrop" onClick={close} role="dialog" aria-modal="true" aria-labelledby="log-visit-title">
-      <div
-        className="auth-dialog-modal log-visit-modal-card"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="auth-dialog-header">
+    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop" onClick={close} role="dialog" aria-modal="true" aria-labelledby="log-visit-title log-visit-subtitle">
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-head">
           <div>
-            <h2 id="log-visit-title" className="auth-dialog-title">{initialLog ? tx("Edit review & visit log") : tx("Log a restaurant visit & review")}</h2>
-            <p className="auth-dialog-subtitle">{restaurant.name}</p>
+            <h2 id="log-visit-title">{restaurant.name}</h2>
+            <p id="log-visit-subtitle">{initialLog ? tx("Edit visit") : tx("Log a visit")}</p>
           </div>
-          <button
-            type="button"
-            className="auth-dialog-close-btn"
-            onClick={close}
-            aria-label={tx("Close")}
-          >
-            <X size={20} />
+          <button type="button" className="sheet-close" onClick={close} aria-label={tx("Close")}>
+            <X size={24} aria-hidden="true" />
           </button>
         </div>
 
         {!user ? (
-          <div className="log-visit-auth-required">
-            <p>{tx("An account is required to log visits and reviews.")}</p>
-            <button
-              type="button"
-              className="primary-button"
-              onClick={onClose}
-            >
-              <span>{tx("Close")}</span>
-            </button>
+          <div className="sheet-form">
+            <div className="sheet-body">
+              <p>{tx("An account is required to log visits and reviews.")}</p>
+            </div>
+            <div className="sheet-actions">
+              <button type="button" className="primary-button" onClick={onClose}>{tx("Close")}</button>
+            </div>
           </div>
         ) : status === "pending" ? (
-          <div className="log-visit-auth-required" role="alert">
-            <p>
-              {savedLog?.unpublishedReview
-                ? tx("Your visit is saved on this device, but the review is not published yet. Both will be sent the next time you open your profile.")
-                : tx("Your visit is saved on this device, but not in your account yet. It will be sent the next time you open your profile.")}
-            </p>
-            <button type="button" className="primary-button" onClick={close} autoFocus>
-              <span>{tx("Close")}</span>
-            </button>
+          <div className="sheet-form">
+            <div className="sheet-body" role="alert">
+              <p>
+                {savedLog?.unpublishedReview
+                  ? tx("Your visit is saved on this device, but the review is not published yet. Both will be sent the next time you open your profile.")
+                  : tx("Your visit is saved on this device, but not in your account yet. It will be sent the next time you open your profile.")}
+              </p>
+            </div>
+            <div className="sheet-actions">
+              <button type="button" className="primary-button" onClick={close} autoFocus>{tx("Close")}</button>
+            </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="log-visit-form">
-            {validationError && (
-              <div
-                role="alert"
-                style={{
-                  padding: "0.6rem 0.85rem",
-                  borderRadius: "var(--r)",
-                  background: "var(--bg-subtle)",
-                  color: "var(--red)",
-                  fontSize: "var(--fs-sm)",
-                  fontWeight: 600,
-                  marginBottom: "0.75rem",
-                }}
-              >
-                {validationError}
-              </div>
-            )}
-
-            {/* Letterboxd-style Leaf Rating (1.0 to 5.0) - No default rating */}
-            <div className="log-visit-field">
-              <div className="log-visit-rating-header">
-                <label className="log-visit-label">
-                  <span>{tx("Rating")}</span>
-                </label>
-                <span className="log-visit-rating-display" style={{ color: rating > 0 ? "var(--green)" : "var(--muted)" }}>
-                  {rating > 0 ? `${rating.toFixed(1)} / 5.0` : tx("Tap leaves to rate")}
-                </span>
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "center", padding: "0.5rem 0" }}>
+          <form onSubmit={handleSubmit} className="sheet-form">
+            <div className="sheet-body">
+              <div className="leaves-to-rate">
                 <LeafRating
                   value={rating}
                   interactive
@@ -298,218 +265,131 @@ export function LogVisitModal({
                     setRating(val);
                     setValidationError(null);
                   }}
-                  size={26}
+                  size={40}
+                  activeColor="var(--lime)"
+                  emptyColor="var(--on-green-soft)"
                   ariaLabel={tx("Rating")}
                 />
+                <p className="visit-rating">
+                  {rating > 0
+                    ? `${rating % 1 ? formatRating(rating, language) : rating} ${rating === 1 ? tx("leaf") : tx("leaves")} · ${tx(RATING_WORDS[Math.max(1, Math.floor(rating)) - 1]!)}`
+                    : tx("Tap leaves to rate")}
+                </p>
               </div>
-            </div>
 
-            {/* Visit Date Toggle (Optional, defaults to today) */}
-            <div className="log-visit-field">
-              <div className="log-visit-date-toggle-header">
-                <label htmlFor="visit-date-checkbox" className="log-visit-checkbox-label">
-                  <input
-                    id="visit-date-checkbox"
-                    type="checkbox"
-                    checked={hasDate}
-                    onChange={(e) => setHasDate(e.target.checked)}
-                  />
-                  <span>
-                    <Calendar size={14} aria-hidden="true" />
-                    {tx("Include visit date (defaults to today)")}
-                  </span>
-                </label>
-                {!hasDate && (
-                  <span className="log-visit-nodate-badge">{tx("Without specific date")}</span>
+              <div className="visit-date">
+                <CalendarDays size={21} aria-hidden="true" />
+                <label htmlFor="visit-date-input">{tx("Visit date")}</label>
+                <input
+                  id="visit-date-input"
+                  type="date"
+                  value={visitDate}
+                  max={todayStr}
+                  onChange={(e) => setVisitDate(e.target.value)}
+                />
+                {visitDate && (
+                  <button type="button" className="icon-button" onClick={() => setVisitDate("")} aria-label={tx("Remove the date")} title={tx("Remove the date")}>
+                    <X size={18} aria-hidden="true" />
+                  </button>
                 )}
               </div>
 
-              {hasDate && (
-                <div style={{ marginTop: "0.4rem" }}>
-                  <input
-                    id="visit-date-input"
-                    type="date"
-                    aria-label={tx("Visit date")}
-                    className="log-visit-input"
-                    value={visitDate}
-                    max={todayStr}
-                    onChange={(e) => setVisitDate(e.target.value)}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Review Notes / Comment */}
-            <div className="log-visit-field">
-              <label htmlFor="notes-input" className="log-visit-label">
-                <span>{tx("Notes and review")}</span>
-              </label>
-              <textarea
-                id="notes-input"
-                className="log-visit-textarea"
-                rows={3}
-                placeholder={tx("How was the food, service and plant-based options?")}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </div>
-
-            {/* Dishes Section: Quick Suggestions from Menu + Free Text for Off-Menu Specials */}
-            <details className="log-visit-fold">
-              <summary>
-                <span>🌱 {tx("Dishes")}</span>
-                {dishesList.length > 0 && <span className="log-visit-fold-count">{dishesList.length}</span>}
-                <ChevronDown aria-hidden="true" />
-              </summary>
-
-              {dishesList.length > 0 && (
-                <div className="log-visit-selected-tags">
-                  {dishesList.map((dish) => (
-                    <span key={dish} className="log-visit-dish-tag">
-                      <span>{dish}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveDish(dish)}
-                        aria-label={`${tx("Remove")} ${dish}`}
-                        className="log-visit-tag-remove-btn"
-                      >
-                        <X size={12} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {menuDishes && menuDishes.length > 0 && (
-                <div className="log-visit-menu-suggestions">
-                  <span className="log-visit-suggestions-label">
-                    🍴 {tx("Menu suggestions")}:
-                  </span>
-                  <div className="log-visit-suggestion-chips">
-                    {menuDishes
-                      .filter((d) => !dishesList.includes(d))
-                      .slice(0, 8)
-                      .map((dish) => (
-                        <button
-                          key={dish}
-                          type="button"
-                          className="log-visit-dish-chip"
-                          onClick={() => handleAddDish(dish)}
-                        >
-                          <Plus size={11} aria-hidden="true" />
+              <details className="visit-fold">
+                <summary>
+                  <h3>{tx("What did you eat?")}</h3>
+                  {dishesList.length > 0 && <span className="visit-fold-count">{dishesList.length}</span>}
+                  <ChevronDown size={22} aria-hidden="true" />
+                </summary>
+                {dishes.length > 0 && (
+                  <div className="chips">
+                    {dishes.map((dish) => {
+                      const isChosen = dishesList.includes(dish);
+                      return (
+                        <button key={dish} type="button" className={`filter-pill ${isChosen ? "active" : ""}`} aria-pressed={isChosen} onClick={() => toggleDish(dish)}>
+                          {isChosen ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
                           <span>{dish}</span>
                         </button>
-                      ))}
+                      );
+                    })}
                   </div>
-                </div>
-              )}
-
-              <div className="log-visit-dish-add-row">
-                <input
-                  id="custom-dish-input"
-                  type="text"
-                  className="log-visit-input"
-                  placeholder={tx("Type a dish name (or off-menu special)…")}
-                  aria-label={tx("Dishes")}
-                  value={customDishInput}
-                  onChange={(e) => setCustomDishInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleAddDish();
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  className="secondary-button log-visit-add-dish-btn"
-                  onClick={() => handleAddDish()}
-                  disabled={!customDishInput.trim()}
-                >
-                  <Plus size={14} aria-hidden="true" />
-                  <span>{tx("Add")}</span>
-                </button>
-              </div>
-            </details>
-
-            {/* The same list as the map filters, but these tags do not change them. */}
-            <details className="log-visit-fold">
-              <summary>
-                <span>🏷️ {tx("Tags")}</span>
-                {selectedTags.length > 0 && <span className="log-visit-fold-count">{selectedTags.length}</span>}
-                <ChevronDown aria-hidden="true" />
-              </summary>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-                {CATEGORY_FILTERS.filter((t) => t.id !== "menu_catala" || language === "ca").map((t) => {
-                  const isSelected = selectedTags.includes(t.id);
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => toggleTag(t.id)}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "0.3rem",
-                        background: isSelected ? "var(--green-fill)" : "var(--bg-subtle)",
-                        color: isSelected ? "#fff" : "var(--text)",
-                        border: `1px solid ${isSelected ? "var(--green)" : "var(--line)"}`,
-                        padding: "0.3rem 0.65rem",
-                        borderRadius: "999px",
-                        fontSize: "var(--fs-xs)",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        transition: "all 0.15s ease",
+                )}
+                <div className="visit-other-dish">
+                  <label className="field">
+                    <span>{tx("Another dish")}</span>
+                    <input
+                      type="text"
+                      placeholder={tx("Type its name")}
+                      value={customDishInput}
+                      onChange={(e) => setCustomDishInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddDish();
+                        }
                       }}
-                    >
-                      {t.icon && <span aria-hidden="true">{t.icon}</span>}
-                      <span>{tx(t.labelKey)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </details>
+                    />
+                  </label>
+                  <button type="button" className="secondary-button" onClick={handleAddDish} disabled={!customDishInput.trim()}>
+                    {tx("Add")}
+                  </button>
+                </div>
+              </details>
 
-            {/* Form Actions */}
-            <div className="log-visit-actions-bar">
+              <h3>{tx("How was it?")}</h3>
+              <label className="field">
+                <span>{tx("Notes and review")}</span>
+                <textarea
+                  rows={3}
+                  placeholder={tx("The food, the service, the vegan options…")}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
+              </label>
+
+              {/* The same list as the map filters, but these tags do not change them. */}
+              <details className="visit-fold">
+                <summary>
+                  <h3>{tx("What stands out?")}</h3>
+                  {selectedTags.length > 0 && <span className="visit-fold-count">{selectedTags.length}</span>}
+                  <ChevronDown size={22} aria-hidden="true" />
+                </summary>
+                <div className="chips">
+                  {tags.map((tag) => {
+                    const isChosen = selectedTags.includes(tag.id);
+                    return (
+                      <button key={tag.id} type="button" className={`filter-pill ${isChosen ? "active" : ""}`} aria-pressed={isChosen} onClick={() => toggleTag(tag.id)}>
+                        {tx(tag.labelKey)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
+
               {initialLog && (
-                <button
-                  type="button"
-                  className="log-visit-delete-btn"
-                  onClick={handleDelete}
-                  title={tx("Delete visit")}
-                >
-                  <Trash2 size={16} aria-hidden="true" />
+                <button type="button" className="visit-delete" onClick={handleDelete}>
+                  <Trash2 size={18} aria-hidden="true" />
                   <span>{tx("Delete visit")}</span>
                 </button>
               )}
+            </div>
 
-              <div className="log-visit-actions">
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={close}
-                >
-                  {status === "editing" ? tx("Cancel") : tx("Close")}
-                </button>
-                <button
-                  type="submit"
-                  className="primary-button log-visit-submit-btn"
-                  disabled={status !== "editing"}
-                >
-                  {status === "sending" ? (
-                    <span>{tx("Saving…")}</span>
-                  ) : status === "saved" ? (
-                    <>
-                      <Check size={16} aria-hidden="true" />
-                      <span>{tx("Saved!")}</span>
-                    </>
-                  ) : (
-                    <span>{tx("Save visit & review")}</span>
-                  )}
-                </button>
-              </div>
+            <div className="sheet-actions">
+              {validationError && <p role="alert" className="sheet-alert">{validationError}</p>}
+              <button type="button" className="secondary-button" onClick={close}>
+                {status === "editing" ? tx("Cancel") : tx("Close")}
+              </button>
+              <button type="submit" className="primary-button" disabled={status !== "editing"}>
+                {status === "sending" ? (
+                  <span>{tx("Saving…")}</span>
+                ) : status === "saved" ? (
+                  <>
+                    <Check size={18} aria-hidden="true" />
+                    <span>{tx("Saved!")}</span>
+                  </>
+                ) : (
+                  <span>{tx("Save visit")}</span>
+                )}
+              </button>
             </div>
           </form>
         )}

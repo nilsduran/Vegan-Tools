@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { FEATURED_RESTAURANTS } from "@vegan-tools/domain";
 import { RestaurantDetailPage } from "./RestaurantDetailPage";
@@ -42,7 +42,7 @@ describe("RestaurantDetailPage", () => {
     expect(await screen.findByText("Asante")).toBeDefined();
     expect(screen.getAllByText(/Vegan/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Directions/i)).toBeDefined();
-    expect(screen.getAllByText(/Log a visit/i).length).toBeGreaterThan(0);
+    expect(screen.getByText("Have you been here?")).toBeDefined();
   });
 
   it("shows a restaurant of the catalogue as people have corrected it", async () => {
@@ -82,7 +82,7 @@ describe("RestaurantDetailPage", () => {
 
     expect(await screen.findByText("El Cafè de la Terra")).toBeDefined();
     expect(screen.getByText("Carrer de Gràcia, 45, Barcelona")).toBeDefined();
-    expect(screen.getByText("Brunch")).toBeDefined();
+    expect(screen.getByText(/Brunch/)).toBeDefined();
     expect(screen.getByText("Mon–Fri: 09:00–19:00")).toBeDefined();
   });
 
@@ -125,10 +125,10 @@ describe("RestaurantDetailPage", () => {
     expect(titles.length).toBeGreaterThan(0);
     expect(screen.getByText(/The beyond burger was super juicy!/i)).toBeDefined();
     expect(screen.getByText(/Burger, Fries/i)).toBeDefined();
-    expect(screen.getByText(/★ 4.8/i)).toBeDefined();
+    expect(screen.getByRole("img", { name: "4.8 out of 5 leaves" })).toBeDefined();
   });
 
-  it("opens log visit modal when clicking Log a visit button while logged in", async () => {
+  it("opens the visit dialog when a leaf is tapped while logged in", async () => {
     vi.spyOn(authModule, "useAuth").mockReturnValue({
       user: mockUser,
       session: null,
@@ -153,15 +153,14 @@ describe("RestaurantDetailPage", () => {
       </MemoryRouter>,
     );
 
-    const logBtns = await screen.findAllByRole("button", { name: /Log a visit/i });
-    fireEvent.click(logBtns[0]!);
+    const leaves = await screen.findByRole("slider", { name: "Leaf rating" });
+    fireEvent.click(within(leaves).getByTestId("leaf-slot-3"));
 
-    expect(screen.getByRole("dialog")).toBeDefined();
-    expect(screen.getByText(/Log a restaurant visit/i)).toBeDefined();
+    expect(screen.getByRole("dialog", { name: "Asante Log a visit" })).toBeDefined();
     expect(screen.getByRole("button", { name: /Save visit/i })).toBeDefined();
   });
 
-  it("opens auth modal when clicking Log a visit button while logged out", async () => {
+  it("asks to sign in when a leaf is tapped while logged out", async () => {
     vi.spyOn(authModule, "useAuth").mockReturnValue({
       user: null,
       session: null,
@@ -186,12 +185,44 @@ describe("RestaurantDetailPage", () => {
       </MemoryRouter>,
     );
 
-    const logBtns = await screen.findAllByRole("button", { name: /Log a visit/i });
-    fireEvent.click(logBtns[0]!);
+    const leaves = await screen.findByRole("slider", { name: "Leaf rating" });
+    fireEvent.click(within(leaves).getByTestId("leaf-slot-3"));
 
     // Should render AuthDialog modal
     expect(screen.getByRole("dialog")).toBeDefined();
     expect(screen.getByText(/Sign in to rate/i)).toBeDefined();
+  });
+
+  it("shows the same rating at the top as with the reviews", async () => {
+    vi.spyOn(apiModule, "getRestaurantReviews").mockResolvedValue({
+      reviews: [],
+      stats: { averageLeaves: 1, totalReviews: 40, distribution: { 1: 40, 2: 0, 3: 0, 4: 0, 5: 0 } },
+    });
+    render(
+      <MemoryRouter initialEntries={["/restaurant/asante-bcn"]}>
+        <Routes>
+          <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByText("40 ratings");
+    await waitFor(() => {
+      const ratings = screen.getAllByRole("img", { name: /out of 5 leaves/ }).map((leaf) => leaf.getAttribute("aria-label"));
+      expect(ratings).toHaveLength(2);
+      expect(new Set(ratings).size).toBe(1);
+    });
+  });
+
+  it("asks to sign in before saving a place", async () => {
+    render(
+      <MemoryRouter initialEntries={["/restaurant/asante-bcn"]}>
+        <Routes>
+          <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click((await screen.findAllByRole("button", { name: "Want to go" }))[0]!);
+    expect(screen.getByRole("dialog", { name: "Sign in to save this place" })).toBeDefined();
   });
 
   it("says the restaurant was not found instead of showing whichever place a search returns", async () => {
