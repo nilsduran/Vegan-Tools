@@ -56,6 +56,7 @@
     "address": "Raval de Sant Pere, 4, 43204 Reus",
     "latitude": 41.1555,
     "longitude": 1.1098,
+    "websiteUrl": "https://www.herbivore.es",
     "mapUrl": "https://www.openstreetmap.org/?mlat=41.1555&mlon=1.1098#map=17/41.1555/1.1098",
     "provider": "curated",
     "cuisine": "brunch",

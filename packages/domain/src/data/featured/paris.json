@@ -73,7 +73,7 @@
     "address": "11 Rue des Petites Écuries, 75010 Paris",
     "latitude": 48.8732,
     "longitude": 2.3524,
-    "websiteUrl": "https://www.facebook.com/jahjahbylelifecycle",
+    "websiteUrl": "https://www.jahjahparis.com",
     "mapUrl": "https://www.openstreetmap.org/?mlat=48.8732&mlon=2.3524#map=17/48.8732/2.3524",
     "provider": "curated",
     "cuisine": "afro_caribbean",
@@ -83,23 +83,6 @@
     "rating": 4.8,
     "openingHours": "Mo-Sa 12:00-15:00, 19:00-22:30",
     "imageUrl": "https://images.unsplash.com/photo-1511690743698-d9d85f2fbf38?auto=format&fit=crop&w=800&q=80"
-  },
-  {
-    "id": "par-bloom-sushi",
-    "name": "Bloom Sushi Paris",
-    "address": "99 Rue Jouffroy d'Abbans, 75017 Paris",
-    "latitude": 48.8872,
-    "longitude": 2.3061,
-    "websiteUrl": "https://bloomsushi.fr",
-    "mapUrl": "https://www.openstreetmap.org/?mlat=48.8872&mlon=2.3061#map=17/48.8872/2.3061",
-    "provider": "curated",
-    "cuisine": "asian",
-    "tags": ["vegan", "sushi", "japanese", "fine_dining", "featured"],
-    "isVegan": true,
-    "isFeatured": true,
-    "rating": 4.9,
-    "openingHours": "Tu-Sa 12:00-14:30, 19:00-22:30",
-    "imageUrl": "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=800&q=80"
   },
   {
     "id": "par-soya",

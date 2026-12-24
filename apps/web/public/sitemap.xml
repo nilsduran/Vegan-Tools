@@ -61,26 +61,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://vegantools.org/restaurant/ber-cat-tuong</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/ber-chay-viet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/ber-frea</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/ber-kopps</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://vegantools.org/restaurant/ber-like-thai</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -91,17 +71,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://vegantools.org/restaurant/ber-vedang</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://vegantools.org/restaurant/ber-voener</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/bj-blossom</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -116,37 +86,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://vegantools.org/restaurant/bj-gong-de-lin</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/bj-pure-lotus</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/bj-qingchun-perma</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/bj-tianchumiaoxiang</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://vegantools.org/restaurant/bj-vege-tiger</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/bj-veggie-table</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/bj-ye-bo-zhai</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -316,16 +256,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://vegantools.org/restaurant/gir-bionectar</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/gir-greta</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://vegantools.org/restaurant/gir-la-moderneta</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -341,11 +271,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://vegantools.org/restaurant/la-burgerlords</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://vegantools.org/restaurant/la-crossroads</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -357,11 +282,6 @@
   </url>
   <url>
     <loc>https://vegantools.org/restaurant/la-gracias-madre</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/la-just-what-i-kneaded</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -382,11 +302,6 @@
   </url>
   <url>
     <loc>https://vegantools.org/restaurant/la-satdha</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/la-shojin</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -412,11 +327,6 @@
   </url>
   <url>
     <loc>https://vegantools.org/restaurant/lon-mildreds</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/lon-pitta</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -466,17 +376,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://vegantools.org/restaurant/nyc-cadence</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://vegantools.org/restaurant/nyc-coletta</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/nyc-jajaja</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -507,11 +407,6 @@
   </url>
   <url>
     <loc>https://vegantools.org/restaurant/par-aujourdhui-demain</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/par-bloom-sushi</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -561,11 +456,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://vegantools.org/restaurant/tok-2foods</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://vegantools.org/restaurant/tok-ain-soph</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -582,11 +472,6 @@
   </url>
   <url>
     <loc>https://vegantools.org/restaurant/tok-farm-cafe</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/tok-great-lakes</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -622,41 +507,6 @@
   </url>
   <url>
     <loc>https://vegantools.org/restaurant/tor-buddhas</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/tor-gia</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/tor-hogtown</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/tor-la-bartola</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/tor-odd-burger</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/tor-parka</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/tor-planta</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://vegantools.org/restaurant/tor-planta-queen</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
