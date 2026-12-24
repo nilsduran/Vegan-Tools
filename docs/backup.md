@@ -27,11 +27,34 @@ Les còpies van a la carpeta `VeganTools-copies` del teu usuari de Windows, cada
 
 ## Cada quan
 
-- Un cop al mes. Quan les correccions de restaurants siguin compartides, un cop per setmana.
+- Un cop per setmana, perquè les correccions de restaurants són compartides.
 - Sempre abans d'aplicar una migració a Supabase.
 - Guarda les tres últimes i esborra les que tinguin més de tres mesos: qui esborra el compte encara surt a les còpies velles. Les que acaben en `_abans-de-restaurar` no compten entre les tres: esborra-les quan la restauració estigui bé.
 
 Si en vols una altra fora de l'ordinador, posa-la en un disc xifrat (per exemple, un USB amb BitLocker).
+
+## Desfer correccions de restaurants i plats
+
+Cada canvi que fa una persona és una fila de `community_edits`, i la fitxa es calcula amb les que no estan desfetes. No cal cap còpia: a Supabase → **SQL Editor**, primer mira qui ha canviat què:
+
+```sql
+select id, created_at, user_id, place_name, dish, changes, note from public.community_edits
+where undone_at is null order by id desc limit 50;
+```
+
+Per desfer un canvi (posa-hi el seu `id`):
+
+```sql
+update public.community_edits set undone_at = now() where id = 123;
+```
+
+Per desfer tots els d'un compte (posa-hi el seu `user_id`):
+
+```sql
+update public.community_edits set undone_at = now() where undone_at is null and user_id = '00000000-0000-0000-0000-000000000000';
+```
+
+La fitxa torna a com era al cap d'un o dos minuts. Per refer-los, posa `undone_at = null`. Els canvis desfets continuen comptant per al límit diari del compte.
 
 ## Restaurar: algú ha fet malbé dades
 
@@ -47,7 +70,8 @@ Tria només les taules afectades: en una taula restaurada, els canvis bons fets 
 
 | Què s'ha fet malbé | `--taules` |
 | :--- | :--- |
-| Restaurants | `venues,venue_events,venue_external_mappings,venue_closure_reports` |
+| Restaurants | `venues,venue_events,venue_external_mappings` |
+| Correccions de restaurants i plats | `community_edits` (abans, mira si n'hi ha prou amb desfer-les: a sota) |
 | Ressenyes | `restaurant_reviews` |
 | Diari i Top 4 | `restaurant_visits,user_top4` |
 | Cartes | `menus,restaurant_menu_cache,fitxers` |

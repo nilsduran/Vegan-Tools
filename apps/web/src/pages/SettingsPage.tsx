@@ -126,14 +126,14 @@ export function SettingsPage() {
     setAccountError(null);
     setDeletingAccount(true);
     try {
-      // Server first: if it fails, nothing is cleared and the person is told.
+      // Server first: if it fails, nothing is cleared on this device and the person is told.
       if (isCloudAuthEnabled && token) await deleteAccountApi(token);
       if (user?.id) clearLocalDiaryData(user.id);
       clearUserLists();
       await signOut();
       navigate("/");
     } catch {
-      setAccountError(tx("Your account could not be deleted. Nothing has been removed; please try again."));
+      setAccountError(tx("Your account could not be fully deleted. Please try again."));
     } finally {
       setDeletingAccount(false);
     }

@@ -77,6 +77,7 @@ export function saveCachedRestaurants(restaurants: RestaurantCandidate[]): void 
 
 const CUSTOM_RESTAURANTS_KEY = "vegan-tools-custom-restaurants";
 
+/** Restaurants added on this device before they were shared with everyone. Nothing writes them any more. */
 export function getCustomRestaurants(): RestaurantCandidate[] {
   if (typeof window === "undefined" || !window.localStorage) return [];
   try {
@@ -90,17 +91,5 @@ export function getCustomRestaurants(): RestaurantCandidate[] {
     })) as RestaurantCandidate[];
   } catch {
     return [];
-  }
-}
-
-export function saveCustomRestaurant(restaurant: RestaurantCandidate): void {
-  if (!restaurant?.id || typeof window === "undefined" || !window.localStorage) return;
-  try {
-    const list = getCustomRestaurants().filter((r) => r.id !== restaurant.id);
-    list.unshift(restaurant);
-    localStorage.setItem(CUSTOM_RESTAURANTS_KEY, JSON.stringify(list));
-    saveCachedRestaurant(restaurant);
-  } catch {
-    // Ignore storage quota limits silently
   }
 }

@@ -120,7 +120,16 @@ export function RestaurantMenuPage() {
           setMenuDraft(curated);
           setLoadingMenu(false);
         }
-        return;
+        // The one in the app does not have people's corrections.
+        let withdrawn = false;
+        const current = await getRestaurantMenu(id, () => {
+          withdrawn = true;
+        });
+        if (isCancelled) return;
+        if (current) setMenuDraft((open) => (open === curated ? current : open));
+        if (!withdrawn) return;
+        // Someone has said that the place is no longer vegan, and this menu says that every dish is.
+        setMenuDraft(null);
       }
 
       setLoadingMenu(true);
@@ -342,6 +351,7 @@ export function RestaurantMenuPage() {
         <MenuView
           showTitle={false}
           menu={menuDraft}
+          restaurantId={id}
           onUpdateMenu={(updated) => setMenuDraft(updated)}
           onEditSources={menuDraft.status === "failed" ? () => setMenuDraft(null) : undefined}
           onRefreshFromSource={menuDraft.sourceUrl ? () => void handleRefreshFromSource() : undefined}

@@ -145,6 +145,7 @@ function matchesSelection(
 export function MenuView({
   menu,
   onSourceReference,
+  restaurantId,
   onUpdateMenu,
   onEditSources,
   onRefreshFromSource,
@@ -153,6 +154,8 @@ export function MenuView({
 }: {
   menu: MenuDraft;
   onSourceReference?: (item: MenuItem) => void;
+  /** Whose menu it is, so that corrections reach everyone. */
+  restaurantId?: string;
   onUpdateMenu?: (updated: MenuDraft) => void;
   onEditSources?: () => void;
   /** Fetches and analyses the restaurant's current menu again (offered when the analysis is old). */
@@ -667,6 +670,7 @@ export function MenuView({
         <DishCorrectionDialog
           item={editingItem}
           menuId={menu.id}
+          restaurantId={restaurantId}
           token={menu.editToken === "public" ? undefined : menu.editToken}
           isOpen={Boolean(editingItem)}
           onClose={() => setEditingItem(null)}

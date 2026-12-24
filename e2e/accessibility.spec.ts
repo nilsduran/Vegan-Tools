@@ -28,15 +28,10 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const KNOWN: Record<string, Known[]> = {
   map: [
-    { rule: "target-size", selector: ".search-clear-btn", why: "29 x 21 px; the minimum is 24 x 24" },
   ],
   resources: [
   ],
   "sign-in dialog": [
-    { rule: "color-contrast", selector: ".auth-mode-tabs button", why: "#64748b on #f1f5f9, 4.34:1" },
-    { rule: "color-contrast", selector: ".auth-divider span", why: "#94a3b8 on white, 2.56:1" },
-    { rule: "color-contrast", selector: ".auth-privacy-note", why: "#94a3b8 on white, 2.56:1", sometimes: true },
-    { rule: "color-contrast", selector: ".auth-field button, .auth-form + div button", why: "#059669 on white, 3.76:1" },
     { rule: "target-size", selector: ".auth-field button", why: "«Forgot password?» is 19 px high and touches the field" },
   ],
 };

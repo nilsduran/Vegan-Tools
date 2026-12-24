@@ -118,8 +118,8 @@ export function ProfilePage() {
     try {
       await deleteRestaurantReview(restaurantId, token);
       setReviews((prev) => prev.filter((r) => r.id !== reviewId));
-    } catch (err) {
-      alert(err instanceof Error ? err.message : tx("Failed to delete review"));
+    } catch {
+      alert(tx("Failed to delete review"));
     } finally {
       setDeletingId(null);
     }

@@ -61,6 +61,7 @@ import { accountRoutes, type AuthUserDeleter } from "./routes/account.js";
 import { usageCounters } from "./usage-counters.js";
 import { scanRoutes } from "./routes/scan.js";
 import { KnownRestaurants } from "./known-restaurants.js";
+import { createCommunityEdits, type CommunityEdits } from "./community-edits.js";
 import { GeminiUniversalAnalyzer, type UniversalAnalyzer } from "./universal-analyzer.js";
 
 // Re-export routes and helpers for external consumers & tests
@@ -84,6 +85,7 @@ export interface AppDependencies {
   dishFeedbackPolisher?: DishFeedbackPolisher;
   reviewStore?: RestaurantReviewStore;
   visitStore?: RestaurantVisitStore;
+  communityEdits?: CommunityEdits;
   deleteAuthUser?: AuthUserDeleter;
   universalAnalyzer?: UniversalAnalyzer;
   disableRateLimit?: boolean;
@@ -135,6 +137,7 @@ export async function buildApp(
   const dishFeedbackPolisher = deps.dishFeedbackPolisher ?? new GeminiDishFeedbackPolisher();
   const reviewStore = deps.reviewStore ?? createRestaurantReviewStore();
   const visitStore = deps.visitStore ?? createRestaurantVisitStore();
+  const communityEdits = deps.communityEdits ?? createCommunityEdits();
   const verifyToken = deps.verifyToken ?? createTokenVerifier();
   const universalAnalyzer = deps.universalAnalyzer ?? new GeminiUniversalAnalyzer();
 
@@ -314,7 +317,7 @@ export async function buildApp(
   await productRoutes(app, { repo, ingredientExtractor, verifyToken, universalAnalyzer });
   await scanRoutes(app, { analyzer: universalAnalyzer });
   await reviewRoutes(app, { reviewStore, verifyToken });
-  await restaurantRoutes(app, { restaurantWebsiteFinder, restaurantMenuCache, verifyToken, knownRestaurants });
+  await restaurantRoutes(app, { restaurantWebsiteFinder, restaurantMenuCache, verifyToken, knownRestaurants, communityEdits });
   await menuRoutes(app, {
     repo,
     menuAnalyzer,
@@ -325,9 +328,10 @@ export async function buildApp(
     dishFeedbackPolisher,
     verifyToken,
     knownRestaurants,
+    communityEdits,
   });
   await visitRoutes(app, { visitStore, verifyToken });
-  await accountRoutes(app, { reviewStore, visitStore, verifyToken, deleteAuthUser: deps.deleteAuthUser });
+  await accountRoutes(app, { reviewStore, visitStore, communityEdits, verifyToken, deleteAuthUser: deps.deleteAuthUser });
 
   return app;
 }

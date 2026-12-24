@@ -1,5 +1,5 @@
 /** The drawing of a place on the map. Kept apart from Leaflet so it can be tested. */
-import type { RestaurantDiet } from "./diet";
+import type { RestaurantDiet } from "@vegan-tools/domain";
 import { glyphForEmoji, glyphSvg } from "./cuisine-glyph";
 
 export const DIET_COLOURS: Record<RestaurantDiet | "unknown", string> = {

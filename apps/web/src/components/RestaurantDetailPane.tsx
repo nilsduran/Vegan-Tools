@@ -54,7 +54,7 @@ import { AuthDialog } from "./AuthDialog";
 import { useAuth } from "../auth";
 import { DietTag } from "./DietTag";
 import { Rating } from "./Rating";
-import { getRestaurantDiet } from "../utils/diet";
+import { getRestaurantDiet } from "@vegan-tools/domain";
 
 // Extract cuisine tags from restaurant cuisine, tags, notes or name (each distinct category gets its own tag)
 export function getCuisineTags(restaurant: RestaurantCandidate): Array<{ icon: string; label: string }> {
@@ -215,7 +215,7 @@ export function RestaurantDetailPane({
   onClose: () => void;
   onOpenMenu: (restaurant: RestaurantCandidate) => void;
   onUploadMenu: (restaurant: RestaurantCandidate) => void;
-  onUpdateRestaurant?: (updated: RestaurantCandidate) => void;
+  onUpdateRestaurant?: (updated: RestaurantCandidate, closed: boolean) => void;
 }) {
   const language = useLanguage();
   const { user } = useAuth();
@@ -545,15 +545,14 @@ export function RestaurantDetailPane({
           </button>
         </div>
 
-        <EditRestaurantModal
-          isOpen={isEditModalOpen}
-          restaurant={restaurant}
-          onClose={() => setIsEditModalOpen(false)}
-          onSaved={(updated) => {
-            setIsEditModalOpen(false);
-            onUpdateRestaurant?.(updated);
-          }}
-        />
+        {isEditModalOpen && (
+          <EditRestaurantModal
+            isOpen
+            restaurant={restaurant}
+            onClose={() => setIsEditModalOpen(false)}
+            onSaved={onUpdateRestaurant}
+          />
+        )}
 
         <AuthDialog
           isOpen={showAuthModal}

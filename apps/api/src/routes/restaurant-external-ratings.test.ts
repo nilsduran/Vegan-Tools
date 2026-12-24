@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { attachExternalRatings } from "./restaurants.js";
+import { EditSnapshot } from "../community-edits.js";
+import { presentRestaurants } from "./restaurants.js";
+
+const attachExternalRatings = (payload: unknown) => presentRestaurants(payload, new EditSnapshot([]));
 
 const botanic = { id: "osm-n-1", name: "Botànic", latitude: 41.3934, longitude: 2.1627 };
 const elsewhere = { id: "osm-n-2", name: "Botànic", latitude: 55.6761, longitude: 12.5683 };

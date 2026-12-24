@@ -1,7 +1,7 @@
 /* Resources page. Loaded only with the page. The dark green panels look the same in both themes. */
 .resources-page {
-  --res-panel: #0d3b2e;
-  --res-panel-text: #eef6ef;
+  --res-panel: var(--green-fill);
+  --res-panel-text: #fff;
   max-width: 1020px;
   margin: 0 auto;
   padding: 1.25rem 5vw 4.5rem;
@@ -258,7 +258,7 @@
 }
 
 .res-close > p { max-width: 36rem; margin: 0; font-size: var(--fs-md); line-height: 1.6; }
-.res-close .res-link { color: var(--green); }
+.res-close .res-link, .res-why .res-link { color: var(--lime); }
 .res-giving { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem clamp(1.75rem, 4vw, 3rem); margin-top: 2.5rem; }
 .res-giving > div { padding-top: 1.1rem; border-top: 1px solid rgba(255, 255, 255, 0.18); }
 .res-giving h3 { margin: 0 0 0.6rem; font-size: var(--fs-md); font-weight: 600; }

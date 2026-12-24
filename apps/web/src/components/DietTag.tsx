@@ -1,5 +1,5 @@
 import { tx } from "../i18n";
-import type { RestaurantDiet } from "../utils/diet";
+import type { RestaurantDiet } from "@vegan-tools/domain";
 import { VeganBadgeIcon, VegetarianBadgeIcon, VegFriendlyBadgeIcon } from "./DietIcons";
 
 /** How vegan a place is, in the colours of its pin. */

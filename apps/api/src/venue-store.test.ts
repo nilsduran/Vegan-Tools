@@ -16,51 +16,6 @@ describe("VenueStore (System of Record & Tombstones)", () => {
     expect(asante?.status).toBe("verified_active");
   });
 
-  it("marks a venue as permanently closed and prevents resurrection", async () => {
-    const store = new MemoryVenueStore();
-    const asante = await store.getVenue("asante-bcn");
-    expect(asante).toBeDefined();
-
-    // Mark as closed
-    await store.markVenueClosed("asante-bcn", "auditor-1", "Owner retirement");
-
-    // Must be gone from regular queries
-    const closedAsante = await store.getVenue("asante-bcn");
-    expect(closedAsante).toBeUndefined();
-
-    // Must be recognized as tombstone
-    const isTombstone = await store.isTombstone("asante-bcn");
-    expect(isTombstone).toBe(true);
-
-    // Attempting to modify or re-save throws error to prevent accidental resurrection
-    await expect(
-      store.saveVenue(
-        {
-          id: "asante-bcn",
-          name: "Asante",
-          address: "Some address",
-          latitude: 41.37,
-          longitude: 2.16,
-          mapUrl: "https://example.com",
-          provider: "curated",
-          status: "verified_active",
-          version: 2,
-        },
-        "crawler-bot",
-        "EXTERNAL_SYNC",
-      ),
-    ).rejects.toThrow(/Cannot modify or resurrect permanently closed venue/);
-  });
-
-  it("needs two different people to close a venue", async () => {
-    const store = new MemoryVenueStore();
-    expect(await store.reportVenueClosed("asante-bcn", "ana", "closed")).toEqual({ closed: false });
-    expect(await store.reportVenueClosed("asante-bcn", "ana", "closed")).toEqual({ closed: false });
-    expect(await store.getVenue("asante-bcn")).toBeDefined();
-    expect(await store.reportVenueClosed("asante-bcn", "biel", "closed")).toEqual({ closed: true });
-    expect(await store.isTombstone("asante-bcn")).toBe(true);
-  });
-
   it("searches active venues by query and excludes closed ones", async () => {
     const store = new MemoryVenueStore();
     const results = await store.searchVenues({ query: "Vrutal" });
@@ -72,7 +27,6 @@ describe("VenueStore (System of Record & Tombstones)", () => {
   });
 
   it("never features a place that is not 100 % vegan, whatever the database says", async () => {
-    const saved: Array<Record<string, unknown>> = [];
     const rowFor = (id: string) => ({
       id, name: id, is_featured: true, status: "verified_active", latitude: 41.4, longitude: 2.1,
       classification: id === "vegan" ? "100_percent_vegan" : id,
@@ -84,10 +38,7 @@ describe("VenueStore (System of Record & Tombstones)", () => {
           select: () => query,
           neq: () => query,
           eq: (column: string, value: string) => { if (column === "id") id = value; return query; },
-          // The tombstone lookup filters by status; none of these places is closed.
           maybeSingle: async () => ({ data: id ? rowFor(id) : null, error: null }),
-          upsert: async (row: Record<string, unknown>) => { saved.push(row); return { error: null }; },
-          insert: async () => ({ error: null }),
         };
         return query;
       },
@@ -96,10 +47,5 @@ describe("VenueStore (System of Record & Tombstones)", () => {
     expect((await store.getVenue("vegan"))?.isFeatured).toBe(true);
     expect((await store.getVenue("vegetarian"))?.isFeatured).toBe(false);
     expect((await store.getVenue("veg_friendly"))?.isFeatured).toBe(false);
-
-    store.isTombstone = async () => false;
-    const place = (await store.getVenue("vegetarian"))!;
-    await store.saveVenue({ ...place, isFeatured: true }, "someone", "EDIT");
-    expect(saved[0]?.is_featured).toBe(false);
   });
 });

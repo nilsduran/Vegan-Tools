@@ -10,6 +10,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   findCuratedMenu,
   FEATURED_RESTAURANTS,
+  isPermanentlyClosedVenue,
   shortAddress,
   type MenuDraft,
   type RestaurantCandidate,
@@ -37,6 +38,7 @@ import {
   discoverMenuByUrl,
   discoverRestaurantMenu,
   getApproximateLocation,
+  getCuratedChanges,
   getCuratedRestaurants,
   getRestaurantById,
   getRestaurantMenu,
@@ -50,7 +52,7 @@ import "../map.css";
 import { CuisineGlyph } from "../components/CuisineGlyph";
 import { DietTag } from "../components/DietTag";
 import { Rating } from "../components/Rating";
-import { getRestaurantDiet } from "../utils/diet";
+import { getRestaurantDiet } from "@vegan-tools/domain";
 import { RestaurantDetailPane, getCuisineTags } from "../components/RestaurantDetailPane";
 import { RestaurantMap, getCuisineIcon } from "../components/RestaurantMap";
 import { SearchTypeahead } from "../components/SearchTypeahead";
@@ -62,7 +64,6 @@ import { formatDistance, calculateDistanceKm } from "../utils/distance";
 import { getChosenCity } from "../utils/chosenCity";
 import { getCustomRestaurants } from "../utils/restaurantCache";
 import { generateSafeUUID } from "../utils/uuid";
-import { isRestaurantClosed } from "../utils/restaurantEdits";
 
 function newSearchSessionToken() {
   return generateSafeUUID().replaceAll("-", "");
@@ -127,13 +128,14 @@ export function MenuReaderPage() {
   const navigate = useNavigate();
   const [files, setFiles] = useState<File[]>([]);
   const [draft, setDraft] = useState<MenuDraft>();
+  const [menuRestaurantId, setMenuRestaurantId] = useState<string>();
   const [error, setError] = useState("");
   const uploadSectionRef = useRef<HTMLElement>(null);
   // The home page sends what was typed there as ?q=.
   const [restaurantQuery, setRestaurantQuery] = useState(() => searchParams.get("q") ?? "");
   const [restaurantResults, setRestaurantResults] = useState<RestaurantCandidate[]>([]);
   const [curatedPins, setCuratedPins] = useState<RestaurantCandidate[]>(() =>
-    FEATURED_RESTAURANTS.filter((r) => !isRestaurantClosed(r)),
+    FEATURED_RESTAURANTS.filter((r) => !isPermanentlyClosedVenue(r)),
   );
   const [selectedRestaurant, setSelectedRestaurant] = useState<RestaurantCandidate>();
   const [searchingRestaurants, setSearchingRestaurants] = useState(false);
@@ -248,15 +250,22 @@ export function MenuReaderPage() {
         if (loc) {
           setApproximateLocation(loc);
         }
-        const curated = await getCuratedRestaurants(
-          loc ? { latitude: loc.latitude, longitude: loc.longitude } : undefined,
+        const [curated, changes] = await Promise.all([
+          getCuratedRestaurants(loc ? { latitude: loc.latitude, longitude: loc.longitude } : undefined),
+          getCuratedChanges().catch(() => ({ closed: [] as string[], restaurants: [] as RestaurantCandidate[] })),
+        ]);
+        if (cancelled) return;
+        // The place of a link was opened from the copy in the app.
+        setSelectedRestaurant((open) =>
+          open && changes.closed.includes(open.id) ? undefined : (changes.restaurants.find((r) => r.id === open?.id) ?? open),
         );
-        if (!cancelled && curated.length > 0) {
-          const existingIds = new Set(curated.map((c) => c.id));
+        if (curated.length > 0 || changes.closed.length > 0 || changes.restaurants.length > 0) {
+          const upToDate = [...curated, ...changes.restaurants];
+          const replacedIds = new Set([...upToDate.map((c) => c.id), ...changes.closed]);
           const merged = [
-            ...curated,
-            ...FEATURED_RESTAURANTS.filter((f) => !existingIds.has(f.id)),
-          ].filter((r) => !isRestaurantClosed(r));
+            ...new Map(upToDate.map((c) => [c.id, c])).values(),
+            ...FEATURED_RESTAURANTS.filter((f) => !replacedIds.has(f.id)),
+          ].filter((r) => !isPermanentlyClosedVenue(r));
           setCuratedPins(merged);
         }
       } catch {
@@ -269,35 +278,14 @@ export function MenuReaderPage() {
     };
   }, []);
 
-  // Listen to live restaurant edits & closure reports to keep map and list completely synchronized
-  useEffect(() => {
-    const handleClosed = (e: Event) => {
-      const customEvent = e as CustomEvent<{ id?: string }>;
-      const closedId = customEvent.detail?.id;
-      if (!closedId) return;
-
-      setCuratedPins((prev) => prev.filter((r) => r.id !== closedId));
-      setRestaurantResults((prev) => prev.filter((r) => r.id !== closedId));
-      setSelectedRestaurant((prev) => (prev?.id === closedId ? undefined : prev));
-    };
-
-    const handleEdited = (e: Event) => {
-      const customEvent = e as CustomEvent<{ restaurant?: RestaurantCandidate }>;
-      const updated = customEvent.detail?.restaurant;
-      if (!updated) return;
-
-      setCuratedPins((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-      setRestaurantResults((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-      setSelectedRestaurant((prev) => (prev?.id === updated.id ? updated : prev));
-    };
-
-    window.addEventListener("vegan-tools-restaurant-closed", handleClosed);
-    window.addEventListener("vegan-tools-restaurant-edited", handleEdited);
-    return () => {
-      window.removeEventListener("vegan-tools-restaurant-closed", handleClosed);
-      window.removeEventListener("vegan-tools-restaurant-edited", handleEdited);
-    };
-  }, []);
+  const handleRestaurantEdited = (updated: RestaurantCandidate, closed: boolean) => {
+    const apply = (list: RestaurantCandidate[]) =>
+      list.flatMap((r) => (r.id !== updated.id ? [r] : closed ? [] : [updated]));
+    setCuratedPins(apply);
+    setRestaurantResults(apply);
+    if (closed) handleSelectRestaurant(undefined);
+    else setSelectedRestaurant((prev) => (prev?.id === updated.id ? updated : prev));
+  };
 
   const [openingMenuRestaurantId, setOpeningMenuRestaurantId] = useState<string>();
 
@@ -349,8 +337,9 @@ export function MenuReaderPage() {
     setLoadedFromCache(false);
   };
 
-  const openDraft = (next: MenuDraft) => {
+  const openDraft = (next: MenuDraft, restaurantId?: string) => {
     setDraft(next);
+    setMenuRestaurantId(restaurantId);
     if (!menuParamOpen && !menuOpeningRef.current) {
       menuOpeningRef.current = true;
       menuEntryPushedRef.current = true;
@@ -393,7 +382,14 @@ export function MenuReaderPage() {
       const curated = findCuratedMenu(restaurant.id, restaurant.name);
       if (curated && curated.sections && curated.sections.length > 0) {
         setLoadedFromCache(true);
-        openDraft(curated);
+        openDraft(curated, restaurant.id);
+        // The one in the app does not have people's corrections.
+        void getRestaurantMenu(restaurant.id, () => {
+          // Someone has said that the place is no longer vegan, and this menu says that every dish is.
+          setDraft((open) => (open === curated ? undefined : open));
+        }).then((current) => {
+          if (current) setDraft((open) => (open === curated ? current : open));
+        });
         return;
       }
 
@@ -401,7 +397,7 @@ export function MenuReaderPage() {
       const menu = await getRestaurantMenu(restaurant.id);
       if (menu && menu.sections && menu.sections.length > 0) {
         setLoadedFromCache(true);
-        openDraft(menu);
+        openDraft(menu, restaurant.id);
         return;
       }
 
@@ -413,12 +409,12 @@ export function MenuReaderPage() {
         if (cachedOrDiscovered) {
           if (cachedOrDiscovered.status === "ready" && (cachedOrDiscovered.sections?.length ?? 0) > 0) {
             setLoadedFromCache(true);
-            openDraft(cachedOrDiscovered);
+            openDraft(cachedOrDiscovered, restaurant.id);
             return;
           }
           if (cachedOrDiscovered.status === "processing") {
             setLoadedFromCache(false);
-            openDraft(cachedOrDiscovered);
+            openDraft(cachedOrDiscovered, restaurant.id);
             return;
           }
         }
@@ -903,6 +899,7 @@ export function MenuReaderPage() {
         </button>
         <MenuEditor
           initialMenu={draft}
+          restaurantId={menuRestaurantId}
           onUpdateMenu={(updated) => setDraft(updated)}
           cached={loadedFromCache}
           onEditSources={() => {
@@ -961,12 +958,12 @@ export function MenuReaderPage() {
   };
 
   const filteredResults = filterRestaurants(
-    restaurantResults.filter((r) => !isRestaurantClosed(r)),
+    restaurantResults.filter((r) => !isPermanentlyClosedVenue(r)),
     activeFilters,
   );
   // Before a search the map shows featured places only; the rest of the catalogue appears by searching.
   const filteredCurated = filterRestaurants(
-    curatedPins.filter((r) => r.isFeatured && !isRestaurantClosed(r)),
+    curatedPins.filter((r) => r.isFeatured && !isPermanentlyClosedVenue(r)),
     activeFilters,
   );
   const baseDisplayedRestaurants =
@@ -1179,6 +1176,7 @@ export function MenuReaderPage() {
                       userCoords={userCoords}
                       hasRealGps={hasRealGps}
                       onClose={() => handleSelectRestaurant(undefined)}
+                      onUpdateRestaurant={handleRestaurantEdited}
                       onOpenMenu={(r) => void selectRestaurant(r)}
                       onUploadMenu={(r) => {
                         if (r.websiteUrl) setWebsiteUrlInput(r.websiteUrl);
@@ -1197,6 +1195,7 @@ export function MenuReaderPage() {
                   userCoords={userCoords}
                   hasRealGps={hasRealGps}
                   onClose={() => handleSelectRestaurant(undefined)}
+                  onUpdateRestaurant={handleRestaurantEdited}
                   onOpenMenu={(r) => void selectRestaurant(r)}
                   onUploadMenu={(r) => {
                     if (r.websiteUrl) setWebsiteUrlInput(r.websiteUrl);
@@ -1372,7 +1371,7 @@ export function MenuReaderPage() {
               setError("");
               try {
                 setLoadedFromCache(false);
-                openDraft(await createRestaurantMenuAnalysis(files, selectedRestaurant));
+                openDraft(await createRestaurantMenuAnalysis(files, selectedRestaurant), selectedRestaurant?.id);
               } catch (analysisError) {
                 setError(analysisError instanceof Error ? analysisError.message : tx("Analysis failed."));
               }
@@ -1389,12 +1388,6 @@ export function MenuReaderPage() {
         isOpen={isAddRestaurantOpen}
         onClose={() => setIsAddRestaurantOpen(false)}
         initialName={restaurantQuery.trim()}
-        userCoords={
-          userCoords ||
-          (approximateLocation
-            ? { lat: approximateLocation.latitude, lng: approximateLocation.longitude }
-            : undefined)
-        }
         onRestaurantCreated={(newRestaurant) => {
           setRestaurantResults((prev) => [
             newRestaurant,

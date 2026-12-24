@@ -1,23 +1,23 @@
 /**
  * @file AddRestaurantModal.tsx
  * @description Modal dialog allowing users to quickly register missing restaurants.
- * Geocodes the address via Nominatim or falls back to coordinates, saves the venue locally,
- * and allows instant menu discovery or manual photo/PDF upload.
+ * The API locates the address and adds it for everyone, so it needs an account.
  */
 
-import { useState, useEffect, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LoaderCircle, PlusCircle, Utensils, X } from "lucide-react";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 import { createCustomRestaurant } from "../api";
-import { saveCustomRestaurant } from "../utils/restaurantCache";
+import { useAuth } from "../auth";
 import { tx } from "../i18n";
+import { saveErrorText } from "../utils/saveError";
 import { useDialog } from "../utils/dialog";
+import { AuthDialog } from "./AuthDialog";
 
 interface AddRestaurantModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialName?: string;
-  userCoords?: { lat: number; lng: number };
   onRestaurantCreated: (restaurant: RestaurantCandidate) => void;
 }
 
@@ -25,9 +25,10 @@ export function AddRestaurantModal({
   isOpen,
   onClose,
   initialName = "",
-  userCoords,
   onRestaurantCreated,
 }: AddRestaurantModalProps) {
+  const { user } = useAuth();
+  const signedInRef = useRef(false);
   const [name, setName] = useState(initialName);
   const [address, setAddress] = useState("");
   const [websiteUrl, setWebsiteUrl] = useState("");
@@ -44,14 +45,31 @@ export function AddRestaurantModal({
     }
   }, [isOpen, initialName]);
 
-  const dialogRef = useDialog(isOpen, onClose);
+  const dialogRef = useDialog(isOpen && Boolean(user), onClose);
 
   if (!isOpen) return null;
+  if (!user) {
+    return (
+      <AuthDialog
+        isOpen
+        title={tx("Sign in to add a restaurant")}
+        subtitle={tx("Your corrections help the whole community.")}
+        // It also closes itself after signing in, and then the form takes its place.
+        onSuccess={() => {
+          signedInRef.current = true;
+        }}
+        onClose={() => {
+          if (!signedInRef.current) onClose();
+          signedInRef.current = false;
+        }}
+      />
+    );
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmedName = name.trim();
-    if (!trimmedName) return;
+    if (!trimmedName || !address.trim()) return;
 
     let normalizedWebsite = websiteUrl.trim();
     if (normalizedWebsite && !/^https?:\/\//i.test(normalizedWebsite)) {
@@ -64,35 +82,14 @@ export function AddRestaurantModal({
     try {
       const candidate = await createCustomRestaurant({
         name: trimmedName,
-        address: address.trim() || undefined,
+        address: address.trim(),
         websiteUrl: normalizedWebsite || undefined,
-        latitude: userCoords?.lat,
-        longitude: userCoords?.lng,
       });
 
-      saveCustomRestaurant(candidate);
       onRestaurantCreated(candidate);
       onClose();
-    } catch {
-      // Offline / network failure fallback: synthesize a candidate locally
-      const fallbackId = `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-      const lat = userCoords?.lat ?? 41.3851;
-      const lon = userCoords?.lng ?? 2.1734;
-      const fallbackCandidate: RestaurantCandidate = {
-        id: fallbackId,
-        name: trimmedName,
-        address: address.trim() || "Barcelona",
-        latitude: lat,
-        longitude: lon,
-        websiteUrl: normalizedWebsite || undefined,
-        mapUrl: `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`,
-        provider: "custom",
-        isFeatured: false,
-      };
-
-      saveCustomRestaurant(fallbackCandidate);
-      onRestaurantCreated(fallbackCandidate);
-      onClose();
+    } catch (error) {
+      setErrorMessage(saveErrorText(error));
     } finally {
       setSubmitting(false);
     }
@@ -129,8 +126,8 @@ export function AddRestaurantModal({
               width: "48px",
               height: "48px",
               borderRadius: "50%",
-              background: "#ecfdf5",
-              color: "var(--green, #047857)",
+              background: "var(--bg-subtle)",
+              color: "var(--green)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -139,11 +136,11 @@ export function AddRestaurantModal({
           >
             <Utensils size={24} aria-hidden="true" />
           </div>
-          <h2 id="add-restaurant-title" style={{ fontSize: "1.35rem", margin: "0 0 0.4rem", fontWeight: 700 }}>
+          <h2 id="add-restaurant-title" style={{ fontSize: "var(--fs-lg)", margin: "0 0 0.4rem", fontWeight: 700 }}>
             {tx("Add restaurant")}
           </h2>
-          <p className="auth-dialog-subtitle" style={{ fontSize: "0.88rem", margin: 0, color: "var(--muted)" }}>
-            {tx("Enter the restaurant name and address so we can locate it on the map and extract dishes from its menu.")}
+          <p className="auth-dialog-subtitle" style={{ fontSize: "var(--fs-sm)", margin: 0, color: "var(--muted)" }}>
+            {tx("Everyone will see it on the map. Write the street, the number and the town so that we can locate it.")}
           </p>
         </header>
 
@@ -157,7 +154,7 @@ export function AddRestaurantModal({
           <div>
             <label
               htmlFor="add-restaurant-name"
-              style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.35rem" }}
+              style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 600, marginBottom: "0.35rem" }}
             >
               {tx("Restaurant name")} *
             </label>
@@ -172,11 +169,11 @@ export function AddRestaurantModal({
               style={{
                 width: "100%",
                 padding: "0.65rem 0.85rem",
-                borderRadius: "8px",
-                border: "1px solid var(--line, #cbd5e1)",
-                fontSize: "0.95rem",
-                background: "var(--bg, #fff)",
-                color: "var(--text, #1e293b)",
+                borderRadius: "var(--r)",
+                border: "1px solid var(--line)",
+                fontSize: "var(--fs-sm)",
+                background: "var(--bg)",
+                color: "var(--text)",
               }}
             />
           </div>
@@ -184,24 +181,25 @@ export function AddRestaurantModal({
           <div>
             <label
               htmlFor="add-restaurant-address"
-              style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.35rem" }}
+              style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 600, marginBottom: "0.35rem" }}
             >
-              {tx("Address or street")}
+              {tx("Address or street")} *
             </label>
             <input
               id="add-restaurant-address"
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
+              required
               placeholder="Ex: Carrer de Castellnou, 37, Barcelona"
               style={{
                 width: "100%",
                 padding: "0.65rem 0.85rem",
-                borderRadius: "8px",
-                border: "1px solid var(--line, #cbd5e1)",
-                fontSize: "0.95rem",
-                background: "var(--bg, #fff)",
-                color: "var(--text, #1e293b)",
+                borderRadius: "var(--r)",
+                border: "1px solid var(--line)",
+                fontSize: "var(--fs-sm)",
+                background: "var(--bg)",
+                color: "var(--text)",
               }}
             />
           </div>
@@ -209,7 +207,7 @@ export function AddRestaurantModal({
           <div>
             <label
               htmlFor="add-restaurant-website"
-              style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.35rem" }}
+              style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 600, marginBottom: "0.35rem" }}
             >
               {tx("Website or menu link (optional)")}
             </label>
@@ -223,11 +221,11 @@ export function AddRestaurantModal({
               style={{
                 width: "100%",
                 padding: "0.65rem 0.85rem",
-                borderRadius: "8px",
-                border: "1px solid var(--line, #cbd5e1)",
-                fontSize: "0.95rem",
-                background: "var(--bg, #fff)",
-                color: "var(--text, #1e293b)",
+                borderRadius: "var(--r)",
+                border: "1px solid var(--line)",
+                fontSize: "var(--fs-sm)",
+                background: "var(--bg)",
+                color: "var(--text)",
               }}
             />
           </div>
@@ -245,7 +243,7 @@ export function AddRestaurantModal({
             <button
               type="submit"
               className="primary-button"
-              disabled={submitting || !name.trim()}
+              disabled={submitting || !name.trim() || !address.trim()}
               style={{ flex: 1.5, justifyContent: "center" }}
             >
               {submitting ? (
