@@ -150,6 +150,9 @@ Photos, links, product and brand searches, labels and menus share one fallback p
 - `GET /v1/location/approximate` — Approximate location from the hosting proxy's headers, or Barcelona. The visitor's IP is never sent to a third party.
 - `GET /v1/restaurants/curated` — Featured curated restaurants sorted by user distance.
 - `GET /v1/restaurants/search` — Search restaurants by name, keywords, radius, and coordinates.
+- `GET /v1/restaurants/curated/changes` — Curated restaurants that people have corrected or closed, to update the copy bundled in the web app.
+- `POST /v1/restaurants/:id/edit` — Correct or close a restaurant for everyone (account needed).
+- `POST /v1/restaurants/custom` — Add a restaurant for everyone (account and a street address needed).
 - `POST /v1/restaurants/resolve` — Resolve place identity and verified official website via AI search grounding.
 
 ### Menus & OCR
@@ -157,7 +160,7 @@ Photos, links, product and brand searches, labels and menus share one fallback p
 - `POST /v1/menus/analyses` — Start AI extraction of uploaded PDF or image menu files.
 - `GET /v1/menus/analyses/:id` — Poll extraction progress and retrieve structured draft.
 - `PATCH /v1/menus/analyses/:id` — Edit dish details, names, prices, or dietary verdicts.
-- `POST /v1/menus/:id/dishes/:dishId/feedback` — Submit community dish correction with bilingual polishing.
+- `POST /v1/menus/:id/dishes/:dishId/feedback` — Correct a dish, with bilingual polishing: for everyone with `restaurantId` and an account, otherwise only in that copy of the menu.
 - `POST /v1/menus/:id/notes` — Save restaurant community notes (`communityNotes`, `communityNotesCa`).
 - `POST /v1/menus/:id/publish` — Publish menu with a public slug.
 - `GET /v1/public/menus/:slug` — Read published menu without requiring edit tokens.
@@ -227,9 +230,10 @@ When evaluating product packages, barcode registries, and restaurant menus, sour
 ---
 
 ### Security rules
-- **Changing what others see needs an account**: corrections and notes on a published menu, uploaded menus that enter the shared cache, product evidence and closure reports. Anonymous visitors work on their own draft.
+- **Changing what others see needs an account**: corrections and notes on a published menu, uploaded menus that enter the shared cache, product evidence, corrections to restaurants and dishes, closures and added restaurants. Anonymous visitors work on their own draft.
 - **Anonymous menu reading is shared only from the server's own data**: the website crawled must be the one the API already knows for that restaurant (`known-restaurants.ts`), never just what the request says.
-- **One account is not enough** to close a place (two are needed) or to make a product verdict more permissive.
+- **Corrections are rows, never overwrites** (`community-edits.ts`): any account can make them alone, up to 20 a day, and one change or all of an account's can be undone ([`backup.md`](./backup.md)). They are laid over the provider's data when the API answers. A website given by a person is never "known", and a place that people call vegan does not make the menu analyser treat every dish as vegan.
+- **One account cannot make a product verdict more permissive.**
 - **Text from outside is never HTML**: restaurant names come from OpenStreetMap. The production web build also carries a Content Security Policy (`vite.config.ts`).
 - **Downloaded HTML** is parsed with linear-time helpers (`html-scan.ts`) and capped while it downloads.
 - **Rate limits** count the address set by the edge (`client-ip.ts`), never `X-Forwarded-For`. If the API leaves Render, change it there.
