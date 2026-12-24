@@ -308,7 +308,7 @@ export function LogVisitModal({
                     onChange={(e) => setHasDate(e.target.checked)}
                   />
                   <span>
-                    <Calendar size={14} aria-hidden="true" style={{ verticalAlign: "middle", marginRight: 4 }} />
+                    <Calendar size={14} aria-hidden="true" />
                     {tx("Include visit date (defaults to today)")}
                   </span>
                 </label>
