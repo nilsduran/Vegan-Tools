@@ -81,6 +81,16 @@ it("lists taken and free issues, and the files another branch also touches", asy
   expect(out).toMatch(/també toca una altra branca:\n {2}- fix\/47-agafada: mapa\.ts/);
 }, 60_000);
 
+it("warns when more than four tasks are open: branches with work, and taken issues without one", async () => {
+  const branch = (name: string) => git("branch", name, git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", name).trim());
+  ["fix/a", "fix/b", "fix/c", "dependabot/npm/d"].forEach(branch);
+  expect((await feina(repo)).out).not.toContain("feines obertes");
+  branch("fix/47-agafada");
+  expect((await feina(repo)).out).not.toContain("feines obertes");
+  branch("fix/e");
+  expect((await feina(repo)).out).toContain("Hi ha 5 feines obertes, i el màxim recomanat és 4");
+}, 60_000);
+
 it("brings a clean main up to date, and says what to read again", async () => {
   const other = worktree("b");
   writeFileSync(join(other, "AGENTS.md"), "new rules");
