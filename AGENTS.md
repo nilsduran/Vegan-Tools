@@ -74,6 +74,7 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
      - qualsevol altra cosa que aquest document digui que s'ha de parlar amb ell.
    - **Commits** atòmics, amb missatges clars en català o anglès que només descriuen el canvi. Ni els commits ni les PR porten cap línia d'atribució (ni `Co-Authored-By`, ni «Generated with…» ni el nom d'un model d'IA).
    - **Neteja**: si abandones la feina, o la PR fusionada no tanca la issue, allibera-la (`npm run feina -- deixa`). Un cop fusionada, esborra la branca local i el worktree. La branca remota s'esborra sola. Que una branca no tingui commits propis no vol dir que sobri: abans d'esborrar-ne una que no has creat tu, mira si el seu worktree té canvis sense desar o és en una altra branca, i si algun xat hi treballa o hi té feina pendent.
+   - **Arxivar xats**: recomana a en Nils arxivar el xat, sense esperar que ho pregunti, quan la seva feina s'ha acabat o s'ha abandonat. Comprova-ho abans: cap PR oberta, cap canvi sense desar ni commit fora de `main`, cap programa en marxa i cap pregunta per respondre. Si queda una cosa pendent que només és al xat, primer proposa on escriure-la (una issue o la PR). Digues-ho un sol cop, al final de la resposta; l'arxiva ell, o tu si diu que sí.
 
 2. **Cicle de Verificació, Recursos i Piràmide de Tests**:
    - **Comandes selectives per no malgastar recursos (temps/CPU)**:
