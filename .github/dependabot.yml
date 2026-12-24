@@ -1,6 +1,6 @@
 # One grouped PR a month per ecosystem. Major versions are left out of the npm group
 # and come as separate PRs, so a breaking change does not block the rest.
-# Security alerts are a separate switch: GitHub > Settings > Advanced Security.
+# Security fixes do not wait for the month: they come as soon as there is one, all in the same PR.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -10,7 +10,11 @@ updates:
     open-pull-requests-limit: 5
     groups:
       npm-minor-and-patch:
+        applies-to: version-updates
         update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: /
