@@ -15,12 +15,14 @@ interface YourVisitsProps {
   /** The published review: the only thing to show when its visit is not known. */
   review?: RestaurantReview;
   onClose: () => void;
+  /** Without a visit, the review alone. */
   onEdit: (visit?: RestaurantVisitLog) => void;
+  onLogAnother: () => void;
   onDelete: (visit: RestaurantVisitLog) => void;
   onDeleteReview: () => void;
 }
 
-export function YourVisits({ placeName, visits, review, onClose, onEdit, onDelete, onDeleteReview }: YourVisitsProps) {
+export function YourVisits({ placeName, visits, review, onClose, onEdit, onLogAnother, onDelete, onDeleteReview }: YourVisitsProps) {
   const language = useLanguage();
   const dialogRef = useDialog(true, onClose);
 
@@ -74,7 +76,7 @@ export function YourVisits({ placeName, visits, review, onClose, onEdit, onDelet
             )}
           </div>
           <div className="sheet-actions">
-            <button type="button" className="primary-button" onClick={() => onEdit()}>{tx("Log another visit")}</button>
+            <button type="button" className="primary-button" onClick={onLogAnother}>{tx("Log another visit")}</button>
           </div>
         </div>
       </div>

@@ -209,6 +209,43 @@ describe("RestaurantReviews Component", () => {
       expect(saved[0]).toMatchObject({ id: last.id, visitDate: "2026-12-01", notes: "Molt bo!", dishesTried: ["Hummus"] });
     });
 
+    it("does not publish an old visit over the review of the last one, nor copy its text", async () => {
+      const send = vi.spyOn(diary, "sendVisit").mockResolvedValue(true);
+      saveVisitLog({ ...visit, visitDate: "2026-01-02", rating: 2 });
+      saveVisitLog({ ...visit, visitDate: "2026-12-01", rating: 3, notes: "Molt bo" });
+      await open([mine]);
+      await openVisits();
+      fireEvent.click(screen.getAllByRole("button", { name: "Edita" })[1]!);
+      expect(screen.getByLabelText<HTMLInputElement>("Data de la visita").value).toBe("2026-01-02");
+      expect(dialogNotes()).toBe("");
+      fireEvent.change(screen.getByLabelText("Notes i ressenya"), { target: { value: "Fluix" } });
+      fireEvent.click(screen.getByRole("button", { name: /Desa la visita/ }));
+      expect(send.mock.lastCall![0]).toMatchObject({ visitDate: "2026-01-02", notes: "Fluix", unpublishedReview: undefined });
+    });
+
+    it("shows the last visit also when it has no date", async () => {
+      saveVisitLog({ ...visit, visitDate: "2020-12-10", rating: 3 });
+      saveVisitLog({ ...visit, rating: 5 });
+      await open([]);
+      expect(screen.getByRole("button", { name: /Les teves visites: 5,0/ })).toBeDefined();
+    });
+
+    it("does not make up a day to correct a review without a visit", async () => {
+      await open([mine]);
+      await edit();
+      expect(screen.getByLabelText<HTMLInputElement>("Data de la visita").value).toBe("");
+    });
+
+    it("does not replace the visit of the same day with another one", async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      saveVisitLog({ ...visit, visitDate: today, rating: 3, notes: "Dinar" });
+      await open([mine]);
+      await logAnother();
+      fireEvent.click(screen.getByRole("button", { name: /Desa la visita/ }));
+      expect(screen.getByRole("alert").textContent).toContain("Ja tens una visita aquest dia");
+      expect(diary.getDiaryLogs("user-1")).toMatchObject([{ notes: "Dinar" }]);
+    });
+
     it("finds the last visit when it was logged on another device", async () => {
       vi.spyOn(api, "fetchUserVisits").mockResolvedValue([
         { ...visit, id: crypto.randomUUID(), visitDate: "2026-12-20", rating: 4, notes: "Des del mòbil", dishesTried: [], createdAt: "2026-12-20T10:00:00Z", updatedAt: "2026-12-20T10:00:00Z" },

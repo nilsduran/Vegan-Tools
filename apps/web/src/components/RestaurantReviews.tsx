@@ -10,7 +10,7 @@ import { deleteRestaurantReview, getRestaurantReviews } from "../api";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
 import { formatDay, formatShortDate } from "../utils/date";
-import { deleteVisitLog, syncUserDiaryFromCloud, useDiaryLogs, type RestaurantVisitLog } from "../utils/diary";
+import { deleteVisitLog, getLogsForRestaurant, syncUserDiaryFromCloud, useDiaryLogs, type RestaurantVisitLog } from "../utils/diary";
 import { formatRating } from "../utils/rating";
 import { useSavedPlace } from "../utils/savedPlace";
 import { AuthDialog } from "./AuthDialog";
@@ -32,7 +32,7 @@ interface RestaurantReviewsProps {
 /** What people say they are. The colour of their initial is the one of the same diet on the map. */
 const LIFESTYLE_LABELS: Record<string, string> = { vegan: "Vegan", vegetarian: "Vegetarian", "non-veg": "Non-veg", non_veg: "Non-veg" };
 
-/** What opening one's visits waits for the visits of other devices when this one has none. */
+/** What opening one's visits waits for what was written on other devices. */
 const DIARY_WAIT_MS = 2_000;
 
 /**
@@ -58,11 +58,16 @@ function PlaceReviews({ restaurant, menuDishes, onRating }: RestaurantReviewsPro
   const [pendingAction, setPendingAction] = useState<"visit" | "liked" | "wantToGo">();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editedVisit, setEditedVisit] = useState<RestaurantVisitLog>();
+  /** To correct a review whose visit is not known, without making up a day for it. */
+  const [isUndated, setIsUndated] = useState(false);
+  const [hasJustSignedIn, setHasJustSignedIn] = useState(false);
   const [isVisitsOpen, setIsVisitsOpen] = useState(false);
   const [isFindingVisits, setIsFindingVisits] = useState(false);
   const saved = useSavedPlace(restaurant.id, Boolean(user));
-  // Those of this device. The ones of other devices arrive when the person opens their visits.
-  const visits = useDiaryLogs(user?.id).filter((log) => log.restaurantId === restaurant.id);
+  // The last one first. One without a date counts from the day it was written.
+  const visits = useDiaryLogs(user?.id, token)
+    .filter((log) => log.restaurantId === restaurant.id)
+    .sort((a, b) => (b.visitDate ?? b.createdAt).localeCompare(a.visitDate ?? a.createdAt));
 
   const fetchReviews = async () => {
     try {
@@ -91,22 +96,35 @@ function PlaceReviews({ restaurant, menuDishes, onRating }: RestaurantReviewsPro
   const myRating = visits[0]?.rating ?? myReview?.leavesScore;
   const myDay = visits[0]?.visitDate ?? (visits.length === 0 ? myReview?.createdAt : undefined);
 
-  const openForm = (visit?: RestaurantVisitLog) => {
+  const isEditingLast = editedVisit !== undefined && editedVisit.id === visits[0]?.id;
+
+  const openForm = (visit?: RestaurantVisitLog, undated = false) => {
     setIsVisitsOpen(false);
     setEditedVisit(visit);
+    setIsUndated(undated);
     setIsFormOpen(true);
   };
 
+  /** First what was written on other devices, so that no correction starts from an old copy. */
   const openVisits = async () => {
-    if (!user) return;
-    const synced = syncUserDiaryFromCloud(user.id, token);
-    if (visits.length === 0) {
-      setIsFindingVisits(true);
-      await Promise.race([synced, new Promise((resolve) => setTimeout(resolve, DIARY_WAIT_MS))]);
-      setIsFindingVisits(false);
-    }
-    setIsVisitsOpen(true);
+    if (!user || isFindingVisits) return;
+    const hadUnsentReview = Boolean(unsentReview);
+    setIsFindingVisits(true);
+    await Promise.race([
+      syncUserDiaryFromCloud(user.id, token),
+      new Promise((resolve) => setTimeout(resolve, DIARY_WAIT_MS)),
+    ]);
+    setIsFindingVisits(false);
+    if (hadUnsentReview) void fetchReviews();
+    if (myReview || getLogsForRestaurant(restaurant.id, user.id).length > 0) setIsVisitsOpen(true);
+    else openForm();
   };
+
+  useEffect(() => {
+    if (!hasJustSignedIn || !user || !token) return;
+    setHasJustSignedIn(false);
+    void openVisits();
+  }, [hasJustSignedIn, user, token]);
 
   const run = (action: "visit" | "liked" | "wantToGo") => {
     if (!user || (action === "visit" && !token)) setPendingAction(action);
@@ -153,7 +171,7 @@ function PlaceReviews({ restaurant, menuDishes, onRating }: RestaurantReviewsPro
               : undefined
           }
           onClick={() => run("visit")}
-          disabled={isFindingVisits}
+          aria-busy={isFindingVisits}
         >
           {isFindingVisits ? (
             <LoaderCircle size={25} className="spin" aria-hidden="true" />
@@ -197,8 +215,10 @@ function PlaceReviews({ restaurant, menuDishes, onRating }: RestaurantReviewsPro
           <p className="reviews-empty" role="status">
             <LoaderCircle className="spin" aria-hidden="true" /> {tx("Loading reviews…")}
           </p>
-        ) : reviews.length === 0 ? (
-          <p className="reviews-empty">{tx("This place has no community reviews yet.")}</p>
+        ) : otherReviews.length === 0 ? (
+          <p className="reviews-empty">
+            {myReview ? tx("Nobody else has reviewed it yet.") : tx("This place has no community reviews yet.")}
+          </p>
         ) : (
           <ul>
             {otherReviews.map((rev) => {
@@ -236,7 +256,8 @@ function PlaceReviews({ restaurant, menuDishes, onRating }: RestaurantReviewsPro
           visits={visits}
           review={myReview}
           onClose={() => setIsVisitsOpen(false)}
-          onEdit={openForm}
+          onEdit={(visit) => openForm(visit, !visit)}
+          onLogAnother={() => openForm()}
           onDelete={(visit) => {
             if (!confirm(tx("Are you sure you want to delete this visit?"))) return;
             deleteVisitLog(visit.id, user.id, token || undefined);
@@ -250,8 +271,11 @@ function PlaceReviews({ restaurant, menuDishes, onRating }: RestaurantReviewsPro
         <LogVisitModal
           restaurant={restaurant}
           initialLog={editedVisit}
-          initialRating={currentReview?.leavesScore}
-          initialNotes={currentReview?.comment}
+          // What the review says now, for a new one not to erase it. An old visit keeps its own.
+          initialRating={editedVisit ? undefined : currentReview?.leavesScore}
+          initialNotes={!editedVisit || isEditingLast ? currentReview?.comment : undefined}
+          isUndated={isUndated}
+          isPublished={!editedVisit || isEditingLast}
           menuDishes={menuDishes}
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}
@@ -269,7 +293,7 @@ function PlaceReviews({ restaurant, menuDishes, onRating }: RestaurantReviewsPro
           subtitle={pendingAction === "visit" ? undefined : tx("Keep your places in lists and find them again.")}
           onClose={() => setPendingAction(undefined)}
           onSuccess={() => {
-            if (pendingAction === "visit") openForm();
+            if (pendingAction === "visit") setHasJustSignedIn(true);
             else saved.add(pendingAction);
             setPendingAction(undefined);
           }}

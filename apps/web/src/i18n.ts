@@ -439,13 +439,11 @@ export const caPhrases = {
   "Thank you for rating this recipe!": "Gràcies per puntuar aquesta recepta!",
   "Comment or tips about the menu (optional)":
     "Comentari o consells sobre la carta (opcional)",
-  "Delete": "Eliminar",
   "Publish": "Publicar",
   "Update": "Actualitzar",
   "Loading reviews…": "Carregant valoracions…",
   "This place has no community reviews yet.":
     "Aquest restaurant encara no té valoracions comunitàries.",
-  "You": "Tu",
   "Are you sure you want to delete your review?":
     "Segur que vols eliminar la teva valoració?",
   "Thank you! Your review has been published.":
@@ -582,6 +580,8 @@ export const caPhrases = {
   "My Visit Diary": "El meu diari de visites",
   "Log a visit": "Apunta una visita",
   "Your review": "La teva ressenya",
+  "You already have a visit on this day. Edit it, or choose another day.": "Ja tens una visita aquest dia. Edita-la o tria un altre dia.",
+  "Nobody else has reviewed it yet.": "Encara no l'ha valorat ningú més.",
   "Choose the leaves to save the visit.": "Tria les fulles per desar la visita.",
   "Delete my public review": "Elimina la meva ressenya pública",
   "Log another visit": "Apunta una altra visita",

@@ -8,7 +8,7 @@
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
-import { deleteVisitLog, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
+import { deleteVisitLog, getLogsForRestaurant, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
 import { useLifestyle } from "../lifestyle";
@@ -39,6 +39,10 @@ interface LogVisitModalProps {
   /** What a new entry starts with. If it comes later, it only fills what is still blank. */
   initialRating?: number;
   initialNotes?: string;
+  /** Without a date: to correct a review whose visit is not known. */
+  isUndated?: boolean;
+  /** An old visit does not replace the review, which is about the last one. */
+  isPublished?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onSaved?: (log: RestaurantVisitLog) => void;
@@ -51,6 +55,8 @@ export function LogVisitModal({
   initialLog,
   initialRating = 0,
   initialNotes = "",
+  isUndated = false,
+  isPublished = true,
   isOpen,
   onClose,
   onSaved,
@@ -63,7 +69,7 @@ export function LogVisitModal({
   const todayStr = new Date().toISOString().slice(0, 10);
 
   /** Empty when the person does not remember the day. */
-  const [visitDate, setVisitDate] = useState<string>(initialLog ? initialLog.visitDate ?? "" : todayStr);
+  const [visitDate, setVisitDate] = useState<string>(initialLog ? initialLog.visitDate ?? "" : isUndated ? "" : todayStr);
   const [rating, setRating] = useState<number>(initialLog?.rating || initialRating);
   const [notes, setNotes] = useState<string>(initialLog ? initialLog.notes || "" : initialNotes);
   const [dishesList, setDishesList] = useState<string[]>(initialLog?.dishesTried || []);
@@ -83,7 +89,7 @@ export function LogVisitModal({
       setDishesList(initialLog.dishesTried || []);
       setSelectedTags(initialLog.tags || []);
     } else {
-      setVisitDate(todayStr);
+      setVisitDate(isUndated ? "" : todayStr);
       setRating(initialRating);
       setNotes(initialNotes);
       setDishesList([]);
@@ -146,9 +152,16 @@ export function LogVisitModal({
     const comment = notes.trim();
     const fitsReview = comment.length <= MAX_REVIEW_LENGTH;
     // In an old entry with long notes, never published, the rest can still be changed.
-    const isNewReview = comment !== initialLog?.notes || rating !== initialLog?.rating;
-    if (!fitsReview && isNewReview) {
+    const isNewReview = comment !== (initialLog?.notes ?? "") || rating !== initialLog?.rating;
+    const hasNewTags = selectedTags.join() !== (initialLog?.tags ?? []).join();
+    if (isPublished && !fitsReview && isNewReview) {
       setValidationError(tx("A review can have up to 500 characters. Shorten the notes to publish it."));
+      return;
+    }
+
+    // There is one entry per day: another one would replace it.
+    if (!initialLog && visitDate && getLogsForRestaurant(restaurant.id, user.id).some((log) => log.visitDate === visitDate)) {
+      setValidationError(tx("You already have a visit on this day. Edit it, or choose another day."));
       return;
     }
 
@@ -164,12 +177,11 @@ export function LogVisitModal({
         cuisine: restaurant.cuisine,
         visitDate: visitDate || undefined,
         rating,
-        // Left blank in a new entry: if there is already one from that day, it keeps its own.
-        notes: comment || initialLog || initialNotes ? comment : undefined,
-        dishesTried: initialLog || dishesList.length > 0 ? dishesList : undefined,
-        tags: initialLog || selectedTags.length > 0 ? selectedTags : undefined,
+        notes: comment,
+        dishesTried: dishesList,
+        tags: selectedTags,
         review:
-          fitsReview
+          isPublished && fitsReview && (isNewReview || hasNewTags)
             ? {
                 leavesScore: rating,
                 comment,
