@@ -28,6 +28,19 @@ describe("deduplicateRestaurants", () => {
     expect(getRestaurantDiet(shown!)).toBeUndefined();
   });
 
+  it("shows places whose name is only in another alphabet", () => {
+    const names = (...list: string[]) => deduplicateRestaurants(list.map((name, i) => place({ id: `node-${i}`, name }))).map(({ name }) => name);
+    expect(names("寿司", "野菜", "Кафе", "مطعم", "🌱", "🍔")).toEqual(["寿司", "野菜", "Кафе", "مطعم", "🌱", "🍔"]);
+    expect(names("茶禅華", "茶禅華")).toEqual(["茶禅華"]);
+    expect(names("ブラウンライス", "ブラウンライス Brown Rice")).toEqual(["ブラウンライス"]);
+    // In Japanese, "が" and "か" are different letters.
+    expect(names("かき", "がき")).toEqual(["かき", "がき"]);
+    // In Thai and Hindi, the vowels are marks on the letters.
+    expect(names("ครัวดี", "ครัวดู", "काली", "कोला")).toEqual(["ครัวดี", "ครัวดู", "काली", "कोला"]);
+    expect(names("☕️", "❤️")).toEqual(["☕️", "❤️"]);
+    expect(names("Bar", " ")).toEqual(["Bar"]);
+  });
+
   it("keeps what each record says of itself", () => {
     const merged = deduplicateRestaurants([vegan, place({})]);
     expect(merged.map(({ name }) => name)).toEqual(["Hummus Vegan"]);

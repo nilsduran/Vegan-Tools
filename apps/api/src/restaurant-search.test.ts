@@ -486,6 +486,22 @@ describe("Searching a dish or a chain from a known location", () => {
     expect(results[0]!.tags).toContain("vegan_options");
   });
 
+  it("finds a restaurant whose name is only in another alphabet", async () => {
+    process.env.GEOAPIFY_API_KEY = "test-key";
+    stubProviders({
+      autocomplete: { features: [] }, photon: { features: [] }, nominatim: [],
+      places: {
+        features: [
+          {
+            properties: { place_id: "sushi", name: "寿司", categories: ["catering", "catering.restaurant"], city: "Barcelona" },
+            geometry: { type: "Point", coordinates: [2.1665, 41.3866] },
+          },
+        ],
+      },
+    });
+    expect((await search("sushi")).map((r) => r.name)).toContain("寿司");
+  });
+
   it("still finds a town far away when the search asks for it", async () => {
     process.env.GEOAPIFY_API_KEY = "test-key";
     stubProviders({ autocomplete: { features: [town("Greater London", -0.13, 51.5, 0.89)] } });
