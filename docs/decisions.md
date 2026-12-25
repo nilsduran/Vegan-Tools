@@ -20,6 +20,9 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **On la maqueta i una decisió anterior no coincideixen, guanya la decisió**: el diàleg de visita no demana fotos, i els plats i les etiquetes continuen plegats. **(deduït)**
 - **Es pot treure la data d'una visita** amb una creu al costat, en lloc de la casella que hi havia. **(deduït)**
 - **Sota les fulles no hi ha cap text** que digui quantes n'has triat ni què volen dir, encara que la maqueta en tingués. **(Nils)**
+
+---
+
 ## 2026-12-25 — Una carta curada només és del local que té el seu `id`
 
 - **Problema**: el web també buscava la carta per trossos del nom, sense mirar on era el local. «Vega», «Verde» o «D'Vegan», en qualsevol ciutat, obrien la carta d'un altre restaurant, amb tots els plats vegans. **(comprovat amb noms del repositori)**
