@@ -113,22 +113,14 @@ export function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: 
   return 6371e3 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export function normalizeNameForDeduplication(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-}
-
-/** Unlike the one above, it keeps other alphabets: "寿司 Bar" and "野菜 Bar" are not the same name. */
-const compactVenueName = (name: string) => normalizeVenueName(name).replaceAll(" ", "");
+/** A name in any alphabet, without accents, spaces or punctuation (unless it has nothing else: "🌱"). */
+const compactVenueName = (name: string) => normalizeVenueName(name).replaceAll(" ", "") || name.trim();
 
 export function deduplicateRestaurants(candidates: RestaurantCandidate[]): RestaurantCandidate[] {
   const result: RestaurantCandidate[] = [];
 
   for (const incoming of candidates) {
-    const incomingNorm = normalizeNameForDeduplication(incoming.name);
+    const incomingNorm = compactVenueName(incoming.name);
     if (!incomingNorm) continue;
 
     let matchedIndex = -1;
@@ -139,7 +131,7 @@ export function deduplicateRestaurants(candidates: RestaurantCandidate[]): Resta
         break;
       }
 
-      const existingNorm = normalizeNameForDeduplication(existing.name);
+      const existingNorm = compactVenueName(existing.name);
       const distMeters = haversineMeters(
         existing.latitude,
         existing.longitude,
@@ -165,7 +157,7 @@ export function deduplicateRestaurants(candidates: RestaurantCandidate[]): Resta
       const prefersIncoming = incoming.provider === "curated" && existing.provider !== "curated";
       // "Hummus" next to "Hummus Vegan" may be another place: only one is shown, but it does not
       // take the other's diet, website or hours.
-      if (existing.id !== incoming.id && compactVenueName(existing.name) !== compactVenueName(incoming.name)) {
+      if (existing.id !== incoming.id && compactVenueName(existing.name) !== incomingNorm) {
         if (prefersIncoming) result[matchedIndex] = { ...incoming };
         continue;
       }
