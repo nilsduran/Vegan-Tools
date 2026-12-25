@@ -9,11 +9,12 @@ export const CURATED_RESTAURANTS: RestaurantCandidate[] = FEATURED_RESTAURANTS;
 export function normalizeVenueName(name: string): string {
   return name
     .normalize("NFD")
-    // Not every diacritic: in Japanese, "が" and "か" are different letters.
-    .replace(/[\u0300-\u036f·]/g, "")
+    // Not every diacritic: in Japanese, "が" and "か" are different letters, and in Thai or Hindi
+    // the vowels are marks. The last range only says how to draw an emoji.
+    .replace(/[\u0300-\u036f·\ufe00-\ufe0f]/g, "")
     .normalize("NFC")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
     .trim();
 }
 

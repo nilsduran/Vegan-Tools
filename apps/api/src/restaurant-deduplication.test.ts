@@ -35,6 +35,9 @@ describe("deduplicateRestaurants", () => {
     expect(names("ブラウンライス", "ブラウンライス Brown Rice")).toEqual(["ブラウンライス"]);
     // In Japanese, "が" and "か" are different letters.
     expect(names("かき", "がき")).toEqual(["かき", "がき"]);
+    // In Thai and Hindi, the vowels are marks on the letters.
+    expect(names("ครัวดี", "ครัวดู", "काली", "कोला")).toEqual(["ครัวดี", "ครัวดู", "काली", "कोला"]);
+    expect(names("☕️", "❤️")).toEqual(["☕️", "❤️"]);
     expect(names("Bar", " ")).toEqual(["Bar"]);
   });
 

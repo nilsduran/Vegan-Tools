@@ -113,7 +113,7 @@ export function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: 
   return 6371e3 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-/** A name in any alphabet, without accents, spaces or punctuation (unless it has nothing else: "🌱"). */
+/** A name in any alphabet, without Latin accents, spaces or punctuation (unless it has nothing else: "🌱"). */
 const compactVenueName = (name: string) => normalizeVenueName(name).replaceAll(" ", "") || name.trim();
 
 export function deduplicateRestaurants(candidates: RestaurantCandidate[]): RestaurantCandidate[] {
