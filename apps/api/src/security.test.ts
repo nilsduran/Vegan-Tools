@@ -9,7 +9,7 @@ import { MemoryRepository } from "./store.js";
 
 /** "Bearer ana" is the account "ana"; any other token is nobody. */
 const verifyToken: TokenVerifier = async (token) =>
-  token === "ana" || token === "biel" ? { id: token, name: token } : undefined;
+  token === "ana" || token === "biel" ? { id: token, name: token, username: token } : undefined;
 const ana = { authorization: "Bearer ana" };
 const biel = { authorization: "Bearer biel" };
 

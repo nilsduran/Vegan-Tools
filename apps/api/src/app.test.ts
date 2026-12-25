@@ -1060,8 +1060,8 @@ describe("API", () => {
     const fakeToken = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(
       JSON.stringify({
         sub: "user-uuid-1",
-        email: "nils@example.com",
-        user_metadata: { full_name: "Nils D." },
+        email: "carla@example.com",
+        user_metadata: { full_name: "Carla Puig Serra" },
       }),
     ).toString("base64url")}.fake_sig`;
 
@@ -1087,6 +1087,7 @@ describe("API", () => {
       payload: {
         leavesScore: 5,
         comment: "Tot 100% vegà i deliciós!",
+        userName: "Una altra persona",
       },
     });
     expect(validPost.statusCode).toBe(200);
@@ -1094,7 +1095,8 @@ describe("API", () => {
     expect(postPayload.review).toMatchObject({
       restaurantId,
       userId: "user-uuid-1",
-      userName: "Nils D.",
+      // Its own handle: not the name in the request, and not the full name either.
+      userName: "carla",
       leavesScore: 5,
       comment: "Tot 100% vegà i deliciós!",
     });

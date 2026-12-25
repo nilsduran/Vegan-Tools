@@ -45,6 +45,30 @@ export function isUsernameReserved(username: string, allowedEmail?: string): boo
   return false;
 }
 
+/** Disallows any handle combining 'vegan' and 'tool' regardless of casing, punctuation or symbols. */
+function looksOfficial(username: string): boolean {
+  const simplified = username.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return simplified.includes("vegan") && simplified.includes("tool");
+}
+
+/**
+ * The public handle of an account. Its owner can edit `user_metadata` freely, so the reserved
+ * names are checked here again. Never the full name: Google sends it and it is not public.
+ */
+export function accountUsername(account: {
+  id: string;
+  email?: string;
+  user_metadata?: Record<string, unknown> | null;
+}): string {
+  const metadata = account.user_metadata ?? {};
+  const handle = [metadata.username, metadata.user_name, account.email?.split("@")[0]]
+    .map((value) => (typeof value === "string" ? normalizeUsername(value) : ""))
+    .find(Boolean);
+  return handle && !looksOfficial(handle) && !isUsernameReserved(handle, account.email)
+    ? handle
+    : `vegi_${account.id.slice(0, 5)}`;
+}
+
 export function validateUsername(
   raw: string,
   options?: { email?: string }
@@ -57,10 +81,8 @@ export function validateUsername(
     return { valid: false, error: "Username must be at most 25 characters." };
   }
 
-  // Prevent impersonation of the official project:
-  // Disallow any username combining 'vegan' and 'tool' (or 'tools') regardless of casing, punctuation or symbols.
-  const simplified = clean.toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (simplified.includes("vegan") && (simplified.includes("tool") || simplified.includes("tools"))) {
+  // Prevent impersonation of the official project.
+  if (looksOfficial(clean)) {
     return {
       valid: false,
       error: "Usernames cannot combine 'vegan' and 'tool' to avoid confusion with official accounts.",
