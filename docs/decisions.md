@@ -10,6 +10,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-25 — La base de dades només respon a l'API, i les ressenyes les signa el compte
+
+- **Clau pública de Supabase**: només serveix per iniciar sessió i per llegir les quatre taules de `supabase-keepalive.yml`. El web no en feia servir res més. La migració `202612250001_public_key_access.sql` tanca la resta, també les taules que es creïn més endavant. Es va descartar repetir els límits de l'API en polítiques de files: serien dues llistes de regles per mantenir. **(deduït)**
+- **Nom d'una ressenya**: és el nom d'usuari del compte, el mateix que mostra el web. No el nom sencer que dona Google, que no és públic. **(deduït)**
+- **Queda obert**: dos comptes poden tenir el mateix nom d'usuari. Fer-los únics vol una taula nova i decidir què passa amb els repetits. **(pendent d'en Nils)**
+
+---
+
 ## 2026-12-25 — Una carta curada només és del local que té el seu `id`
 
 - **Problema**: el web també buscava la carta per trossos del nom, sense mirar on era el local. «Vega», «Verde» o «D'Vegan», en qualsevol ciutat, obrien la carta d'un altre restaurant, amb tots els plats vegans. **(comprovat amb noms del repositori)**
