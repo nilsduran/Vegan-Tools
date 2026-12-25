@@ -489,6 +489,7 @@ describe("Searching a dish or a chain from a known location", () => {
   it("finds a restaurant whose name is only in another alphabet", async () => {
     process.env.GEOAPIFY_API_KEY = "test-key";
     stubProviders({
+      autocomplete: { features: [] }, photon: { features: [] }, nominatim: [],
       places: {
         features: [
           {
