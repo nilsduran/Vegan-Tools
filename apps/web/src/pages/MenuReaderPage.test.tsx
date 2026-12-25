@@ -156,6 +156,26 @@ describe("MenuReaderPage Form UI", () => {
     expect(api.discoverRestaurantMenu).not.toHaveBeenCalled();
   });
 
+  it("does not open the menu of a curated place for another one with a similar name", async () => {
+    const candidate: RestaurantCandidate = {
+      id: "osm-N-78", name: "Vega", address: "Calle Mayor, 1, Madrid", latitude: 40.41, longitude: -3.7,
+      mapUrl: "https://www.openstreetmap.org", provider: "openstreetmap",
+    };
+    vi.mocked(api.searchRestaurants).mockResolvedValue([candidate]);
+    render(
+      <MemoryRouter>
+        <MenuReaderPage />
+      </MemoryRouter>
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: /search for a restaurant/i }), { target: { value: "Vega" } });
+    fireEvent.click(screen.getByRole("button", { name: /search restaurants/i }));
+    expect(await screen.findByText("Vega")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /^(?:menu|carta)$/i }));
+
+    await waitFor(() => expect(api.resolveRestaurant).toHaveBeenCalledWith(candidate));
+    expect(screen.queryByRole("heading", { name: /Pastisseria Artesanal/i })).toBeNull();
+  });
+
   it("labels each result with how vegan it is, and the browser's Back button closes an open menu", async () => {
     const vegan: RestaurantCandidate = {
       id: "featured-hanai-bcn",
