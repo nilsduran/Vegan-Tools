@@ -9,16 +9,13 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 import {
-  Bookmark,
   Car,
   Check,
   Clock,
-  Copy,
   ExternalLink,
   Footprints,
   FolderPlus,
   Globe,
-  Heart,
   Info,
   LoaderCircle,
   MapPin,
@@ -44,7 +41,6 @@ import {
   createCustomList,
   type UserRestaurantList,
 } from "../utils/userLists";
-import { useSavedPlace } from "../utils/savedPlace";
 import { ListSelectModal } from "./ListSelectModal";
 import { EditRestaurantModal } from "./EditRestaurantModal";
 import { AuthDialog } from "./AuthDialog";
@@ -220,7 +216,7 @@ export function RestaurantDetailPane({
   const [transit, setTransit] = useState<TransitEstimate>();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [pendingAuthAction, setPendingAuthAction] = useState<"liked" | "want_to_go" | "lists" | "edit" | null>(null);
+  const [pendingAuthAction, setPendingAuthAction] = useState<"lists" | "edit" | null>(null);
 
   useEffect(() => {
     if (!hasRealGps || !userCoords || !restaurant.latitude || !restaurant.longitude) {
@@ -245,35 +241,14 @@ export function RestaurantDetailPane({
   const [brokenPhoto, setBrokenPhoto] = useState<string>();
   const photo = restaurant.imageUrl !== brokenPhoto ? restaurant.imageUrl : undefined;
   const [loadingMenu, setLoadingMenu] = useState(false);
-  const saved = useSavedPlace(restaurant.id, Boolean(user));
   const [ratingHere, setRatingHere] = useState<{ id: string; value: number }>();
   const rating = (ratingHere?.id === restaurant.id && ratingHere.value) || restaurant.rating;
   const [isListModalOpen, setIsListModalOpen] = useState(false);
-  const [copiedAddress, setCopiedAddress] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
 
   useEffect(() => {
-    setCopiedAddress(false);
     setCopiedShare(false);
   }, [restaurant.id]);
-
-  const handleToggleLiked = () => {
-    if (!user) {
-      setPendingAuthAction("liked");
-      setShowAuthModal(true);
-      return;
-    }
-    saved.toggleLiked();
-  };
-
-  const handleToggleWantToGo = () => {
-    if (!user) {
-      setPendingAuthAction("want_to_go");
-      setShowAuthModal(true);
-      return;
-    }
-    saved.toggleWantToGo();
-  };
 
   const handleOpenLists = () => {
     if (!user) {
@@ -317,18 +292,7 @@ export function RestaurantDetailPane({
     saveCachedRestaurant(restaurant);
   }, [restaurant]);
 
-  const handleCopyAddress = async () => {
-    if (!restaurant.address) return;
-    try {
-      await navigator.clipboard.writeText(shortAddress(restaurant.address));
-      setCopiedAddress(true);
-      setTimeout(() => setCopiedAddress(false), 2000);
-    } catch {
-      // Fallback silently
-    }
-  };
-
-  useAnnouncement(copiedAddress ? tx("Address copied!") : copiedShare ? tx("Copied!") : undefined);
+  useAnnouncement(copiedShare ? tx("Copied!") : undefined);
 
   const directionsUrl = getDirectionsUrl(restaurant);
 
@@ -361,26 +325,6 @@ export function RestaurantDetailPane({
         <div className="detail-tags">
           {diet && <DietTag diet={diet} />}
           <span className="detail-saves">
-            <button
-              type="button"
-              className="icon-button detail-like"
-              onClick={handleToggleLiked}
-              title={tx("Liked")}
-              aria-label={tx("Liked")}
-              aria-pressed={saved.liked}
-            >
-              <Heart size={21} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              onClick={handleToggleWantToGo}
-              title={tx("Want to go")}
-              aria-label={tx("Want to go")}
-              aria-pressed={saved.wantToGo}
-            >
-              <Bookmark size={21} aria-hidden="true" />
-            </button>
             <button type="button" className="icon-button" onClick={handleOpenLists} title={tx("Lists")} aria-label={tx("Lists")}>
               <FolderPlus size={21} aria-hidden="true" />
             </button>
@@ -396,19 +340,18 @@ export function RestaurantDetailPane({
           </span>
         </div>
 
-        {restaurant.address && (
-          <button
-            type="button"
-            className="detail-info-row"
-            aria-label={`${tx("Copy address")}: ${shortAddress(restaurant.address)}`}
-            onClick={() => void handleCopyAddress()}
-            title={tx("Copy address")}
-          >
-            <MapPin size={20} aria-hidden="true" />
-            <span>{shortAddress(restaurant.address)}</span>
-            {copiedAddress ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-          </button>
-        )}
+        <a href={directionsUrl} target="_blank" rel="noreferrer" className="detail-info-row detail-directions" title={tx("Directions")}>
+          <MapPin size={20} aria-hidden="true" />
+          {restaurant.address ? (
+            <span>
+              <span className="sr-only">{tx("Directions")}: </span>
+              {shortAddress(restaurant.address)}
+            </span>
+          ) : (
+            <span>{tx("Directions")}</span>
+          )}
+          <Navigation size={18} aria-hidden="true" />
+        </a>
 
         {restaurant.openingHours && (
           <div className="detail-info-row">
@@ -472,16 +415,6 @@ export function RestaurantDetailPane({
               </span>
             </a>
           )}
-
-          <a
-            href={directionsUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="secondary-button action-btn-map"
-          >
-            <Navigation aria-hidden="true" />
-            <span>{tx("Directions")}</span>
-          </a>
 
           <Link
             to={`/restaurant/${encodeURIComponent(restaurant.id)}`}
@@ -553,11 +486,7 @@ export function RestaurantDetailPane({
           }}
           onSuccess={() => {
             setShowAuthModal(false);
-            if (pendingAuthAction === "liked") {
-              saved.add("liked");
-            } else if (pendingAuthAction === "want_to_go") {
-              saved.add("wantToGo");
-            } else if (pendingAuthAction === "lists") {
+            if (pendingAuthAction === "lists") {
               setIsListModalOpen(true);
             } else if (pendingAuthAction === "edit") {
               setIsEditModalOpen(true);

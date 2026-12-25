@@ -18,8 +18,6 @@ interface LeafRatingProps {
   interactive?: boolean;
   /** Callback on rating selection */
   onChange?: (value: number) => void;
-  /** Enter or space on the leaves, without choosing a rating */
-  onConfirm?: () => void;
   /** Icon size in pixels (defaults to 26 for interactive, 16 for compact) */
   size?: number;
   /** Color when leaf is active (defaults to the green of the app) */
@@ -92,7 +90,6 @@ export function LeafRating({
   max = 5,
   interactive = false,
   onChange,
-  onConfirm,
   size,
   activeColor = "var(--green)",
   emptyColor = interactive ? "var(--green)" : "var(--leaf-empty)",
@@ -131,9 +128,6 @@ export function LeafRating({
     } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
       e.preventDefault();
       onChange(Math.max(0.5, (value || 0) - 0.5));
-    } else if (onConfirm && (e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      onConfirm();
     }
   };
 

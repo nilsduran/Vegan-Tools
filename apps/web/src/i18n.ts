@@ -421,7 +421,6 @@ export const caPhrases = {
   "Rate the vegan experience": "Valora l'experiència vegana",
   "Edit your review": "Edita la teva valoració",
   "As": "Com a",
-  "Leaf rating": "Puntuació de fulles",
   "Leaf": "Fulla",
   "Leaves": "Fulles",
   "Easy": "Fàcil",
@@ -446,8 +445,6 @@ export const caPhrases = {
   "Loading reviews…": "Carregant valoracions…",
   "This place has no community reviews yet.":
     "Aquest restaurant encara no té valoracions comunitàries.",
-  "Be the first person to rate it!":
-    "Sigues la primera persona a valorar-lo!",
   "You": "Tu",
   "Are you sure you want to delete your review?":
     "Segur que vols eliminar la teva valoració?",
@@ -584,13 +581,13 @@ export const caPhrases = {
   "My visit diary": "El meu diari de visites",
   "My Visit Diary": "El meu diari de visites",
   "Log a visit": "Apunta una visita",
-  "Have you been here?": "Hi has estat?",
-  "Tap a leaf to rate it and log your visit.": "Toca una fulla per valorar-lo i apuntar la visita.",
   "Your review": "La teva ressenya",
-  "Edit review": "Edita la ressenya",
+  "Choose the leaves to save the visit.": "Tria les fulles per desar la visita.",
+  "Delete my public review": "Elimina la meva ressenya pública",
+  "Log another visit": "Apunta una altra visita",
+  "Your visits": "Les teves visites",
+  "Been here": "Hi he estat",
   "Reviews": "Ressenyes",
-  "1 rating": "1 valoració",
-  "ratings": "valoracions",
   "Photo": "Foto",
   "Is anything wrong here?": "Hi ha res que no quadri?",
   "Correct the details": "Corregeix la fitxa",
@@ -626,7 +623,6 @@ export const caPhrases = {
   "Log your restaurant visits, save dishes and track your rating history over time.": "Apunta les teves visites a restaurants, desa els plats i segueix l'evolució de les teves valoracions.",
   "Explore restaurants": "Explora restaurants",
   "Delete visit": "Elimina la visita",
-  "Delete entry": "Elimina l'apunt",
   "Restaurant not found": "Restaurant no trobat",
   "The requested dining spot could not be located.": "No s'ha pogut trobar el restaurant sol·licitat.",
   "Loading restaurant details…": "Carregant els detalls del restaurant…",
@@ -911,8 +907,6 @@ export const caPhrases = {
   "Make public": "Fer pública",
   "Public": "Pública",
   "Private": "Privada",
-  "Address copied!": "Adreça copiada!",
-  "Copy address": "Copiar adreça",
   "Open in Google Maps": "Obrir a Google Maps",
   "Open in Apple Maps": "Obrir a Apple Maps",
   "Open in OpenStreetMap": "Obrir a OpenStreetMap",
@@ -1222,7 +1216,6 @@ export const caPhrases = {
   "Cancel and upload menu manually": "Cancel·la i puja la carta manualment",
   "Or enter website or direct link to menu (PDF/web):": "O indica el web o l'enllaç directe a la carta (PDF/web):",
   "This establishment is permanently closed.": "Aquest establiment està tancat permanentment.",
-  "Visit diary": "Diari de visites",
 } as const;
 
 function getInitialLanguage(): Language {

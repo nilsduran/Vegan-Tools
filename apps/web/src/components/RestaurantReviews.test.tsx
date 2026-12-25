@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { RestaurantReviews } from "./RestaurantReviews";
 import { AuthProvider } from "../auth";
 import * as authModule from "../auth";
@@ -49,10 +49,10 @@ describe("RestaurantReviews Component", () => {
     await waitFor(() => {
       expect(screen.getByText(/Aquest restaurant encara no té valoracions/i)).toBeDefined();
     });
-    expect(screen.getByText("Hi has estat?")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Hi he estat" })).toBeDefined();
   });
 
-  it("displays community reviews and leaves score badge", async () => {
+  it("shows each review with its rating", async () => {
     vi.spyOn(api, "getRestaurantReviews").mockResolvedValue({
       reviews: [
         {
@@ -82,11 +82,11 @@ describe("RestaurantReviews Component", () => {
     await waitFor(() => {
       expect(screen.getByText("Clara")).toBeDefined();
       expect(screen.getByText("Menjar increïble i 100% vegetal!")).toBeDefined();
-      expect(screen.getByText("1 valoració")).toBeDefined();
+      expect(screen.getByRole("img", { name: "5,0 de 5 fulles" })).toBeDefined();
     });
   });
 
-  it("asks to sign in when a leaf is tapped while signed out", async () => {
+  it("asks to sign in to log a visit", async () => {
     vi.spyOn(api, "getRestaurantReviews").mockResolvedValue({
       reviews: [],
       stats: {
@@ -102,7 +102,7 @@ describe("RestaurantReviews Component", () => {
       </AuthProvider>
     );
 
-    fireEvent.click(within(await screen.findByRole("slider", { name: "Puntuació de fulles" })).getByTestId("leaf-slot-3"));
+    fireEvent.click(await screen.findByRole("button", { name: "Hi he estat" }));
 
     // Modal should now be open in Catalan
     expect(screen.getByRole("dialog", { name: /Inicia sessió per valorar/i })).toBeDefined();
@@ -123,9 +123,17 @@ describe("RestaurantReviews Component", () => {
     };
     const open = async (reviews: (typeof mine)[]) => {
       vi.spyOn(api, "getRestaurantReviews").mockResolvedValue({ reviews, stats });
-      const { container } = render(<RestaurantReviews restaurant={mockRestaurant} />);
-      if (reviews.length > 0) await screen.findByText("Molt bo");
-      return container;
+      render(<RestaurantReviews restaurant={mockRestaurant} />);
+      if (reviews.length > 0) await screen.findByRole("button", { name: /Les teves visites/ });
+    };
+    const visit = { userId: "user-1", restaurantId: mockRestaurant.id, restaurantName: mockRestaurant.name };
+    const openVisits = async () => {
+      fireEvent.click(await screen.findByRole("button", { name: /Les teves visites/ }));
+      await screen.findByRole("dialog");
+    };
+    const logAnother = async () => {
+      await openVisits();
+      fireEvent.click(screen.getByRole("button", { name: "Apunta una altra visita" }));
     };
     const dialogRating = () => screen.getByRole("slider", { name: "Puntuació" }).getAttribute("aria-valuenow");
     const dialogNotes = () => (screen.getByLabelText("Notes i ressenya") as HTMLTextAreaElement).value;
@@ -146,25 +154,37 @@ describe("RestaurantReviews Component", () => {
       localStorage.clear();
     });
 
-    it("keeps the leaves that were tapped", async () => {
-      const container = await open([]);
-      fireEvent.click(container.querySelector(".reviews-rate [data-testid=leaf-slot-3]")!);
-      expect(dialogRating()).toBe("4");
+    it("does not save a visit until its leaves are chosen", async () => {
+      await open([]);
+      fireEvent.click(screen.getByRole("button", { name: "Hi he estat" }));
+      expect(dialogRating()).toBe("0");
       expect(dialogNotes()).toBe("");
+      fireEvent.click(screen.getByRole("button", { name: /Desa la visita/ }));
+      expect(screen.getByRole("alert").textContent).toBe("Tria les fulles per desar la visita.");
+      expect(diary.getDiaryLogs("user-1")).toHaveLength(0);
+    });
+
+    it("shows the person's own rating once, and not among what others say", async () => {
+      saveVisitLog({ ...visit, visitDate: `${new Date().getFullYear()}-01-15`, rating: 3, notes: "Molt bo" });
+      await open([mine, { ...mine, id: "rev-2", userId: "user-2", userName: "Clara", comment: "Hi tornaré", leavesScore: 4 }]);
+      expect(screen.getByRole("button", { name: /3,0 de 5 fulles.*15 gen/ })).toBeDefined();
+      expect(await screen.findByText("Hi tornaré")).toBeDefined();
+      expect(screen.queryByText("Molt bo")).toBeNull();
+      await openVisits();
+      expect(screen.getByText("Molt bo")).toBeDefined();
     });
 
     it("keeps the text of the review it will replace", async () => {
-      const container = await open([mine]);
-      fireEvent.click(container.querySelector(".reviews-rate [data-testid=leaf-slot-4]")!);
-      expect(dialogRating()).toBe("5");
+      await open([mine]);
+      await logAnother();
+      expect(dialogRating()).toBe("3");
       expect(dialogNotes()).toBe("Molt bo");
     });
 
     const edit = async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Edita la ressenya/ }));
-      await screen.findByRole("dialog");
+      await openVisits();
+      fireEvent.click(screen.getAllByRole("button", { name: "Edita" })[0]!);
     };
-    const visit = { userId: "user-1", restaurantId: mockRestaurant.id, restaurantName: mockRestaurant.name };
 
     it("starts from the review when it is edited and there is no visit", async () => {
       await open([mine]);
@@ -202,21 +222,20 @@ describe("RestaurantReviews Component", () => {
     it("fills in the review if it arrives with the dialog already open", async () => {
       const late = Promise.withResolvers<Awaited<ReturnType<typeof api.getRestaurantReviews>>>();
       vi.spyOn(api, "getRestaurantReviews").mockReturnValue(late.promise);
-      const { container } = render(<RestaurantReviews restaurant={mockRestaurant} />);
-      fireEvent.click(container.querySelector(".reviews-rate [data-testid=leaf-slot-4]")!);
+      render(<RestaurantReviews restaurant={mockRestaurant} />);
+      fireEvent.click(screen.getByRole("button", { name: "Hi he estat" }));
       expect(dialogNotes()).toBe("");
 
       late.resolve({ reviews: [mine], stats });
       await waitFor(() => expect(dialogNotes()).toBe("Molt bo"));
-      expect(dialogRating()).toBe("5");
     });
 
     it("starts from the review that is still waiting to be sent", async () => {
       const review = { leavesScore: 2, comment: "Encara no enviada", userName: "nils" };
       saveVisitLog({ ...visit, rating: 2, review });
-      const container = await open([mine]);
-      fireEvent.click(container.querySelector(".reviews-rate [data-testid=leaf-slot-4]")!);
-      expect(dialogRating()).toBe("5");
+      await open([mine]);
+      await logAnother();
+      expect(dialogRating()).toBe("2");
       expect(dialogNotes()).toBe("Encara no enviada");
     });
 
@@ -224,12 +243,12 @@ describe("RestaurantReviews Component", () => {
       vi.spyOn(api, "getRestaurantReviews").mockImplementation((id) =>
         id === mockRestaurant.id ? Promise.resolve({ reviews: [mine], stats }) : Promise.reject(new Error("offline")),
       );
-      const { container, rerender } = render(<RestaurantReviews restaurant={mockRestaurant} />);
-      await screen.findByText("Molt bo");
+      const { rerender } = render(<RestaurantReviews restaurant={mockRestaurant} />);
+      await screen.findByRole("button", { name: /Les teves visites/ });
 
       rerender(<RestaurantReviews restaurant={{ ...mockRestaurant, id: "rest-test-2", name: "Another" }} />);
-      fireEvent.click(container.querySelector(".reviews-rate [data-testid=leaf-slot-3]")!);
-      expect(dialogRating()).toBe("4");
+      fireEvent.click(screen.getByRole("button", { name: "Hi he estat" }));
+      expect(dialogRating()).toBe("0");
       expect(dialogNotes()).toBe("");
     });
   });
@@ -253,11 +272,10 @@ describe("RestaurantReviews Component", () => {
 
     await waitFor(() => {
       expect(screen.getByText("This place has no community reviews yet.")).toBeDefined();
-      expect(screen.getByText("Have you been here?")).toBeDefined();
     });
 
     // Open modal in English
-    fireEvent.click(within(screen.getByRole("slider", { name: "Leaf rating" })).getByTestId("leaf-slot-3"));
+    fireEvent.click(screen.getByRole("button", { name: "Been here" }));
     expect(screen.getByRole("dialog", { name: "Sign in to rate" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeDefined();
   });
@@ -291,14 +309,15 @@ describe("RestaurantReviews Component", () => {
       },
     };
 
+    const onRating = vi.fn();
     render(
       <AuthProvider>
-        <RestaurantReviews restaurant={rated} />
+        <RestaurantReviews restaurant={rated} onRating={onRating} />
       </AuthProvider>
     );
 
-    // (5 × 4.6 + 3) / 6 = 4.33…, shown with one decimal.
-    await waitFor(() => expect(screen.getByText("4,3")).toBeDefined());
+    // (5 × 4.6 + 3) / 6 = 4.33…
+    await waitFor(() => expect(onRating).toHaveBeenLastCalledWith(expect.closeTo(4.33, 1)));
     expect(screen.getByText(/Valoració provisional/)).toBeDefined();
     expect(screen.getByRole("link", { name: "Barcelona Veg Friendly" })).toBeDefined();
   });

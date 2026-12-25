@@ -1,23 +1,20 @@
 /**
  * @file RestaurantDetailPage.tsx
  * @description Dedicated public page for an individual restaurant (/restaurant/:id).
- * The photo, the details and what can be done there, the reviews, and the visits of the person.
+ * The photo, the details, what the person has to do with the place, and the reviews.
  */
 
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
-  Bookmark,
   Check,
   Clock,
   Globe,
-  Heart,
   Map as MapIcon,
   MapPin,
   Navigation,
   Share2,
-  Trash2,
   Utensils,
 } from "lucide-react";
 import {
@@ -41,19 +38,12 @@ import { getCuisineIcon } from "../utils/cuisine-icon";
 import { getCuisineTags } from "../components/RestaurantDetailPane";
 import { CuisineGlyph } from "../components/CuisineGlyph";
 import { DietTag } from "../components/DietTag";
-import { LeafRating } from "../components/LeafRating";
 import { Rating } from "../components/Rating";
 import { getDirectionsUrl } from "../utils/navigation";
 import { getCachedRestaurant, saveCachedRestaurant } from "../utils/restaurantCache";
-import { useSavedPlace } from "../utils/savedPlace";
-import { PhotoStrip, RestaurantReviews } from "../components/RestaurantReviews";
+import { RestaurantReviews } from "../components/RestaurantReviews";
 import { AuthDialog } from "../components/AuthDialog";
 import { useAuth } from "../auth";
-import {
-  deleteVisitLog,
-  getLogsForRestaurant,
-  useDiaryLogs,
-} from "../utils/diary";
 import { tx, useLanguage } from "../i18n";
 import { formatOpeningHours } from "../utils/openingHours";
 import { useDocumentHead } from "../utils/seo";
@@ -65,20 +55,18 @@ export function RestaurantDetailPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const language = useLanguage();
-  const { user, token } = useAuth();
+  const { user } = useAuth();
 
   const [restaurant, setRestaurant] = useState<RestaurantCandidate | null>(null);
   // The id, not a flag: a late answer must not mark the venue the person moved on to.
   const [closedId, setClosedId] = useState<string>();
   const [loading, setLoading] = useState(true);
-  /** What to do once signed in. */
-  const [pendingAction, setPendingAction] = useState<"edit" | "liked" | "wantToGo">();
+  const [isAskingToSignIn, setIsAskingToSignIn] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [menuDishes, setMenuDishes] = useState<string[]>([]);
   const [copiedShare, setCopiedShare] = useState(false);
   const [ratingHere, setRatingHere] = useState<{ id: string; value: number }>();
   const [brokenPhoto, setBrokenPhoto] = useState<string>();
-  const saved = useSavedPlace(restaurant?.id, Boolean(user));
   useAnnouncement(copiedShare ? tx("Copied!") : undefined);
 
   const cameFromHome = Boolean((location.state as { from?: string } | null)?.from === "home");
@@ -92,11 +80,6 @@ export function RestaurantDetailPage() {
     path: id ? `/restaurant/${id}` : undefined,
     type: "article",
   });
-
-  // Reactive diary logs scoped to user
-  useDiaryLogs(user?.id, token);
-  const visitLogs = id && user ? getLogsForRestaurant(id, user.id) : [];
-  const datedVisitLogs = visitLogs.filter((log) => Boolean(log.visitDate));
 
   useEffect(() => {
     if (!id) return;
@@ -263,13 +246,6 @@ export function RestaurantDetailPage() {
     }
   };
 
-  const runSignedIn = (action: "edit" | "liked" | "wantToGo") => {
-    if (!user) setPendingAction(action);
-    else if (action === "edit") setIsEditModalOpen(true);
-    else if (action === "liked") saved.toggleLiked();
-    else saved.toggleWantToGo();
-  };
-
   const handleBack = () => {
     if (location.key !== "default" || (typeof window !== "undefined" && window.history.length > 1)) {
       navigate(-1);
@@ -277,11 +253,6 @@ export function RestaurantDetailPage() {
       navigate("/");
     }
   };
-
-  const saves = [
-    { action: "liked", label: tx("Liked"), Icon: Heart, isOn: saved.liked },
-    { action: "wantToGo", label: tx("Want to go"), Icon: Bookmark, isOn: saved.wantToGo },
-  ] as const;
 
   return (
     <div className="page restaurant-detail-page">
@@ -295,6 +266,15 @@ export function RestaurantDetailPage() {
           <button type="button" className="place-back" onClick={handleBack} aria-label={tx("Back")} title={tx("Back")}>
             <ArrowLeft size={22} aria-hidden="true" />
           </button>
+          <button
+            type="button"
+            className="place-share"
+            onClick={() => void handleShare()}
+            aria-label={copiedShare ? tx("Copied!") : tx("Share")}
+            title={copiedShare ? tx("Copied!") : tx("Share")}
+          >
+            {copiedShare ? <Check size={20} aria-hidden="true" /> : <Share2 size={20} aria-hidden="true" />}
+          </button>
         </div>
 
         <div className="place-heading">
@@ -304,22 +284,6 @@ export function RestaurantDetailPage() {
             {diet && <DietTag diet={diet} />}
             {cuisines.length > 0 && <p>{cuisines.map((cuisine) => tx(cuisine.label)).join(" · ")}</p>}
           </div>
-          {/* On a wide screen these two are buttons with their name, further down. */}
-          <span className="detail-saves">
-            {saves.map(({ action, label, Icon, isOn }) => (
-              <button
-                key={action}
-                type="button"
-                className={`icon-button ${action === "liked" ? "detail-like" : ""}`}
-                onClick={() => runSignedIn(action)}
-                aria-label={label}
-                title={label}
-                aria-pressed={isOn}
-              >
-                <Icon size={23} aria-hidden="true" />
-              </button>
-            ))}
-          </span>
         </div>
       </header>
 
@@ -329,12 +293,18 @@ export function RestaurantDetailPage() {
 
       <div className="place-columns">
         <section className="place-info">
-          {restaurant.address && (
-            <p className="detail-info-row">
-              <MapPin size={20} aria-hidden="true" />
-              <span>{shortAddress(restaurant.address)}</span>
-            </p>
-          )}
+          <a href={directionsUrl} target="_blank" rel="noreferrer" className="detail-info-row detail-directions" title={tx("Directions")}>
+            <MapPin size={20} aria-hidden="true" />
+            {restaurant.address ? (
+              <span>
+                <span className="sr-only">{tx("Directions")}: </span>
+                {shortAddress(restaurant.address)}
+              </span>
+            ) : (
+              <span>{tx("Directions")}</span>
+            )}
+            <Navigation size={18} aria-hidden="true" />
+          </a>
           {cameFromHome && (
             <p className="detail-info-row">
               <MapIcon size={20} aria-hidden="true" />
@@ -362,10 +332,6 @@ export function RestaurantDetailPage() {
               <Utensils size={20} aria-hidden="true" />
               <span>{tx("Menu")}</span>
             </Link>
-            <a href={directionsUrl} target="_blank" rel="noreferrer" className="secondary-button">
-              <Navigation size={20} aria-hidden="true" />
-              <span>{tx("Directions")}</span>
-            </a>
             {restaurant.websiteUrl && (
               <a href={restaurant.websiteUrl} target="_blank" rel="noreferrer" className="secondary-button">
                 <Globe size={20} aria-hidden="true" />
@@ -378,19 +344,6 @@ export function RestaurantDetailPage() {
                 </span>
               </a>
             )}
-            <button type="button" className="secondary-button" onClick={() => void handleShare()}>
-              {copiedShare ? <Check size={20} aria-hidden="true" /> : <Share2 size={20} aria-hidden="true" />}
-              <span>{copiedShare ? tx("Copied!") : tx("Share")}</span>
-            </button>
-          </div>
-
-          <div className="place-saves">
-            {saves.map(({ action, label, Icon, isOn }) => (
-              <button key={action} type="button" className="secondary-button" onClick={() => runSignedIn(action)} aria-pressed={isOn}>
-                <Icon size={20} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            ))}
           </div>
         </section>
 
@@ -398,53 +351,11 @@ export function RestaurantDetailPage() {
           restaurant={restaurant}
           menuDishes={menuDishes}
           onRating={(value) => setRatingHere({ id: restaurant.id, value })}
-        >
-          {user && datedVisitLogs.length > 0 && (
-            <section>
-              <h2>{tx("Visit diary")}</h2>
-              <ul className="restaurant-visits-list card-list">
-                {datedVisitLogs.map((log) => {
-                  // Midnight here, not in UTC, which is the day before in America.
-                  const date = new Date(`${log.visitDate!.slice(0, 10)}T00:00`);
-                  const locale = language === "ca" ? "ca-ES" : "en-US";
-                  const isThisYear = date.getFullYear() === new Date().getFullYear();
-                  return (
-                    <li key={log.id} className="visit">
-                      <time dateTime={log.visitDate}>
-                        <b>{date.getDate()}</b>
-                        {date.toLocaleDateString(locale, { month: "short" })}
-                        {!isThisYear && <span>{date.getFullYear()}</span>}
-                      </time>
-                      <div>
-                        <LeafRating value={log.rating} size={17} />
-                        {log.dishesTried && log.dishesTried.length > 0 && <p className="visit-dishes">{log.dishesTried.join(", ")}</p>}
-                        {log.notes && <p>{log.notes}</p>}
-                        {log.photos && log.photos.length > 0 && <PhotoStrip photos={log.photos} />}
-                      </div>
-                      <button
-                        type="button"
-                        className="icon-button"
-                        onClick={() => {
-                          if (confirm(tx("Are you sure you want to delete this visit?"))) {
-                            deleteVisitLog(log.id, user.id, token || undefined);
-                          }
-                        }}
-                        title={tx("Delete entry")}
-                        aria-label={tx("Delete entry")}
-                      >
-                        <Trash2 size={18} aria-hidden="true" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-        </RestaurantReviews>
+        />
 
         <p className="place-fix">
           {tx("Is anything wrong here?")}{" "}
-          <button type="button" className="place-link" onClick={() => runSignedIn("edit")}>
+          <button type="button" className="place-link" onClick={() => (user ? setIsEditModalOpen(true) : setIsAskingToSignIn(true))}>
             {tx("Correct the details")}
           </button>
         </p>
@@ -464,20 +375,15 @@ export function RestaurantDetailPage() {
         />
       )}
 
-      {pendingAction && (
+      {isAskingToSignIn && (
         <AuthDialog
           isOpen
-          title={pendingAction === "edit" ? tx("Sign in to edit this place") : tx("Sign in to save this place")}
-          subtitle={
-            pendingAction === "edit"
-              ? tx("Your corrections help the whole community.")
-              : tx("Keep your places in lists and find them again.")
-          }
-          onClose={() => setPendingAction(undefined)}
+          title={tx("Sign in to edit this place")}
+          subtitle={tx("Your corrections help the whole community.")}
+          onClose={() => setIsAskingToSignIn(false)}
           onSuccess={() => {
-            if (pendingAction === "edit") setIsEditModalOpen(true);
-            else saved.add(pendingAction);
-            setPendingAction(undefined);
+            setIsAskingToSignIn(false);
+            setIsEditModalOpen(true);
           }}
         />
       )}

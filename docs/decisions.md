@@ -10,14 +10,19 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
-## 2026-12-24 — El disseny nou a la fitxa, les ressenyes i la visita
+## 2026-12-25 — El disseny nou a la fitxa, les ressenyes i la visita
 
 - **Encàrrec** ([issue 102](https://github.com/nilsduran/Vegan-Tools/issues/102)): portar la distribució de les maquetes a la resta de pantalles, en PR petites. Aquesta és la primera.
-- **Un local ensenya una sola puntuació**: la de la capçalera és la mateixa que surt amb les ressenyes, també al panell del mapa. Abans la capçalera no comptava les valoracions de la gent. **(deduït)** La llista i els marcadors del mapa encara ensenyen la del catàleg, perquè no carreguen les ressenyes de cada local.
-- **Fora el botó «Valora o apunta una visita»**, que la maqueta no té: s'hi entra tocant les fulles. **(deduït)** De passada, qui toca una fulla publica una ressenya; abans, amb el botó, es podia apuntar una visita sense puntuar-la, i el diari hi posava un 4,5 que ningú havia triat.
+- **Res no surt dues vegades a la fitxa ni al panell del mapa.** **(Nils)** La mitjana només és al costat del nom, i ja compta les valoracions de la gent; tocar l'adreça porta a les indicacions, i ja no hi ha cap botó a part (al panell, l'adreça ja no es copia). **(deduït)** La llista i els marcadors del mapa encara ensenyen la del catàleg, perquè no carreguen les ressenyes de cada local.
+- **Tres icones iguals: «Vull anar-hi», «Hi he estat» i «M'agrada».** Quan ja hi has anat, la fulla es converteix en la teva nota amb la data, i en tocar-la s'obren les teves visites. **(Nils, entre deu propostes)** Descartat: la capsa verda amb «Hi has estat?» de la maqueta, que cridava massa i barrejava la mitjana amb la nota d'una persona. **(Nils)**
+- **La teva ressenya no surt entre les dels altres**: és a les teves visites. La fitxa ja no té diari a part. **(deduït)**
+- **Una visita no es desa sense fulles.** La base de dades vol una nota, i abans el diari hi posava un 4,5 que ningú havia triat. Per tant, tota visita publica una ressenya. **(deduït)**
 - **On la maqueta i una decisió anterior no coincideixen, guanya la decisió**: el diàleg de visita no demana fotos, i els plats i les etiquetes continuen plegats. **(deduït)**
 - **Es pot treure la data d'una visita** amb una creu al costat, en lloc de la casella que hi havia. **(deduït)**
 - **Sota les fulles no hi ha cap text** que digui quantes n'has triat ni què volen dir, encara que la maqueta en tingués. **(Nils)**
+
+---
+
 ## 2026-12-24 — Dues vies més de fals «vegà»: la fusió de resultats i els preferits
 
 - **Dos resultats a menys de 35 m amb un nom dins de l'altre es continuen ajuntant**, però si els noms no són el mateix (sense accents, espais ni puntuació) se'n mostra un tal com és, sense agafar res de l'altre: ni la dieta, ni el web, ni l'horari. Abans «Hummus» sortia com a 100 % vegà si al costat hi havia «Hummus Vegan», i en podia ensenyar la carta. No ajuntar-los es va descartar: tornarien els duplicats d'un mateix local escrit diferent en dos proveïdors. Conseqüència: un dels dos no surt, com abans, i si era el que deia que és vegà, es perd l'etiqueta. **(deduït)**

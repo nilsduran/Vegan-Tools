@@ -69,11 +69,11 @@
 /* What can be done with a place, and where and when it is: on the map and on its page. */
 .detail-saves { display: flex; margin: 0 -10px 0 auto; }
 .detail-saves .icon-button { color: var(--green); }
-.detail-saves [aria-pressed="true"] svg { fill: currentColor; }
-.detail-saves .detail-like[aria-pressed="true"] { color: var(--red); }
 .detail-info-row { display: flex; gap: 9px; width: 100%; padding: 4px 0; border: 0; color: inherit; background: none; line-height: 1.35; text-align: left; }
 .detail-info-row > svg { flex: none; margin-top: 1px; color: var(--text-secondary); }
-.detail-info-row > svg:last-child:not(:first-child) { margin: 4px 0 0 auto; }
+.detail-info-row > svg:last-child:not(:first-child) { margin: 2px 0 0 auto; }
+.detail-directions { min-height: 44px; align-items: center; text-decoration: none; }
+.detail-directions > svg:last-child { color: var(--green); }
 .detail-hours-status { display: block; }
 .detail-hours-status.open { color: var(--green); }
 .detail-hours-status.closed { color: var(--red); }

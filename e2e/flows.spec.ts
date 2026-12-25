@@ -98,7 +98,7 @@ test("log a visit in the diary and see it on the profile", async ({ page }) => {
   await page.goto("/restaurant/asante-bcn");
   await expect(page.locator("h1").first()).toContainText("Asante", { timeout: 15_000 });
 
-  await page.getByRole("slider", { name: "Leaf rating" }).getByTestId("leaf-slot-3").click();
+  await page.getByRole("button", { name: "Been here" }).click();
   // Not signed in: the local test login (localhost only) stands in for an account.
   await page.getByRole("button", { name: /Log in as\s*tester_local/ }).click();
 
@@ -121,15 +121,17 @@ test("log a visit in the diary and see it on the profile", async ({ page }) => {
   await expect(page.getByText("Asante").first()).toBeVisible({ timeout: 15_000 });
 });
 
-test("the leaves tapped on the page are kept in the review, also after signing in", async ({ page }) => {
+test("a visit starts empty, with its dishes and tags folded", async ({ page }) => {
   await page.goto("/restaurant/asante-bcn");
-  const leaves = page.getByRole("slider", { name: "Leaf rating" });
-  // The left half of the fourth leaf.
-  await leaves.getByTestId("leaf-slot-3").click({ position: { x: 8, y: 16 } });
+  await page.getByRole("button", { name: "Been here" }).click();
   await page.getByRole("button", { name: /Log in as\s*tester_local/ }).click();
 
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("slider", { name: "Rating" })).toHaveAttribute("aria-valuenow", "3.5");
+  const leaves = dialog.getByRole("slider", { name: "Rating" });
+  await expect(leaves).toHaveAttribute("aria-valuenow", "0");
+  // The left half of the fourth leaf.
+  await leaves.getByTestId("leaf-slot-3").click({ position: { x: 8, y: 16 } });
+  await expect(leaves).toHaveAttribute("aria-valuenow", "3.5");
 
   // Dishes and tags are folded until they are wanted.
   const tag = dialog.getByRole("button", { name: "Italian" });
@@ -159,15 +161,17 @@ test("correcting a review edits its visit, and does not log another one", async 
   });
 
   await page.goto("/restaurant/asante-bcn");
-  await page.getByRole("slider", { name: "Leaf rating" }).getByTestId("leaf-slot-3").click();
+  await page.getByRole("button", { name: "Been here" }).click();
   await page.getByRole("button", { name: /Log in as\s*tester_local/ }).click();
 
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("slider", { name: "Rating" }).getByTestId("leaf-slot-3").click();
   await dialog.getByLabel("Visit date", { exact: true }).fill("2026-01-15");
   await dialog.getByLabel("Notes and review").fill("Grat brunch");
   await dialog.getByRole("button", { name: "Save visit" }).click();
 
-  await page.getByRole("button", { name: "Edit review" }).click();
+  await page.getByRole("button", { name: /Your visits/ }).click();
+  await dialog.getByRole("button", { name: "Edit" }).click();
   await expect(dialog.getByLabel("Visit date", { exact: true })).toHaveValue("2026-01-15");
   // The buttons fit in the dialog, also on a phone.
   const card = (await dialog.locator(".sheet").boundingBox())!;
@@ -177,6 +181,7 @@ test("correcting a review edits its visit, and does not log another one", async 
   await dialog.getByLabel("Notes and review").fill("Great brunch");
   await dialog.getByRole("button", { name: "Save visit" }).click();
   await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: /Your visits/ }).click();
   await expect(page.locator(".restaurant-visits-list > li")).toHaveCount(1);
   await expect(page.locator(".restaurant-visits-list")).toContainText("Great brunch");
   expect(visits.size).toBe(1);

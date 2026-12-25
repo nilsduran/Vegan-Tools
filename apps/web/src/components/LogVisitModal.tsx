@@ -139,12 +139,15 @@ export function LogVisitModal({
     if (!user || status !== "editing") return;
     setValidationError(null);
 
-    // Only a rated visit is published as a review.
+    if (!(rating > 0)) {
+      setValidationError(tx("Choose the leaves to save the visit."));
+      return;
+    }
     const comment = notes.trim();
     const fitsReview = comment.length <= MAX_REVIEW_LENGTH;
     // In an old entry with long notes, never published, the rest can still be changed.
     const isNewReview = comment !== initialLog?.notes || rating !== initialLog?.rating;
-    if (rating > 0 && !fitsReview && isNewReview) {
+    if (!fitsReview && isNewReview) {
       setValidationError(tx("A review can have up to 500 characters. Shorten the notes to publish it."));
       return;
     }
@@ -160,13 +163,13 @@ export function LogVisitModal({
         restaurantImage: restaurant.imageUrl,
         cuisine: restaurant.cuisine,
         visitDate: visitDate || undefined,
-        rating: rating > 0 ? rating : (initialLog?.rating ?? 4.5),
+        rating,
         // Left blank in a new entry: if there is already one from that day, it keeps its own.
         notes: comment || initialLog || initialNotes ? comment : undefined,
         dishesTried: initialLog || dishesList.length > 0 ? dishesList : undefined,
         tags: initialLog || selectedTags.length > 0 ? selectedTags : undefined,
         review:
-          rating > 0 && fitsReview
+          fitsReview
             ? {
                 leavesScore: rating,
                 comment,

@@ -63,6 +63,7 @@ describe("LogVisitModal", () => {
         isOpen={true}
         onClose={vi.fn()}
         menuDishes={["Roots Classic Burger", "Truffle Fries"]}
+        initialRating={4}
       />,
     );
 
@@ -108,6 +109,7 @@ describe("LogVisitModal", () => {
     render(
       <LogVisitModal
         restaurant={sampleRestaurant}
+        initialRating={5}
         isOpen={true}
         onClose={vi.fn()}
       />,
@@ -174,7 +176,7 @@ describe("LogVisitModal", () => {
 
   it("empties the notes when the text it opened with is deleted", () => {
     vi.spyOn(diaryModule, "sendVisit").mockResolvedValue(true);
-    render(<LogVisitModal restaurant={sampleRestaurant} initialNotes="Very good" isOpen onClose={vi.fn()} />);
+    render(<LogVisitModal restaurant={sampleRestaurant} initialNotes="Very good" initialRating={4} isOpen onClose={vi.fn()} />);
     fireEvent.change(screen.getByDisplayValue("Very good"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: /Save visit/i }));
     expect(diaryModule.getDiaryLogs(mockUser.id)[0]!.notes).toBe("");
