@@ -1660,47 +1660,11 @@ export const CURATED_MENUS: Record<string, MenuDraft> = {
 
 };
 
-export function normalizeMenuLookupKey(key: string): string {
-  return key
-    .toLowerCase()
-    .trim()
-    .replace(/^(?:featured-|curated-)/, "")
-    .replace(/[^a-z0-9]/g, "");
-}
-
 /**
- * Finds a curated menu by ID or restaurant name.
- * Robust against prefix variations (e.g. "featured-hanai-bcn", "hanai-bcn", "hanai-vegana-bcn").
+ * The curated menu of a place, by its id, with or without the "featured-" prefix. Never by name: a
+ * place called "Vega" got the menu of "Hanai Vegana", where every dish is vegan.
  */
-export function findCuratedMenu(id?: string, name?: string): MenuDraft | undefined {
-  if (id) {
-    const direct = CURATED_MENUS[id];
-    if (direct) return direct;
-
-    const cleanId = id.replace(/^(?:featured-|curated-)/, "");
-    if (CURATED_MENUS[cleanId]) return CURATED_MENUS[cleanId];
-
-    const normId = normalizeMenuLookupKey(id);
-    for (const [key, menu] of Object.entries(CURATED_MENUS)) {
-      if (normalizeMenuLookupKey(key) === normId) return menu;
-    }
-  }
-
-  if (name) {
-    const normName = normalizeMenuLookupKey(name);
-    for (const [key, menu] of Object.entries(CURATED_MENUS)) {
-      const normKey = normalizeMenuLookupKey(key);
-      const normMenuName = normalizeMenuLookupKey(menu.restaurantName);
-      if (
-        normKey === normName ||
-        normMenuName === normName ||
-        (normName.length >= 4 && (normKey.includes(normName) || normName.includes(normKey))) ||
-        (normName.length >= 4 && (normMenuName.includes(normName) || normName.includes(normMenuName)))
-      ) {
-        return menu;
-      }
-    }
-  }
-
-  return undefined;
+export function findCuratedMenu(id: string): MenuDraft | undefined {
+  const cleanId = id.replace(/^(?:featured-|curated-)/, "");
+  return CURATED_MENUS[id] ?? CURATED_MENUS[cleanId] ?? CURATED_MENUS[`featured-${cleanId}`];
 }

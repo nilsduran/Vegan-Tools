@@ -114,7 +114,7 @@ export function RestaurantMenuPage() {
 
     async function loadMenuFlow() {
       // 1. Check curated menu first (instant 0ms, offline-first)
-      const curated = findCuratedMenu(id, restaurant?.name);
+      const curated = findCuratedMenu(id);
       if (curated) {
         if (!isCancelled) {
           setMenuDraft(curated);

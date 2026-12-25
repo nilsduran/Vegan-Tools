@@ -10,6 +10,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-25 — Una carta curada només és del local que té el seu `id`
+
+- **Problema**: el web també buscava la carta per trossos del nom, sense mirar on era el local. «Vega», «Verde» o «D'Vegan», en qualsevol ciutat, obrien la carta d'un altre restaurant, amb tots els plats vegans. **(comprovat amb noms del repositori)**
+- **Decisió**: només per `id`, com ja feia l'API. Els 15 locals curats que tenen carta la troben així. Es va descartar acceptar també el mateix nom a prop: si el mateix local surt amb l'`id` d'un altre proveïdor, la carta es busca com la de qualsevol altre. **(deduït)**
+
+---
+
 ## 2026-12-24 — Dues vies més de fals «vegà»: la fusió de resultats i els preferits
 
 - **Dos resultats a menys de 35 m amb un nom dins de l'altre es continuen ajuntant**, però si els noms no són el mateix (sense accents, espais ni puntuació) se'n mostra un tal com és, sense agafar res de l'altre: ni la dieta, ni el web, ni l'horari. Abans «Hummus» sortia com a 100 % vegà si al costat hi havia «Hummus Vegan», i en podia ensenyar la carta. No ajuntar-los es va descartar: tornarien els duplicats d'un mateix local escrit diferent en dos proveïdors. Conseqüència: un dels dos no surt, com abans, i si era el que deia que és vegà, es perd l'etiqueta. **(deduït)**

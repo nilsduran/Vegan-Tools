@@ -456,7 +456,7 @@ export const CATEGORY_FILTERS: FilterDefinition[] = [
     icon: null,
     match: (c) => {
       const text = `${c.name} ${c.cuisine || ""} ${(c.tags || []).join(" ")}`.toLowerCase();
-      const curated = findCuratedMenu(c.id, c.name);
+      const curated = findCuratedMenu(c.id);
       const isCuratedCa =
         curated?.originalLanguage === "ca" ||
         (curated?.sections ?? []).some((s) => s.nameCa || s.items.some((i) => i.nameCa));

@@ -3,4 +3,4 @@
  * @description Re-exports curated verified restaurant menus from domain package.
  */
 
-export { CURATED_MENUS, findCuratedMenu, normalizeMenuLookupKey } from "@vegan-tools/domain";
+export { CURATED_MENUS } from "@vegan-tools/domain";
