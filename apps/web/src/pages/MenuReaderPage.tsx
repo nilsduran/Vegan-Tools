@@ -382,7 +382,7 @@ export function MenuReaderPage() {
 
     try {
       // 1. Check curated verified menu first (instant 0ms, offline-first & reliable)
-      const curated = findCuratedMenu(restaurant.id, restaurant.name);
+      const curated = findCuratedMenu(restaurant.id);
       if (curated && curated.sections && curated.sections.length > 0) {
         setLoadedFromCache(true);
         openDraft(curated, restaurant.id);

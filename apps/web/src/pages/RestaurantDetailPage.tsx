@@ -145,7 +145,7 @@ export function RestaurantDetailPage() {
     }
 
     // Load dishes for diary log dish picker
-    const curatedMenu = findCuratedMenu(id, found?.name);
+    const curatedMenu = findCuratedMenu(id);
     if (curatedMenu && curatedMenu.sections && curatedMenu.sections.length > 0) {
       const dishes = curatedMenu.sections.flatMap((s) => s.items.map((item) => item.name));
       if (dishes.length > 0) {
