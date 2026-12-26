@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NOT_A_MENU_ERROR } from "@vegan-tools/domain";
+import { CURATED_MENUS, NOT_A_MENU_ERROR } from "@vegan-tools/domain";
 import { buildApp } from "./app.js";
 import { MemoryRepository } from "./store.js";
 import type { MenuAnalyzer } from "./menu-analyzer.js";
 import type { IngredientExtractor } from "./ingredient-extractor.js";
 import type { MenuDiscoverer } from "./menu-discovery.js";
-import type { RestaurantWebsiteFinder } from "./restaurant-website-finder.js";
+import { isPlausibleOfficialWebsite, type RestaurantWebsiteFinder } from "./restaurant-website-finder.js";
 import { MemoryRestaurantMenuCache } from "./restaurant-menu-cache.js";
 import { usageCounters } from "./usage-counters.js";
+import { CURATED_RESTAURANTS } from "./curated-restaurants.js";
+import { KnownRestaurants } from "./known-restaurants.js";
 
 describe("API", () => {
   afterEach(() => {
@@ -713,16 +715,45 @@ describe("API", () => {
     };
     const app = await buildApp(new MemoryRepository(), analyzer, undefined, discoverer);
     const steakhouse = { id: "osm-N-1", name: "Steakhouse", address: "", latitude: 41.39, longitude: 2.17, provider: "openstreetmap", mapUrl: "https://www.openstreetmap.org/", isVegan: true };
+    // One whose menu is not already curated, so it has to be read from its website.
+    const curated = CURATED_RESTAURANTS.find((venue) => venue.websiteUrl && !CURATED_MENUS[venue.id] && isPlausibleOfficialWebsite(venue.websiteUrl))!;
     for (const payload of [
       { websiteUrl: "https://www.madmadvegan.com" },
       { websiteUrl: "https://example.com/" },
       { websiteUrl: "https://www.madmadvegan.com", restaurant: steakhouse },
+      { websiteUrl: curated.websiteUrl, restaurant: curated },
     ]) {
       const created = await app.inject({ method: "POST", url: "/v1/menus/discover", payload });
       expect(created.statusCode).toBe(202);
       await new Promise((resolve) => setImmediate(resolve));
     }
-    expect(contexts).toEqual([true, undefined, undefined]);
+    expect(contexts).toEqual([true, undefined, undefined, true]);
+    await app.close();
+  });
+
+  it("does not read a menu as all vegan when the search finds a curated venue's website for another place", async () => {
+    const contexts: Array<boolean | undefined> = [];
+    const analyzer: MenuAnalyzer = {
+      async analyze(menu, _uploads, options) {
+        contexts.push(options?.isVegan);
+        return { ...menu, status: "ready", sections: [] };
+      },
+    };
+    const discoverer: MenuDiscoverer = {
+      async discover(websiteUrl) {
+        return { sourceUrl: websiteUrl, upload: { filename: "menu.txt", mimetype: "text/plain", buffer: Buffer.from("menu") } };
+      },
+    };
+    const madrid = { id: "geoapify-madrid", name: "Mad Mad Vegan", address: "Calle Mayor, 1, Madrid", latitude: 40.41, longitude: -3.7, provider: "geoapify", mapUrl: "https://www.openstreetmap.org/" } as const;
+    // The server has shown this place, without a website; then it learns the one that the search finds.
+    const get = vi.spyOn(KnownRestaurants.prototype, "get").mockReturnValue(madrid);
+    const finder: RestaurantWebsiteFinder = { find: async () => "https://www.madmadvegan.com/" };
+    const app = await buildApp(new MemoryRepository(), analyzer, undefined, discoverer, finder);
+    const created = await app.inject({ method: "POST", url: "/v1/menus/discover", payload: { restaurant: madrid } });
+    expect(created.statusCode).toBe(202);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(contexts).toEqual([undefined]);
+    get.mockRestore();
     await app.close();
   });
 

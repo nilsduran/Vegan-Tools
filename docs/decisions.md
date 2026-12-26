@@ -10,6 +10,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — El web d'un local curat no fa vegà un altre local
+
+- **Problema**: si un local no té web, el servidor en busca un amb Gemini. Si trobava el d'un local curat amb el mateix nom en una altra ciutat, tota aquella carta es llegia com a vegana, sense revisar els plats, i es desava per a tothom. **(comprovat amb una prova; a les 11 cartes recents de producció no n'hi ha cap)**
+- **Decisió**: quan se sap de quin local és la carta, només es dona per vegana si aquell local és el curat, tant en llegir-la com en servir la que hi ha desada. El web només decideix en un enllaç enganxat o un QR, que no diuen de quin local són. Substitueix el que feia `shared-menu.ts` des del 26-12-2026. **(Nils ha acceptat l'arranjament; el detall és deduït)**
+- **Conseqüència**: una sucursal d'una marca vegana que no és al catàleg es llegeix plat per plat, i uns «calamars» vegans hi poden sortir «No vegà». Se soluciona afegint-la al catàleg.
+
+---
+
 ## 2026-12-26 — Una carta desada passa per les regles de paraules d'avui
 
 - **Problema**: les regles només s'aplicaven en llegir la carta. Un plat marcat com a vegà amb una paraula que les regles encara no coneixien ho continuava estant, encara que després l'aprenguessin.

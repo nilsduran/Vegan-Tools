@@ -29,7 +29,7 @@ import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "..
 import { usageCounters } from "../usage-counters.js";
 import { trustedRestaurantDiet } from "../curated-restaurants.js";
 import { type CommunityEdits, createCommunityEdits, DAILY_EDIT_LIMIT, dishKey, sectionOf, type EditSnapshot } from "../community-edits.js";
-import { asShared, findSharedMenu, WEBSITE_MENU_LABEL } from "../shared-menu.js";
+import { asShared, findSharedMenu } from "../shared-menu.js";
 import { curatedWebsiteDiet, KnownRestaurants } from "../known-restaurants.js";
 
 async function withTimeout<T>(
@@ -101,16 +101,21 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
   const currentEdits = (request: FastifyRequest) =>
     communityEdits.current((error) => request.log.error({ error }, "Community edits could not be read"));
 
-  /** What an analysis may assume that the dishes are. Nothing, when people's corrections cannot be read. */
-  function assumedDiet(edits: EditSnapshot, restaurant: RestaurantCandidate | undefined, website?: string) {
+  /**
+   * What an analysis may assume that the dishes are. Nothing, when people's corrections cannot be read.
+   * The website only counts when nobody says which restaurant it is: the search for a place's website may
+   * find the one of a curated venue with the same name.
+   */
+  function assumedDiet(edits: EditSnapshot, restaurant: RestaurantCandidate | undefined, website?: string): { isVegan?: boolean; isVegetarian?: boolean } {
     if (!edits.complete) return {};
     const asShown = (venue: RestaurantCandidate) => edits.place(venue).restaurant;
-    return { ...(website ? curatedWebsiteDiet(website, asShown) : {}), ...trustedRestaurantDiet(restaurant, asShown) };
+    if (restaurant) return trustedRestaurantDiet(restaurant, asShown);
+    return website ? curatedWebsiteDiet(website, asShown) : {};
   }
 
   /** Reading a menu takes minutes: someone may have said meanwhile that the place is not vegan. */
-  async function stillHolds(request: FastifyRequest, assumed: { isVegan?: boolean; isVegetarian?: boolean }, restaurant: RestaurantCandidate | undefined, website?: string) {
-    const now = assumedDiet(await currentEdits(request), restaurant, website);
+  async function stillHolds(request: FastifyRequest, assumed: ReturnType<typeof assumedDiet>, restaurant: RestaurantCandidate) {
+    const now = assumedDiet(await currentEdits(request), restaurant);
     return (!assumed.isVegan || now.isVegan) && (!assumed.isVegetarian || now.isVegetarian);
   }
 
@@ -287,12 +292,9 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         );
       }
     };
-    const found = { restaurantName, sourceUrl: normalizedWebsite, sourceLabel: WEBSITE_MENU_LABEL, stage: "finding" as const };
+    const found = { restaurantName, sourceUrl: normalizedWebsite, sourceLabel: "Restaurant website", stage: "finding" as const };
     readings.start(draft.id, found);
     let discoveredOpeningHours: string | undefined;
-    // A pasted link names no restaurant, but the server may know whose website it is.
-    const ownWebsite = () =>
-      !restaurant || knownRestaurants.isOwnWebsite(restaurant.id, crawledWebsite) ? crawledWebsite : undefined;
     let assumed: ReturnType<typeof assumedDiet> = {};
     const work = withTimeout(
       discoverWithFallback(),
@@ -301,7 +303,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     )
       .then(async (discovered) => {
         discoveredOpeningHours = discovered.openingHours;
-        assumed = assumedDiet(await currentEdits(request), restaurant, ownWebsite());
+        assumed = assumedDiet(await currentEdits(request), restaurant, crawledWebsite);
         // The original is stored while the menu is read, not before.
         const saving = menuSourceStore.save(draft.id, [discovered.upload]).catch((sourceError: unknown) => {
           request.log.warn({ sourceError }, "Discovered menu source could not be saved");
@@ -332,7 +334,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
             sourceFiles: await saving,
             restaurantName,
             sourceUrl: discovered.sourceUrl,
-            sourceLabel: WEBSITE_MENU_LABEL,
+            sourceLabel: "Restaurant website",
           };
         });
       })
@@ -345,7 +347,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
           : restaurant && knownRestaurants.isOwnWebsite(restaurant.id, crawledWebsite)
             ? knownRestaurants.get(restaurant.id)
             : undefined;
-        if (shared && (await stillHolds(request, assumed, restaurant, ownWebsite()))) {
+        if (restaurant && shared && (await stillHolds(request, assumed, restaurant))) {
           if (discoveredOpeningHours && !shared.openingHours) {
             shared.openingHours = discoveredOpeningHours;
           }
@@ -362,7 +364,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
           ...draft,
           restaurantName,
           sourceUrl: normalizedWebsite,
-          sourceLabel: WEBSITE_MENU_LABEL,
+          sourceLabel: "Restaurant website",
           // The dishes already on screen stay there; an unfinished menu is not shared.
           sections: readings.get(draft.id)?.sections ?? [],
           status: "failed",
