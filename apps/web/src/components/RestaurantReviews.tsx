@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type {
   RestaurantCandidate,
   RestaurantReview,
@@ -27,6 +27,8 @@ interface RestaurantReviewsProps {
   menuDishes?: string[];
   /** The rating of the place with its reviews in it (0: none). It is shown once, next to the name. */
   onRating?: (rating: number) => void;
+  /** What goes above what others say. */
+  children?: ReactNode;
 }
 
 /** What people say they are. The colour of their initial is the one of the same diet on the map. */
@@ -36,14 +38,14 @@ const LIFESTYLE_LABELS: Record<string, string> = { vegan: "Vegan", vegetarian: "
 const DIARY_WAIT_MS = 2_000;
 
 /**
- * What the person has to do with the place (wants to go, has been, likes it), and what others say.
+ * What the person has to do with the place (has been, likes it, wants to go), and what others say.
  * One per place: on the map the panel stays when the place changes, and a review must not follow it.
  */
 export function RestaurantReviews(props: RestaurantReviewsProps) {
   return <PlaceReviews key={props.restaurant.id} {...props} />;
 }
 
-function PlaceReviews({ restaurant, menuDishes, onRating }: RestaurantReviewsProps) {
+function PlaceReviews({ restaurant, menuDishes, onRating, children }: RestaurantReviewsProps) {
   const language = useLanguage();
   const { user, token } = useAuth();
 
@@ -158,10 +160,6 @@ function PlaceReviews({ restaurant, menuDishes, onRating }: RestaurantReviewsPro
   return (
     <div className="reviews">
       <div className="your-place">
-        <button type="button" onClick={() => run("wantToGo")} aria-pressed={saved.wantToGo}>
-          <Bookmark size={25} aria-hidden="true" />
-          <span>{tx("Want to go")}</span>
-        </button>
         <button
           type="button"
           className={myRating ? "is-rated" : undefined}
@@ -186,69 +184,76 @@ function PlaceReviews({ restaurant, menuDishes, onRating }: RestaurantReviewsPro
           <Heart size={25} aria-hidden="true" />
           <span>{tx("Liked")}</span>
         </button>
+        <button type="button" onClick={() => run("wantToGo")} aria-pressed={saved.wantToGo}>
+          <Bookmark size={25} aria-hidden="true" />
+          <span>{tx("Want to go")}</span>
+        </button>
       </div>
 
-      <section className="reviews-list">
-        <h2 className="sr-only">{tx("Reviews")}</h2>
-        {provisional && external && (
-          <p className="reviews-source">
-            {tx("Provisional rating")} ·{" "}
-            {external.sources.map((source, index) => (
-              <span key={source.source}>
-                {index > 0 ? ", " : null}
-                <a href={source.sourceUrl} target="_blank" rel="noreferrer">
-                  {source.sourceName}
-                </a>
-                {source.licenseUrl ? (
-                  <>
-                    {" "}
-                    (<a href={source.licenseUrl} target="_blank" rel="noreferrer license">CC BY</a>)
-                  </>
-                ) : null}
-              </span>
-            ))}
-            {external.votes > 0 ? ` · ${external.votes} ${external.votes === 1 ? tx("vote") : tx("votes")}` : null}
-          </p>
-        )}
+      <div className="reviews-main">
+        {children}
+        <section className="reviews-list">
+          <h2 className="reviews-title sr-only">{tx("Reviews")}</h2>
+          {provisional && external && (
+            <p className="reviews-source">
+              {tx("Provisional rating")} ·{" "}
+              {external.sources.map((source, index) => (
+                <span key={source.source}>
+                  {index > 0 ? ", " : null}
+                  <a href={source.sourceUrl} target="_blank" rel="noreferrer">
+                    {source.sourceName}
+                  </a>
+                  {source.licenseUrl ? (
+                    <>
+                      {" "}
+                      (<a href={source.licenseUrl} target="_blank" rel="noreferrer license">CC BY</a>)
+                    </>
+                  ) : null}
+                </span>
+              ))}
+              {external.votes > 0 ? ` · ${external.votes} ${external.votes === 1 ? tx("vote") : tx("votes")}` : null}
+            </p>
+          )}
 
-        {loading ? (
-          <p className="reviews-empty" role="status">
-            <LoaderCircle className="spin" aria-hidden="true" /> {tx("Loading reviews…")}
-          </p>
-        ) : otherReviews.length === 0 ? (
-          <p className="reviews-empty">
-            {myReview ? tx("Nobody else has reviewed it yet.") : tx("This place has no community reviews yet.")}
-          </p>
-        ) : (
-          <ul>
-            {otherReviews.map((rev) => {
-              const lifestyle = rev.userLifestyle ? LIFESTYLE_LABELS[rev.userLifestyle] : undefined;
-              const tags = (rev.tags ?? []).map((id) => {
-                const known = CATEGORY_FILTERS.find((filter) => filter.id === id);
-                return known ? tx(known.labelKey) : id;
-              });
+          {loading ? (
+            <p className="reviews-empty" role="status">
+              <LoaderCircle className="spin" aria-hidden="true" /> {tx("Loading reviews…")}
+            </p>
+          ) : otherReviews.length === 0 ? (
+            <p className="reviews-empty">
+              {myReview ? tx("Nobody else has reviewed it yet.") : tx("This place has no community reviews yet.")}
+            </p>
+          ) : (
+            <ul>
+              {otherReviews.map((rev) => {
+                const lifestyle = rev.userLifestyle ? LIFESTYLE_LABELS[rev.userLifestyle] : undefined;
+                const tags = (rev.tags ?? []).map((id) => {
+                  const known = CATEGORY_FILTERS.find((filter) => filter.id === id);
+                  return known ? tx(known.labelKey) : id;
+                });
 
-              return (
-                <li key={rev.id} className="review">
-                  <header>
-                    <span className={`review-initial ${rev.userLifestyle ?? ""}`} aria-hidden="true">
-                      {rev.userName.replace(/^@/, "").charAt(0).toUpperCase()}
-                    </span>
-                    <div>
-                      <strong>{rev.userName}</strong>
-                      <small>{[lifestyle && tx(lifestyle), formatShortDate(new Date(rev.createdAt), language)].filter(Boolean).join(" · ")}</small>
-                    </div>
-                    <Rating value={rev.leavesScore} />
-                  </header>
-                  {rev.comment && <p>{rev.comment}</p>}
-                  {rev.photos && rev.photos.length > 0 && <PhotoStrip photos={rev.photos} />}
-                  {tags.length > 0 && <p className="review-tags">{tags.join(" · ")}</p>}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+                return (
+                  <li key={rev.id} className="review">
+                    <header>
+                      <span className={`review-initial ${rev.userLifestyle ?? ""}`} aria-hidden="true">
+                        {rev.userName.replace(/^@/, "").charAt(0).toUpperCase()}
+                      </span>
+                      <div>
+                        <strong>{rev.userName}</strong>
+                        <small>{[lifestyle && tx(lifestyle), formatShortDate(new Date(rev.createdAt), language)].filter(Boolean).join(" · ")}</small>
+                      </div>
+                      <Rating value={rev.leavesScore} />
+                    </header>
+                    {rev.comment && <p>{rev.comment}</p>}
+                    {rev.photos && rev.photos.length > 0 && <PhotoStrip photos={rev.photos} />}
+                    {tags.length > 0 && <p className="review-tags">{tags.join(" · ")}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
 
       {isVisitsOpen && user && (
         <YourVisits

@@ -1,0 +1,67 @@
+/** What a vegan can eat at a place: some dishes of its menu, on the page of the place on a wide screen. */
+import { Link } from "react-router-dom";
+import { Utensils } from "lucide-react";
+import { menuDisplayText, type MenuDraft, type MenuItem } from "@vegan-tools/domain";
+import { tx, useLanguage } from "../i18n";
+import { displayItemDescription, displayItemName } from "../utils/menuText";
+
+const SHOWN_DISHES = 6;
+
+/** One of each section in turn, for them not to be all starters. Those that say what they have, first. */
+export function pickDishes(menu: MenuDraft): MenuItem[] {
+  const sections = menu.sections.map((section) => section.items.filter((item) => item.verdict === "vegan"));
+  const inTurns: MenuItem[] = [];
+  for (let turn = 0; sections.some((items) => turn < items.length); turn++) {
+    for (const items of sections) if (items[turn]) inTurns.push(items[turn]!);
+  }
+  const isDescribed = (item: MenuItem) => Boolean(menuDisplayText(item).description);
+  return [...inTurns.filter(isDescribed), ...inTurns.filter((item) => !isDescribed(item))].slice(0, SHOWN_DISHES);
+}
+
+/** `menu` is undefined while it loads, and null when nobody has read it yet. */
+export function PlaceMenu({ restaurantId, menu }: { restaurantId: string; menu: MenuDraft | null | undefined }) {
+  const language = useLanguage();
+  const items = menu?.sections.flatMap((section) => section.items) ?? [];
+  const veganCount = items.filter((item) => item.verdict === "vegan").length;
+  const dishes = menu ? pickDishes(menu) : [];
+
+  const summary =
+    menu === undefined
+      ? undefined
+      : menu === null
+        ? tx("Its menu has not been read yet.")
+        : veganCount === 0
+          ? tx("No dish on its menu is surely vegan.")
+          : veganCount === items.length
+            ? `${veganCount} ${veganCount === 1 ? tx("vegan dish") : tx("vegan dishes")}`
+            : `${veganCount} ${veganCount === 1 ? tx("vegan dish") : tx("vegan dishes")} ${tx("out of")} ${items.length}`;
+
+  return (
+    <section className="place-menu" aria-labelledby="place-menu-title">
+      <header>
+        <div>
+          <h2 id="place-menu-title">{tx("What you can eat")}</h2>
+          {summary && <p>{summary}</p>}
+        </div>
+        <Link to={`/restaurant/${restaurantId}/menu`} className="primary-button">
+          <Utensils size={20} aria-hidden="true" />
+          <span>{menu === null ? tx("Find menu") : tx("Whole menu")}</span>
+        </Link>
+      </header>
+      {dishes.length > 0 && (
+        <ul>
+          {dishes.map((item) => {
+            const { name, description } = menuDisplayText(item);
+            return (
+              <li key={item.id}>
+                <h3>{displayItemName(item, name, language)}</h3>
+                {item.price.trim() && <strong>{item.price}</strong>}
+                {description && <p>{displayItemDescription(item, description, language)}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

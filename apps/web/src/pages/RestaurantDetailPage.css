@@ -1,5 +1,6 @@
 /* The page of a place. On a phone everything is in one column under the photo; on a wide
-   screen the name goes beside the photo, and what can be done in a column on the right. */
+   screen the name goes beside the photo, what can be done in a column on the right, and
+   some dishes of its menu above the reviews. */
 
 .page.restaurant-detail-page { padding-top: 0; }
 
@@ -24,6 +25,7 @@
 .detail-actions-grid > :only-child { grid-column: 1 / -1; }
 .place-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; color: var(--green); background: none; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .detail-info-row .place-link { min-height: 28px; }
+.place-menu { display: none; }
 .place-fix { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin: 14px 0 0; color: var(--text-secondary); }
 
 .restaurant-not-found { padding: 64px 0; text-align: center; }
@@ -47,7 +49,22 @@
   .place-columns { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto auto 1fr; column-gap: 36px; margin-top: 34px; }
   .place-info { grid-column: 2; grid-row: 1; margin-bottom: 14px; padding: 16px 18px 18px; border-radius: var(--R); background: var(--bg-card); }
   .place-columns .reviews { display: contents; }
-  .place-columns .reviews-list { grid-column: 1; grid-row: 1 / span 4; }
+  .place-columns .reviews-main { grid-column: 1; grid-row: 1 / span 4; }
+  .place-columns .reviews-title { position: static; width: auto; height: auto; margin: 0 0 4px; overflow: visible; clip: auto; clip-path: none; white-space: normal; font-size: var(--fs-xl); }
+
+  /* The menu has its own place here: its button does not go with the others. */
+  .place-info .place-menu-link, .place-info .detail-actions-grid:has(> :only-child) { display: none; }
+  .place-info .detail-actions-grid > a { grid-column: 1 / -1; }
+  .place-menu { display: block; margin-bottom: 30px; padding: 18px 20px 20px; border-radius: var(--R); background: var(--bg-card); }
+  .place-menu header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+  .place-menu h2 { font-size: var(--fs-xl); }
+  .place-menu header p { margin-top: 2px; color: var(--text-secondary); }
+  .place-menu .primary-button { flex: none; }
+  .place-menu ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; margin: 14px 0 0; padding: 0; list-style: none; }
+  .place-menu li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 3px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .place-menu h3 { font-size: var(--fs-lg); line-height: 1.2; }
+  .place-menu strong { font: 800 var(--fs-md)/1.4 var(--font-head); font-variant-numeric: lining-nums; white-space: nowrap; }
+  .place-menu li p { display: -webkit-box; overflow: hidden; grid-column: 1 / -1; color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .place-columns .your-place { grid-column: 2; grid-row: 2; margin: 0; padding: 6px 10px; border: 0; border-radius: var(--R); background: var(--bg-card); }
   .place-fix { grid-column: 2; grid-row: 3; align-self: start; }
 }

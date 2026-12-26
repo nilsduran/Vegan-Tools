@@ -24,6 +24,7 @@ import {
   findCuratedMenu,
   getRestaurantDiet,
   shortAddress,
+  type MenuDraft,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
 import { EditRestaurantModal } from "../components/EditRestaurantModal";
@@ -38,6 +39,7 @@ import { getCuisineIcon } from "../utils/cuisine-icon";
 import { getCuisineTags } from "../components/RestaurantDetailPane";
 import { CuisineGlyph } from "../components/CuisineGlyph";
 import { DietTag } from "../components/DietTag";
+import { PlaceMenu } from "../components/PlaceMenu";
 import { Rating } from "../components/Rating";
 import { getDirectionsUrl } from "../utils/navigation";
 import { getCachedRestaurant, saveCachedRestaurant } from "../utils/restaurantCache";
@@ -63,7 +65,8 @@ export function RestaurantDetailPage() {
   const [loading, setLoading] = useState(true);
   const [isAskingToSignIn, setIsAskingToSignIn] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [menuDishes, setMenuDishes] = useState<string[]>([]);
+  /** Undefined while it loads, and null when nobody has read it yet. */
+  const [menu, setMenu] = useState<MenuDraft | null>();
   const [copiedShare, setCopiedShare] = useState(false);
   const [ratingHere, setRatingHere] = useState<{ id: string; value: number }>();
   const [brokenPhoto, setBrokenPhoto] = useState<string>();
@@ -144,44 +147,22 @@ export function RestaurantDetailPage() {
         .finally(() => setLoading(false));
     }
 
-    // Load dishes for diary log dish picker
+    // The menu of this very place, for the dishes to eat and those of the visit.
     const curatedMenu = findCuratedMenu(id);
-    if (curatedMenu && curatedMenu.sections && curatedMenu.sections.length > 0) {
-      const dishes = curatedMenu.sections.flatMap((s) => s.items.map((item) => item.name));
-      if (dishes.length > 0) {
-        setMenuDishes(dishes);
-      }
-    } else {
-      getRestaurantMenu(id)
-        .then((menu) => {
-          if (menu && menu.sections && menu.sections.length > 0) {
-            const dishes = menu.sections.flatMap((s) => s.items.map((item) => item.name));
-            if (dishes.length > 0) {
-              setMenuDishes(dishes);
-            }
-          }
-        })
-        .catch(() => {});
-    }
-
-    // Attempt to load cached menu dishes for quick selection
-    Promise.resolve(getRecentRestaurantMenus?.())
-      .then((recent) => {
-        if (Array.isArray(recent)) {
-          const match = recent.find(
-            (r) =>
-              r.restaurant.id === id ||
-              (found && r.restaurant.name.toLowerCase() === found.name.toLowerCase()),
-          );
-          if (match?.menu?.sections) {
-            const dishes = match.menu.sections.flatMap((s) => s.items.map((item) => item.name));
-            if (dishes.length > 0) {
-              setMenuDishes(dishes);
-            }
-          }
-        }
-      })
-      .catch(() => {});
+    setMenu(curatedMenu);
+    const showMenu = (found: MenuDraft | null | undefined) => {
+      if (!cancelled) setMenu(found && found.sections.length > 0 ? found : null);
+    };
+    let isWithdrawn = false;
+    void getRestaurantMenu(id, () => {
+      isWithdrawn = true;
+    }).then(async (current) => {
+      if (current && current.sections.length > 0) return showMenu(current);
+      // Without an answer, the one in the app. Unless someone has said that the place is no longer vegan.
+      if (curatedMenu) return showMenu(isWithdrawn ? null : curatedMenu);
+      const recent = await Promise.resolve(getRecentRestaurantMenus()).catch(() => []);
+      showMenu(recent.find((entry) => entry.restaurant.id === id)?.menu);
+    });
     return () => {
       cancelled = true;
     };
@@ -328,7 +309,7 @@ export function RestaurantDetailPage() {
           )}
 
           <div className="detail-actions-grid">
-            <Link to={`/restaurant/${restaurant.id}/menu`} className="primary-button">
+            <Link to={`/restaurant/${restaurant.id}/menu`} className="primary-button place-menu-link">
               <Utensils size={20} aria-hidden="true" />
               <span>{tx("Menu")}</span>
             </Link>
@@ -349,9 +330,11 @@ export function RestaurantDetailPage() {
 
         <RestaurantReviews
           restaurant={restaurant}
-          menuDishes={menuDishes}
+          menuDishes={menu?.sections.flatMap((section) => section.items.map((item) => item.name))}
           onRating={(value) => setRatingHere({ id: restaurant.id, value })}
-        />
+        >
+          <PlaceMenu restaurantId={restaurant.id} menu={menu} />
+        </RestaurantReviews>
 
         <p className="place-fix">
           {tx("Is anything wrong here?")}{" "}
