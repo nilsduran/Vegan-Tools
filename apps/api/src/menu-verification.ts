@@ -63,6 +63,17 @@ function lowerByRules(item: MenuItem): MenuItem {
   return item;
 }
 
+/** The first look alone. It is free, so saved menus go through it again each time they are read (shared-menu.ts). */
+export function applyDishRules(menu: MenuDraft): MenuDraft {
+  return {
+    ...menu,
+    sections: menu.sections.map((section) => ({
+      ...section,
+      items: section.items.map((item) => (VEGAN_GROUP.includes(item.verdict) ? lowerByRules(item) : item)),
+    })),
+  };
+}
+
 function lowerByReview(item: MenuItem, review: DishReview | undefined): MenuItem {
   if (!review || review.risk === "none") return item;
   const ingredient = review.ingredient?.trim() || "an animal-derived ingredient";
@@ -85,10 +96,7 @@ export async function verifyVeganDishes(
 ): Promise<MenuDraft> {
   if (options.isVegan) return menu;
 
-  let sections = menu.sections.map((section) => ({
-    ...section,
-    items: section.items.map((item) => (VEGAN_GROUP.includes(item.verdict) ? lowerByRules(item) : item)),
-  }));
+  let { sections } = applyDishRules(menu);
 
   const toReview = sections
     .flatMap((section) => section.items)

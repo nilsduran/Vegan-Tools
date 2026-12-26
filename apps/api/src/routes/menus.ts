@@ -29,7 +29,7 @@ import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "..
 import { usageCounters } from "../usage-counters.js";
 import { trustedRestaurantDiet } from "../curated-restaurants.js";
 import { type CommunityEdits, createCommunityEdits, DAILY_EDIT_LIMIT, dishKey, sectionOf, type EditSnapshot } from "../community-edits.js";
-import { asShared, findSharedMenu } from "../shared-menu.js";
+import { asShared, findSharedMenu, WEBSITE_MENU_LABEL } from "../shared-menu.js";
 import { curatedWebsiteDiet, KnownRestaurants } from "../known-restaurants.js";
 
 async function withTimeout<T>(
@@ -287,7 +287,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         );
       }
     };
-    const found = { restaurantName, sourceUrl: normalizedWebsite, sourceLabel: "Restaurant website", stage: "finding" as const };
+    const found = { restaurantName, sourceUrl: normalizedWebsite, sourceLabel: WEBSITE_MENU_LABEL, stage: "finding" as const };
     readings.start(draft.id, found);
     let discoveredOpeningHours: string | undefined;
     // A pasted link names no restaurant, but the server may know whose website it is.
@@ -332,7 +332,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
             sourceFiles: await saving,
             restaurantName,
             sourceUrl: discovered.sourceUrl,
-            sourceLabel: "Restaurant website",
+            sourceLabel: WEBSITE_MENU_LABEL,
           };
         });
       })
@@ -362,7 +362,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
           ...draft,
           restaurantName,
           sourceUrl: normalizedWebsite,
-          sourceLabel: "Restaurant website",
+          sourceLabel: WEBSITE_MENU_LABEL,
           // The dishes already on screen stay there; an unfinished menu is not shared.
           sections: readings.get(draft.id)?.sections ?? [],
           status: "failed",

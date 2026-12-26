@@ -92,7 +92,7 @@ flowchart TD
 #### Stage 4: Semantic Analysis & Collaborative Caching (`MenuAnalyzer`)
 1. The extracted clean text or PDF/image is sent to **Gemini Flash-Lite** with vegan classification rules.
 2. Dishes are categorized into `VEGAN`, `VEGETARIAN`, `NOT_VEGAN`, or `ADAPTABLE` (suggested plant-based modifications to request from restaurant staff, not a commercial guarantee).
-3. Results are saved to **Supabase** / shared cache so subsequent users receive instant results.
+3. Results are saved to **Supabase** / shared cache so subsequent users receive instant results. A saved menu goes through the current dish rules again each time it is served (`shared-menu.ts`), which can only lower a dish.
 
 #### Fallback: Physical Menu / Blackboard OCR
 - When a restaurant has zero digital presence, users can snap a photo with their phone. Gemini multimodal OCR processes the photo in ~1.5 seconds and saves it for the community.
