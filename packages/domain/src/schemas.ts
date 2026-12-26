@@ -389,7 +389,6 @@ export type RestaurantReviewStats = z.infer<typeof restaurantReviewStatsSchema>;
 export const createReviewRequestSchema = z.object({
   leavesScore: z.number().min(0.5).max(5),
   comment: z.string().max(500).optional().default(""),
-  userName: z.string().min(1).max(60).optional(),
   userLifestyle: z.enum(["vegan", "vegetarian", "non-veg", "non_veg"]).optional(),
   tags: z.array(z.string().max(60)).max(12).optional(),
   // Shown to everyone as links and images: web addresses or inline images only.

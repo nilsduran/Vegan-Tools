@@ -223,7 +223,7 @@ describe("RestaurantReviews Component", () => {
     });
 
     it("starts from the review that is still waiting to be sent", async () => {
-      const review = { leavesScore: 2, comment: "Encara no enviada", userName: "nils" };
+      const review = { leavesScore: 2, comment: "Encara no enviada" };
       saveVisitLog({ ...visit, rating: 2, review });
       const container = await open([mine]);
       fireEvent.click(container.querySelector(".reviews-center-leaves [data-testid=leaf-slot-4]")!);
