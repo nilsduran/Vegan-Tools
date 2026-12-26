@@ -10,6 +10,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-26 — Una carta desada passa per les regles de paraules d'avui
+
+- **Problema**: les regles només s'aplicaven en llegir la carta. Un plat marcat com a vegà amb una paraula que les regles encara no coneixien ho continuava estant, encara que després l'aprenguessin.
+- **Decisió**: s'apliquen cada vegada que se serveix una carta compartida (`shared-menu.ts`), sense Gemini i sense tocar el que hi ha desat. Només poden baixar un plat; les correccions de la gent van després i tenen l'última paraula. Els locals 100 % vegans se salten les regles, com en llegir-les. **(deduït)**
+- **Mesurat** amb les 11 cartes que l'API ensenya com a recents (341 plats, 58 vegans): cap plat no canvia. És una protecció per a les regles que vindran. Costa uns 0,6 ms per plat vegà.
+- **Fora**: les cartes publicades amb enllaç propi. El web ja no té cap botó per publicar-ne, i no diuen si el local és vegà ni si algú havia corregit un plat a mà.
+
+---
+
 ## 2026-12-25 — La base de dades només respon a l'API, i les ressenyes les signa el compte
 
 - **Clau pública de Supabase**: només serveix per iniciar sessió i per llegir les quatre taules de `supabase-keepalive.yml`. El web no en feia servir res més. La migració `202612250001_public_key_access.sql` tanca la resta, també les taules que es creïn més endavant. Es va descartar repetir els límits de l'API en polítiques de files: serien dues llistes de regles per mantenir. **(deduït)**

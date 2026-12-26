@@ -7,12 +7,29 @@
 import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
 import type { EditedPlace, EditSnapshot } from "./community-edits.js";
 import { CURATED_MENUS } from "./curated-menus.js";
-import { CURATED_RESTAURANTS, curatedVenueOf } from "./curated-restaurants.js";
+import { CURATED_RESTAURANTS, curatedVenueOf, trustedRestaurantDiet } from "./curated-restaurants.js";
+import { curatedWebsiteDiet } from "./known-restaurants.js";
+import { applyDishRules } from "./menu-verification.js";
 import type { CachedRestaurantMenu, RestaurantMenuCache } from "./restaurant-menu-cache.js";
 
+/** The label of a menu that the server found on a website by itself. */
+export const WEBSITE_MENU_LABEL = "Restaurant website";
+
+/** Whether the place is 100% vegan, so that "calamars" there are too. As when the menu was read (routes/menus.ts). */
+function isVeganVenue({ restaurant, menu }: CachedRestaurantMenu, edits: EditSnapshot): boolean {
+  // Someone may have said that it is not, and it cannot be known now.
+  if (!edits.complete) return false;
+  const asShown = (venue: RestaurantCandidate) => edits.place(venue).restaurant;
+  // With an uploaded menu, the address is whatever the person wrote.
+  const website = menu.sourceLabel === WEBSITE_MENU_LABEL ? menu.sourceUrl : undefined;
+  return Boolean(trustedRestaurantDiet(restaurant, asShown).isVegan || (website && curatedWebsiteDiet(website, asShown).isVegan));
+}
+
 /**
- * A saved menu as everyone sees it. Nothing when it was read believing that the place was vegan, as
- * the curated ones are, and someone has said since that it is not: every dish would still say so.
+ * A saved menu as everyone sees it: with today's rules, which may know words that they did not know when
+ * it was read, and then people's corrections, which have the last word. Nothing when it was read believing
+ * that the place was vegan, as the curated ones are, and someone has said since that it is not: every dish
+ * would still say so.
  */
 export function asShared(entry: CachedRestaurantMenu, edits: EditSnapshot): CachedRestaurantMenu | undefined {
   const venue = curatedVenueOf(entry.restaurant);
@@ -21,7 +38,7 @@ export function asShared(entry: CachedRestaurantMenu, edits: EditSnapshot): Cach
   return {
     ...entry,
     restaurant: edits.place(entry.restaurant).restaurant,
-    menu: edits.menu(entry.restaurant, entry.menu),
+    menu: edits.menu(entry.restaurant, isVeganVenue(entry, edits) ? entry.menu : applyDishRules(entry.menu)),
   };
 }
 
