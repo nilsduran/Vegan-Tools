@@ -108,7 +108,7 @@ describe("what everyone sees after people's corrections", () => {
   });
 });
 
-const verifyToken: TokenVerifier = async (token) => (["ana", "biel"].includes(token) ? { id: token, name: token } : undefined);
+const verifyToken: TokenVerifier = async (token) => (["ana", "biel"].includes(token) ? { id: token, name: token, username: token } : undefined);
 const as = (user: string) => ({ authorization: `Bearer ${user}` });
 
 const menu: MenuDraft = {

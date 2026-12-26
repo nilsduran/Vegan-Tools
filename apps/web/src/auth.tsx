@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import type { SupabaseClient, User, Session } from "@supabase/supabase-js";
-import { normalizeUsername, validateUsername } from "@vegan-tools/domain";
+import { accountUsername, normalizeUsername, validateUsername } from "@vegan-tools/domain";
 import { generateSafeUUID } from "./utils/uuid";
 import { tx } from "./i18n";
 import { setAuthToken } from "./api";
@@ -72,17 +72,10 @@ function loadSupabase(): Promise<SupabaseClient> {
   return supabasePromise;
 }
 
-function userFromSupabaseUser(user: User, fallbackUsername?: string): AuthUser {
+function userFromSupabaseUser(user: User): AuthUser {
   const metadata = user.user_metadata || {};
-  let cleanUser =
-    normalizeUsername(metadata.username || metadata.user_name || fallbackUsername || "") ||
-    normalizeUsername(user.email ? user.email.split("@")[0]! : "") ||
-    `vegi_${user.id.slice(0, 5)}`;
-
-  // Enforce reservation: only nilsdula@gmail.com can hold 'nils' / 'Nils'
-  if (cleanUser.toLowerCase() === "nils" && user.email?.toLowerCase() !== "nilsdula@gmail.com") {
-    cleanUser = `vegi_${user.id.slice(0, 5)}`;
-  }
+  // The API signs the reviews with this same handle.
+  const cleanUser = accountUsername(user);
 
   const name = metadata.full_name?.replace(/^@+/, "") || cleanUser;
   const avatarUrl = metadata.avatar_url || metadata.picture || undefined;

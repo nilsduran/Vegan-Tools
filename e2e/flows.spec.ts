@@ -154,7 +154,7 @@ test("correcting a review edits its visit, and does not log another one", async 
     await route.fulfill({ json: { visit } });
   });
   await page.route(/\/v1\/restaurants\/asante-bcn\/reviews$/, async (route) => {
-    const mine = { id: "r1", restaurantId: "asante-bcn", createdAt: now, updatedAt: now };
+    const mine = { id: "r1", restaurantId: "asante-bcn", userName: "tester_local", createdAt: now, updatedAt: now };
     if (route.request().method() === "POST") review = { ...mine, ...route.request().postDataJSON() };
     const written = review && { ...review, userId: [...visits.values()][0]?.userId ?? "" };
     await route.fulfill({ json: { review: written, reviews: written ? [written] : [], stats } });

@@ -185,7 +185,6 @@ export function LogVisitModal({
             ? {
                 leavesScore: rating,
                 comment,
-                userName: user.username || user.name || "Usuari",
                 userLifestyle: lifestyle,
                 tags: selectedTags.slice(0, MAX_REVIEW_TAGS),
               }

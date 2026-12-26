@@ -13,7 +13,7 @@ function forgedToken(userId: string): string {
 
 /** Simulates Supabase Auth: only one known token is valid. */
 const strictVerifier: TokenVerifier = async (token) =>
-  token === "valid-token" ? { id: "user-1", name: "Real User" } : undefined;
+  token === "valid-token" ? { id: "user-1", name: "Real User", username: "real_user" } : undefined;
 
 async function buildStrictApp() {
   return buildApp({
@@ -69,7 +69,7 @@ describe("verified authentication", () => {
       payload: { leavesScore: 5 },
     });
     expect(review.statusCode).toBe(200);
-    expect(review.json().review).toMatchObject({ userId: "user-1", userName: "Real User" });
+    expect(review.json().review).toMatchObject({ userId: "user-1", userName: "real_user" });
     await app.close();
   });
 

@@ -236,6 +236,8 @@ When evaluating product packages, barcode registries, and restaurant menus, sour
 - **Anonymous menu reading is shared only from the server's own data**: the website crawled must be the one the API already knows for that restaurant (`known-restaurants.ts`), never just what the request says.
 - **Corrections are rows, never overwrites** (`community-edits.ts`): any account can make them alone, up to 20 a day, and one change or all of an account's can be undone ([`backup.md`](./backup.md)). They are laid over the provider's data when the API answers. A website given by a person is never "known", and a place that people call vegan does not make the menu analyser treat every dish as vegan.
 - **One account cannot make a product verdict more permissive.**
+- **The database only answers the API.** Supabase's public key is in the web app, so anyone has it: it signs people in and reads the four tables of the keep-alive workflow, nothing else. `real-schema.test.ts` fails if a migration opens more.
+- **A review is signed with the account's handle** (`accountUsername`), never with a name from the request. Reserved names are checked there again, because people can edit their own account data. Two accounts can still have the same handle.
 - **Text from outside is never HTML**: restaurant names come from OpenStreetMap. The production web build also carries a Content Security Policy (`vite.config.ts`).
 - **Downloaded HTML** is parsed with linear-time helpers (`html-scan.ts`) and capped while it downloads.
 - **Rate limits** count the address set by the edge (`client-ip.ts`), never `X-Forwarded-For`. If the API leaves Render, change it there.

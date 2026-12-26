@@ -48,7 +48,7 @@ const USER = "user-1";
 const TOKEN = "token";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const visit = { userId: USER, restaurantId: "node-1", restaurantName: "Roots", rating: 4.5, visitDate: "2026-12-20" };
-const review = { leavesScore: 4.5, comment: "Molt bo", userName: "nils" };
+const review = { leavesScore: 4.5, comment: "Molt bo" };
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 describe("diary sync with the account", () => {

@@ -20,6 +20,11 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **On la maqueta i una decisió anterior no coincideixen, guanya la decisió**: el diàleg de visita no demana fotos, i els plats i les etiquetes continuen plegats. **(deduït)**
 - **Es pot treure la data d'una visita** amb una creu al costat, en lloc de la casella que hi havia. **(deduït)**
 - **Sota les fulles no hi ha cap text** que digui quantes n'has triat ni què volen dir, encara que la maqueta en tingués. **(Nils)**
+## 2026-12-25 — La base de dades només respon a l'API, i les ressenyes les signa el compte
+
+- **Clau pública de Supabase**: només serveix per iniciar sessió i per llegir les quatre taules de `supabase-keepalive.yml`. El web no en feia servir res més. La migració `202612250001_public_key_access.sql` tanca la resta, també les taules que es creïn més endavant. Es va descartar repetir els límits de l'API en polítiques de files: serien dues llistes de regles per mantenir. **(deduït)**
+- **Nom d'una ressenya**: és el nom d'usuari del compte, el mateix que mostra el web. No el nom sencer que dona Google, que no és públic. **(deduït)**
+- **Queda obert**: dos comptes poden tenir el mateix nom d'usuari. Fer-los únics vol una taula nova i decidir què passa amb els repetits. **(pendent d'en Nils)**
 
 ---
 

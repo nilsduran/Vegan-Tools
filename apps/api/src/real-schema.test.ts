@@ -26,6 +26,9 @@ async function createDatabase(): Promise<PGlite> {
   // What Supabase provides before the first migration.
   await db.exec(`
     create role anon; create role authenticated; create role service_role;
+    -- Until 30 October 2026 every new table was open to these two roles, and row policies did the rest.
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+    alter default privileges in schema public grant all on sequences to anon, authenticated;
     create schema auth;
     create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql as 'select null::uuid';
@@ -357,6 +360,69 @@ describe("Supabase stores on the real schema", () => {
 
     const published = await repository.publishMenu(menu.id, menu.editToken);
     expect(await repository.getPublicMenu(published!.publicSlug!)).toMatchObject({ restaurantName: "Roots" });
+  });
+
+  describe("the public key, which anyone can take from the web app", () => {
+    const KEEP_ALIVE_TABLES = ["products", "restaurant_menu_cache", "restaurant_reviews", "venues"];
+
+    it("only reads the tables of the keep-alive workflow, also with an account", async () => {
+      const { rows } = await db.query<{ access: string }>(`
+        select concat_ws(' ', r.role, lower(p.privilege), c.relname) as access
+        from pg_class c, unnest(array['anon', 'authenticated']) r(role),
+          unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p(privilege)
+        where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f')
+          and case when p.privilege in ('DELETE', 'TRUNCATE', 'TRIGGER')
+            then has_table_privilege(r.role, c.oid, p.privilege)
+            else has_any_column_privilege(r.role, c.oid, p.privilege) end
+        order by 1`);
+      expect(rows.map(({ access }) => access)).toEqual(KEEP_ALIVE_TABLES.map((table) => `anon select ${table}`));
+    });
+
+    it("leaves the API's secret key with all its access", async () => {
+      const { rows } = await db.query(`
+        select c.relname, p.privilege from pg_class c, unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE']) p(privilege)
+        where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname <> 'spatial_ref_sys'
+          and not has_table_privilege('service_role', c.oid, p.privilege)`);
+      expect(rows).toEqual([]);
+    });
+
+    it("has no row policy left for anything else", async () => {
+      const { rows } = await db.query<{ policy: string }>(`
+        select concat_ws(' ', lower(cmd), tablename) as policy from pg_policies
+        where schemaname = 'public' order by 1`);
+      expect(rows.map(({ policy }) => policy)).toEqual(KEEP_ALIVE_TABLES.map((table) => `select ${table}`));
+    });
+
+    it("cannot call any database function", async () => {
+      const { rows } = await db.query(`
+        select r.role, p.proname from pg_proc p, unnest(array['anon', 'authenticated']) r(role)
+        where p.pronamespace = 'public'::regnamespace and has_function_privilege(r.role, p.oid, 'EXECUTE')`);
+      expect(rows).toEqual([]);
+    });
+
+    it("is turned away when it tries, while the keep-alive still reads", async () => {
+      const attempt = async (role: string, sql: string) => {
+        await db.exec(`set role ${role}`);
+        try {
+          await db.exec(sql);
+          return "allowed";
+        } catch (error) {
+          return (error as Error).message;
+        } finally {
+          await db.exec("reset role");
+        }
+      };
+      for (const table of KEEP_ALIVE_TABLES) {
+        expect(await attempt("anon", `select * from public.${table} limit 1`), table).toBe("allowed");
+      }
+      const review = "insert into restaurant_reviews (restaurant_id, user_id, user_name, leaves_score) values ('r', 'u', 'x', 5)";
+      expect(await attempt("authenticated", review)).toMatch(/permission denied/);
+      expect(await attempt("authenticated", "update menus set status = 'published'")).toMatch(/permission denied/);
+      expect(await attempt("anon", "select edit_token_hash from menus")).toMatch(/permission denied/);
+      await db.exec("create table public.created_later (id int)");
+      expect(await attempt("authenticated", "select * from public.created_later")).toMatch(/permission denied/);
+      await db.exec("drop table public.created_later");
+    });
   });
 
   it("adds up the usage counters", async () => {

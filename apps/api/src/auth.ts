@@ -7,11 +7,14 @@
  */
 
 import type { FastifyRequest } from "fastify";
+import { accountUsername } from "@vegan-tools/domain";
 import { getSupabaseClient } from "./supabase.js";
 
 export interface AuthUser {
   id: string;
   name: string;
+  /** The public handle, which signs the reviews. */
+  username: string;
   avatarUrl?: string;
   lifestyle?: "vegan" | "vegetarian" | "non-veg" | "non_veg";
 }
@@ -48,6 +51,7 @@ function userFromClaims(claims: IdentityClaims): AuthUser | undefined {
   return {
     id: String(claims.id),
     name: String(name),
+    username: accountUsername({ id: String(claims.id), email, user_metadata: metadata }),
     avatarUrl: avatarUrl ? String(avatarUrl) : undefined,
     lifestyle,
   };
