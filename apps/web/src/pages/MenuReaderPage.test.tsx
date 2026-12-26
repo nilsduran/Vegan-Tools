@@ -13,7 +13,6 @@ vi.mock("../api.js", () => ({
   discoverRestaurantMenu: vi.fn(),
   discoverMenuByUrl: vi.fn(),
   createRestaurantMenuAnalysis: vi.fn(),
-  getRecentRestaurantMenus: vi.fn().mockResolvedValue([]),
   getMenuDraft: vi.fn(),
   getRestaurantMenu: vi.fn().mockResolvedValue(null),
   getCuratedChanges: vi.fn().mockResolvedValue({ closed: [], restaurants: [] }),

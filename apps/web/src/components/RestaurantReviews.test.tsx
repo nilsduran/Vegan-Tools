@@ -223,6 +223,28 @@ describe("RestaurantReviews Component", () => {
       expect(send.mock.lastCall![0]).toMatchObject({ visitDate: "2026-01-02", notes: "Fluix", unpublishedReview: undefined });
     });
 
+    it("does not publish over the last review a new visit from before", async () => {
+      const send = vi.spyOn(diary, "sendVisit").mockResolvedValue(true);
+      saveVisitLog({ ...visit, visitDate: "2026-12-01", rating: 3, notes: "Molt bo" });
+      await open([mine]);
+      await logAnother();
+      fireEvent.change(screen.getByLabelText("Data de la visita"), { target: { value: "2026-01-02" } });
+      fireEvent.click(screen.getByRole("button", { name: /Desa la visita/ }));
+      expect(send.mock.lastCall![0]).toMatchObject({ visitDate: "2026-01-02", unpublishedReview: undefined });
+    });
+
+    it("does not move a visit onto the day of another one", async () => {
+      saveVisitLog({ ...visit, visitDate: "2026-12-01", rating: 3, notes: "Dinar" });
+      saveVisitLog({ ...visit, visitDate: "2026-12-02", rating: 4, notes: "Sopar" });
+      await open([mine]);
+      await openVisits();
+      fireEvent.click(screen.getAllByRole("button", { name: "Edita" })[0]!);
+      fireEvent.change(screen.getByLabelText("Data de la visita"), { target: { value: "2026-12-01" } });
+      fireEvent.click(screen.getByRole("button", { name: /Desa la visita/ }));
+      expect(screen.getByRole("alert").textContent).toContain("Ja tens una visita aquest dia");
+      expect(diary.getDiaryLogs("user-1")).toHaveLength(2);
+    });
+
     it("shows the last visit also when it has no date", async () => {
       saveVisitLog({ ...visit, visitDate: "2020-12-10", rating: 3 });
       saveVisitLog({ ...visit, rating: 5 });

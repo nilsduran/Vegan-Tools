@@ -53,7 +53,7 @@
   .place-columns .reviews-title { position: static; width: auto; height: auto; margin: 0 0 4px; overflow: visible; clip: auto; clip-path: none; white-space: normal; font-size: var(--fs-xl); }
 
   /* The menu has its own place here: its button does not go with the others. */
-  .place-info .place-menu-link, .place-info .detail-actions-grid:has(> :only-child) { display: none; }
+  .place-info .place-menu-link, .place-info .detail-actions-grid:has(> .place-menu-link:only-child) { display: none; }
   .place-info .detail-actions-grid > a { grid-column: 1 / -1; }
   .place-menu { display: block; margin-bottom: 30px; padding: 18px 20px 20px; border-radius: var(--R); background: var(--bg-card); }
   .place-menu header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }

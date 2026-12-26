@@ -7,6 +7,15 @@ import { displayItemDescription, displayItemName } from "../utils/menuText";
 
 const SHOWN_DISHES = 6;
 
+/** The same dish can be in the menu of the day and in the main one. */
+function withoutRepeats(items: MenuItem[]): MenuItem[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = `${item.name.trim().toLowerCase()} ${item.verdict}`;
+    return !seen.has(key) && seen.add(key);
+  });
+}
+
 /** One of each section in turn, for them not to be all starters. Those that say what they have, first. */
 export function pickDishes(menu: MenuDraft): MenuItem[] {
   const sections = menu.sections.map((section) => section.items.filter((item) => item.verdict === "vegan"));
@@ -15,13 +24,13 @@ export function pickDishes(menu: MenuDraft): MenuItem[] {
     for (const items of sections) if (items[turn]) inTurns.push(items[turn]!);
   }
   const isDescribed = (item: MenuItem) => Boolean(menuDisplayText(item).description);
-  return [...inTurns.filter(isDescribed), ...inTurns.filter((item) => !isDescribed(item))].slice(0, SHOWN_DISHES);
+  return withoutRepeats([...inTurns.filter(isDescribed), ...inTurns.filter((item) => !isDescribed(item))]).slice(0, SHOWN_DISHES);
 }
 
 /** `menu` is undefined while it loads, and null when nobody has read it yet. */
 export function PlaceMenu({ restaurantId, menu }: { restaurantId: string; menu: MenuDraft | null | undefined }) {
   const language = useLanguage();
-  const items = menu?.sections.flatMap((section) => section.items) ?? [];
+  const items = withoutRepeats(menu?.sections.flatMap((section) => section.items) ?? []);
   const veganCount = items.filter((item) => item.verdict === "vegan").length;
   const dishes = menu ? pickDishes(menu) : [];
 

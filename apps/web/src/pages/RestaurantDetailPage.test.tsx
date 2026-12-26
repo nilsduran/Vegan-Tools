@@ -19,7 +19,6 @@ describe("RestaurantDetailPage", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
-    vi.spyOn(apiModule, "getRecentRestaurantMenus").mockResolvedValue([]);
     vi.spyOn(apiModule, "getRestaurantReviews").mockResolvedValue({
       reviews: [],
       stats: { averageLeaves: 0, totalReviews: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },

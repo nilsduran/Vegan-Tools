@@ -280,7 +280,6 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
           initialRating={editedVisit ? undefined : currentReview?.leavesScore}
           initialNotes={!editedVisit || isEditingLast ? currentReview?.comment : undefined}
           isUndated={isUndated}
-          isPublished={!editedVisit || isEditingLast}
           menuDishes={menuDishes}
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}

@@ -360,25 +360,6 @@ export async function discoverMenuByUrl(
   return menuDraftSchema.parse(await response.json());
 }
 
-export interface CachedRestaurantMenu {
-  restaurant: RestaurantCandidate;
-  menu: MenuDraft;
-  savedAt: string;
-}
-
-export async function getRecentRestaurantMenus(): Promise<CachedRestaurantMenu[]> {
-  const response = await checkedFetch("/v1/menus/recent");
-  const value = await response.json();
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item): CachedRestaurantMenu[] => {
-    const restaurant = restaurantCandidateSchema.safeParse(item?.restaurant);
-    const menu = menuDraftSchema.safeParse(item?.menu);
-    return restaurant.success && menu.success && typeof item?.savedAt === "string"
-      ? [{ restaurant: restaurant.data, menu: menu.data, savedAt: item.savedAt }]
-      : [];
-  });
-}
-
 /** While a menu is being read, the API answers as soon as it has more than `seen` dishes. */
 export async function getMenuDraft(id: string, token: string, seen = 0): Promise<MenuDraft> {
   const response = await checkedFetch(

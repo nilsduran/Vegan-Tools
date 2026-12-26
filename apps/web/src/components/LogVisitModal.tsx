@@ -41,8 +41,6 @@ interface LogVisitModalProps {
   initialNotes?: string;
   /** Without a date: to correct a review whose visit is not known. */
   isUndated?: boolean;
-  /** An old visit does not replace the review, which is about the last one. */
-  isPublished?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onSaved?: (log: RestaurantVisitLog) => void;
@@ -56,7 +54,6 @@ export function LogVisitModal({
   initialRating = 0,
   initialNotes = "",
   isUndated = false,
-  isPublished = true,
   isOpen,
   onClose,
   onSaved,
@@ -149,18 +146,22 @@ export function LogVisitModal({
       setValidationError(tx("Choose the leaves to save the visit."));
       return;
     }
+    const otherVisits = getLogsForRestaurant(restaurant.id, user.id).filter((log) => log.id !== initialLog?.id);
+    // The review is about the last visit: an older one does not replace it.
+    const day = visitDate || (initialLog?.createdAt.slice(0, 10) ?? todayStr);
+    const isLastVisit = !otherVisits.some((log) => (log.visitDate ?? log.createdAt.slice(0, 10)) > day);
     const comment = notes.trim();
     const fitsReview = comment.length <= MAX_REVIEW_LENGTH;
     // In an old entry with long notes, never published, the rest can still be changed.
     const isNewReview = comment !== (initialLog?.notes ?? "") || rating !== initialLog?.rating;
     const hasNewTags = selectedTags.join() !== (initialLog?.tags ?? []).join();
-    if (isPublished && !fitsReview && isNewReview) {
+    if (isLastVisit && !fitsReview && isNewReview) {
       setValidationError(tx("A review can have up to 500 characters. Shorten the notes to publish it."));
       return;
     }
 
     // There is one entry per day: another one would replace it.
-    if (!initialLog && visitDate && getLogsForRestaurant(restaurant.id, user.id).some((log) => log.visitDate === visitDate)) {
+    if (visitDate && visitDate !== initialLog?.visitDate && otherVisits.some((log) => log.visitDate === visitDate)) {
       setValidationError(tx("You already have a visit on this day. Edit it, or choose another day."));
       return;
     }
@@ -181,7 +182,7 @@ export function LogVisitModal({
         dishesTried: dishesList,
         tags: selectedTags,
         review:
-          isPublished && fitsReview && (isNewReview || hasNewTags)
+          isLastVisit && fitsReview && (isNewReview || hasNewTags)
             ? {
                 leavesScore: rating,
                 comment,

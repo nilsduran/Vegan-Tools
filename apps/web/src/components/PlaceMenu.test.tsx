@@ -28,6 +28,12 @@ describe("PlaceMenu", () => {
     expect(pickDishes(menu).map((item) => item.name)).toEqual(["A1", "A2", "B2", "B1"]);
   });
 
+  it("neither shows nor counts twice a dish that is in two menus", () => {
+    show(menuOf([dish("Hummus", "vegan")], [dish("hummus ", "vegan"), dish("Omelette", "vegetarian")]));
+    expect(screen.getAllByText(/hummus/i)).toHaveLength(1);
+    expect(screen.getByText("1 vegan dish out of 2")).toBeDefined();
+  });
+
   it("offers to find the menu when nobody has read it", () => {
     show(null);
     expect(screen.getByText("Its menu has not been read yet.")).toBeDefined();

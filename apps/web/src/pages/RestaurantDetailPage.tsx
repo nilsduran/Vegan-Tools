@@ -30,7 +30,6 @@ import {
 import { EditRestaurantModal } from "../components/EditRestaurantModal";
 import {
   getCuratedRestaurants,
-  getRecentRestaurantMenus,
   getRestaurantById,
   getRestaurantMenu,
   searchRestaurants,
@@ -116,6 +115,7 @@ export function RestaurantDetailPage() {
         setClosedId(id);
       })
         .then((candidate) => {
+          if (cancelled) return null;
           if (candidate) {
             setRestaurant(candidate);
             saveCachedRestaurant(candidate);
@@ -124,7 +124,7 @@ export function RestaurantDetailPage() {
           return isClosed ? null : getCuratedRestaurants();
         })
         .then((curated) => {
-          if (!curated) return null;
+          if (!curated || cancelled) return null;
           const match = curated.find((c) => c.id === id);
           if (match) {
             setRestaurant(match);
@@ -138,30 +138,28 @@ export function RestaurantDetailPage() {
           // a random restaurant (a broken link showed a place in Bali).
           const sameId = id.replace(/^featured-/, "");
           const best = searchResults?.find((r) => r.id.replace(/^featured-/, "") === sameId);
-          if (best) {
+          if (best && !cancelled) {
             setRestaurant(best);
             saveCachedRestaurant(best);
           }
         })
         .catch(() => {})
-        .finally(() => setLoading(false));
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
     }
 
     // The menu of this very place, for the dishes to eat and those of the visit.
     const curatedMenu = findCuratedMenu(id);
     setMenu(curatedMenu);
-    const showMenu = (found: MenuDraft | null | undefined) => {
-      if (!cancelled) setMenu(found && found.sections.length > 0 ? found : null);
-    };
     let isWithdrawn = false;
     void getRestaurantMenu(id, () => {
       isWithdrawn = true;
-    }).then(async (current) => {
-      if (current && current.sections.length > 0) return showMenu(current);
+    }).then((current) => {
+      if (cancelled) return;
+      if (current && current.sections.length > 0) setMenu(current);
       // Without an answer, the one in the app. Unless someone has said that the place is no longer vegan.
-      if (curatedMenu) return showMenu(isWithdrawn ? null : curatedMenu);
-      const recent = await Promise.resolve(getRecentRestaurantMenus()).catch(() => []);
-      showMenu(recent.find((entry) => entry.restaurant.id === id)?.menu);
+      else setMenu(isWithdrawn ? null : curatedMenu ?? null);
     });
     return () => {
       cancelled = true;
@@ -203,6 +201,7 @@ export function RestaurantDetailPage() {
   const directionsUrl = getDirectionsUrl(restaurant);
   const cuisines = getCuisineTags(restaurant).slice(0, 3);
   const diet = getRestaurantDiet(restaurant);
+  const isClosedPlace = closedId === restaurant.id || isPermanentlyClosedVenue(restaurant);
   const photo = restaurant.imageUrl !== brokenPhoto ? restaurant.imageUrl : undefined;
   const rating = (ratingHere?.id === restaurant.id && ratingHere.value) || restaurant.rating;
   const hours = restaurant.openingHours ? formatOpeningHours(restaurant.openingHours, language) : [];
@@ -268,7 +267,7 @@ export function RestaurantDetailPage() {
         </div>
       </header>
 
-      {(closedId === restaurant.id || isPermanentlyClosedVenue(restaurant)) && (
+      {isClosedPlace && (
         <p role="status" className="place-closed">{tx("This establishment is permanently closed.")}</p>
       )}
 
@@ -309,7 +308,7 @@ export function RestaurantDetailPage() {
           )}
 
           <div className="detail-actions-grid">
-            <Link to={`/restaurant/${restaurant.id}/menu`} className="primary-button place-menu-link">
+            <Link to={`/restaurant/${restaurant.id}/menu`} className={isClosedPlace ? "primary-button" : "primary-button place-menu-link"}>
               <Utensils size={20} aria-hidden="true" />
               <span>{tx("Menu")}</span>
             </Link>
@@ -333,7 +332,7 @@ export function RestaurantDetailPage() {
           menuDishes={menu?.sections.flatMap((section) => section.items.map((item) => item.name))}
           onRating={(value) => setRatingHere({ id: restaurant.id, value })}
         >
-          <PlaceMenu restaurantId={restaurant.id} menu={menu} />
+          {!isClosedPlace && <PlaceMenu restaurantId={restaurant.id} menu={menu} />}
         </RestaurantReviews>
 
         <p className="place-fix">
@@ -351,6 +350,8 @@ export function RestaurantDetailPage() {
           restaurant={restaurant}
           onClose={() => setIsEditModalOpen(false)}
           onSaved={(updated, isClosed) => {
+            // Its menu said that every dish was vegan.
+            if (restaurant.isVegan && !updated.isVegan) setMenu(null);
             setRestaurant(updated);
             saveCachedRestaurant(updated);
             setClosedId(isClosed ? updated.id : undefined);
