@@ -1,4 +1,4 @@
-/** What a vegan can eat at a place: some dishes of its menu, on the page of the place on a wide screen. */
+/** What a vegan can eat at a place: some dishes of its menu, on the page of the place. */
 import { Link } from "react-router-dom";
 import { Utensils } from "lucide-react";
 import { menuDisplayText, type MenuDraft, type MenuItem } from "@vegan-tools/domain";

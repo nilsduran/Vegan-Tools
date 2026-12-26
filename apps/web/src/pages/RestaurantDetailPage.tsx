@@ -307,24 +307,29 @@ export function RestaurantDetailPage() {
             </div>
           )}
 
-          <div className="detail-actions-grid">
-            <Link to={`/restaurant/${restaurant.id}/menu`} className={isClosedPlace ? "primary-button" : "primary-button place-menu-link"}>
-              <Utensils size={20} aria-hidden="true" />
-              <span>{tx("Menu")}</span>
-            </Link>
-            {restaurant.websiteUrl && (
-              <a href={restaurant.websiteUrl} target="_blank" rel="noreferrer" className="secondary-button">
-                <Globe size={20} aria-hidden="true" />
-                <span>
-                  {/instagram\.com/i.test(restaurant.websiteUrl)
-                    ? tx("Instagram")
-                    : /facebook\.com/i.test(restaurant.websiteUrl)
-                      ? tx("Facebook")
-                      : tx("Website")}
-                </span>
-              </a>
-            )}
-          </div>
+          {(isClosedPlace || restaurant.websiteUrl) && (
+            <div className="detail-actions-grid">
+              {/* Otherwise its button goes with the dishes. */}
+              {isClosedPlace && (
+                <Link to={`/restaurant/${restaurant.id}/menu`} className="primary-button">
+                  <Utensils size={20} aria-hidden="true" />
+                  <span>{tx("Menu")}</span>
+                </Link>
+              )}
+              {restaurant.websiteUrl && (
+                <a href={restaurant.websiteUrl} target="_blank" rel="noreferrer" className="secondary-button">
+                  <Globe size={20} aria-hidden="true" />
+                  <span>
+                    {/instagram\.com/i.test(restaurant.websiteUrl)
+                      ? tx("Instagram")
+                      : /facebook\.com/i.test(restaurant.websiteUrl)
+                        ? tx("Facebook")
+                        : tx("Website")}
+                  </span>
+                </a>
+              )}
+            </div>
+          )}
         </section>
 
         <RestaurantReviews

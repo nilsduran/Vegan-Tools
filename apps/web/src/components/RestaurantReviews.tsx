@@ -193,7 +193,7 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
       <div className="reviews-main">
         {children}
         <section className="reviews-list">
-          <h2 className="reviews-title sr-only">{tx("Reviews")}</h2>
+          <h2 className={children ? "reviews-title" : "sr-only"}>{tx("Reviews")}</h2>
           {provisional && external && (
             <p className="reviews-source">
               {tx("Provisional rating")} ·{" "}
