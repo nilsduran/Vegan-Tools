@@ -1,40 +1,51 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type {
   RestaurantCandidate,
   RestaurantReview,
   RestaurantReviewStats,
 } from "@vegan-tools/domain";
 import { blendRatings, externalRatingWeight, isProvisionalRating } from "@vegan-tools/domain";
-import {
-  Check,
-  Edit2,
-  Loader2,
-  Trash2,
-} from "lucide-react";
+import { Bookmark, Heart, Leaf, LoaderCircle } from "lucide-react";
 import { deleteRestaurantReview, getRestaurantReviews } from "../api";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
-import { getLogsForRestaurant, syncUserDiaryFromCloud, type RestaurantVisitLog } from "../utils/diary";
+import { formatDay, formatShortDate } from "../utils/date";
+import { deleteVisitLog, getLogsForRestaurant, syncUserDiaryFromCloud, useDiaryLogs, type RestaurantVisitLog } from "../utils/diary";
+import { formatRating } from "../utils/rating";
+import { useSavedPlace } from "../utils/savedPlace";
 import { AuthDialog } from "./AuthDialog";
-import { LeafRating } from "./LeafRating";
 import { LogVisitModal } from "./LogVisitModal";
 import { CATEGORY_FILTERS } from "./FilterPills";
+import { PhotoStrip } from "./PhotoStrip";
+import { Rating } from "./Rating";
+import { YourVisits } from "./YourVisits";
+import "./RestaurantReviews.css";
 
 interface RestaurantReviewsProps {
   restaurant: RestaurantCandidate;
   /** Dishes of its menu, to suggest them in the visit. */
   menuDishes?: string[];
+  /** The rating of the place with its reviews in it (0: none). It is shown once, next to the name. */
+  onRating?: (rating: number) => void;
+  /** What goes above what others say. */
+  children?: ReactNode;
 }
 
-/** What the edit button waits for the visits of other devices before it opens with those of this one. */
+/** What people say they are. The colour of their initial is the one of the same diet on the map. */
+const LIFESTYLE_LABELS: Record<string, string> = { vegan: "Vegan", vegetarian: "Vegetarian", "non-veg": "Non-veg", non_veg: "Non-veg" };
+
+/** What opening one's visits waits for what was written on other devices. */
 const DIARY_WAIT_MS = 2_000;
 
-/** One per place: on the map the panel stays when the place changes, and a review must not follow it. */
+/**
+ * What the person has to do with the place (has been, likes it, wants to go), and what others say.
+ * One per place: on the map the panel stays when the place changes, and a review must not follow it.
+ */
 export function RestaurantReviews(props: RestaurantReviewsProps) {
   return <PlaceReviews key={props.restaurant.id} {...props} />;
 }
 
-function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
+function PlaceReviews({ restaurant, menuDishes, onRating, children }: RestaurantReviewsProps) {
   const language = useLanguage();
   const { user, token } = useAuth();
 
@@ -45,12 +56,20 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
     distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
   });
   const [loading, setLoading] = useState(true);
-  const [showAuthModal, setShowAuthModal] = useState(false);
+  /** What to do once signed in. */
+  const [pendingAction, setPendingAction] = useState<"visit" | "liked" | "wantToGo">();
   const [isFormOpen, setIsFormOpen] = useState(false);
-  /** The leaves just tapped, for the dialog to start from. */
-  const [tappedRating, setTappedRating] = useState<number>();
   const [editedVisit, setEditedVisit] = useState<RestaurantVisitLog>();
-  const [isFindingVisit, setIsFindingVisit] = useState(false);
+  /** To correct a review whose visit is not known, without making up a day for it. */
+  const [isUndated, setIsUndated] = useState(false);
+  const [hasJustSignedIn, setHasJustSignedIn] = useState(false);
+  const [isVisitsOpen, setIsVisitsOpen] = useState(false);
+  const [isFindingVisits, setIsFindingVisits] = useState(false);
+  const saved = useSavedPlace(restaurant.id, Boolean(user));
+  // The last one first. One without a date counts from the day it was written.
+  const visits = useDiaryLogs(user?.id, token)
+    .filter((log) => log.restaurantId === restaurant.id)
+    .sort((a, b) => (b.visitDate ?? b.createdAt).localeCompare(a.visitDate ?? a.createdAt));
 
   const fetchReviews = async () => {
     try {
@@ -72,33 +91,49 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
   const myReview = user ? reviews.find((r) => r.userId === user.id) : undefined;
   // There is one review per place, and a new one replaces it: the dialog starts from what it says now,
   // also when it is still waiting to be sent.
-  const unsentReview = isFormOpen
-    ? getLogsForRestaurant(restaurant.id, user?.id).find((log) => log.unpublishedReview)?.unpublishedReview
-    : undefined;
+  const unsentReview = visits.find((log) => log.unpublishedReview)?.unpublishedReview;
   const currentReview = unsentReview ?? myReview;
 
-  const handleOpenReviewForm = (rating?: number, visit?: RestaurantVisitLog) => {
-    setTappedRating(rating);
+  const otherReviews = reviews.filter((review) => review !== myReview);
+  const myRating = visits[0]?.rating ?? myReview?.leavesScore;
+  const myDay = visits[0]?.visitDate ?? (visits.length === 0 ? myReview?.createdAt : undefined);
+
+  const isEditingLast = editedVisit !== undefined && editedVisit.id === visits[0]?.id;
+
+  const openForm = (visit?: RestaurantVisitLog, undated = false) => {
+    setIsVisitsOpen(false);
     setEditedVisit(visit);
-    if (!user || !token) {
-      setShowAuthModal(true);
-    } else {
-      setIsFormOpen(true);
-    }
+    setIsUndated(undated);
+    setIsFormOpen(true);
   };
 
-  /** Opens the last visit, so that a correction does not log one that did not happen. */
-  const handleEditLastVisit = async () => {
-    if (!user) return;
-    setIsFindingVisit(true);
+  /** First what was written on other devices, so that no correction starts from an old copy. */
+  const openVisits = async () => {
+    if (!user || isFindingVisits) return;
+    const hadUnsentReview = Boolean(unsentReview);
+    setIsFindingVisits(true);
     await Promise.race([
       syncUserDiaryFromCloud(user.id, token),
       new Promise((resolve) => setTimeout(resolve, DIARY_WAIT_MS)),
     ]);
-    setIsFindingVisit(false);
-    const day = (visit: RestaurantVisitLog) => visit.visitDate ?? visit.createdAt;
-    const [lastVisit] = getLogsForRestaurant(restaurant.id, user.id).sort((a, b) => day(b).localeCompare(day(a)));
-    handleOpenReviewForm(undefined, lastVisit);
+    setIsFindingVisits(false);
+    if (hadUnsentReview) void fetchReviews();
+    if (myReview || getLogsForRestaurant(restaurant.id, user.id).length > 0) setIsVisitsOpen(true);
+    else openForm();
+  };
+
+  useEffect(() => {
+    if (!hasJustSignedIn || !user || !token) return;
+    setHasJustSignedIn(false);
+    void openVisits();
+  }, [hasJustSignedIn, user, token]);
+
+  const run = (action: "visit" | "liked" | "wantToGo") => {
+    if (!user || (action === "visit" && !token)) setPendingAction(action);
+    else if (action === "liked") saved.toggleLiked();
+    else if (action === "wantToGo") saved.toggleWantToGo();
+    else if (myRating) void openVisits();
+    else openForm();
   };
 
   const handleDeleteReview = async () => {
@@ -106,6 +141,7 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
     if (!confirm(tx("Are you sure you want to delete your review?"))) return;
     try {
       await deleteRestaurantReview(restaurant.id, token);
+      setIsVisitsOpen(false);
       void fetchReviews();
     } catch {
       alert(tx("Failed to delete review"));
@@ -117,231 +153,133 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
   const shownRating = blendRatings(external?.rating, stats.averageLeaves, stats.totalReviews, externalWeight) ?? 0;
   const provisional = Boolean(external) && isProvisionalRating(stats.totalReviews, externalWeight);
 
+  useEffect(() => {
+    onRating?.(shownRating);
+  }, [shownRating]);
+
   return (
-    <section className="restaurant-reviews-widget">
-      <header className="restaurant-reviews-header">
-        <div className="reviews-summary-left">
-          {shownRating > 0 && (
-            <div className="reviews-leaves-large">
-              <span className="leaves-score-number" style={{ fontSize: "var(--fs-2xl)", fontWeight: 700 }}>
-                {shownRating.toFixed(1)}
-              </span>
-              <span className="leaves-score-max" style={{ fontSize: "var(--fs-sm)", color: "var(--text-secondary)" }}>
-                / 5.0
-              </span>
-            </div>
+    <div className="reviews">
+      <div className="your-place">
+        <button
+          type="button"
+          className={myRating ? "is-rated" : undefined}
+          aria-label={
+            myRating
+              ? `${tx("Your visits")}: ${[`${formatRating(myRating, language)} ${tx("out of 5 leaves")}`, myDay && formatDay(myDay, language)].filter(Boolean).join(", ")}`
+              : undefined
+          }
+          onClick={() => run("visit")}
+          aria-busy={isFindingVisits}
+        >
+          {isFindingVisits ? (
+            <LoaderCircle size={25} className="spin" aria-hidden="true" />
+          ) : myRating ? (
+            <Rating value={myRating} />
+          ) : (
+            <Leaf size={25} aria-hidden="true" />
           )}
-          <div className="reviews-meta-info" style={{ display: "flex", flexDirection: "column" }}>
-            {shownRating > 0 ? (
-              <span className="reviews-display-leaves">
-                <LeafRating value={shownRating} size={18} />
-              </span>
-            ) : null}
-            <span className="reviews-count-label" style={{ fontSize: "var(--fs-xs)", color: "var(--text-secondary)", fontWeight: 600 }}>
-              {stats.totalReviews === 0
-                ? tx("No community ratings yet")
-                : stats.totalReviews === 1
-                ? tx("1 community review")
-                : `${stats.totalReviews} ${tx("community reviews")}`}
-            </span>
-            {provisional && external ? (
-              <span className="reviews-provisional-label" style={{ fontSize: "var(--fs-xs)", color: "var(--text-secondary)" }}>
-                {tx("Provisional rating")} ·{" "}
-                {external.sources.map((source, index) => (
-                  <span key={source.source}>
-                    {index > 0 ? ", " : null}
-                    <a href={source.sourceUrl} target="_blank" rel="noreferrer">
-                      {source.sourceName}
-                    </a>
-                    {source.licenseUrl ? (
-                      <>
-                        {" "}
-                        (<a href={source.licenseUrl} target="_blank" rel="noreferrer license">CC BY</a>)
-                      </>
-                    ) : null}
-                  </span>
-                ))}
-                {external.votes > 0 ? ` · ${external.votes} ${external.votes === 1 ? tx("vote") : tx("votes")}` : null}
-              </span>
-            ) : null}
-          </div>
-        </div>
-      </header>
-
-      {/* Centered Rating Trigger Card */}
-      <div
-        className="reviews-rate-center-card"
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "1.25rem 1rem",
-          background: "var(--bg-card)",
-          borderRadius: "var(--R)",
-          border: "1px solid var(--line)",
-          margin: "1rem 0",
-          gap: "0.85rem",
-          textAlign: "center",
-        }}
-      >
-        <div className="reviews-center-leaves" style={{ display: "flex", justifyContent: "center" }}>
-          <LeafRating
-            value={myReview ? myReview.leavesScore : 0}
-            interactive
-            onChange={(rating) => handleOpenReviewForm(rating)}
-            size={26}
-            ariaLabel={tx("Leaf rating")}
-          />
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <button
-            type="button"
-            className="add-review-trigger-btn secondary-button"
-            onClick={() => (myReview ? void handleEditLastVisit() : handleOpenReviewForm())}
-            disabled={isFindingVisit}
-            style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", padding: "0.5rem 1.1rem", fontSize: "var(--fs-sm)", fontWeight: 700 }}
-          >
-            <Edit2 size={15} aria-hidden="true" />
-            <span>{myReview ? tx("Edit review & visit log") : tx("Rate or log a visit")}</span>
-          </button>
-
-          {myReview && (
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => void handleDeleteReview()}
-              title={tx("Delete review")}
-              style={{ color: "var(--red)" }}
-            >
-              <Trash2 size={16} />
-            </button>
-          )}
-        </div>
+          <span>{myRating && myDay ? formatDay(myDay, language) : tx("Been here")}</span>
+        </button>
+        <button type="button" className="your-place-like" onClick={() => run("liked")} aria-pressed={saved.liked}>
+          <Heart size={25} aria-hidden="true" />
+          <span>{tx("Liked")}</span>
+        </button>
+        <button type="button" onClick={() => run("wantToGo")} aria-pressed={saved.wantToGo}>
+          <Bookmark size={25} aria-hidden="true" />
+          <span>{tx("Want to go")}</span>
+        </button>
       </div>
 
-      {/* Community Reviews List */}
-      <div className="reviews-list-container">
-        {loading ? (
-          <div className="reviews-loading">
-            <Loader2 className="animate-spin" aria-hidden="true" />
-            <span>{tx("Loading reviews…")}</span>
-          </div>
-        ) : reviews.length === 0 ? (
-          <div className="reviews-empty-state">
-            <p>{tx("This place has no community reviews yet.")}</p>
-            <span>{tx("Be the first person to rate it!")}</span>
-          </div>
-        ) : (
-          <ul className="community-reviews-items">
-            {reviews.map((rev) => {
-              const isMine = user && rev.userId === user.id;
-              const dateFormatted = new Date(rev.createdAt).toLocaleDateString(
-                language === "ca" ? "ca-ES" : "en-US",
-                { month: "short", day: "numeric", year: "numeric" },
-              );
+      <div className="reviews-main">
+        {children}
+        <section className="reviews-list">
+          <h2 className="reviews-title sr-only">{tx("Reviews")}</h2>
+          {provisional && external && (
+            <p className="reviews-source">
+              {tx("Provisional rating")} ·{" "}
+              {external.sources.map((source, index) => (
+                <span key={source.source}>
+                  {index > 0 ? ", " : null}
+                  <a href={source.sourceUrl} target="_blank" rel="noreferrer">
+                    {source.sourceName}
+                  </a>
+                  {source.licenseUrl ? (
+                    <>
+                      {" "}
+                      (<a href={source.licenseUrl} target="_blank" rel="noreferrer license">CC BY</a>)
+                    </>
+                  ) : null}
+                </span>
+              ))}
+              {external.votes > 0 ? ` · ${external.votes} ${external.votes === 1 ? tx("vote") : tx("votes")}` : null}
+            </p>
+          )}
 
-              return (
-                <li key={rev.id} className={`review-card ${isMine ? "is-mine" : ""}`}>
-                  <header className="review-card-header">
-                    <div className="review-user-info">
-                      <div className="user-avatar-circle">
-                        {rev.userName.charAt(0).toUpperCase()}
+          {loading ? (
+            <p className="reviews-empty" role="status">
+              <LoaderCircle className="spin" aria-hidden="true" /> {tx("Loading reviews…")}
+            </p>
+          ) : otherReviews.length === 0 ? (
+            <p className="reviews-empty">
+              {myReview ? tx("Nobody else has reviewed it yet.") : tx("This place has no community reviews yet.")}
+            </p>
+          ) : (
+            <ul>
+              {otherReviews.map((rev) => {
+                const lifestyle = rev.userLifestyle ? LIFESTYLE_LABELS[rev.userLifestyle] : undefined;
+                const tags = (rev.tags ?? []).map((id) => {
+                  const known = CATEGORY_FILTERS.find((filter) => filter.id === id);
+                  return known ? tx(known.labelKey) : id;
+                });
+
+                return (
+                  <li key={rev.id} className="review">
+                    <header>
+                      <span className={`review-initial ${rev.userLifestyle ?? ""}`} aria-hidden="true">
+                        {rev.userName.replace(/^@/, "").charAt(0).toUpperCase()}
+                      </span>
+                      <div>
+                        <strong>{rev.userName}</strong>
+                        <small>{[lifestyle && tx(lifestyle), formatShortDate(new Date(rev.createdAt), language)].filter(Boolean).join(" · ")}</small>
                       </div>
-                      <div className="user-meta">
-                        <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
-                          <strong className="user-name">
-                            {rev.userName}
-                          </strong>
-                          {isMine && <span className="mine-pill">{tx("You")}</span>}
-                          {rev.userLifestyle && (
-                            <span className={`review-lifestyle-badge lifestyle-${rev.userLifestyle}`}>
-                              {rev.userLifestyle === "vegan"
-                                ? tx("Vegan")
-                                : rev.userLifestyle === "vegetarian"
-                                ? tx("Vegetarian")
-                                : tx("Non-veg")}
-                            </span>
-                          )}
-                        </div>
-                        <span className="review-date">{dateFormatted}</span>
-                      </div>
-                    </div>
-
-                    <div className="review-leaves-badge">
-                      <LeafRating value={rev.leavesScore} size={15} showScore />
-                    </div>
-                  </header>
-
-                  {rev.comment && <p className="review-comment-text">{rev.comment}</p>}
-
-                  {rev.photos && rev.photos.length > 0 && (
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "0.6rem" }}>
-                      {rev.photos.map((src, photoIdx) => (
-                        <a
-                          key={photoIdx}
-                          href={src}
-                          target="_blank"
-                          rel="noreferrer"
-                          style={{
-                            display: "block",
-                            width: "72px",
-                            height: "72px",
-                            borderRadius: "var(--r)",
-                            overflow: "hidden",
-                            border: "1px solid var(--line)",
-                          }}
-                        >
-                          <img
-                            src={src}
-                            alt={`${rev.userName} review photo ${photoIdx + 1}`}
-                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                          />
-                        </a>
-                      ))}
-                    </div>
-                  )}
-
-                  {rev.tags && rev.tags.length > 0 && (
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", marginTop: "0.5rem" }}>
-                      {rev.tags.map((tagId) => {
-                        const def = CATEGORY_FILTERS.find((f) => f.id === tagId);
-                        return (
-                          <span
-                            key={tagId}
-                            style={{
-                              fontSize: "var(--fs-xs)",
-                              fontWeight: 600,
-                              padding: "0.15rem 0.5rem",
-                              borderRadius: "999px",
-                              background: "var(--bg-subtle)",
-                              color: "var(--text-muted)",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "0.25rem",
-                            }}
-                          >
-                            {def?.icon && <span aria-hidden="true">{def.icon}</span>}
-                            <span>{def ? tx(def.labelKey) : `#${tagId}`}</span>
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                      <Rating value={rev.leavesScore} />
+                    </header>
+                    {rev.comment && <p>{rev.comment}</p>}
+                    {rev.photos && rev.photos.length > 0 && <PhotoStrip photos={rev.photos} />}
+                    {tags.length > 0 && <p className="review-tags">{tags.join(" · ")}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </div>
+
+      {isVisitsOpen && user && (
+        <YourVisits
+          placeName={restaurant.name}
+          visits={visits}
+          review={myReview}
+          onClose={() => setIsVisitsOpen(false)}
+          onEdit={(visit) => openForm(visit, !visit)}
+          onLogAnother={() => openForm()}
+          onDelete={(visit) => {
+            if (!confirm(tx("Are you sure you want to delete this visit?"))) return;
+            deleteVisitLog(visit.id, user.id, token || undefined);
+            if (visits.length === 1 && !myReview) setIsVisitsOpen(false);
+          }}
+          onDeleteReview={() => void handleDeleteReview()}
+        />
+      )}
 
       {isFormOpen && (
         <LogVisitModal
           restaurant={restaurant}
           initialLog={editedVisit}
-          initialRating={tappedRating ?? currentReview?.leavesScore}
-          initialNotes={currentReview?.comment}
+          // What the review says now, for a new one not to erase it. An old visit keeps its own.
+          initialRating={editedVisit ? undefined : currentReview?.leavesScore}
+          initialNotes={!editedVisit || isEditingLast ? currentReview?.comment : undefined}
+          isUndated={isUndated}
           menuDishes={menuDishes}
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}
@@ -352,15 +290,19 @@ function PlaceReviews({ restaurant, menuDishes }: RestaurantReviewsProps) {
         />
       )}
 
-      {/* Auth Modal when unauthenticated user tries to rate */}
-      <AuthDialog
-        isOpen={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
-        onSuccess={() => {
-          setShowAuthModal(false);
-          setIsFormOpen(true);
-        }}
-      />
-    </section>
+      {pendingAction && (
+        <AuthDialog
+          isOpen
+          title={pendingAction === "visit" ? undefined : tx("Sign in to save this place")}
+          subtitle={pendingAction === "visit" ? undefined : tx("Keep your places in lists and find them again.")}
+          onClose={() => setPendingAction(undefined)}
+          onSuccess={() => {
+            if (pendingAction === "visit") setHasJustSignedIn(true);
+            else saved.add(pendingAction);
+            setPendingAction(undefined);
+          }}
+        />
+      )}
+    </div>
   );
 }

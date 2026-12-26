@@ -169,7 +169,7 @@ describe("MenuView and DishCorrectionDialog Form UI", () => {
     expect(await screen.findByText("Saved only in your copy of this menu.")).toBeDefined();
   });
 
-  it("triggers menu reanalysis when clicking Reanalyze button", async () => {
+  it("triggers menu reanalysis when clicking the read again button", async () => {
     const user = userEvent.setup();
     const onUpdateMenu = vi.fn();
     const menuWithSources: MenuDraft = {
@@ -184,7 +184,7 @@ describe("MenuView and DishCorrectionDialog Form UI", () => {
 
     render(<MenuView menu={menuWithSources} onUpdateMenu={onUpdateMenu} />);
 
-    const reanalyzeBtn = screen.getByRole("button", { name: /reanalitza|reanalyze/i });
+    const reanalyzeBtn = screen.getByRole("button", { name: "Read the menu again" });
     expect(reanalyzeBtn).toBeDefined();
 
     await user.click(reanalyzeBtn);

@@ -66,19 +66,6 @@
 .restaurant-detail-pane:not(:has(.detail-photo)) .detail-heading { padding-right: 40px; }
 .detail-cuisines { margin-top: 2px; color: var(--text-secondary); font-size: var(--fs-sm); }
 .detail-tags { display: flex; align-items: center; min-height: 48px; }
-.detail-saves { display: flex; margin: 0 -10px 0 auto; }
-.detail-saves .icon-button { color: var(--green); }
-.detail-saves [aria-pressed="true"] svg { fill: currentColor; }
-.detail-saves .detail-like[aria-pressed="true"] { color: var(--red); }
-.detail-info-row { display: flex; gap: 9px; width: 100%; padding: 4px 0; border: 0; color: inherit; background: none; line-height: 1.35; text-align: left; }
-.detail-info-row > svg { flex: none; margin-top: 1px; color: var(--text-secondary); }
-.detail-info-row > svg:last-child:not(:first-child) { margin: 4px 0 0 auto; }
-.detail-hours-status { display: block; }
-.detail-hours-status.open { color: var(--green); }
-.detail-hours-status.closed { color: var(--red); }
-.detail-hours-line { display: block; }
-.detail-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 20px; }
-.detail-actions-grid > * { padding: 0 6px; white-space: nowrap; }
 .detail-upload-card { margin-top: 20px; padding: 14px 16px 16px; border-radius: var(--R); background: var(--bg-subtle); }
 .detail-upload-card p { margin: 0 0 10px; }
 .detail-upload-card .secondary-button { width: 100%; background: var(--bg-card); }
