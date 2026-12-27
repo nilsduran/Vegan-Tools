@@ -54,14 +54,26 @@ function streamed(body: string, whole = true) {
   });
 }
 
-async function read(options: MenuAnalysisOptions, reviewRisk = "likely") {
+type Section = (typeof answer)["sections"][number];
+
+/** `readings`: the sections that each question brings. The first is the menu; the others, what was missing. */
+async function read(options: MenuAnalysisOptions, reviewRisk = "likely", readings: Array<Section[] | "fails"> = [answer.sections]) {
+  const asked: string[] = [];
   vi.stubEnv("GEMINI_API_KEY", "test");
   vi.stubEnv("GOOGLE_API_KEY", "");
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
-    if (url.includes("streamGenerateContent")) return streamed(text);
-    const id = /\\"id\\":\\"([^\\]+)/.exec(String(init?.body))?.[1];
-    const review = JSON.stringify([{ id, risk: reviewRisk, kind: "slaughter", ingredient: "stock", reason: "Ask." }]);
+    const body = String(init?.body);
+    if (url.includes("streamGenerateContent")) return streamed(JSON.stringify({ ...answer, sections: readings[0] }));
+    if (body.includes("have already been read")) {
+      const sections = readings[asked.length + 1] ?? [];
+      // A refusal that no other model would mend; each model is asked once.
+      if (sections === "fails") return Response.json({ error: { code: 400, message: "bad request" } }, { status: 400 });
+      asked.push(body);
+      return Response.json({ candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify({ ...answer, sections }) }] }, finishReason: "STOP" }] });
+    }
+    const ids = [...body.matchAll(/\\"id\\":\\"([^\\]+)/g)].map((match) => match[1]);
+    const review = JSON.stringify(ids.map((id) => ({ id, risk: reviewRisk, kind: "slaughter", ingredient: "stock", reason: "Ask." })));
     return Response.json({ candidates: [{ content: { role: "model", parts: [{ text: review }] }, finishReason: "STOP" }] });
   });
   const seen: Array<{ stage: string; sections: MenuSection[] }> = [];
@@ -70,7 +82,7 @@ async function read(options: MenuAnalysisOptions, reviewRisk = "likely") {
     [{ filename: "carta", mimetype: "text/plain", buffer: Buffer.from("x") }],
     { ...options, onProgress: (progress) => seen.push(progress) },
   );
-  return { menu, seen };
+  return { menu, seen, asked };
 }
 const dishesOf = (sections: MenuSection[]) => sections.flatMap((section) => section.items);
 
@@ -101,6 +113,41 @@ describe("dishes shown while a menu is read", () => {
   it("say vegan at once in a 100 % vegan place, which has no second review", async () => {
     const { seen } = await read({ isVegan: true });
     expect(dishesOf(seen[0]!.sections)[0]).toMatchObject({ verdict: "vegan" });
+  });
+});
+
+describe("a reading that stops before the end of the menu", () => {
+  const [tapas, desserts] = answer.sections as [Section, Section];
+  const names = (sections: MenuSection[]) => sections.map(({ name, items }) => `${name}: ${items.map((item) => item.name).join(", ")}`);
+
+  it("is completed until nothing is missing, and the new vegan dishes are reviewed too", async () => {
+    const { menu, seen, asked } = await read({}, "likely", [
+      [{ ...tapas, items: [tapas.items[0]!] }],
+      // It repeats one that was known.
+      [{ ...tapas, items: [dish("ESCALIVADA", "vegan"), tapas.items[1]!, dish("Bravas", "vegan")] }],
+      [desserts],
+    ]);
+    expect(names(menu.sections)).toEqual(["Tapas: Escalivada, Botifarra, Bravas", "Desserts: Flam"]);
+    expect(dishesOf(menu.sections).map((item) => item.verdict)).toEqual(["unknown", "non_vegetarian", "unknown", "vegetarian"]);
+    expect(asked).toHaveLength(3);
+    expect(asked[1]).toContain("Bravas");
+    expect(seen.filter(({ stage }) => stage === "checking").map(({ sections }) => dishesOf(sections).length)).toEqual([1, 3, 4]);
+    for (const { sections } of seen) expect(JSON.stringify(sections)).not.toMatch(/"(?:probably_)?vegan"/);
+    const ids = dishesOf(menu.sections).map((item) => item.id);
+    expect(new Set(ids).size).toBe(4);
+    expect(dishesOf(seen.at(-1)!.sections).map((item) => item.id)).toEqual(ids);
+  });
+
+  it("asks once when the menu is whole, and keeps it when the question fails", async () => {
+    expect((await read({})).asked).toHaveLength(1);
+    const { menu } = await read({}, "none", [answer.sections, "fails"]);
+    expect(names(menu.sections)).toEqual(["Tapas: Escalivada, Botifarra", "Desserts: Flam"]);
+  });
+
+  it("does not ask for ever", async () => {
+    const more = ["Un", "Dos", "Tres", "Quatre", "Cinc"].map((name) => [{ ...tapas, items: [dish(name, "unknown")] }]);
+    const { menu } = await read({}, "none", [[tapas], ...more]);
+    expect(dishesOf(menu.sections)).toHaveLength(5);
   });
 });
 
