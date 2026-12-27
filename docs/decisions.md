@@ -10,6 +10,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Els títols, amb l'EB Garamond
+
+- **En Nils veia que les lletres dels títols feien onades, i ha triat l'EB Garamond.** **(Nils)**
+- **La causa era la Sansita**: la «h», la «i», la «m» i la «n» baixen un 1,4 % de la línia, i la «k» i la «r» no. A la mida dels títols, amb la pantalla al 150 %, és un píxel sencer. En mostres grans no es nota. A l'EB Garamond totes les rectes queden al 0,2 %. **(mesurat)**
+- **Es dibuixa al 110 %** (`size-adjust`), perquè té les minúscules petites. Així no cal canviar cap mida. **(deduït)**
+- **Descartades**: Cormorant Garamond (massa prima als títols petits), Fraunces, Bricolage Grotesque, Alegreya Sans, Gabarito i Hanken Grotesk. **(provades en captures)**
+
 ## 2026-12-27 — Menys issues obertes, i què ve després de la base
 
 - **Quan la base estigui feta, primer que el que hi ha funcioni bé**: cobertura; encert, robustesa i confiança; i velocitat general. **(Nils)** Les funcions noves esperen. **(deduït)**
