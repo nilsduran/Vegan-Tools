@@ -159,3 +159,8 @@
 .sheet-poster p { margin-top: 8px; color: var(--on-green-soft); font-size: var(--fs-md); line-height: 1.35; }
 .sheet-poster :focus-visible { outline: 3px solid var(--lime); outline-offset: -3px; }
 .sheet-notice { padding: 10px 14px; border-radius: var(--R); background: var(--bg-card); font-weight: 600; }
+
+/* A page that could not be opened. In the first file loaded, because the others may be what is missing. */
+.page.page-message { padding-top: 48px; text-align: center; }
+.page-message h1 { font-size: var(--fs-2xl); line-height: 1.05; }
+.page-message p { max-width: 30em; margin: 10px auto 22px; font-size: var(--fs-md); }

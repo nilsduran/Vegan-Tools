@@ -15,20 +15,9 @@ import { useTheme } from "./theme";
 import { OnboardingModal } from "./components/OnboardingModal";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { PageErrorBoundary } from "./components/PageErrorBoundary";
-import { PageMessage } from "./components/PageMessage";
 import { RECIPES_ENABLED } from "./features";
 import { Announcer, useAnnouncement } from "./utils/announce";
 import { lazyPage } from "./utils/lazyPage";
-
-/** An address that matches no page used to show an empty screen. */
-function NotFoundPage() {
-  return (
-    <PageMessage title={tx("Page not found")} text={tx("This address does not exist, or it has moved.")}>
-      <NavLink to="/" className="primary-button">{tx("Back to Home")}</NavLink>
-      <NavLink to="/map" className="secondary-button">{tx("Find restaurants")}</NavLink>
-    </PageMessage>
-  );
-}
 
 const HomePage = lazyPage(() => import("./pages/HomePage").then((m) => m.HomePage));
 const MenuReaderPage = lazyPage(() => import("./pages/MenuReaderPage").then((m) => m.MenuReaderPage));
@@ -45,6 +34,7 @@ const AboutPage = lazyPage(() => import("./pages/AboutPage").then((m) => m.About
 const PrivacyPage = lazyPage(() => import("./pages/PrivacyPage").then((m) => m.PrivacyPage));
 const TermsPage = lazyPage(() => import("./pages/TermsPage").then((m) => m.TermsPage));
 const ScannedMenuPage = lazyPage(() => import("./pages/ScannedMenuPage").then((m) => m.ScannedMenuPage));
+const NotFoundPage = lazyPage(() => import("./pages/NotFoundPage").then((m) => m.NotFoundPage));
 const SettingsPage = lazyPage(() => import("./pages/SettingsPage").then((m) => m.SettingsPage));
 
 function PageLoader() {
