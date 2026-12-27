@@ -10,6 +10,12 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — El disseny nou a les pàgines per llegir
+
+- **«Sobre», privacitat i condicions fan servir la mateixa plantilla** (`ReadingPage`), també la còpia de la política sense JavaScript. El text legal no canvia. **(maqueta aprovada per en Nils)**
+- **«Sobre» queda en quatre idees curtes** i els enllaços al codi, la privacitat i les condicions. Ja no diu que la ubicació «es queda al dispositiu», perquè la cerca l'envia al servidor. **(maqueta aprovada per en Nils; el segon és comprovat amb la política de privacitat)**
+- **Recursos conserva tot el contingut**, encara que la maqueta només n'ensenyi una part. Vídeos, documentals i llibres es trien amb el selector de sempre, i les donacions ja no van dins d'un requadre verd. **(deduït)**
+
 ## 2026-12-27 — El disseny nou als formularis
 
 - **Afegir un local i corregir-lo són el mateix formulari** (`PlaceForm`), i **pujar una carta és la mateixa peça** (`MenuUpload`) sota el mapa, a la pàgina de la carta i quan una lectura falla. Eren tres versions diferents. **(Nils: un sol formulari; la peça de la carta és deduïda)**
