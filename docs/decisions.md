@@ -10,6 +10,21 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Una etiqueta fotografiada la jutgen la IA i les regles juntes
+
+- **Combinat, i no la IA sola ni les regles soles.** La IA, a més de copiar la llista, diu quins ingredients són animals. Substitueix «No es demana a la IA que jutgi les etiquetes» (24-12-2026). **(Nils; l'app només canvia per a les etiquetes fotografiades)**
+- **Per què**: en etiquetes que ningú havia fet servir per ajustar les regles, elles soles donaven 10 falsos «vegà» de 91, sobretot per errors de lectura («mante quilla»), i la IA cap. Les mesures són a `benchmark-results.md`. **(mesurat)**
+- **Com decideixen** (`classifyLabel`): **(proposat per l'agent, acceptat per en Nils)**
+  - animal segons la IA: no és vegà;
+  - animal només segons les regles: «Desconegut», i es diu la paraula;
+  - paraules que la IA no entén: «Desconegut»;
+  - additius de doble origen (E471): decideixen les regles, perquè la IA dubta fins i tot de la lecitina de productes amb etiqueta vegana. Només compten els seus dubtes en idiomes que les regles no llegeixen.
+- **Si es corregeix el text de la foto**, el que hi havia vist la IA continua comptant mentre la paraula hi sigui. Si no, corregir una lletra podia convertir un «No vegà» en «Probablement vegà». **(deduït)**
+- **Es descarta que les regles exigeixin reconèixer tots els ingredients**: només entendrien senceres 2 de 36 etiquetes veganes reals. **(mesurat)**
+- **Es descarta entrenar un model propi o fer fine-tuning**: els models generals ja saben què és animal, el criteri cap en les instruccions i un servidor amb GPU surt més car. Es reconsideraria per funcionar sense connexió, o si un error es repeteix i no s'arregla amb instruccions. **(proposat per l'agent, acceptat per en Nils)**
+
+---
+
 ## 2026-12-25 — El disseny nou a la fitxa, les ressenyes i la visita
 
 - **Encàrrec** ([issue 102](https://github.com/nilsduran/Vegan-Tools/issues/102)): portar la distribució de les maquetes a la resta de pantalles, en PR petites. Aquesta és la primera.
