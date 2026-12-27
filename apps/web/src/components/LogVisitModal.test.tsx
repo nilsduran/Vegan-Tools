@@ -129,15 +129,13 @@ describe("LogVisitModal", () => {
     );
   });
 
-  it("folds dishes and tags, and says how many are chosen", () => {
+  it("folds the dishes, and says how many are chosen", () => {
     render(<LogVisitModal restaurant={sampleRestaurant} isOpen onClose={vi.fn()} menuDishes={["Hummus"]} />);
     const dishes = screen.getByText("What did you eat?").closest("details")!;
-    const tags = screen.getByText("What stands out?").closest("details")!;
-    expect([dishes.open, tags.open]).toEqual([false, false]);
+    expect(dishes.open).toBe(false);
 
     fireEvent.click(screen.getByText("Hummus"));
     expect(dishes.querySelector("summary")!.textContent).toMatch(/1$/);
-    expect(tags.querySelector("summary")!.textContent).not.toMatch(/\d/);
   });
 
   it("takes a dish out when it is tapped again", () => {
@@ -149,7 +147,7 @@ describe("LogVisitModal", () => {
     expect(dish.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("does not ask for photos, and keeps those of a visit from before, its notes and its dishes", () => {
+  it("does not ask for photos, and keeps those of a visit from before, its notes, its dishes and its tags", () => {
     vi.spyOn(diaryModule, "sendVisit").mockResolvedValue(true);
     const photos = ["data:image/png;base64,AA"];
     diaryModule.saveVisitLog({
@@ -161,6 +159,7 @@ describe("LogVisitModal", () => {
       photos,
       notes: "Very good",
       dishesTried: ["Hummus"],
+      tags: ["brunch"],
     });
 
     render(<LogVisitModal restaurant={sampleRestaurant} isOpen onClose={vi.fn()} />);
@@ -170,7 +169,7 @@ describe("LogVisitModal", () => {
     // Logged again on the same day: it is the same entry.
     fireEvent.click(screen.getByRole("button", { name: /Save visit/i }));
     expect(diaryModule.getDiaryLogs(mockUser.id)).toMatchObject([
-      { photos, notes: "Very good", dishesTried: ["Hummus"] },
+      { photos, notes: "Very good", dishesTried: ["Hummus"], tags: ["brunch"] },
     ]);
   });
 

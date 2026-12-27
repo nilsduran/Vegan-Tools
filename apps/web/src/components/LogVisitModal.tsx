@@ -1,8 +1,8 @@
 /**
  * @file LogVisitModal.tsx
  * @description Unified modal dialog allowing users to record a restaurant review and visit log.
- * Leaves (no default rating), optional date, dishes, notes and tags. Dishes and tags are
- * folded, so that the form stays short.
+ * Leaves (no default rating), optional date, dishes and notes. The dishes are folded, so that
+ * the form stays short.
  */
 
 import { useState, useRef, useEffect, type FormEvent } from "react";
@@ -10,18 +10,16 @@ import { createPortal } from "react-dom";
 import { CalendarDays, Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { deleteVisitLog, getLogsForRestaurant, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
-import { tx, useLanguage } from "../i18n";
+import { tx } from "../i18n";
 import { useDialog } from "../utils/dialog";
 import { LeafRating } from "./LeafRating";
-import { CATEGORY_FILTERS } from "./FilterPills";
 import "./LogVisitModal.css";
 
 /** Dishes of the menu offered to tap. The rest can be typed. */
 const SUGGESTED_DISHES = 8;
 
-/** The API rejects longer reviews, and more tags (the database does not keep them yet). */
+/** The API rejects longer reviews. */
 const MAX_REVIEW_LENGTH = 500;
-const MAX_REVIEW_TAGS = 12;
 
 /** A free server takes up to a minute to wake up: past this, better to say it is pending than to wait. */
 const SEND_WAIT_MS = 4_000;
@@ -60,7 +58,6 @@ export function LogVisitModal({
   menuDishes,
 }: LogVisitModalProps) {
   const { user, token } = useAuth();
-  const language = useLanguage();
   const todayStr = new Date().toISOString().slice(0, 10);
 
   /** Empty when the person does not remember the day. */
@@ -68,7 +65,6 @@ export function LogVisitModal({
   const [rating, setRating] = useState<number>(initialLog?.rating || initialRating);
   const [notes, setNotes] = useState<string>(initialLog ? initialLog.notes || "" : initialNotes);
   const [dishesList, setDishesList] = useState<string[]>(initialLog?.dishesTried || []);
-  const [selectedTags, setSelectedTags] = useState<string[]>(initialLog?.tags || []);
   const [customDishInput, setCustomDishInput] = useState<string>("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [status, setStatus] = useState<"editing" | "sending" | "saved" | "pending">("editing");
@@ -82,13 +78,11 @@ export function LogVisitModal({
       setRating(initialLog.rating || 0);
       setNotes(initialLog.notes || "");
       setDishesList(initialLog.dishesTried || []);
-      setSelectedTags(initialLog.tags || []);
     } else {
       setVisitDate(isUndated ? "" : todayStr);
       setRating(initialRating);
       setNotes(initialNotes);
       setDishesList([]);
-      setSelectedTags([]);
     }
     setValidationError(null);
   }, [initialLog, isOpen]);
@@ -129,12 +123,6 @@ export function LogVisitModal({
     setDishesList((prev) => (prev.includes(dish) ? prev.filter((d) => d !== dish) : [...prev, dish]));
   };
 
-  const toggleTag = (tagId: string) => {
-    setSelectedTags((prev) =>
-      prev.includes(tagId) ? prev.filter((t) => t !== tagId) : [...prev, tagId],
-    );
-  };
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!user || status !== "editing") return;
@@ -152,7 +140,6 @@ export function LogVisitModal({
     const fitsReview = comment.length <= MAX_REVIEW_LENGTH;
     // In an old entry with long notes, never published, the rest can still be changed.
     const isNewReview = comment !== (initialLog?.notes ?? "") || rating !== initialLog?.rating;
-    const hasNewTags = selectedTags.join() !== (initialLog?.tags ?? []).join();
     if (isLastVisit && !fitsReview && isNewReview) {
       setValidationError(tx("A review can have up to 500 characters. Shorten the notes to publish it."));
       return;
@@ -178,13 +165,12 @@ export function LogVisitModal({
         rating,
         notes: comment,
         dishesTried: dishesList,
-        tags: selectedTags,
+        tags: initialLog?.tags,
         review:
-          isLastVisit && fitsReview && (isNewReview || hasNewTags)
+          isLastVisit && fitsReview && isNewReview
             ? {
                 leavesScore: rating,
                 comment,
-                tags: selectedTags.slice(0, MAX_REVIEW_TAGS),
               }
             : undefined,
       });
@@ -224,7 +210,6 @@ export function LogVisitModal({
 
   const suggestedDishes = [...new Set(menuDishes)].slice(0, SUGGESTED_DISHES);
   const dishes = [...suggestedDishes, ...dishesList.filter((dish) => !suggestedDishes.includes(dish))];
-  const tags = CATEGORY_FILTERS.filter((tag) => tag.id !== "menu_catala" || language === "ca");
 
   // Out of the map's panel: its blur filter would trap a fixed dialog inside it, under the header.
   return createPortal(
@@ -348,25 +333,6 @@ export function LogVisitModal({
                   onChange={(e) => setNotes(e.target.value)}
                 />
               </label>
-
-              {/* The same list as the map filters, but these tags do not change them. */}
-              <details className="visit-fold">
-                <summary>
-                  <h3>{tx("What stands out?")}</h3>
-                  {selectedTags.length > 0 && <span className="visit-fold-count">{selectedTags.length}</span>}
-                  <ChevronDown size={22} aria-hidden="true" />
-                </summary>
-                <div className="chips">
-                  {tags.map((tag) => {
-                    const isChosen = selectedTags.includes(tag.id);
-                    return (
-                      <button key={tag.id} type="button" className={`filter-pill ${isChosen ? "active" : ""}`} aria-pressed={isChosen} onClick={() => toggleTag(tag.id)}>
-                        {tx(tag.labelKey)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </details>
 
               {initialLog && (
                 <button type="button" className="visit-delete" onClick={handleDelete}>
