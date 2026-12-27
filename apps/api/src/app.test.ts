@@ -135,6 +135,21 @@ describe("API", () => {
     await app.close();
   });
 
+  it("knows the diet that OpenStreetMap gives to a place looked up by its id", async () => {
+    const lookup = (diet: string) => vi.fn(async () => Response.json([{
+      osm_id: 42, osm_type: "node", name: "La Verda", display_name: "La Verda, Barcelona", lat: "41.39", lon: "2.16",
+      type: "restaurant", category: "amenity", extratags: { "diet:vegan": diet },
+    }]));
+    for (const [diet, isVegan] of [["only", true], ["yes", false]] as const) {
+      vi.stubGlobal("fetch", lookup(diet));
+      const app = await buildApp(new MemoryRepository());
+      const response = await app.inject({ method: "GET", url: "/v1/restaurants/node-42" });
+      expect(response.json().name).toBe("La Verda");
+      expect(Boolean(response.json().isVegan)).toBe(isVegan);
+      await app.close();
+    }
+  });
+
   it("finds restaurant candidates by name and area", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([
       {

@@ -18,6 +18,7 @@ import {
   type MenuDraft,
   type MenuSection,
 } from "@vegan-tools/domain";
+import { dishKey } from "./community-edits.js";
 import { generateWithFallback } from "./gemini.js";
 import { MENU_MODELS, MENU_REVIEW_MODELS } from "./gemini-models.js";
 import { wholeDishes } from "./partial-menu.js";
@@ -50,6 +51,13 @@ export interface MenuAnalyzer {
   ): Promise<MenuDraft>;
 }
 
+/** The route gives up after 180 s; a long menu takes 20 to 40 s to write. */
+const READING_BUDGET_MS = 170_000;
+/** How many times to ask for the dishes that are missing, while there are any. */
+const MAX_MISSING_ROUNDS = 3;
+/** With less time than this left, what has been read is given as it is. */
+const MIN_ROUND_MS = 15_000;
+
 export class GeminiMenuAnalyzer implements MenuAnalyzer {
   async analyze(
     menu: MenuDraft,
@@ -61,6 +69,7 @@ export class GeminiMenuAnalyzer implements MenuAnalyzer {
     }
 
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const deadline = Date.now() + READING_BUDGET_MS;
     const drinksInstruction = options?.includeDrinks
       ? "Extract food items and drinks. For wines, beers and beverages, audit ingredients and clarifiers for animal derivatives (isinglass, gelatin, albumin, carmine E120, honey)."
       : "Extract every food item from these menu files. Ignore drinks to save tokens and focus strictly on dining.";
@@ -177,7 +186,8 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
       ids.set(place, id);
       return id;
     };
-    const read = (raw: Record<string, unknown>) => readSections(raw, { hasPages, idOf, options });
+    const read = (raw: Record<string, unknown>, round = 0) =>
+      readSections(raw, { hasPages, idOf: (place) => idOf(`${round}:${place}`), options });
 
     const onProgress = options?.onProgress;
     const report = (stage: "reading" | "checking", sections: MenuSection[]) =>
@@ -197,31 +207,14 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
     const response = await generateWithFallback(ai, request, {
       feature: "menu",
       models: MENU_MODELS,
-      // The route gives up after 180 s; a long menu takes 20 to 40 s to write.
-      budgetMs: 170_000,
+      budgetMs: READING_BUDGET_MS,
       attemptTimeoutMs: 120_000,
       hedgeAfterMs: 45_000,
       tryNextOnAnyError: true,
       onText: onProgress && onText,
     });
 
-    const rawText = (response.text ?? "{}").trim();
-    const cleanJson = rawText
-      .replace(/^```(?:json)?\s*/i, "")
-      .replace(/\s*```$/i, "")
-      .trim();
-
-    let parsed: Record<string, unknown>;
-    try {
-      parsed = JSON.parse(cleanJson || "{}") as Record<string, unknown>;
-    } catch {
-      const match = cleanJson.match(/\{[\s\S]*\}/);
-      if (match) {
-        parsed = JSON.parse(match[0]) as Record<string, unknown>;
-      } else {
-        throw new Error("Failed to parse menu analysis JSON from AI response.");
-      }
-    }
+    const parsed = parseAnswer(response.text);
 
     if (parsed.isMenu === false) throw new Error(NOT_A_MENU_ERROR);
 
@@ -241,11 +234,95 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
     report("checking", result.sections);
     // Second look at the dishes called vegan (menu-verification.ts): rules, then a
     // focused AI review. It can only lower a verdict.
-    return verifyVeganDishes(result, {
-      isVegan: options?.isVegan,
-      review: (dishes) => reviewInBatches(dishes, (batch) => reviewVeganDishes(ai, batch)),
-    });
+    const verify = async (sections: MenuSection[]) =>
+      (await verifyVeganDishes({ ...result, sections }, {
+        isVegan: options?.isVegan,
+        review: (dishes) => reviewInBatches(dishes, (batch) => reviewVeganDishes(ai, batch)),
+      })).sections;
+
+    // Gemini sometimes stops halfway through a menu and says that it has finished. Meanwhile, it is
+    // asked for the dishes that are not in the list, until there are none.
+    const readMissing = async (known: MenuSection[], round: number): Promise<MenuSection[]> => {
+      const remaining = deadline - Date.now();
+      if (remaining < MIN_ROUND_MS) return [];
+      const answer = await generateWithFallback(ai, {
+        ...request,
+        contents: [{ parts: [...parts, { text: missingDishesPrompt(known) }] }],
+      }, {
+        feature: "menu_missing",
+        models: MENU_MODELS,
+        budgetMs: remaining,
+        attemptTimeoutMs: 90_000,
+        hedgeAfterMs: 45_000,
+        tryNextOnAnyError: true,
+      });
+      return tidySections(withoutKnownDishes(read(parseAnswer(answer.text), round), known));
+    };
+
+    const verifying = [verify(result.sections)];
+    let known = result.sections;
+    try {
+      for (let round = 1; round <= MAX_MISSING_ROUNDS; round += 1) {
+        const missing = await readMissing(known, round);
+        if (missing.length === 0) break;
+        known = joinSections(known, missing);
+        report("checking", known);
+        verifying.push(verify(missing));
+      }
+    } catch {
+      // What was read is still good.
+    }
+    const [first, ...rest] = await Promise.all(verifying);
+    return { ...result, sections: rest.reduce(joinSections, first!) };
   }
+}
+
+function parseAnswer(text: string | undefined): Record<string, unknown> {
+  const cleanJson = (text ?? "{}").trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  try {
+    return JSON.parse(cleanJson || "{}") as Record<string, unknown>;
+  } catch {
+    const match = cleanJson.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error("Failed to parse menu analysis JSON from AI response.");
+    return JSON.parse(match[0]) as Record<string, unknown>;
+  }
+}
+
+function missingDishesPrompt(known: MenuSection[]): string {
+  const dishes = known.map((section) => ({ section: section.name, dishes: section.items.map((item) => item.originalName) }));
+  return `The files have already been read once, and that reading may have stopped before the end. These are the dishes it found (JSON): ${JSON.stringify(dishes)}
+Go through the files again from the first page to the last, and return in "sections" ONLY the dishes that are printed there and are not in that list, following all the instructions above. Use the same section names for dishes that belong to a section of the list.
+Do not return a dish of the list again, not even translated, reworded, or in another size. When nothing is missing, which is the usual case, return "sections" as an empty array.`;
+}
+
+/** The dishes that are new, once each. */
+function withoutKnownDishes(sections: MenuSection[], known: MenuSection[]): MenuSection[] {
+  const seen = new Set(known.flatMap((section) => section.items).map((item) => dishKey(item.originalName)));
+  return sections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => {
+        const key = dishKey(item.originalName);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }),
+    }))
+    .filter((section) => section.items.length > 0);
+}
+
+/** Dishes go to the section with their name, when there is one, and the other sections at the end. */
+function joinSections(sections: MenuSection[], more: MenuSection[]): MenuSection[] {
+  const joined = sections.map((section) => ({ ...section, items: [...section.items] }));
+  for (const section of more) {
+    const same = joined.find(({ name }) => dishKey(name) === dishKey(section.name));
+    if (same) same.items.push(...section.items);
+    else joined.push({ ...section, items: [...section.items] });
+  }
+  return joined;
 }
 
 /** The dishes of an answer, whole or half-written, with every field in order. */
