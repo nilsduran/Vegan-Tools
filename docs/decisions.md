@@ -20,6 +20,12 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Es desa la carta tal com s'ha llegit**, i el dubte s'hi posa en ensenyar-la: així, si el local canvia o entra al catàleg, no queda cap plat mal desat. **(deduït)**
 
 ---
+## 2026-12-27 — Els títols, amb l'EB Garamond
+
+- **En Nils veia que les lletres dels títols feien onades, i ha triat l'EB Garamond.** **(Nils)**
+- **La causa era la Sansita**: la «h», la «i», la «m» i la «n» baixen un 1,4 % de la línia, i la «k» i la «r» no. A la mida dels títols, amb la pantalla al 150 %, és un píxel sencer. En mostres grans no es nota. A l'EB Garamond totes les rectes queden al 0,2 %. **(mesurat)**
+- **Es dibuixa al 110 %** (`size-adjust`), perquè té les minúscules petites. Així no cal canviar cap mida. **(deduït)**
+- **Descartades**: Cormorant Garamond (massa prima als títols petits), Fraunces, Bricolage Grotesque, Alegreya Sans, Gabarito i Hanken Grotesk. **(provades en captures)**
 
 ## 2026-12-27 — Menys issues obertes, i què ve després de la base
 
@@ -45,6 +51,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Descartat, passar a l'altre model de la llista**: també s'hi nega. **(mesurat amb dos productes)**
 - **Una etiqueta sense llista ja no agafa mai el veredicte de la IA.** Abans, si la IA deia que era una etiqueta i no en copiava res, podia sortir «Probablement vegà». **(vist al codi)**
 - **A la fitxa d'un producte sense ingredients**, la foto desada a Open Food Facts no fa la segona crida: l'app demana escriure els ingredients. **(deduït)**
+
+---
+
+## 2026-12-27 — Revisió legal: la dieta es queda al dispositiu, ressenyes denunciables i edat mínima
+
+- **Encàrrec.** Tancar el que faltava del RGPD i normes semblants. **(Nils)** El detall és **(deduït)**, sense consulta a cap advocat. L'inventari i el que cal fer a cada proveïdor són a [`data-protection.md`](./data-protection.md).
+- **Ser vegà o vegetarià ja no s'envia ni surt a les ressenyes.** Pot revelar una convicció, que el RGPD protegeix més, i l'app deia «vegà» de qui no ho havia triat. Si no surt del dispositiu, no cal demanar consentiment.
+- **Cada ressenya té «Denuncia»**, que obre un correu a `support@vegantools.org`: la llei de serveis digitals demana una via per avisar. Sense tauler de moderació.
+- **16 anys per crear un compte; sense compte, cap límit.** **(Nils)** És l'edat més alta que demana el RGPD a la UE per consentir (a Espanya, 14). Descartat 18: el contingut és per a tothom.
+- **No s'hi afegeix cap avís d'IA nou**: els resultats ja diuen que la lectura és automàtica i que cal confirmar-ho.
+- **Render només serveix `privacy/index.html` amb la barra final** (`/privacy/`), i els enllaços la porten.
 
 ---
 
