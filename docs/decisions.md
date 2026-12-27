@@ -10,6 +10,18 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Menys issues obertes, i què ve després de la base
+
+- **Quan la base estigui feta, primer que el que hi ha funcioni bé**: cobertura; encert, robustesa i confiança; i velocitat general. **(Nils)** Les funcions noves esperen. **(deduït)**
+- **Quinze issues tancades** en una revisió de les 39 obertes. **(proposat per l'agent, acceptat per en Nils)**
+  - Deu de llunyanes passen a «Idees sense issue» del roadmap, amb l'enllaç per reobrir-les.
+  - Els formularis (#59) i l'avís de carta sense compte (#58) es fan amb el disseny nou (#102), que refà aquelles pantalles. La portada (#66) va amb el mapa (#65): totes dues comencen per tornar a mesurar.
+  - Les etiquetes fotografiades (#43) ja es proven amb `npm run eval:labels`: fotos reals, errors de lectura, gallec i basc. Les fotos són d'Open Food Facts, i no pròpies com deia la issue.
+- **Les etiquetes es treuen del formulari de visita** (#56), dins de la #102: no arriben al compte ni es veuen enlloc. **(proposat per l'agent, acceptat per en Nils)**
+- **La #54 continua oberta**: en Nils encara no ha decidit quina prova cal per donar per 100 % vegà un local de fora del catàleg.
+
+---
+
 ## 2026-12-27 — L'idioma d'una primera visita
 
 - **Català si el navegador té el català a qualsevol posició de la llista d'idiomes, o el castellà com a primer.** La resta, anglès. Abans només comptava el primer idioma, i qui viu a Catalunya amb el navegador en castellà veia el web en anglès. L'enllaç (`?lang=`) i el que s'ha triat abans continuen manant. **(Nils)**
