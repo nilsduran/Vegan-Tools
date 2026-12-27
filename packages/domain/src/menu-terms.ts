@@ -232,7 +232,10 @@ const PLANT_TERMS = `
   remenat de tofu, tofu remenat, revuelto de tofu, tofu revuelto, caldo de cocción, brou de cocció,
   sin lácteos, sense làctics, sense lactis, no lácteo, no láctea, fermentos lácteos,
   pop corn, albúmina de patata, albúmina de cigró, albúmina de garbanzo, potato albumin, chickpea albumin,
-  vegetable albumin, polpes
+  vegetable albumin, polpes,
+  oyster mushroom, oyster mushrooms, butter bean, butter beans, butter lettuce, beefsteak tomato, beefsteak tomatoes,
+  ferments de iogurt, fermentos de yogur, ferments de yaourt,
+  lactose free, dairy free, milk free, egg free, free from dairy, free from milk, free from lactose, sans lactose, laktosefrei
 `;
 
 /** Plants that name the material: "hamburguesa de llenties", "carpaccio de remolatxa". */
