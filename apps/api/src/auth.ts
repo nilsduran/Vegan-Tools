@@ -16,7 +16,6 @@ export interface AuthUser {
   /** The public handle, which signs the reviews. */
   username: string;
   avatarUrl?: string;
-  lifestyle?: "vegan" | "vegetarian" | "non-veg" | "non_veg";
 }
 
 /** Resolves a raw bearer token to a verified user, or `undefined` if it is not valid. */
@@ -42,18 +41,12 @@ function userFromClaims(claims: IdentityClaims): AuthUser | undefined {
 
   const avatarUrl = metadata.avatar_url || metadata.picture || undefined;
 
-  const rawLifestyle = metadata.lifestyle || metadata.diet;
-  const lifestyle =
-    rawLifestyle === "vegan" || rawLifestyle === "vegetarian" || rawLifestyle === "non-veg" || rawLifestyle === "non_veg"
-      ? rawLifestyle
-      : undefined;
 
   return {
     id: String(claims.id),
     name: String(name),
     username: accountUsername({ id: String(claims.id), email, user_metadata: metadata }),
     avatarUrl: avatarUrl ? String(avatarUrl) : undefined,
-    lifestyle,
   };
 }
 

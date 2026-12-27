@@ -68,7 +68,7 @@ export async function reviewRoutes(app: FastifyInstance, options: ReviewRoutesOp
         });
       }
 
-      const { leavesScore, comment, tags, photos, userLifestyle } = parsed.data;
+      const { leavesScore, comment, tags, photos } = parsed.data;
       const now = new Date().toISOString();
 
       const review: RestaurantReview = {
@@ -78,7 +78,6 @@ export async function reviewRoutes(app: FastifyInstance, options: ReviewRoutesOp
         // From the account: a name in the request could be somebody else's.
         userName: user.username,
         userAvatarUrl: user.avatarUrl,
-        userLifestyle: userLifestyle || user.lifestyle,
         leavesScore,
         comment: comment?.trim() || "",
         tags: tags || [],

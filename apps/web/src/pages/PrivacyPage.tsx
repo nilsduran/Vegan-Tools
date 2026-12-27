@@ -12,7 +12,7 @@ import "./PrivacyPage.css";
 
 export function PrivacyPage() {
   const { title, lead, updated, sections } = PRIVACY[useLanguage()];
-  useDocumentHead({ title, description: lead, path: "/privacy", type: "website" });
+  useDocumentHead({ title, description: lead, path: "/privacy/", type: "website" });
 
   return (
     <div className="page values-page privacy-page">
