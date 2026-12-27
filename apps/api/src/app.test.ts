@@ -492,7 +492,7 @@ describe("API", () => {
   it("extracts editable ingredient text from a photo", async () => {
     const extractor: IngredientExtractor = {
       async extract() {
-        return "Cocoa, sugar, milk powder";
+        return { ingredientsText: "Cocoa, sugar, milk powder" };
       },
     };
     const app = await buildApp(new MemoryRepository(), undefined, extractor);
@@ -538,7 +538,10 @@ describe("API", () => {
     )));
     const extractor: IngredientExtractor = {
       async extract() {
-        return "Wheat flour, olive oil, salt";
+        return {
+          ingredientsText: "Wheat flour, olive oil, salt",
+          labelReading: { text: "Wheat flour, olive oil, salt", slaughter: [], secretion: [], unsure: [], unknown: [] },
+        };
       },
     };
     const app = await buildApp(repo, undefined, extractor);
@@ -548,6 +551,7 @@ describe("API", () => {
     });
     expect(response.statusCode).toBe(200);
     expect(response.json().ingredientsText).toContain("Wheat flour");
+    expect(response.json().labelReading.slaughter).toEqual([]);
     await app.close();
   });
 

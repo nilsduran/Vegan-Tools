@@ -180,6 +180,8 @@ const exactGeneratedCa: Record<string, string> = {
     "No s'ha detectat cap ingredient d'origen animal ni d'origen ambigu, però la informació dels ingredients és incompleta.",
   "No animal-derived ingredient was recognised, but not every ingredient on the list could be verified.":
     "No s'ha reconegut cap ingredient d'origen animal, però no s'han pogut verificar tots els ingredients de la llista.",
+  "It can be of animal or plant origin, and the label does not say which.":
+    "Pot ser d'origen animal o vegetal, i l'etiqueta no ho diu.",
   "The ingredient list is in a language that cannot be checked yet.":
     "La llista d'ingredients és en un idioma que encara no podem comprovar.",
   "Open Food Facts lists this as an ingredient from a slaughtered animal.":
@@ -326,6 +328,12 @@ function translateGeneratedLine(line: string): string {
   if (match) {
     return `${prefix}${bullet}No s'ha trobat cap ingredient clarament no vegetarià, però cal confirmar l'origen de ${translateIngredientList(match[1]!)}.`;
   }
+  match = value.match(/^Check this on the label: (.+)\. It is usually of animal origin, but here it may be plant-based\.$/);
+  if (match) {
+    return `${prefix}${bullet}Comprova-ho a l'etiqueta: ${translateIngredientList(match[1]!)}. Sol ser d'origen animal, però aquí podria ser vegetal.`;
+  }
+  match = value.match(/^Some words could not be understood: (.+)\. Check them on the label\.$/);
+  if (match) return `${prefix}${bullet}No s'han entès algunes paraules: ${match[1]}. Comprova-les a l'etiqueta.`;
   match = value.match(/^(\d+) ingredients? can be replaced with vegan alternatives\.$/);
   if (match) {
     const count = Number(match[1]);

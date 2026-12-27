@@ -28,11 +28,13 @@ import {
   type RestaurantReviewStats,
   type RestaurantVisitLog,
   type SaveVisitLogInput,
-  classifyIngredients as classifyIngredientsLocally,
+  classifyLabel,
+  labelReadingSchema,
   veganizeRecipe as veganizeRecipeLocally,
   brandEthicsSchema,
   universalScanResultSchema,
   type BrandEthics,
+  type LabelReading,
   type UniversalScanResult,
 } from "@vegan-tools/domain";
 import { MENU_PHOTO_SIDE, SCAN_PHOTO_SIDE, shrinkPhoto } from "./utils/shrinkPhoto";
@@ -121,13 +123,12 @@ export async function getProduct(gtin: string, language?: "ca" | "en"): Promise<
   return productResultSchema.parse(await response.json());
 }
 
-export async function classifyIngredientList(
-  ingredientsText: string,
-): Promise<IngredientAnalysis> {
-  return ingredientAnalysisSchema.parse(classifyIngredientsLocally(
-    ingredientsText,
-    { assurance: "label_based" },
-  ));
+export async function classifyIngredientList({ text, reading }: {
+  text: string;
+  /** What was understood of the photo the text comes from, if any. */
+  reading?: LabelReading;
+}): Promise<IngredientAnalysis> {
+  return ingredientAnalysisSchema.parse(classifyLabel(text, reading));
 }
 
 export async function veganizeRecipe(
@@ -179,16 +180,16 @@ export async function extractIngredientText(image: File): Promise<string> {
   return payload.ingredientsText;
 }
 
-export async function extractProductIngredientText(gtin: string): Promise<string> {
+export async function extractProductIngredientText(gtin: string): Promise<{ text: string; reading?: LabelReading }> {
   const response = await checkedFetch(
     `/v1/products/${encodeURIComponent(gtin)}/ingredients/extract`,
     { method: "POST" },
   );
-  const payload = (await response.json()) as { ingredientsText?: unknown };
+  const payload = (await response.json()) as { ingredientsText?: unknown; labelReading?: unknown };
   if (typeof payload.ingredientsText !== "string") {
     throw new Error("The product photo did not return editable ingredient text.");
   }
-  return payload.ingredientsText;
+  return { text: payload.ingredientsText, reading: labelReadingSchema.optional().parse(payload.labelReading) };
 }
 
 /** Adds the menu's files; photos are made smaller one by one, to keep a phone's memory in check. */

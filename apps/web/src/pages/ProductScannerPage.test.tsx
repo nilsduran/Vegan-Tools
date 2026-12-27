@@ -205,7 +205,7 @@ describe("ProductScannerPage Form UI", () => {
 
     expect(await screen.findByText("All identified ingredients appear plant-based.")).toBeDefined();
     expect(api.classifyIngredientList).toHaveBeenCalledWith(
-      "Water, sugar, soy lecithin",
+      { text: "Water, sugar, soy lecithin", reading: undefined },
       expect.anything(),
     );
   });
@@ -304,6 +304,42 @@ describe("ProductScannerPage Form UI", () => {
         "Oat flakes, sugar, sunflower oil",
       );
     });
+  });
+
+  it("remembers what the photo showed when its text is corrected and checked again", async () => {
+    const labelReading = { text: "Fariña, auga, unto, sa1", slaughter: ["unto"], secretion: [], unsure: [], unknown: [] };
+    vi.mocked(api.analyzeScanPhoto).mockResolvedValueOnce({
+      subject: "ingredient_label",
+      title: "Pan",
+      verdict: "non_vegetarian",
+      reason: "Contains Unto.",
+      concerns: [],
+      alternatives: [],
+      ingredientsText: labelReading.text,
+      labelReading,
+      findings: [],
+      traces: [],
+      assurance: "label_based",
+      sources: [],
+    });
+    renderScanner("/product");
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(fileInput, { target: { files: [new File(["x"], "label.jpg", { type: "image/jpeg" })] } });
+    expect(await screen.findByRole("heading", { name: "Pan" })).toBeDefined();
+    const textarea = screen.getByLabelText(/type the ingredients/i);
+    const check = () => fireEvent.click(screen.getByRole("button", { name: /check ingredients/i }));
+
+    fireEvent.change(textarea, { target: { value: "Fariña, auga, unto, sal" } });
+    check();
+    await waitFor(() => expect(api.classifyIngredientList).toHaveBeenLastCalledWith(
+      { text: "Fariña, auga, unto, sal", reading: labelReading }, expect.anything()));
+
+    // Another list, typed from scratch.
+    fireEvent.change(textarea, { target: { value: "" } });
+    fireEvent.change(textarea, { target: { value: "Water, sugar" } });
+    check();
+    await waitFor(() => expect(api.classifyIngredientList).toHaveBeenLastCalledWith(
+      { text: "Water, sugar", reading: undefined }, expect.anything()));
   });
 
   it("reads a code in a photo on the device instead of sending the photo away", async () => {

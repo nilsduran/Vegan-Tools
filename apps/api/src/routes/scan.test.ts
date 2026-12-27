@@ -58,6 +58,22 @@ describe("finalizeScanAnswer (quality rules)", () => {
     expect(result.reason).not.toBe("model opinion");
   });
 
+  it("takes what the photo reading found together with the rules", () => {
+    const label = { subject: "ingredient_label", title: "Label", verdict: "vegan", reason: "", ingredientsText: "Fariña, auga, unto, sal" };
+    const nothing = { slaughter: [], secretion: [], unsure: [], unknown: [] };
+    expect(finalizeScanAnswer({ ...label, ...nothing, slaughter: ["unto"] })).toMatchObject({
+      verdict: "non_vegetarian",
+      assurance: "label_based",
+      labelReading: { slaughter: ["unto"] },
+    });
+    expect(finalizeScanAnswer({ ...label, ...nothing }).verdict).toBe("probably_vegan");
+    // A list the model left out is not an empty one: only the rules decide.
+    const incomplete = finalizeScanAnswer({ ...label, slaughter: [] });
+    expect(incomplete.labelReading).toBeUndefined();
+    // The same photo with the front of the pack: "food", never above an automatic answer.
+    expect(finalizeScanAnswer({ ...label, ...nothing, subject: "food", secretion: ["unto"] })).toMatchObject({ verdict: "probably_vegetarian", assurance: "unverified" });
+  });
+
   it("judges an ingredient list found on a product page with the rules, never above probably vegan", () => {
     // The model called a milk spread non-vegetarian; the rules know milk is vegetarian.
     const spread = finalizeScanAnswer({

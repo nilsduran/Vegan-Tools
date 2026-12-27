@@ -209,7 +209,7 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
     }
 
     try {
-      const ingredientsText = await withTimeout(
+      return await withTimeout(
         ingredientExtractor.extract({
           mimetype: upload.mimetype,
           buffer: await upload.toBuffer(),
@@ -217,7 +217,6 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
         30_000,
         "Photo reading took too long. Type the ingredients manually.",
       );
-      return { ingredientsText };
     } catch (error) {
       return reply.code(503).send({
         code: "EXTRACTION_UNAVAILABLE",
@@ -279,12 +278,11 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
         if (buffer.byteLength > 10 * 1024 * 1024) {
           throw new Error("The ingredient image is too large.");
         }
-        const ingredientsText = await withTimeout(
+        return await withTimeout(
           ingredientExtractor.extract({ mimetype, buffer }),
           20_000,
           "Photo reading took too long. Type the ingredients manually.",
         );
-        return { ingredientsText };
       } catch (error) {
         return reply.code(503).send({
           code: "EXTRACTION_UNAVAILABLE",
