@@ -171,5 +171,5 @@ const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "
 export function legalHtml({ title, lead, updated, sections }: LegalText): string {
   const body = sections.map(({ heading, paragraphs = [], items = [] }) =>
     `<h2>${escape(heading)}</h2>${paragraphs.map((text) => `<p>${escape(text)}</p>`).join("")}${items.length ? `<ul>${items.map((text) => `<li>${escape(text)}</li>`).join("")}</ul>` : ""}`);
-  return `<main class="page values-page values-manifesto-container"><h1>${escape(title)}</h1><p>${escape(lead)}</p><p>${escape(updated)}</p>${body.join("")}<p><a href="/">Vegan Tools</a> · <a href="/terms">Terms</a></p></main>`;
+  return `<main class="page reading"><h1>${escape(title)}</h1><p class="reading-lead">${escape(lead)}</p><p class="reading-date">${escape(updated)}</p>${body.join("")}<p><a href="/">Vegan Tools</a> · <a href="/terms">Terms</a></p></main>`;
 }

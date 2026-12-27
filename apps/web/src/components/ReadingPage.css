@@ -1,0 +1,14 @@
+/* Pages to read. The privacy policy also uses it without JavaScript (legal/privacy-text.ts). */
+
+.page.reading { max-width: 680px; }
+.reading h1 { margin-top: 6px; font-size: var(--fs-3xl); line-height: 1.02; }
+.reading > .reading-lead { margin: 14px 0 8px; font-size: var(--fs-lg); line-height: 1.4; }
+.reading h2 { margin: 28px 0 6px; font-size: var(--fs-xl); line-height: 1.15; }
+.reading p, .reading > ul:not(.card-rows) li { font-size: var(--fs-md); line-height: 1.55; }
+.reading p + p { margin-top: 12px; }
+.reading > ul:not(.card-rows) { padding-left: 20px; list-style: disc; }
+.reading > p + ul:not(.card-rows) { margin-top: 12px; }
+.reading li + li { margin-top: 6px; }
+.reading .card-rows { margin-top: 32px; }
+.reading .card-rows li { margin: 0; }
+.reading .reading-date { color: var(--text-secondary); font-size: var(--fs-sm); }
