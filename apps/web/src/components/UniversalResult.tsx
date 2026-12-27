@@ -36,7 +36,9 @@ export function UniversalResult({ result }: { result: UniversalScanResult }) {
   const cosmeticBrand = result.subject === "cosmetic" ? result.brand : undefined;
   const combined = useCosmeticVerdict(result.verdict, result.reason, cosmeticBrand);
   const context = isDietarySubject(result.subject) ? "diet" : "general";
-  const reason = fromRules && !combined.testsOnAnimals ? reasonUnderBand(combined.reason, language) : combined.reason;
+  // The reason of a label is one of ours, in English; the others are written by the model.
+  const ownReason = fromRules || result.subject === "ingredient_label";
+  const reason = ownReason && !combined.testsOnAnimals ? reasonUnderBand(combined.reason, language) : combined.reason;
   useAnnouncement(
     combined.waiting
       ? undefined

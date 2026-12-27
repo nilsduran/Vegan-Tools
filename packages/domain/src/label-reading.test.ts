@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyLabel } from "./label-reading.js";
+import { classifyLabel, classifyLabelWords, LABEL_NOT_COPIED } from "./label-reading.js";
 import type { LabelReading } from "./schemas.js";
 
 const read = (text: string, found: Partial<LabelReading> = {}): LabelReading => ({
@@ -70,5 +70,22 @@ describe("classifyLabel (the photo reading and the rules decide together)", () =
     expect(classifyLabel("Wheat flour, butter").verdict).toBe("vegetarian");
     expect(classifyLabel("", read("")).verdict).toBe("unknown");
     expect(verdictOf("Water, sugar")).toBe("probably_vegan");
+  });
+});
+
+describe("classifyLabelWords (the list itself could not be copied)", () => {
+  const words = (found: Partial<LabelReading> = {}) => classifyLabelWords(read("", found));
+
+  it("names the animal ingredients that were seen", () => {
+    expect(words({ slaughter: ["THON"], secretion: ["ŒUF"] }).verdict).toBe("non_vegetarian");
+    const biscuit = words({ secretion: ["LAIT en poudre", "miel"], unsure: ["émulsifiants"] });
+    expect(biscuit.verdict).toBe("vegetarian");
+    expect(biscuit.findings.length).toBeGreaterThan(1);
+  });
+
+  it("is never positive without the list, whatever the reading says", () => {
+    for (const found of [{}, { unsure: ["E471"] }, { unknown: ["ferments"] }, { unsure: ["sucre"] }, { unsure: ["lait"] }]) {
+      expect(words(found)).toMatchObject({ verdict: "unknown", reason: LABEL_NOT_COPIED, definitive: false });
+    }
   });
 });

@@ -165,6 +165,7 @@ const rawIngredientNamesCa = Object.fromEntries([
 ]);
 
 const exactGeneratedCa: Record<string, string> = {
+  "This label could not be read in full. Scan the barcode or type the ingredients.": "No s'ha pogut llegir tota l'etiqueta. Escaneja el codi de barres o escriu els ingredients.",
   "No readable ingredient list was provided.": "No s'ha proporcionat cap llista d'ingredients llegible.",
   "The vegan claim conflicts with animal-derived ingredients on the label. Check the current package.":
     "La declaració vegana entra en conflicte amb ingredients d'origen animal de l'etiqueta. Comprova l'envàs actual.",
