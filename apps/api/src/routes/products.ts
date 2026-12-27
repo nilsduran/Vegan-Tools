@@ -265,7 +265,7 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
         const imageResponse = await fetch(url, {
           headers: {
             "User-Agent":
-              process.env.OFF_USER_AGENT ?? "VeganTools/0.1 (contact@example.com)",
+              process.env.OFF_USER_AGENT ?? "VeganTools/0.1 (support@vegantools.org)",
           },
           signal: AbortSignal.timeout(8_000),
         });

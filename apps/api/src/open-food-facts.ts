@@ -129,7 +129,7 @@ async function fetchOffJson(url: string): Promise<OffResponse | undefined> {
       const response = await fetch(url, {
         headers: {
           Accept: "application/json",
-          "User-Agent": process.env.OFF_USER_AGENT ?? "VeganTools/0.1 (contact@example.com)",
+          "User-Agent": process.env.OFF_USER_AGENT ?? "VeganTools/0.1 (support@vegantools.org)",
         },
         signal: AbortSignal.timeout(8_000),
       });
