@@ -19,7 +19,7 @@ import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
-import { backup, compare, FILES, readCopy, restore, TABLES } from "./support/backup/copy.mjs";
+import { backup, compare, deleteOldCopies, FILES, readCopy, restore, TABLES } from "./support/backup/copy.mjs";
 import { embeddedProject } from "./support/backup/embedded-project.mjs";
 import { supabaseProject } from "./support/backup/supabase-project.mjs";
 
@@ -97,6 +97,9 @@ async function main() {
   if (command === "copia") {
     const parent = outsideGit(resolve(path ?? DEFAULT_PARENT));
     await makeCopy(await openProject(values.projecte), parent);
+    // Only after a good copy, so there is always one left.
+    const deleted = await deleteOldCopies(parent);
+    if (deleted.length) console.log(`Còpies de més de tres mesos, esborrades: ${deleted.join(", ")}`);
     return;
   }
 

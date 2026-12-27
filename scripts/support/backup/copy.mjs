@@ -5,7 +5,7 @@
  * copy in the embedded one proves the steps that a real restore follows. Messages are in Catalan: Nils reads them.
  */
 
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
@@ -130,6 +130,23 @@ export async function backup(project, parent, { proveIn, suffix = "" }) {
   if (problems.length) await writeFile(join(folder, UNFINISHED), `Aquesta còpia no serveix per restaurar:\n- ${problems.join("\n- ")}\n`);
   else await rm(join(folder, UNFINISHED));
   return { folder, manifest, problems };
+}
+
+/**
+ * Deletes the copies in `parent` older than 90 days, the "three months at most" of the privacy policy: a deleted account
+ * is still in them. Only folders named like a copy and with a copy inside; anything else there is left alone.
+ */
+export async function deleteOldCopies(parent, now = new Date()) {
+  const deleted = [];
+  for (const entry of await readdir(parent, { withFileTypes: true })) {
+    const name = entry.isDirectory() && entry.name.match(/^(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})(_abans-de-restaurar)?$/);
+    if (!name || !(now - new Date(`${name[1]}T${name[2]}:${name[3]}:${name[4]}`) > 90 * 24 * 60 * 60 * 1000)) continue;
+    const inside = await readdir(join(parent, entry.name));
+    if (!inside.includes("manifest.json") && !inside.includes(UNFINISHED)) continue;
+    await rm(join(parent, entry.name), { recursive: true, maxRetries: 5 });
+    deleted.push(entry.name);
+  }
+  return deleted;
 }
 
 export async function readCopy(folder, { finished = true } = {}) {
