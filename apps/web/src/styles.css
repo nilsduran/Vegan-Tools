@@ -403,10 +403,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   color: var(--green);
 }
 
-/* ==========================================================================
-   Profile Page Dedicated Classes
-   ========================================================================== */
-
 .page-loading-skeleton {
   min-height: 60vh;
   display: flex;

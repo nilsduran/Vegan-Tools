@@ -48,6 +48,11 @@ export interface AuthContextValue {
   loginAsDemoUser: (name?: string) => void;
 }
 
+/** Kept until there is a new password, also if the page reloads. */
+const RECOVERY_KEY = "vegan_tools_recovering";
+// Read now: Supabase takes it out of the address when it starts.
+const cameFromRecoveryLink = typeof window !== "undefined" && window.location.hash.includes("type=recovery");
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const supabaseUrl = (
@@ -161,7 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [token, setToken] = useState<string | null>(() => getStoredLocalSession()?.token ?? null);
   const [loading, setLoading] = useState(true);
-  const [isRecovering, setIsRecovering] = useState(false);
+  const [isRecovering, setIsRecovering] = useState(() => sessionStorage.getItem(RECOVERY_KEY) !== null);
 
   useEffect(() => {
     setAuthToken(token);
@@ -209,17 +214,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const { data: authListener } = supabase.auth.onAuthStateChange(
         (event, newSession) => {
-          if (event === "PASSWORD_RECOVERY") setIsRecovering(true);
+          // Supabase tells every open tab, and only the one the link opened has to ask.
+          if (event === "PASSWORD_RECOVERY" && cameFromRecoveryLink) {
+            sessionStorage.setItem(RECOVERY_KEY, "true");
+            setIsRecovering(true);
+          }
           if (newSession?.user) {
             setSession(newSession);
             setToken(newSession.access_token);
             const authUser = userFromSupabaseUser(newSession.user);
             setUser(authUser);
-            const isBrandNew = Math.abs(Date.now() - new Date(newSession.user.created_at).getTime()) < 20000;
-            if (!isBrandNew) {
-              localStorage.setItem(`vegan_tools_onboarding_done_${authUser.id}`, "true");
-              localStorage.removeItem(`vegan_tools_new_signup_${authUser.id}`);
-            }
+            // Signing up with an email leaves this mark. With Google, the age of the account says it.
+            const isBrandNew = Math.abs(Date.now() - new Date(newSession.user.created_at).getTime()) < 60_000;
+            if (isBrandNew) localStorage.setItem(`vegan_tools_new_signup_${authUser.id}`, "true");
           } else {
             setSession(null);
             const local = event === "SIGNED_OUT" ? null : getStoredLocalSession();
@@ -337,8 +344,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         SESSION_STORAGE_KEY,
         JSON.stringify({ user: authenticatedUser, token: generatedToken })
       );
-      localStorage.setItem(`vegan_tools_onboarding_done_${authenticatedUser.id}`, "true");
-      localStorage.removeItem(`vegan_tools_new_signup_${authenticatedUser.id}`);
       setUser(authenticatedUser);
       setToken(generatedToken);
       return {};
@@ -349,11 +354,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
     });
 
-    if (error) return { error: error.message };
+    if (error) return { error: tx(error.message) };
     if (data.user) {
       const authUser = userFromSupabaseUser(data.user);
-      localStorage.setItem(`vegan_tools_onboarding_done_${authUser.id}`, "true");
-      localStorage.removeItem(`vegan_tools_new_signup_${authUser.id}`);
       setUser(authUser);
       setSession(data.session);
       setToken(data.session?.access_token || null);
@@ -474,10 +477,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   };
 
+  const endRecovery = () => {
+    sessionStorage.removeItem(RECOVERY_KEY);
+    setIsRecovering(false);
+  };
+
   const setNewPassword = async (password: string): Promise<{ error?: string }> => {
     try {
       const { error } = await (await loadSupabase()).auth.updateUser({ password });
-      return error ? { error: error.message } : {};
+      return error ? { error: tx(error.message) } : {};
     } catch {
       return { error: tx("The password could not be saved. Please try again.") };
     }
@@ -566,6 +574,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("vegan_tools_public_user");
     localStorage.removeItem("vegan_tools_public_username");
     localStorage.removeItem("vegan_tools_demo_user");
+    endRecovery();
     setUser(null);
     setSession(null);
     setToken(null);
@@ -609,8 +618,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       SESSION_STORAGE_KEY,
       JSON.stringify({ user: newUser, token: devToken })
     );
-    localStorage.setItem(`vegan_tools_onboarding_done_${newUser.id}`, "true");
-    localStorage.removeItem(`vegan_tools_new_signup_${newUser.id}`);
     setUser(newUser);
     setToken(devToken);
     setLoading(false);
@@ -633,7 +640,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInWithPassword,
         signUpWithPassword,
         isRecovering,
-        endRecovery: () => setIsRecovering(false),
+        endRecovery,
         setNewPassword,
         requestPasswordReset,
         signOut,

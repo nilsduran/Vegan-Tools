@@ -10,6 +10,7 @@ import { LifestyleChoice } from "../components/LifestyleChoice";
 import { tx, useLanguage } from "../i18n";
 import { useLifestyle } from "../lifestyle";
 import { useTheme } from "../theme";
+import { useAnnouncement } from "../utils/announce";
 import { clearLocalDiaryData, getDiaryLogs, getUserTop4 } from "../utils/diary";
 import { useDocumentHead } from "../utils/seo";
 import { clearUserLists, loadUserLists } from "../utils/userLists";
@@ -42,6 +43,7 @@ export function SettingsPage() {
   const [isCacheCleared, setIsCacheCleared] = useState(false);
   // For screen readers: on the screen it can already be seen.
   const [message, setMessage] = useState("");
+  useAnnouncement(message);
   const accountRef = useRef<HTMLHeadingElement>(null);
 
   const closeUsernameForm = () => {
@@ -148,7 +150,6 @@ export function SettingsPage() {
         {tx("Profile")}
       </Link>
       <h1>{tx("Settings")}</h1>
-      <p className="sr-only" role="status">{message}</p>
 
       <section>
         <h2 ref={accountRef} tabIndex={-1}>{tx("Account")}</h2>

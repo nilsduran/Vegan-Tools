@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Leaf, LoaderCircle, X } from "lucide-react";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
+import { useAnnouncement } from "../utils/announce";
 import { useDialog } from "../utils/dialog";
 import { PasswordField } from "./PasswordField";
 import "./AuthDialog.css";
@@ -61,11 +62,24 @@ export function AuthDialog({ isOpen, onClose, onSuccess, title, subtitle }: Auth
 
   const dialogRef = useDialog(isOpen, onClose);
 
-  // The link that changes the form goes away with it: the focus must not be lost.
+  // What was pressed can go away with the form: the focus must not be lost.
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
-  }, [mode, dialogRef]);
+  }, [mode, successMsg, dialogRef]);
+
+  useAnnouncement(successMsg ?? undefined);
+
+  // It stays mounted: whoever opens it next must not find what this person wrote.
+  useEffect(() => {
+    if (isOpen) return;
+    setUsername("");
+    setEmail("");
+    setPassword("");
+    setMode("login");
+    setErrorMsg(null);
+    setSuccessMsg(null);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -180,17 +194,16 @@ export function AuthDialog({ isOpen, onClose, onSuccess, title, subtitle }: Auth
           </header>
 
           <div className="auth">
-            {errorMsg && <p className="sheet-alert" role="alert">{errorMsg}</p>}
-            {successMsg && <p className="sheet-notice" role="status">{successMsg}</p>}
+            {successMsg && <p className="sheet-notice">{successMsg}</p>}
 
-            {isLocal() && (
+            {isLocal() && !successMsg && (
               <div className="auth-localhost-box">
                 <button type="button" onClick={() => logInAs("tester_local")}>{tx("Log in as")} <strong>tester_local</strong></button>
                 <button type="button" onClick={() => logInAs("comunitat_veg")}>{tx("Log in as")} <strong>comunitat</strong></button>
               </div>
             )}
 
-            {mode !== "reset" && (
+            {mode !== "reset" && !successMsg && (
               <>
                 <button type="button" className="auth-google" disabled={loading} onClick={() => void handleOAuth()}>
                   <GoogleIcon />
@@ -200,7 +213,8 @@ export function AuthDialog({ isOpen, onClose, onSuccess, title, subtitle }: Auth
               </>
             )}
 
-            <form onSubmit={(event) => void handleSubmit(event)}>
+            {/* Once it is done there is nothing left to send. */}
+            <form onSubmit={(event) => void handleSubmit(event)} hidden={Boolean(successMsg)}>
               {mode === "signup" && (
                 <div className="field">
                   <label htmlFor="auth-username">{tx("Username")}</label>
@@ -232,6 +246,10 @@ export function AuthDialog({ isOpen, onClose, onSuccess, title, subtitle }: Auth
 
               {mode === "login" && (
                 <button type="button" className="auth-link auth-forgot" onClick={() => changeMode("reset")}>{tx("Forgot password?")}</button>
+              )}
+
+              {errorMsg && (
+                <p ref={(alert) => alert?.scrollIntoView?.({ block: "nearest" })} className="sheet-alert" role="alert">{errorMsg}</p>
               )}
 
               <button type="submit" className="primary-button" disabled={loading}>

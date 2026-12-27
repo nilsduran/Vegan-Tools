@@ -17,7 +17,7 @@ import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { PageErrorBoundary } from "./components/PageErrorBoundary";
 import { PageMessage } from "./components/PageMessage";
 import { RECIPES_ENABLED } from "./features";
-import { Announcer } from "./utils/announce";
+import { Announcer, useAnnouncement } from "./utils/announce";
 import { lazyPage } from "./utils/lazyPage";
 
 /** An address that matches no page used to show an empty screen. */
@@ -105,11 +105,18 @@ function OnboardingGate() {
 const NewPasswordDialog = lazy(() => import("./components/NewPasswordDialog"));
 
 function RecoveryGate() {
-  const { isRecovering, endRecovery } = useAuth();
-  if (!isRecovering || !endRecovery) return null;
+  const { user, isRecovering, endRecovery } = useAuth();
+  const [message, setMessage] = useState<string>();
+  useAnnouncement(message);
+  if (!user || !isRecovering || !endRecovery) return null;
   return (
     <Suspense>
-      <NewPasswordDialog onClose={endRecovery} />
+      <NewPasswordDialog
+        onClose={(isSaved) => {
+          if (isSaved) setMessage(tx("Password saved."));
+          endRecovery();
+        }}
+      />
     </Suspense>
   );
 }

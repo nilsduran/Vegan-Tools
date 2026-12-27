@@ -48,6 +48,14 @@ describe("AuthDialog Component", () => {
     expect(password.type).toBe("text");
   });
 
+  it("forgets what was written when it closes", () => {
+    const { rerender } = render(<AuthProvider><AuthDialog isOpen onClose={vi.fn()} /></AuthProvider>);
+    fireEvent.change(screen.getByLabelText("Contrasenya"), { target: { value: "secret-1" } });
+    rerender(<AuthProvider><AuthDialog isOpen={false} onClose={vi.fn()} /></AuthProvider>);
+    rerender(<AuthProvider><AuthDialog isOpen onClose={vi.fn()} /></AuthProvider>);
+    expect(screen.getByLabelText<HTMLInputElement>("Contrasenya").value).toBe("");
+  });
+
   it("stays open to say that there is a link in the email, because there is no session yet", async () => {
     const onClose = vi.fn();
     const onSuccess = vi.fn();
@@ -63,7 +71,8 @@ describe("AuthDialog Component", () => {
     fireEvent.submit(document.querySelector("form")!);
     await act(() => vi.advanceTimersByTimeAsync(3000));
     vi.useRealTimers();
-    expect(screen.getByRole("status").textContent).toBe("Mira el correu");
+    expect(screen.getByText("Mira el correu")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Crea el compte" })).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
     expect(onSuccess).not.toHaveBeenCalled();
     vi.restoreAllMocks();

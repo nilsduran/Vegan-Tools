@@ -139,9 +139,8 @@
 .card-rows svg:not(.glyph):first-child { color: var(--green); }
 .card-rows svg:not(.glyph):last-child { color: var(--text-secondary); }
 .card-rows span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.card-rows em { color: var(--text-secondary); font-style: normal; font-variant-numeric: tabular-nums; }
+.card-rows em { min-width: 0; color: var(--text-secondary); font-style: normal; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
 .card-rows small { display: block; color: var(--text-secondary); font-size: var(--fs-sm); font-weight: 400; }
-.card-rows em { min-width: 0; overflow-wrap: anywhere; text-align: right; }
 .card-rows .is-dangerous, .card-rows .is-dangerous svg:first-child { color: var(--red); }
 /* The block cuts what goes out of it. */
 .card-rows :is(a, li > button):focus-visible { outline: 3px solid var(--green); outline-offset: -3px; }

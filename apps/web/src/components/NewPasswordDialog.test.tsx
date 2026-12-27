@@ -19,6 +19,6 @@ it("saves the new password, and stays open to say why when it can not", async ()
   expect((await screen.findByRole("alert")).textContent).toBe("Too easy");
   expect(onClose).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
   expect(setNewPassword).toHaveBeenLastCalledWith("secret-2");
 });

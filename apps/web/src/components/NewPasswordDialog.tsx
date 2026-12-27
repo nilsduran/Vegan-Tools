@@ -7,13 +7,13 @@ import { useDialog } from "../utils/dialog";
 import { PasswordField } from "./PasswordField";
 import "./AuthDialog.css";
 
-export default function NewPasswordDialog({ onClose }: { onClose: () => void }) {
+export default function NewPasswordDialog({ onClose }: { onClose: (isSaved: boolean) => void }) {
   useLanguage();
   const { setNewPassword } = useAuth();
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string>();
-  const dialogRef = useDialog(true, onClose);
+  const dialogRef = useDialog(true, () => onClose(false));
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -22,7 +22,7 @@ export default function NewPasswordDialog({ onClose }: { onClose: () => void }) 
     const { error } = (await setNewPassword?.(password)) ?? {};
     setSaving(false);
     if (error) setErrorMsg(error);
-    else onClose();
+    else onClose(true);
   };
 
   return (
@@ -32,7 +32,7 @@ export default function NewPasswordDialog({ onClose }: { onClose: () => void }) 
           <header className="sheet-poster">
             <div>
               <Leaf size={28} aria-hidden="true" />
-              <button type="button" className="sheet-close" onClick={onClose} aria-label={tx("Close")}>
+              <button type="button" className="sheet-close" onClick={() => onClose(false)} aria-label={tx("Close")}>
                 <X size={24} aria-hidden="true" />
               </button>
             </div>

@@ -1,7 +1,7 @@
 /* Signing in. The dialog itself is .sheet, in pieces.css. */
 
 .auth { display: grid; gap: 14px; padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
-.auth form { display: grid; gap: 14px; }
+.auth form:not([hidden]) { display: grid; gap: 14px; }
 .auth .primary-button { min-height: 50px; }
 .auth-google { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--r); color: var(--text-primary); background: var(--bg-card); font-weight: 600; }
 .auth-or { display: flex; align-items: center; gap: 12px; color: var(--text-secondary); font-size: var(--fs-sm); }
