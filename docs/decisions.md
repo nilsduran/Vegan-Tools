@@ -21,6 +21,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Política de privacitat completa, i llegible sense JavaScript
+
+- **Per què.** Google va rebutjar la verificació de l'inici de sessió: la pàgina «no té prou contingut». El text només sortia en executar JavaScript, i no deia què rebem de Google, que Gemini llegeix les fotos ni quant duren les còpies. **(Nils n'ha passat l'avís)**
+- **El text és a `legal/privacy-text.ts`**, i no a `i18n.ts`, perquè el build també l'escriu a l'HTML de `/privacy` i `/privacitat`, i perquè `i18n.ts` es baixa a totes les pàgines. Cada frase descriu el que fa el codi: si canvia l'un, canvia l'altre. **(deduït)**
+- **El registre de l'API ja no apunta la IP ni els paràmetres de l'adreça.** Hi sortien les coordenades i el text de cada cerca, encara que la pàgina deia que no es desaven. **(deduït)**
+- **Còpies de seguretat: tres mesos com a màxim**, el termini que proposava `backup.md`. **(proposat, pendent que en Nils el validi amb el text)**
+
+---
+
 ## 2026-12-27 — El disseny nou al perfil
 
 - **Diari i ressenyes en dues pestanyes, i els filtres del diari darrere un botó**, que diu quants n'hi ha d'activats. **(maqueta aprovada per en Nils)** Els filtres s'obren al mateix lloc i no en un diàleg, perquè es vegi com canvia la llista. **(deduït)**
