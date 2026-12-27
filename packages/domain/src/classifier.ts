@@ -186,14 +186,14 @@ export function getIngredientDefinition(id: string): IngredientDefinition | unde
 }
 
 export function splitTraces(text: string): { ingredients: string; traces: string[] } {
+  // Nothing may follow the captured list: a condition after it makes long runs of spaces very slow.
   const tracePattern =
-    /(?:may (?:also )?contain(?: traces of)?|traces? of|manufactured (?:in a facility|on equipment)[^.:;]*|made in a (?:factory|facility)[^.:;]*|packed in a facility[^.:;]*|pot contenir(?: traces de)?|traces? de|(?:elaborat|fabricat|envasat) en una (?:fàbrica|línia|instal·lació)[^.:;]*|puede contener(?: trazas de)?|trazas? (?:de|posibles)|posibles trazas de|fabricado en[^.:;]*|kann (?:produktionsbedingt )?spuren (?:enthalten )?von|kann(?=[^.;]*\benthalten)|pr[ée]sence (?:possible|[ée]ventuelle) d[e']|spuren von|hergestellt in einem betrieb[^.:;]*|peut (?:aussi |également |éventuellement )?contenir(?: des traces d[e'])?|traces? (?:d[e']|éventuelles d[e'])|fabriqué dans un atelier[^.:;]*|pode (?:também )?conter(?: (?:vest[ií]gios|tra[cç]os) d[eo])?|pu[oò] contenere(?: tracce di)?|tracce di)\s*:?\s*((?:\([^()]*\)|[^.;()])*?)(?:\s+enthalten)?(?=[.;)]|$)/gi;
+    /(?:may (?:also )?contain(?: traces of)?|traces? of|manufactured (?:in a facility|on equipment)[^.:;]*|made in a (?:factory|facility)[^.:;]*|packed in a facility[^.:;]*|pot contenir(?: traces de)?|traces? de|(?:elaborat|fabricat|envasat) en una (?:fàbrica|línia|instal·lació)[^.:;]*|puede contener(?: trazas de)?|trazas? (?:de|posibles)|posibles trazas de|fabricado en[^.:;]*|kann (?:produktionsbedingt )?spuren (?:enthalten )?von|kann(?=[^.;]{0,300}\benthalten)|pr[ée]sence (?:possible|[ée]ventuelle) d[e']|spuren von|hergestellt in einem betrieb[^.:;]*|peut (?:aussi |également |éventuellement )?contenir(?: des traces d[e'])?|traces? (?:d[e']|éventuelles d[e'])|fabriqué dans un atelier[^.:;]*|pode (?:também )?conter(?: (?:vest[ií]gios|tra[cç]os) d[eo])?|pu[oò] contenere(?: tracce di)?|tracce di)((?:\([^()]*\)|[^.;()])*)/gi;
   const traces: string[] = [];
   const ingredients = text.replace(tracePattern, (full, captured: string) => {
-    const value = (captured || full)
+    const value = (captured.replace(/^[:\s]+/, "") || full)
       .trim()
-      .replace(/^[:\s]+/, "")
-      .replace(/\s+enthalten$/i, "")
+      .replace(/\benthalten$/i, "")
       .trim();
     if (value) traces.push(value);
     return " ";

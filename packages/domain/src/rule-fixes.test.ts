@@ -51,4 +51,25 @@ describe("mistakes found by comparing the rules with an AI", () => {
       "Céréales, sucre, sel, vitamine D3",
     ]) expect(verdict(text), text).toBe("probably_vegetarian");
   });
+
+  it("keeps what follows an unclosed parenthesis in a trace warning as ingredients", () => {
+    expect(verdict("Wheat flour, salt. May contain nuts (almonds")).toBe("probably_vegan");
+    expect(verdict("Wheat flour, salt. May contain nuts (almonds, milk")).toBe("vegetarian");
+  });
+
+  it("reads the longest text allowed without slowing down", () => {
+    const length = 20_000;
+    for (const text of [
+      `tracce di${" ".repeat(length)}(`,
+      `x${" ".repeat(length)}(`,
+      `kann spuren von a${" ".repeat(length)}b`,
+      `${"kann ".repeat(length / 5)}(`,
+      `${"tracce di ".repeat(length / 10)}(`,
+      `tracce di ${"(".repeat(length)}`,
+    ]) {
+      const start = performance.now();
+      classifyIngredients(text);
+      expect(performance.now() - start, text.slice(0, 20)).toBeLessThan(2_000);
+    }
+  });
 });
