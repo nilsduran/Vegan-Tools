@@ -239,7 +239,7 @@ export function RestaurantMenuPage() {
     setMenuError(null);
     let cancelled = false;
     try {
-      const res = await discoverMenuByUrl(url, restaurant?.name);
+      const res = await discoverMenuByUrl(url, restaurant ?? { id, name: "" });
       const finalDraft = await followMenuDraft(res, () => cancelled, showDishes);
       if (finalDraft.sections && finalDraft.sections.length > 0) {
         setMenuDraft(finalDraft);
@@ -264,7 +264,7 @@ export function RestaurantMenuPage() {
     setIsRefreshingMenu(true);
     setMenuError(null);
     try {
-      const res = await discoverMenuByUrl(url, restaurant?.name);
+      const res = await discoverMenuByUrl(url, restaurant ?? { id, name: "" });
       const finalDraft = await followMenuDraft(res, () => false);
       // A reading cut short does not replace the whole menu on screen.
       if (finalDraft.status !== "failed" && finalDraft.sections.length > 0) {

@@ -791,7 +791,7 @@ export function MenuReaderPage() {
                 setSubmittingUrl(true);
                 setError("");
                 try {
-                  const res = await discoverMenuByUrl(url, selectedRestaurant?.name);
+                  const res = await discoverMenuByUrl(url, selectedRestaurant);
                   if (res && (res.status === "processing" || (res.sections && res.sections.length > 0))) {
                     setLoadedFromCache(res.status === "ready");
                     setDraft(res);
@@ -934,7 +934,7 @@ export function MenuReaderPage() {
     setError("");
     setSubmittingUrl(true);
     try {
-      const discoveredDraft = await discoverMenuByUrl(urlToFetch, selectedRestaurant?.name);
+      const discoveredDraft = await discoverMenuByUrl(urlToFetch, selectedRestaurant);
       if (
         discoveredDraft &&
         (discoveredDraft.status === "processing" ||
