@@ -14,6 +14,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 - **Català si el navegador té el català a qualsevol posició de la llista d'idiomes, o el castellà com a primer.** La resta, anglès. Abans només comptava el primer idioma, i qui viu a Catalunya amb el navegador en castellà veia el web en anglès. L'enllaç (`?lang=`) i el que s'ha triat abans continuen manant. **(Nils)**
 - **Inconvenient acceptat**: qui té el navegador en castellà fora de Catalunya també veu el web en català d'entrada. **(Nils)**
+## 2026-12-27 — Quan Gemini es nega a copiar una etiqueta, se li demanen només els ingredients animals
+
+- **Problema**: amb alguns productes coneguts, Gemini no torna cap text (`RECITATION`) i l'app demanava una foto millor, tot i que la foto era bona. La mateixa foto un dia es copia i un altre no. **(comprovat amb vuit productes)**
+- **Decisió**: una segona crida curta demana només els ingredients animals i els dubtosos (`classifyLabelWords`). Si n'hi ha d'animals, l'app ho diu; si no, «Desconegut» i el consell d'escanejar el codi de barres o escriure els ingredients. Mai «Probablement vegà»: sense la llista, les regles no poden comprovar res. **(límit posat en l'encàrrec; el detall és deduït)**
+- **Descartat, demanar un ingredient per element**: conserva la llista, però quan Gemini no s'hi nega se'n deixa. En una amanida hi faltaven la tonyina, l'ou i la mantega; amb instruccions més estrictes, s'hi va tornar a negar. **(mesurat)**
+- **Descartat, passar a l'altre model de la llista**: també s'hi nega. **(mesurat amb dos productes)**
+- **Una etiqueta sense llista ja no agafa mai el veredicte de la IA.** Abans, si la IA deia que era una etiqueta i no en copiava res, podia sortir «Probablement vegà». **(vist al codi)**
+- **A la fitxa d'un producte sense ingredients**, la foto desada a Open Food Facts no fa la segona crida: l'app demana escriure els ingredients. **(deduït)**
 
 ---
 

@@ -12,6 +12,7 @@
  *
  *   npm run eval:labels -- products          # or texts
  *   npm run eval:labels -- texts --limit 20
+ *   npm run eval:labels -- products --only 8000500310427,3270160717668   # answers not saved
  *   npm run eval:labels -- products --again  # no calls: today's code on the last answers
  */
 
@@ -26,13 +27,15 @@ process.env.SUPABASE_SECRET_KEY = "";
 
 type Expect = "animal" | "plant" | "doubtful";
 interface Case { name: string; group: string; expect: Expect; gtin?: string; text?: string }
-interface Answer { name: string; text?: string; reading?: LabelReading; error?: string; ms?: number }
+/** `verdict`: what the app says when the list could not be copied and there is no text to judge. */
+interface Answer { verdict?: string; name: string; text?: string; reading?: LabelReading; error?: string; ms?: number }
 type Says = "vegan" | "ask" | "no";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const kind = args[0] === "texts" ? "texts" : "products";
 const limit = args.includes("--limit") ? Number(args[args.indexOf("--limit") + 1]) : Infinity;
+const only = args.includes("--only") ? args[args.indexOf("--only") + 1]?.split(",") : undefined;
 const file = resolve(root, `eval/results/labels-${kind}.json`);
 /** The free plan allows 15 calls a minute. */
 const SPACING_MS = 4_300;
@@ -86,7 +89,7 @@ async function ask(cases: Case[]): Promise<Answer[]> {
       const began = Date.now();
       const label = await analyzer.analyzeImage({ mimetype: "image/jpeg", buffer }, "en");
       const reading = label.labelReading;
-      return { name: item.name, text: label.ingredientsText, reading, ms: Date.now() - began, error: label.ingredientsText ? undefined : `no list read (${label.subject})` };
+      return { name: item.name, text: label.ingredientsText, reading, ms: Date.now() - began, ...(label.ingredientsText ? {} : label.subject === "ingredient_label" ? { verdict: label.verdict } : { error: `no list read (${label.subject})` }) };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (/429|quota|RESOURCE_EXHAUSTED/i.test(message)) quota = true;
@@ -100,7 +103,7 @@ async function main() {
   const all: Case[] = kind === "texts"
     ? data.texts.map((item: { group: string; expect: Expect; text: string }) => ({ ...item, name: item.text }))
     : data.products.map((item: { gtin: string; expect: Expect }) => ({ ...item, group: "photo", name: item.gtin }));
-  const cases = all.slice(0, limit);
+  const cases = all.filter((item) => !only || only.includes(item.name)).slice(0, limit);
 
   let answers: Answer[];
   if (args.includes("--again")) {
@@ -109,8 +112,10 @@ async function main() {
   } else {
     if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not set.");
     answers = await ask(cases);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, JSON.stringify(answers, null, 1));
+    if (!only) {
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify(answers, null, 1));
+    }
   }
 
   const byName = new Map(cases.map((item) => [item.name, item]));
@@ -140,12 +145,19 @@ async function main() {
       console.log(`  [${expect} -> ${result.verdict}] ${answer.name.slice(0, 70)} — ${result.reason}`);
     }
   }
-  const failed = answers.filter((answer) => !answer.text || !answer.reading);
+  const wordsOnly = answers.filter((answer) => answer.verdict && byName.has(answer.name));
+  if (wordsOnly.length > 0) console.log("\nThe list could not be copied, only its animal words:");
+  for (const answer of wordsOnly) {
+    const { expect } = byName.get(answer.name)!;
+    if (expect === "animal" && says(answer.verdict!) === "vegan") falseVegan += 1;
+    console.log(`  [${expect} -> ${answer.verdict}] ${answer.name}`);
+  }
+  const failed = answers.filter((answer) => !answer.verdict && (!answer.text || !answer.reading));
   if (failed.length > 0) console.log("\nNot measured:\n" + failed.map((answer) => `  ${answer.name.slice(0, 70)}: ${answer.error ?? "no reading"}`).join("\n"));
   const times = answers.flatMap((answer) => answer.ms ?? []).sort((a, b) => a - b);
   if (times.length > 0) console.log(`\nMedian ${times[times.length >> 1]} ms, slowest ${times.at(-1)} ms`);
   // Nothing measured is not a pass.
-  if (falseVegan > 0 || usable.length === 0) process.exitCode = 1;
+  if (falseVegan > 0 || usable.length + wordsOnly.length === 0) process.exitCode = 1;
 }
 
 await main();

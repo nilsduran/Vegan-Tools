@@ -16,7 +16,9 @@ import {
   capAutomatedVerdict,
   classifyIngredients,
   classifyLabel,
+  classifyLabelWords,
   isValidGtin,
+  LABEL_NOT_COPIED,
   normalizeGtin,
   scanSubjectSchema,
   type BrandEthics,
@@ -27,7 +29,15 @@ import {
 } from "@vegan-tools/domain";
 import { generateWithFallback, type GenerateParams, type GenerateResult } from "./gemini.js";
 import { SCAN_MODELS, SEARCH_MODELS } from "./gemini-models.js";
-import { LABEL_READING_FIELDS, LABEL_READING_KEYS, LABEL_READING_RULES, parseLabelReading } from "./label-reading.js";
+import {
+  LABEL_READING_FIELDS,
+  LABEL_READING_KEYS,
+  LABEL_READING_RULES,
+  LABEL_WORDS_PROMPT,
+  LABEL_WORDS_SCHEMA,
+  parseLabelReading,
+  refusedToCopy,
+} from "./label-reading.js";
 import { downloadPublicUrl, extractVisibleText } from "./menu-discovery.js";
 
 export type ScanLanguage = "ca" | "en";
@@ -187,6 +197,19 @@ export function finalizeScanAnswer(
       traces: analysis.traces,
       labelReading,
       assurance: "label_based",
+    };
+  }
+
+  // A label without its list: the model's own verdict does not count.
+  if (subject === "ingredient_label") {
+    const analysis = classifyLabelWords(parseLabelReading("", raw) ?? { slaughter: [], secretion: [], unsure: [], unknown: [] });
+    return {
+      ...base,
+      verdict: analysis.verdict,
+      reason: analysis.reason,
+      findings: analysis.findings,
+      traces: [],
+      assurance: "unverified",
     };
   }
 
@@ -354,23 +377,25 @@ export class GeminiUniversalAnalyzer implements UniversalAnalyzer {
     return new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   }
 
-  private generate(feature: string, params: Omit<GenerateParams, "model">, models: string[]): Promise<GenerateResult> {
+  private generate(feature: string, params: Omit<GenerateParams, "model">, models: string[], budgetMs = GENERATE_BUDGET_MS): Promise<GenerateResult> {
     return generateWithFallback(this.client(), params, {
       feature,
       models,
-      budgetMs: GENERATE_BUDGET_MS,
+      budgetMs,
       attemptTimeoutMs: ATTEMPT_TIMEOUT_MS,
       hedgeAfterMs: params.config?.tools ? HEDGE_SEARCH_AFTER_MS : HEDGE_AFTER_MS,
     });
   }
 
   async analyzeImage(image: ScanImage, language: ScanLanguage): Promise<UniversalScanResult> {
+    const started = Date.now();
+    const photo = { inlineData: { mimeType: image.mimetype, data: image.buffer.toString("base64") } };
     const response = await this.generate(
       "scan_photo",
       {
         contents: [{
           parts: [
-            { inlineData: { mimeType: image.mimetype, data: image.buffer.toString("base64") } },
+            photo,
             { text: `${SCAN_RULES}\n${writeIn(language, '"reason", "concerns" and "alternatives"')} Keep "ingredientsText" in its original language.\n\nWhenever you fill "ingredientsText", fill these four lists too; otherwise leave them empty. ${LABEL_READING_RULES}` },
           ],
         }],
@@ -378,6 +403,20 @@ export class GeminiUniversalAnalyzer implements UniversalAnalyzer {
       },
       SCAN_MODELS,
     );
+    if (refusedToCopy(response)) {
+      const words = await this.generate(
+        "scan_photo_words",
+        {
+          contents: [{ parts: [photo, { text: LABEL_WORDS_PROMPT }] }],
+          config: { responseMimeType: "application/json", responseSchema: LABEL_WORDS_SCHEMA, temperature: 0 },
+        },
+        SCAN_MODELS,
+        GENERATE_BUDGET_MS - (Date.now() - started),
+      );
+      const found = parseJsonObject(words.text);
+      if (!found) throw new Error(LABEL_NOT_COPIED);
+      return finalizeScanAnswer({ ...found, subject: "ingredient_label" });
+    }
     const raw = parseJsonObject(response.text) as RawScanAnswer | undefined;
     if (!raw) throw new Error("The photo could not be recognised. Try a clearer photo or scan the barcode.");
     return finalizeScanAnswer(raw);

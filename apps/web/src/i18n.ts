@@ -206,6 +206,13 @@ export const caPhrases = {
     "El reconeixement automàtic ha arribat al límit d'avui. Torna-ho a provar demà.",
   "This link could not be checked.": "No s'ha pogut comprovar aquest enllaç.",
   "The photo could not be recognised.": "No s'ha pogut reconèixer la foto.",
+  "The photo could not be recognised. Try a clearer photo or scan the barcode.":
+    "No s'ha pogut reconèixer la foto. Prova amb una foto més clara o escaneja el codi de barres.",
+  "No readable ingredient list was found in the photo.": "No s'ha trobat cap llista d'ingredients llegible a la foto.",
+  "This label could not be read in full. Scan the barcode or type the ingredients.":
+    "No s'ha pogut llegir tota l'etiqueta. Escaneja el codi de barres o escriu els ingredients.",
+  "This label could not be read in full. Type the ingredients.":
+    "No s'ha pogut llegir tota l'etiqueta. Escriu els ingredients.",
   "The camera opened but sends no picture. Close other apps using it and retry, or take a photo.":
     "La càmera s'ha obert però no envia imatge. Tanca les altres aplicacions que la facin servir i torna-ho a provar, o fes una foto.",
   "The barcode reader could not start on this device. Enter the barcode below.":
