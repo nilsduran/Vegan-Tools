@@ -10,6 +10,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — L'idioma d'una primera visita
+
+- **Català si el navegador té el català a qualsevol posició de la llista d'idiomes, o el castellà com a primer.** La resta, anglès. Abans només comptava el primer idioma, i qui viu a Catalunya amb el navegador en castellà veia el web en anglès. L'enllaç (`?lang=`) i el que s'ha triat abans continuen manant. **(Nils)**
+- **Inconvenient acceptat**: qui té el navegador en castellà fora de Catalunya també veu el web en català d'entrada. **(Nils)**
+
+---
+
 ## 2026-12-27 — El disseny nou al perfil
 
 - **Diari i ressenyes en dues pestanyes, i els filtres del diari darrere un botó**, que diu quants n'hi ha d'activats. **(maqueta aprovada per en Nils)** Els filtres s'obren al mateix lloc i no en un diàleg, perquè es vegi com canvia la llista. **(deduït)**
