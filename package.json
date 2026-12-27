@@ -26,6 +26,7 @@
     "test:e2e": "playwright test",
     "explore": "node scripts/explore.mjs",
     "eval:scan": "tsx scripts/eval-scan.ts",
+    "eval:labels": "tsx scripts/eval-labels.ts",
     "eval:menus": "tsx scripts/eval-menu-links.ts",
     "eval:models": "tsx scripts/eval-models.ts",
     "preanalyze:menus": "tsx scripts/preanalyze-menus.ts",

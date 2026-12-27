@@ -41,7 +41,7 @@ import {
   localizeIngredientName,
   localizeIngredientReason,
 } from "../generated-i18n";
-import { classifyScannedCode, type IngredientFinding, type ProductResult } from "@vegan-tools/domain";
+import { classifyScannedCode, type IngredientFinding, type LabelReading, type ProductResult } from "@vegan-tools/domain";
 import { EvidenceNote } from "../components/EvidenceNote";
 
 
@@ -160,6 +160,8 @@ export function ProductScannerPage() {
   const { gtin: routeGtin } = useParams();
   const [code, setCode] = useState("");
   const [ingredientsText, setIngredientsText] = useState("");
+  // What was understood of the photo that filled the text box; it still counts after a correction.
+  const [labelReading, setLabelReading] = useState<LabelReading>();
   const [ingredientPhoto, setIngredientPhoto] = useState<File>();
   const [photoUrl, setPhotoUrl] = useState("");
   const [remotePhotoUrl, setRemotePhotoUrl] = useState("");
@@ -297,6 +299,7 @@ export function ProductScannerPage() {
       onSuccess: (result) => {
         if (result.subject === "ingredient_label" && result.ingredientsText) {
           setIngredientsText(result.ingredientsText);
+          setLabelReading(result.labelReading);
         }
       },
     });
@@ -639,19 +642,23 @@ export function ProductScannerPage() {
                     const label = lookup.data.evidence.find(
                       (item) => item.ingredientsText,
                     )?.ingredientsText;
-                    if (label) setIngredientsText(label);
+                    if (label) {
+                      setIngredientsText(label);
+                      setLabelReading(undefined);
+                    }
                     if (lookup.data.ingredientsImageUrl) {
                       setRemotePhotoUrl(lookup.data.ingredientsImageUrl);
                       productPhotoExtraction.mutate(lookup.data.gtin, {
-                        onSuccess: (text) => {
+                        onSuccess: ({ text, reading }) => {
                           setIngredientsText(text);
+                          setLabelReading(reading);
                           if (text.trim()) {
-                            ingredientAnalysis.mutate(text);
+                            ingredientAnalysis.mutate({ text, reading });
                           }
                         },
                       });
                     } else if (label?.trim()) {
-                      ingredientAnalysis.mutate(label);
+                      ingredientAnalysis.mutate({ text: label });
                     }
                   }}
                 >
@@ -675,14 +682,18 @@ export function ProductScannerPage() {
           className="text-analysis-form"
           onSubmit={(event) => {
             event.preventDefault();
-            if (ingredientsText.trim()) ingredientAnalysis.mutate(ingredientsText);
+            if (ingredientsText.trim()) ingredientAnalysis.mutate({ text: ingredientsText, reading: labelReading });
           }}
         >
           <label htmlFor="ingredients-text" className="sr-only">{tx("Or type the ingredients")}</label>
           <textarea
             id="ingredients-text"
             value={ingredientsText}
-            onChange={(event) => setIngredientsText(event.target.value)}
+            onChange={(event) => {
+              setIngredientsText(event.target.value);
+              // Emptied: the next list is another one.
+              if (!event.target.value.trim()) setLabelReading(undefined);
+            }}
             placeholder={tx("Ingredients: cocoa mass, sugar, cocoa butter… May contain milk.")}
             rows={9}
           />

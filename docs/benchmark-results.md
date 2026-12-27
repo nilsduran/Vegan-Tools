@@ -5,9 +5,10 @@
 ## Què decideix un veredicte en producció
 
 - **Escàner per codi de barres** (`GET /v1/products/:gtin`): classificador de domini sobre el text d'ingredients d'Open Food Facts, corregit per les etiquetes d'anàlisi d'OFF (`non-vegetarian`, `non-vegan`, `vegan`). El resultat mai és `definitive`.
-- **Etiqueta fotografiada o escrita**: el web classifica en local amb el mateix codi (`apps/web/src/api.ts`, `assurance: "label_based"`).
+- **Etiqueta fotografiada**: Gemini la llegeix i diu quins ingredients són animals, i les regles comproven el mateix text; decideixen junts (`classifyLabel`, `packages/domain/src/label-reading.ts`).
+- **Etiqueta escrita a mà**: el web classifica en local amb les regles (`apps/web/src/api.ts`, `assurance: "label_based"`). Si el text ve d'una foto i s'ha corregit, també compta el que Gemini hi havia vist.
 - **Cartes de restaurant**: les llegeix Gemini; els plats que dona per vegans passen després per aquest classificador (`apps/api/src/menu-verification.ts`), que només pot rebaixar-los.
-- **Model ONNX**: retirat del repositori el 2026-11-16 (vegeu més avall). Tampoc hi ha cap fallback a Gemini en aquest flux; Gemini només fa l'OCR.
+- **Model ONNX**: retirat del repositori el 2026-11-16 (vegeu més avall). Als codis de barres no hi ha cap fallback a Gemini per jutjar els ingredients.
 
 ## Com funciona ara el classificador
 
@@ -70,6 +71,27 @@ Ingredients solts d'origen animal que es llegien com a vegans:
 - Cap ingredient vegetal d'aquests idiomes ha passat a sortir marcat.
 - **La taula surt de la mateixa font que el lèxic**, i per això no veia l'error més greu: la font té un sol nom per idioma, i «Eier» (ous), «Hähnchen», «Sahne» o «uovo» no hi eren. Es van trobar amb una llista a mà de 336 paraules corrents en set idiomes: en faltaven 19 de 63 en alemany, 14 de 55 en italià i 6 de 54 en francès.
 - **En la resta d'idiomes**, una llista sencera ara surt «Desconegut» si conté alguna paraula corrent (sucre, sal, llet…) o un altre alfabet. Una paraula solta en neerlandès o polonès encara pot sortir «Probablement vegà».
+
+### Etiquetes fotografiades: regles, IA o totes dues (27-12-2026, versió `2026.12.4`)
+
+Fotos reals de l'etiqueta de productes d'Open Food Facts, amb el mateix codi i el mateix prompt que l'app (`npm run eval:labels -- products`):
+
+| 88 productes: 48 amb ingredients animals i 40 vegans | Regles soles | IA sola | Totes dues |
+|---|---|---|---|
+| Animal llegit com a vegà | 0 | 0 | **0** |
+| Vegà que surt «No vegà» o «Vegetarià» | 5 | 0 | **0** |
+| Vegà que surt dubtós | 3 | 3 | **2** |
+
+Etiquetes escrites per a la prova abans de mirar cap resultat (`-- texts`): 91 amb ingredients animals i 41 de vegetals, en 15 idiomes i amb errors de lectura:
+
+| | Regles soles | IA sola | Totes dues |
+|---|---|---|---|
+| Animal llegit com a vegà | 9 | 0 | **0** |
+| Vegetal que surt dubtós | 9 | 3 | **1** |
+
+- La columna de les regles soles de la primera taula és d'abans de corregir els errors que va ensenyar («Kann Milch enthalten», «free from dairy», «cacao1»); després, 0 i 3. La combinació també es va puntuar després de corregir-los: abans donava 7 dubtosos en lloc de 2.
+- **Límits**: les etiquetes escrites les va fer una IA, que pot trobar-les més fàcils. L'origen dels productes surt dels al·lèrgens i segells que hi declara la gent; en tres casos es va corregir perquè l'animal només era a les traces. Zero errors en 139 no vol dir zero sempre.
+- **14 de les 102 fotos no es van poder mesurar**. En 9, el model no va respondre; les 4 que es van repetir fallen igual amb la versió anterior, perquè Gemini es nega a copiar textos publicats (`RECITATION`). La resta no tenien foto o no s'hi va llegir cap llista.
 
 ### Rendiment
 

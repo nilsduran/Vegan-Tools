@@ -12,6 +12,7 @@ description: Avaluar un canvi en un prompt, un model de Gemini, un proveïdor de
 | Què has tocat | Què executar | Quota de Gemini |
 |---|---|---|
 | Classificador, diccionari o lèxic | `npm run build -w @vegan-tools/domain` i `npx vitest run packages/domain` (inclou el benchmark daurat); després `npm run eval:scan -- barcodes` | Poca o cap |
+| Com es jutja una etiqueta fotografiada (`label-reading`) | `npm run eval:labels -- products` (fotos reals) i `-- texts`; si només canvien les regles, amb `--again` | Una crida per cas; cap amb `--again` |
 | Prompt o model de l'escàner | `npm run eval:scan -- links`, `-- descriptions`, `-- photos` | Sí |
 | Marques de cosmètica | `npm run eval:scan -- brands` | Sí, amb cerca de Google |
 | Proveïdors de productes (Open Facts) | `npm run eval:scan -- barcodes` i `-- coverage` | Només si cal cerca web |
