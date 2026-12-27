@@ -164,7 +164,12 @@ function line(rank: number, item: Ranked) {
 const osmCache = option("osm-cache");
 let places: OsmPlace[];
 if (osmCache && existsSync(osmCache)) {
-  places = JSON.parse(readFileSync(osmCache, "utf8")) as OsmPlace[];
+  const types: Record<string, string> = { N: "node", W: "way", R: "relation" };
+  places = (JSON.parse(readFileSync(osmCache, "utf8")) as OsmPlace[]).map((place) => ({
+    ...place,
+    // Answers saved before 27 December 2026 have the id of the search, which the server cannot look up.
+    id: place.id.replace(/^osm-([NWR])-/, (_, type: string) => `${types[type]}-`),
+  }));
   console.log(`OpenStreetMap: ${places.length} llocs de ${osmCache}`);
 } else {
   console.log(`Consultant OpenStreetMap (Barcelona)…`);
