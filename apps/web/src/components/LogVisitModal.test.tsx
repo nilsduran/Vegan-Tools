@@ -63,6 +63,7 @@ describe("LogVisitModal", () => {
         isOpen={true}
         onClose={vi.fn()}
         menuDishes={["Roots Classic Burger", "Truffle Fries"]}
+        initialRating={4}
       />,
     );
 
@@ -74,9 +75,9 @@ describe("LogVisitModal", () => {
     expect(screen.getByText("Roots Classic Burger")).toBeDefined();
 
     // 2. Add custom off-menu dish
-    const customInput = screen.getByPlaceholderText(/Type a dish name/i);
+    const customInput = screen.getByLabelText("Another dish");
     fireEvent.change(customInput, { target: { value: "Postre especial de la casa (fora de carta)" } });
-    const addBtn = screen.getByRole("button", { name: /Add/i });
+    const addBtn = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addBtn);
 
     expect(screen.getByText("Postre especial de la casa (fora de carta)")).toBeDefined();
@@ -108,16 +109,14 @@ describe("LogVisitModal", () => {
     render(
       <LogVisitModal
         restaurant={sampleRestaurant}
+        initialRating={5}
         isOpen={true}
         onClose={vi.fn()}
       />,
     );
 
-    // Toggle off visit date
-    const dateCheckbox = screen.getByRole("checkbox", { name: /Include visit date/i });
-    fireEvent.click(dateCheckbox);
-
-    expect(screen.getByText(/Without specific date/i)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Remove the date" }));
+    expect(screen.getByLabelText<HTMLInputElement>("Visit date").value).toBe("");
 
     // Submit
     const submitBtn = screen.getByRole("button", { name: /Save visit/i });
@@ -132,13 +131,22 @@ describe("LogVisitModal", () => {
 
   it("folds dishes and tags, and says how many are chosen", () => {
     render(<LogVisitModal restaurant={sampleRestaurant} isOpen onClose={vi.fn()} menuDishes={["Hummus"]} />);
-    const dishes = screen.getByText(/Dishes/).closest("details")!;
-    const tags = screen.getByText(/Tags/).closest("details")!;
+    const dishes = screen.getByText("What did you eat?").closest("details")!;
+    const tags = screen.getByText("What stands out?").closest("details")!;
     expect([dishes.open, tags.open]).toEqual([false, false]);
 
     fireEvent.click(screen.getByText("Hummus"));
     expect(dishes.querySelector("summary")!.textContent).toMatch(/1$/);
     expect(tags.querySelector("summary")!.textContent).not.toMatch(/\d/);
+  });
+
+  it("takes a dish out when it is tapped again", () => {
+    render(<LogVisitModal restaurant={sampleRestaurant} isOpen onClose={vi.fn()} menuDishes={["Hummus"]} />);
+    const dish = screen.getByRole("button", { name: "Hummus" });
+    fireEvent.click(dish);
+    expect(dish.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(dish);
+    expect(dish.getAttribute("aria-pressed")).toBe("false");
   });
 
   it("does not ask for photos, and keeps those of a visit from before, its notes and its dishes", () => {
@@ -168,7 +176,7 @@ describe("LogVisitModal", () => {
 
   it("empties the notes when the text it opened with is deleted", () => {
     vi.spyOn(diaryModule, "sendVisit").mockResolvedValue(true);
-    render(<LogVisitModal restaurant={sampleRestaurant} initialNotes="Very good" isOpen onClose={vi.fn()} />);
+    render(<LogVisitModal restaurant={sampleRestaurant} initialNotes="Very good" initialRating={4} isOpen onClose={vi.fn()} />);
     fireEvent.change(screen.getByDisplayValue("Very good"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: /Save visit/i }));
     expect(diaryModule.getDiaryLogs(mockUser.id)[0]!.notes).toBe("");

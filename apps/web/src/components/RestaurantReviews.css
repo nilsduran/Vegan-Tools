@@ -1,0 +1,42 @@
+/* What the person has to do with a place (three icons), and what others say about it.
+   On the page of the place, RestaurantDetailPage.css puts the icons in the other column. */
+
+.your-place { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; border-bottom: 1px solid var(--line); }
+.your-place button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 68px; padding: 6px 2px; border: 0; border-radius: var(--r); color: var(--text-primary); background: none; font-size: var(--fs-sm); line-height: 1.2; }
+.your-place svg { color: var(--green); }
+.your-place [aria-pressed="true"] { font-weight: 600; }
+.your-place [aria-pressed="true"] svg { fill: currentColor; }
+.your-place .your-place-like[aria-pressed="true"] svg { color: var(--red); }
+.your-place .is-rated { color: var(--green); font-weight: 600; }
+.your-place .rating { min-height: 25px; color: var(--text-primary); font-size: 1.375rem; }
+
+.reviews-list ul { margin: 0; padding: 0; list-style: none; }
+.reviews-source { margin-top: 12px; color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.35; }
+.reviews-empty { padding: 16px 0; color: var(--text-secondary); }
+
+.review { padding: 14px 0; }
+.review + .review { border-top: 1px solid var(--line); }
+.review header { display: flex; align-items: center; gap: 11px; }
+.review header > div { flex: 1; min-width: 0; }
+.review header .rating { flex: none; font-size: var(--fs-lg); }
+.review strong { display: block; overflow: hidden; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.review small { display: block; color: var(--text-secondary); font-size: var(--fs-xs); }
+.review-initial { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--text-primary); background: var(--bg-subtle); font: 800 var(--fs-lg)/1 var(--font-head); }
+.review-initial.vegan { color: var(--on-green); background: var(--diet-vegan); }
+.review-initial.vegetarian { color: var(--on-veg); background: var(--diet-vegetarian); }
+.review-initial.non-veg, .review-initial.non_veg { color: var(--on-veg); background: var(--diet-mixed); }
+.review > p { margin-top: 8px; overflow-wrap: anywhere; }
+.review > .review-tags { color: var(--text-secondary); font-size: var(--fs-sm); }
+
+/* The person's own visits, in a .sheet. */
+.visit { padding: 14px 14px 4px; }
+.visit header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.visit header .rating { font-size: 1.375rem; }
+.visit p { margin-top: 6px; overflow-wrap: anywhere; }
+.visit .visit-dishes { color: var(--text-secondary); font-size: var(--fs-sm); }
+.visit-actions { display: flex; gap: 20px; }
+.visit-actions button, .visit-delete-review { min-height: 44px; padding: 0; border: 0; color: var(--green); background: none; font-weight: 600; }
+.visit-delete-review { margin-top: 10px; color: var(--red); }
+
+.photo-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.photo-strip img { width: 96px; height: 76px; border-radius: var(--r); object-fit: cover; }

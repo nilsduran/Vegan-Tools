@@ -10,6 +10,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-25 — El disseny nou a la fitxa, les ressenyes i la visita
+
+- **Encàrrec** ([issue 102](https://github.com/nilsduran/Vegan-Tools/issues/102)): portar la distribució de les maquetes a la resta de pantalles, en PR petites. Aquesta és la primera.
+- **Res no surt dues vegades a la fitxa ni al panell del mapa.** **(Nils)** La mitjana només és al costat del nom, i ja compta les valoracions de la gent; tocar l'adreça porta a les indicacions, i ja no hi ha cap botó a part (al panell, l'adreça ja no es copia). **(deduït)** La llista i els marcadors del mapa encara ensenyen la del catàleg, perquè no carreguen les ressenyes de cada local.
+- **Tres icones iguals, en aquest ordre: «Hi he estat», «M'agrada» i «Vull anar-hi».** Quan ja hi has anat, la fulla es converteix en la teva nota amb la data, i en tocar-la s'obren les teves visites. **(Nils, entre deu propostes)** Descartat: la capsa verda amb «Hi has estat?» de la maqueta, que cridava massa i barrejava la mitjana amb la nota d'una persona. **(Nils)**
+- **Abans de les ressenyes, «Què hi pots menjar»**: fins a sis plats de la carta (quatre al mòbil), que és el que l'app sap i altres guies no. En Nils hi trobava a faltar alguna cosa a l'escriptori i no volia copiar HappyCow, i després l'ha volgut també al mòbil **(Nils)**; que fossin plats és **(deduït)**. Només hi surten i es compten els «vegà», mai els «probablement vegà». El botó de la carta va en aquest bloc, i no surt dues vegades.
+- **La teva ressenya no surt entre les dels altres**: és a les teves visites. La fitxa ja no té diari a part. **(deduït)**
+- **Una visita no es desa sense fulles.** La base de dades vol una nota, i abans el diari hi posava un 4,5 que ningú havia triat. Per tant, tota visita publica una ressenya. **(deduït)**
+- **On la maqueta i una decisió anterior no coincideixen, guanya la decisió**: el diàleg de visita no demana fotos, i els plats i les etiquetes continuen plegats. **(deduït)**
+- **Es pot treure la data d'una visita** amb una creu al costat, en lloc de la casella que hi havia. **(deduït)**
+- **Sota les fulles no hi ha cap text** que digui quantes n'has triat ni què volen dir, encara que la maqueta en tingués. **(Nils)**
 ## 2026-12-27 — El web d'un local curat no fa vegà un altre local
 
 - **Problema**: si un local no té web, el servidor en busca un amb Gemini. Si trobava el d'un local curat amb el mateix nom en una altra ciutat, tota aquella carta es llegia com a vegana, sense revisar els plats, i es desava per a tothom. **(comprovat amb una prova; a les 11 cartes recents de producció no n'hi ha cap)**

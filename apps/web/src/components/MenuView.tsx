@@ -37,6 +37,7 @@ import { localizeGeneratedText } from "../generated-i18n";
 import { reanalyzeMenuDraft, resolveApiUrl, sourcePdfPageUrl } from "../api";
 import { isPresentableMenuSource } from "../menu-source";
 import { menuFreshness } from "../utils/freshness";
+import { displayItemDescription, displayItemName } from "../utils/menuText";
 import { DishCorrectionDialog } from "./DishCorrectionDialog";
 import { RestaurantNotesDialog } from "./RestaurantNotesDialog";
 
@@ -102,18 +103,6 @@ function displaySectionName(section: { name: string; nameCa?: string }, language
   return language === "ca" && section.nameCa?.trim()
     ? section.nameCa.trim()
     : localizedMenuText(section.name, language);
-}
-
-function displayItemName(item: MenuItem, fallbackName: string, language: Language) {
-  return language === "ca" && item.nameCa?.trim()
-    ? item.nameCa.trim()
-    : localizedMenuText(fallbackName, language);
-}
-
-function displayItemDescription(item: MenuItem, fallbackDescription: string, language: Language) {
-  return language === "ca" && item.descriptionCa?.trim()
-    ? item.descriptionCa.trim()
-    : localizedMenuText(fallbackDescription, language);
 }
 
 function displayItemReason(item: MenuItem, fallbackReason: string, language: Language) {
@@ -396,10 +385,9 @@ export function MenuView({
               className="menu-sub-action-button"
               onClick={() => void handleReanalyze()}
               disabled={isReanalyzing}
-              title={tx("Re-extract dishes from the saved menu files using advanced high-accuracy AI")}
             >
               {isReanalyzing ? <LoaderCircle className="spin" /> : <RefreshCw />}
-              <span>{isReanalyzing ? tx("Reanalyzing...") : tx("Reanalyze (Pro AI)")}</span>
+              <span>{isReanalyzing ? tx("Reading the menu…") : tx("Read the menu again")}</span>
             </button>
           )}
           {onEditSources && (

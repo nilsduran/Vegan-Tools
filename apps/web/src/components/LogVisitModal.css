@@ -1,0 +1,26 @@
+/* Logging a visit. The dialog itself is .sheet, in pieces.css. */
+
+.visit-date { display: flex; align-items: center; gap: 8px; min-height: 54px; margin-top: 12px; padding: 0 6px 0 14px; border-radius: var(--R); background: var(--bg-card); }
+.visit-date > svg { flex: none; color: var(--green); }
+.visit-date label { flex: 1; font-weight: 600; white-space: nowrap; }
+.visit-date input { min-width: 0; min-height: 44px; padding: 0 4px; border: 0; border-radius: var(--r); color: var(--text-secondary); background: none; }
+.visit-date input:focus-visible { outline: 3px solid var(--green); outline-offset: -3px; }
+.visit-date .icon-button { flex: none; width: 36px; }
+@media (max-width: 420px) {
+  .visit-date > svg { display: none; }
+}
+
+.visit-fold { margin-top: 14px; }
+.visit-fold summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; }
+.visit-fold summary::-webkit-details-marker { display: none; }
+.visit-fold summary h3 { margin: 0; }
+.visit-fold summary > svg { margin-left: auto; color: var(--green); transition: transform .15s ease; }
+.visit-fold[open] summary > svg { transform: rotate(180deg); }
+.visit-fold[open] { padding-bottom: 6px; }
+.visit-fold-count { min-width: 26px; padding: 2px 8px; border-radius: 999px; color: var(--on-green); background: var(--green-fill); font-size: var(--fs-sm); font-weight: 600; text-align: center; }
+.visit-fold .filter-pill { max-width: 100%; }
+.visit-fold .filter-pill span { overflow: hidden; text-overflow: ellipsis; }
+.visit-other-dish { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; margin-top: 14px; }
+.visit-other-dish .secondary-button { min-height: 50px; }
+
+.visit-delete { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 16px; padding: 0; border: 0; color: var(--red); background: none; font-weight: 600; }

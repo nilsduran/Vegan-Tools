@@ -220,141 +220,6 @@
   color: var(--text-primary);
 }
 
-/* =========================================================
-   Restaurant Community Reviews & Leaf Ratings
-   ========================================================= */
-
-.reviews-count-label {
-  font-size: var(--fs-xs);
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.add-review-trigger-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.45rem 0.8rem;
-  background: var(--bg-subtle);
-  color: var(--green);
-  border: 1px solid var(--green-border);
-  border-radius: var(--r);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.add-review-trigger-btn:hover {
-  background: var(--green-light);
-  border-color: var(--green-border);
-}
-
-.add-review-trigger-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
-/* Reviews List */
-.reviews-list-container {
-  display: flex;
-  flex-direction: column;
-}
-
-.reviews-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 1rem 0;
-  font-size: var(--fs-xs);
-  color: var(--text-secondary);
-}
-
-.reviews-empty-state {
-  text-align: center;
-  padding: 1.25rem 0.5rem;
-  background: var(--bg-subtle);
-  border-radius: var(--r);
-  border: 1px dashed var(--line);
-}
-
-.reviews-empty-state p {
-  margin: 0 0 0.65rem;
-  font-size: var(--fs-xs);
-  color: var(--text-secondary);
-}
-
-.community-reviews-items {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-}
-
-.review-card {
-  padding: 0.65rem 0.75rem;
-  background: var(--bg-subtle);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-}
-
-.review-card.is-mine {
-  background: var(--bg-subtle);
-  border-color: var(--green-border);
-}
-
-.review-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.35rem;
-}
-
-.review-user-info {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.user-avatar-circle {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--green-fill);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-}
-
-.user-meta {
-  display: flex;
-  flex-direction: column;
-}
-
-.user-meta .user-name {
-  font-size: var(--fs-xs);
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.mine-pill {
-  font-size: var(--fs-xs);
-  padding: 0.05rem 0.35rem;
-  background: var(--green-light);
-  color: var(--green);
-  border-radius: var(--R);
-  font-weight: 700;
-}
-
 .review-lifestyle-badge {
   font-size: var(--fs-xs);
   padding: 0.1rem 0.45rem;
@@ -382,25 +247,6 @@
   background: var(--bg-subtle);
   color: var(--text-secondary);
   border: 1px solid var(--line);
-}
-
-.review-date {
-  font-size: var(--fs-xs);
-  color: var(--text-secondary);
-}
-
-.review-leaves-badge {
-  font-size: var(--fs-xs);
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.review-comment-text {
-  margin: 0;
-  font-size: var(--fs-xs);
-  color: var(--text-primary);
-  line-height: 1.35;
 }
 
 /* =========================================================
@@ -859,14 +705,6 @@
 
 [data-theme="dark"] .map-tiles-osm .leaflet-tile-pane {
   filter: brightness(0.65) invert(1) contrast(1.2) hue-rotate(180deg) saturate(0.4);
-}
-
-.reviews-center-leaves .leaf-slot {
-  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.reviews-center-leaves .leaf-slot:hover {
-  transform: scale(1.15);
 }
 
 /* Edit restaurant dialog */
