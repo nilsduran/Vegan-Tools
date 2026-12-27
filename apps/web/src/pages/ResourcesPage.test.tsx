@@ -39,6 +39,8 @@ describe("ResourcesPage", () => {
 
     guess("El porc"); // wrong: it is the sheep
     expect(screen.getByText("Sorpresa.")).toBeDefined();
+    guess("L'ovella"); // already answered: it does not change
+    expect(screen.getByText("Sorpresa.")).toBeDefined();
     expect(screen.getByRole("link", { name: "Nature, 2001" })).toBeDefined();
     guess("Següent");
     guess("El borinot");
@@ -49,7 +51,7 @@ describe("ResourcesPage", () => {
     guess("El peix");
     guess("Següent");
 
-    expect(screen.getByText("Cap d'ells no hauria de passar una prova per merèixer viure.")).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByText("Cap d'ells no hauria de passar una prova per merèixer viure."));
     guess("Torna a jugar");
     expect(screen.getByText("1 / 4")).toBeDefined();
   });
@@ -58,13 +60,13 @@ describe("ResourcesPage", () => {
     renderPage("ca");
     expect(screen.getByRole("button", { name: /Em vaig fer vegà de broma/ })).toBeDefined();
 
-    fireEvent.click(screen.getByRole("button", { name: /Un vespre/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Documentals" }));
     for (const title of ["Dominion", "Blackfish", "Seaspiracy", "The Game Changers"]) {
       expect(screen.getByRole("heading", { name: title })).toBeDefined();
     }
     expect(screen.getAllByText("Conté imatges reals d'animals que pateixen.")).toHaveLength(3);
 
-    fireEvent.click(screen.getByRole("button", { name: /Uns quants dies/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Llibres" }));
     expect(screen.getByRole("heading", { name: "The Sexual Politics of Meat" })).toBeDefined();
     expect(screen.getByText(/Com a afiliat d'Amazon/)).toBeDefined();
     // Melanie Joy's book has a Catalan edition; the rest link to the English one.
@@ -109,7 +111,7 @@ describe("ResourcesPage", () => {
     const images: string[] = [];
     const collect = () => images.push(...[...container.querySelectorAll("img")].map((img) => img.getAttribute("src")!));
     collect();
-    for (const name of [/An evening/, /A few days/]) {
+    for (const name of ["Documentaries", "Books"]) {
       fireEvent.click(screen.getByRole("button", { name }));
       seen.push(...links(container));
       collect();
@@ -125,7 +127,7 @@ describe("ResourcesPage", () => {
   it("has every text translated into Catalan", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     renderPage("ca");
-    for (const name of [/Un vespre/, /Uns quants dies/]) fireEvent.click(screen.getByRole("button", { name }));
+    for (const name of ["Documentals", "Llibres"]) fireEvent.click(screen.getByRole("button", { name }));
     for (const name of ["El porc", "Següent", "El porc", "Següent", "El porc", "Següent", "El porc", "Següent"]) {
       fireEvent.click(screen.getByRole("button", { name }));
     }

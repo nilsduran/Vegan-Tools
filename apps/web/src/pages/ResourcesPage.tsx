@@ -8,8 +8,8 @@
  * public/images/resources so that opening the page asks nothing of third parties.
  */
 
-import { useState } from "react";
-import { ArrowLeft, ArrowRight, ExternalLink, MapPin, ScanLine, Share2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, ExternalLink, MapPin, ScanLine, Share2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AnimalFace, type AnimalKind } from "../components/AnimalFace";
 import { VideoEmbed } from "../components/VideoEmbed";
@@ -70,16 +70,27 @@ function GuessWho() {
   const [round, setRound] = useState(0);
   const [picked, setPicked] = useState<AnimalKind | null>(null);
   const current = ROUNDS[round];
+  // The button that goes on disappears: whoever uses the keyboard continues from the new clue.
+  const text = useRef<HTMLParagraphElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (moved.current) text.current?.focus();
+  }, [round]);
+  const goTo = (next: number) => {
+    moved.current = true;
+    setPicked(null);
+    setRound(next);
+  };
 
   if (!current) {
     return (
-      <div className="guess guess-end" aria-live="polite">
-        <p className="guess-moral">{tx("None of them should have to pass a test to deserve to live.")}</p>
+      <div className="guess guess-end">
+        <p className="guess-moral" ref={text} tabIndex={-1}>{tx("None of them should have to pass a test to deserve to live.")}</p>
         <p>
           {tx("And yet hundreds of millions of animals are killed for food every day. Each one was someone.")}{" "}
           <Out href="https://ourworldindata.org/how-many-animals-get-slaughtered-every-day">Our World in Data</Out>
         </p>
-        <button type="button" className="guess-again" onClick={() => setRound(0)}>
+        <button type="button" className="secondary-button" onClick={() => goTo(0)}>
           {tx("Play again")}
         </button>
       </div>
@@ -91,7 +102,7 @@ function GuessWho() {
       <p className="guess-count">
         {round + 1} / {ROUNDS.length}
       </p>
-      <p className="guess-clue">{tx(current.clue)}</p>
+      <p className="guess-clue" ref={text} tabIndex={-1}>{tx(current.clue)}</p>
       <div className="guess-options">
         {GUESSES.map(({ kind, name }) => {
           const state = !picked ? "" : kind === current.answer ? "is-answer" : kind === picked ? "is-miss" : "is-off";
@@ -100,8 +111,8 @@ function GuessWho() {
               key={kind}
               type="button"
               className={`guess-option ${state}`}
-              disabled={picked !== null}
-              onClick={() => setPicked(kind)}
+              aria-disabled={picked !== null}
+              onClick={() => picked ?? setPicked(kind)}
             >
               <AnimalFace kind={kind} />
               <span>{tx(name)}</span>
@@ -118,14 +129,11 @@ function GuessWho() {
             </p>
             <button
               type="button"
-              className="res-button"
-              onClick={() => {
-                setPicked(null);
-                setRound(round + 1);
-              }}
+              className="primary-button"
+              onClick={() => goTo(round + 1)}
             >
               <span>{tx("Next one")}</span>
-              <ArrowRight size={16} aria-hidden="true" />
+              <ArrowRight size={18} aria-hidden="true" />
             </button>
           </>
         ) : null}
@@ -301,10 +309,11 @@ const BOOKS: (Edition & { by: string; year: string; hook: string; ca?: Edition }
 
 type Shelf = "videos" | "films" | "books";
 
-const SHELVES: { id: Shelf; time: string; what: string }[] = [
-  { id: "videos", time: "A while", what: "Videos" },
-  { id: "films", time: "An evening", what: "Documentaries" },
-  { id: "books", time: "A few days", what: "Books" },
+/** From the shortest to the longest. */
+const SHELVES: { id: Shelf; what: string }[] = [
+  { id: "videos", what: "Videos" },
+  { id: "films", what: "Documentaries" },
+  { id: "books", what: "Books" },
 ];
 
 function WatchAndRead() {
@@ -313,11 +322,10 @@ function WatchAndRead() {
   return (
     <section id="watch" className="res-section">
       <h2>{tx("How much time do you have?")}</h2>
-      <div className="shelf-tabs" role="group" aria-label={tx("How much time do you have?")}>
-        {SHELVES.map(({ id, time, what }) => (
+      <div className="segmented" role="group" aria-label={tx("How much time do you have?")}>
+        {SHELVES.map(({ id, what }) => (
           <button key={id} type="button" aria-pressed={shelf === id} onClick={() => setShelf(id)}>
-            <strong>{tx(time)}</strong>
-            <span>{tx(what)}</span>
+            {tx(what)}
           </button>
         ))}
       </div>
@@ -449,8 +457,8 @@ function TellFriends() {
   };
 
   return (
-    <button type="button" className="res-button" onClick={share}>
-      <Share2 size={16} aria-hidden="true" />
+    <button type="button" className="secondary-button" onClick={share}>
+      <Share2 size={18} aria-hidden="true" />
       <span aria-live="polite">{copied ? tx("Link copied!") : tx("Tell your friends")}</span>
     </button>
   );
@@ -473,13 +481,6 @@ export function ResourcesPage() {
 
   return (
     <div className="page resources-page">
-      <nav className="values-nav" aria-label={tx("Navigation")}>
-        <Link to="/" className="values-back-link">
-          <ArrowLeft size={16} aria-hidden="true" />
-          <span>{tx("Back to Home")}</span>
-        </Link>
-      </nav>
-
       <header className="res-hero">
         <h1>{tx("Someone, not something.")}</h1>
         <div className="res-crowd">
@@ -536,8 +537,8 @@ export function ResourcesPage() {
 
       <section id="start" className="res-section">
         <h2>{tx("Good to know when you start")}</h2>
-        <div className="res-start">
-          <article>
+        <ul className="card-list res-cards is-pairs">
+          <li>
             <h3>{tx("B12: the one you can't skip")}</h3>
             <p>
               {tx(
@@ -546,8 +547,8 @@ export function ResourcesPage() {
             </p>
             <Out href="https://veganhealth.org/vitamin-b12/">{tx("How much to take")}</Out>
             <Out href="https://pubmed.ncbi.nlm.nih.gov/39923894/">{tx("Dietitians' position, 2025")}</Out>
-          </article>
-          <article>
+          </li>
+          <li>
             <h3>{tx("“Vegan” and “cruelty-free” are not the same")}</h3>
             <p>
               {tx(
@@ -556,58 +557,58 @@ export function ResourcesPage() {
             </p>
             <Out href="https://www.leapingbunny.org/">Leaping Bunny</Out>
             <Out href="https://www.crueltyfreekitty.com/">Cruelty-Free Kitty</Out>
-          </article>
-          <article>
+          </li>
+          <li>
             <h3>{tx("The wardrobe can wait")}</h3>
             <p>{tx("You don't have to empty it today. When something wears out, look for one without leather, wool, silk, down or fur.")}</p>
             <Out href="https://goodonyou.eco/">Good On You</Out>
             <Out href="https://petaapprovedvegan.peta.org/">PETA-Approved Vegan</Out>
-          </article>
-          <article>
+          </li>
+          <li>
             <h3>{tx("Nobody starts knowing how")}</h3>
             <p>{tx("Veganuary sends you an email a day for a month. The cheat sheet has an answer for the brother-in-law.")}</p>
             <Out href="https://veganuary.com/try-vegan/">Veganuary</Out>
             <Out href="https://vegancheatsheet.org/">Vegan Cheat Sheet</Out>
-          </article>
-        </div>
+          </li>
+        </ul>
         <p className="res-note">
           {tx("This is general information, not medical advice. If you are pregnant, have a health condition or it is for a child, talk to a dietitian.")}
         </p>
       </section>
 
-      <section className="res-close">
+      <section className="res-section">
         <h2>{tx("If you give money, make it go far")}</h2>
         <p>
           {tx(
             "There is little money for animals, so where it goes matters. These organisations work to change companies, laws and habits, not one case at a time.",
           )}
         </p>
-        <div className="res-giving">
+        <ul className="card-list res-cards">
           {GIVING.map(({ where, name, what, why, href, list }) => (
-            <div key={name}>
+            <li key={name}>
               <h3>{tx(where)}</h3>
               <Out href={href}>{name}</Out>
               <p>{tx(what)}</p>
-              <p className="res-why">
+              <p>
                 {tx(why)} {list && <Out href={list}>{tx("See the full list")}</Out>}
               </p>
-            </div>
+            </li>
           ))}
-          <div>
+          <li>
             <h3>{tx("And Vegan Tools?")}</h3>
             <p>{tx("We don't take donations yet. What helps us most right now is that you tell your vegan friends about us.")}</p>
             <TellFriends />
-          </div>
-        </div>
+          </li>
+        </ul>
       </section>
 
       <div className="res-tools">
-        <Link to="/map" className="res-button">
-          <MapPin size={16} aria-hidden="true" />
+        <Link to="/map" className="primary-button">
+          <MapPin size={18} aria-hidden="true" />
           <span>{tx("Find dinner for tonight")}</span>
         </Link>
-        <Link to="/scanner" className="res-button">
-          <ScanLine size={16} aria-hidden="true" />
+        <Link to="/scanner" className="secondary-button">
+          <ScanLine size={18} aria-hidden="true" />
           <span>{tx("Scan what's in the cupboard")}</span>
         </Link>
       </div>
