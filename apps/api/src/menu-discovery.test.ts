@@ -4,7 +4,7 @@ vi.mock("node:dns/promises", () => ({
   lookup: async () => [{ address: "93.184.216.34", family: 4 }],
 }));
 
-import { WebsiteMenuDiscoverer } from "./menu-discovery.js";
+import { MenuDiscoveryError, menuImageUrls, WebsiteMenuDiscoverer } from "./menu-discovery.js";
 
 describe("website menu discovery", () => {
   afterEach(() => {
@@ -150,6 +150,32 @@ describe("choosing the menu page", () => {
     expect(await sourceOf("https://portal.example/restaurants/un")).toBe("https://portal.example/restaurants/un");
   });
 
+  it("goes from the page that introduces a restaurant to its whole menu, right below it", async () => {
+    site({
+      "/barcelona/un": `<p>Carta, plats, tapes, postres i begudes: 58 plats</p>${dishes(9)}<a href="/barcelona/dos/menu">Un altre</a><a href="/barcelona/un/menu">Carta completa</a>`,
+      "/barcelona/un/menu": dishes(40),
+      "/barcelona/dos/menu": dishes(80),
+    });
+    expect(await sourceOf("https://portal.example/barcelona/un")).toBe("https://portal.example/barcelona/un/menu");
+    // When that page has nothing, the one that was given is still good.
+    site({ "/barcelona/un": `${dishes(9)}<a href="/barcelona/un/menu">Carta</a>`, "/barcelona/un/menu": "<p>Properament</p>" });
+    expect(await sourceOf("https://portal.example/barcelona/un")).toBe("https://portal.example/barcelona/un");
+  });
+
+  it("opens the PDF of a menu page that shows no prices, and only that site's", async () => {
+    const page = (pdf: string) => `<p>La nostra carta: ramen, gyozas, postres, begudes, tapes, pizza, curry, tofu, vins i plats</p><a href="${pdf}">Veure carta</a>`;
+    const pdf = (address: string) => vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) =>
+      String(input).endsWith(".pdf")
+        ? new Response(new Uint8Array([37, 80, 68, 70]), { headers: { "Content-Type": "application/pdf" } })
+        : new Response(page(address), { headers: { "Content-Type": "text/html" } })));
+    pdf("/s/CARTA-OK.pdf");
+    expect(await sourceOf("https://example.com/cenas")).toBe("https://example.com/s/CARTA-OK.pdf");
+    for (const other of ["https://another.example/carta.pdf", "/s/carta-alergenos.pdf", "/s/Carta_vinos.pdf"]) {
+      pdf(other);
+      expect(await sourceOf("https://example.com/cenas")).toBe("https://example.com/cenas");
+    }
+  });
+
   it("does not leave the restaurant's website for an article", async () => {
     site({
       "/": `<p>Menu, tapas, pizza, postres i begudes al centre de la ciutat. Obrim cada dia de dimarts a diumenge, migdia i vespre.</p><a href="https://magazine.example/food-guide">Food guide: the best menu</a>`,
@@ -184,5 +210,79 @@ describe("metaRefreshTarget", () => {
     expect(metaRefreshTarget(html, base)?.href).toBe("https://pos.do/ca/barcelona/restaurant/x?v=1");
     expect(metaRefreshTarget(`<meta http-equiv="refresh" content="30">`, base)).toBeUndefined();
     expect(metaRefreshTarget(`<meta http-equiv="refresh" content="0;url=javascript:alert(1)">`, base)).toBeUndefined();
+  });
+});
+
+describe("menus that are pictures", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const words = "<p>La nostra carta: tapes, pizza, pasta, postres, begudes, vins, ramen, sushi, tofu i curry</p>";
+  const prices = Array.from({ length: 12 }, (_, index) => `<p>Plat ${index} ${index + 5},50 €</p>`).join("");
+  function site(pages: Record<string, string>, imageBytes = 50_000) {
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+      const { pathname } = new URL(String(input));
+      if (pathname.endsWith(".png")) return new Response(new Uint8Array(imageBytes), { headers: { "Content-Type": "image/png" } });
+      const body = pages[pathname];
+      return new Response(body ?? "not found", { status: body ? 200 : 404, headers: { "Content-Type": "text/html" } });
+    }));
+  }
+  const discover = (address: string) => new WebsiteMenuDiscoverer().discover(address);
+
+  it("takes the picture of the menu together with the text of the page", async () => {
+    site({ "/carta": `${words}<img src="/uploads/Cafeteria-menu.png"><img src="/uploads/terrassa.png">` });
+    const { images, upload } = await discover("https://example.com/carta");
+    expect(images?.map(({ filename, mimetype }) => [filename, mimetype])).toEqual([["Cafeteria-menu.png", "image/png"]]);
+    expect(upload.mimetype).toBe("text/plain");
+  });
+
+  it("finds it from the front page, but prefers a page with prices", async () => {
+    const home = '<a href="/carta">Carta</a><a href="/menus">Menus</a>';
+    const picture = `${words}<img src="/carta-estiu.png">`;
+    site({ "/": home, "/carta": picture });
+    expect(await discover("https://example.com/")).toMatchObject({ sourceUrl: "https://example.com/carta", images: [{ filename: "carta-estiu.png" }] });
+    site({ "/": home, "/carta": picture, "/menus": prices });
+    const priced = await discover("https://example.com/");
+    expect(priced.sourceUrl).toBe("https://example.com/menus");
+    expect(priced.images).toBeUndefined();
+  });
+
+  it("leaves out pictures too small to read", async () => {
+    site({ "/carta": `${words}<img src="/menu.png">` }, 2_000);
+    expect((await discover("https://example.com/carta")).images).toBeUndefined();
+  });
+
+  it("knows a menu by its file name, once, and not the icons or the photos", () => {
+    const html = `
+      <img src="/a/mgb_menu_desktop_v1.png"><img src="/a/mgb_menu_mobile_v1.png">
+      <img src="/a/carta-300x200.jpg" srcset="/a/carta-300x200.jpg 300w, /a/carta.jpg 1400w">
+      <img src="/a/menu-icon.png"><img src="/a/MENU_0070-372x446.jpg"><img src="/a/documenta.jpg">
+      <a href="/a/CARTA+CF+ESP.jpg">Carta</a>`;
+    const found = menuImageUrls({ url: new URL("https://example.com/"), buffer: Buffer.from(html) });
+    expect(found.map((url) => url.pathname)).toEqual(["/a/mgb_menu_desktop_v1.png", "/a/carta.jpg", "/a/CARTA+CF+ESP.jpg"]);
+  });
+});
+
+describe("a website that cannot be read", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    [new Response("no", { status: 404 }), /no longer exists/],
+    [new Response("no", { status: 403 }), /does not let us read it/],
+    [new Response("no", { status: 500 }), /could not be opened/],
+    [new Response("<p>One moment, please... Please wait while your request is being verified...</p>", { headers: { "Content-Type": "text/html" } }), /does not let us read it/],
+    [new TypeError("fetch failed"), /could not be opened/],
+  ])("says why in words, and what to do (%#)", async (answer, words) => {
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      if (answer instanceof Error) throw answer;
+      return answer;
+    }));
+    const error = await new WebsiteMenuDiscoverer().discover("https://example.com/carta").catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(MenuDiscoveryError);
+    expect((error as Error).message).toMatch(words);
+    expect((error as Error).message).toMatch(/upload photos/i);
   });
 });

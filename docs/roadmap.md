@@ -29,7 +29,7 @@ Aquí hi ha la direcció: objectius i fases. **Les tasques són a les [issues de
 - Persones: [la valoració que es perd en entrar amb Google](https://github.com/nilsduran/Vegan-Tools/issues/101), [20 persones de prova](https://github.com/nilsduran/Vegan-Tools/issues/69)
 
 **Fase 2**
-- Restaurants i mapa: [ampliar el catàleg](https://github.com/nilsduran/Vegan-Tools/issues/45), [posicions i horaris](https://github.com/nilsduran/Vegan-Tools/issues/46), [etiquetes de cuina](https://github.com/nilsduran/Vegan-Tools/issues/60), [locals desats](https://github.com/nilsduran/Vegan-Tools/issues/61)
+- Restaurants i mapa: [ampliar el catàleg](https://github.com/nilsduran/Vegan-Tools/issues/45), [posicions i horaris](https://github.com/nilsduran/Vegan-Tools/issues/46), [etiquetes de cuina](https://github.com/nilsduran/Vegan-Tools/issues/60), [locals desats](https://github.com/nilsduran/Vegan-Tools/issues/61), [un cor als plats](https://github.com/nilsduran/Vegan-Tools/issues/122)
 - Escàner: [base de dades pròpia](https://github.com/nilsduran/Vegan-Tools/issues/52), [resultat sense repeticions](https://github.com/nilsduran/Vegan-Tools/issues/73)
 - Que ens trobin: [pàgines de ciutat](https://github.com/nilsduran/Vegan-Tools/issues/63), [glossari](https://github.com/nilsduran/Vegan-Tools/issues/64)
 - Velocitat: [mapa i portada al mòbil](https://github.com/nilsduran/Vegan-Tools/issues/65), [arrencades en fred](https://github.com/nilsduran/Vegan-Tools/issues/70)
