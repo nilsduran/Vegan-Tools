@@ -13,6 +13,7 @@
 .auth-forgot { justify-self: end; margin: -10px 0 -4px; }
 .auth-other { margin: -6px 0; text-align: center; }
 .auth-privacy { color: var(--text-secondary); font-size: var(--fs-sm); text-align: center; }
+.auth-privacy a { color: inherit; text-decoration: underline; }
 
 /* Only on localhost. */
 .auth-localhost-box { display: flex; gap: 8px; }

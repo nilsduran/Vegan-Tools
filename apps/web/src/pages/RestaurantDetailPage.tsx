@@ -79,7 +79,8 @@ export function RestaurantDetailPage() {
       ? `${restaurant.name} — ${restaurant.isVegan ? (language === "ca" ? "Restaurant 100% vegà" : "100% vegan restaurant") : restaurant.isVegetarian ? (language === "ca" ? "Restaurant vegetarià" : "Vegetarian restaurant") : "Veg-friendly"}${restaurant.cuisine ? ` (${restaurant.cuisine})` : ""}${restaurant.address ? `. ${shortAddress(restaurant.address)}` : ""}`
       : undefined,
     image: restaurant?.imageUrl,
-    path: id ? `/restaurant/${id}` : undefined,
+    // The id of the place found: old links to it (featured-…) must not count as another page.
+    path: id ? `/restaurant/${restaurant?.id ?? id}` : undefined,
     type: "article",
   });
 

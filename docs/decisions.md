@@ -10,6 +10,11 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Què hi ha al mapa del lloc
+
+- **Tots els locals curats, sí; els productes de l'escàner, no.** Cada local té contingut propi. Una pàgina de producte repeteix el que ja diu Open Food Facts, i la primera visita pot gastar una cerca web. Continuen sent accessibles amb l'enllaç. **(deduït)**
+- **Sense `priority` ni `changefreq`**: Google diu que no els fa cas. `/profile` en surt perquè és la pàgina de cadascú. **(deduït)**
+
 ## 2026-12-27 — Miniatures difuminades i pàgina de valors antiga
 
 - **A «Recents» de l'escàner, la miniatura d'un producte amb carn o peix surt difuminada**, amb la mateixa regla que la foto gran: només els «No vegetarià». Es descobreix a la fitxa del producte. **(Nils)**

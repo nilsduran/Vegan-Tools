@@ -40,6 +40,15 @@ describe("AuthDialog Component", () => {
     expect(screen.getByRole("button", { name: "Envia l'enllaç" })).toBeDefined();
   });
 
+  it("says the minimum age wherever an account can be created", () => {
+    render(<AuthProvider><AuthDialog isOpen onClose={vi.fn()} /></AuthProvider>);
+    // Google creates the account from here too.
+    expect(screen.getByText(/has de tenir 16 anys/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Crea'n un" }));
+    expect(screen.getByText(/has de tenir 16 anys/)).toBeDefined();
+    expect(screen.getByRole("link", { name: "Condicions" }).getAttribute("href")).toBe("/terms");
+  });
+
   it("shows the password only when asked", () => {
     render(<AuthProvider><AuthDialog isOpen onClose={vi.fn()} /></AuthProvider>);
     const password = screen.getByLabelText<HTMLInputElement>("Contrasenya");
