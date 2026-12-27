@@ -30,7 +30,7 @@
 .profile-heading .text-button { margin-right: -8px; }
 
 /* These fill a block that cuts what goes out of it: their focus ring goes inside. */
-.profile-rows :is(a, li > button):focus-visible, .favourite a:focus-visible, .list-place a:focus-visible { outline: 3px solid var(--green); outline-offset: -3px; }
+.favourite a:focus-visible, .list-place a:focus-visible { outline: 3px solid var(--green); outline-offset: -3px; }
 
 .favourites { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .favourite { position: relative; overflow: hidden; border-radius: var(--R); background: var(--bg-card); }
@@ -44,15 +44,6 @@
 .favourite-picker > p { padding: 14px 0; color: var(--text-secondary); }
 .favourite-picker .card-list { max-height: 330px; margin-top: 8px; overflow-y: auto; }
 
-/* Rows that lead somewhere. */
-.profile-rows { margin: 0; padding: 0; list-style: none; }
-.profile-rows :is(a, li > button) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 14px; border: 0; color: var(--text-primary); background: none; text-align: left; text-decoration: none; }
-.profile-rows svg { flex: none; }
-.profile-rows svg:not(.glyph):first-child { color: var(--green); }
-.profile-rows svg:not(.glyph):last-child { color: var(--text-secondary); }
-.profile-rows span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.profile-rows em { color: var(--text-secondary); font-style: normal; font-variant-numeric: tabular-nums; }
-.profile-rows small { display: block; color: var(--text-secondary); font-size: var(--fs-sm); font-weight: 400; }
 .new-list { display: flex; gap: 8px; margin-bottom: 10px; }
 .new-list input { flex: 1; min-width: 0; }
 .new-list .primary-button { flex: none; }

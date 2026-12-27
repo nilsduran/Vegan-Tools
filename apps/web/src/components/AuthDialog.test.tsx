@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { AuthDialog } from "./AuthDialog";
 import { AuthProvider } from "../auth";
 import { setLanguage } from "../i18n";
@@ -17,32 +17,56 @@ describe("AuthDialog Component", () => {
     cleanup();
   });
 
-  it("renders login form by default and allows switching to signup and reset", () => {
+  it("starts with the sign-in form, and changes to creating an account and to recovering the password", () => {
     render(
       <AuthProvider>
         <AuthDialog isOpen={true} onClose={vi.fn()} />
       </AuthProvider>
     );
 
-    // Initial mode is Sign in (Entrar / Iniciar sessió)
-    expect(screen.getAllByRole("button", { name: /Entrar|Iniciar sessió|Sign in/i })[0]).toBeDefined();
-    expect(screen.getByLabelText(/Correu electrònic|Email/i)).toBeDefined();
-    expect(screen.getByLabelText(/Contrasenya|Password/i)).toBeDefined();
+    expect(screen.getByRole("dialog", { name: "Hola de nou" })).toBeDefined();
+    expect(screen.getByLabelText("Correu electrònic")).toBeDefined();
+    expect(screen.getByLabelText("Contrasenya")).toBeDefined();
 
-    // Switch to Signup tab (Crear compte)
-    const signupTabs = screen.getAllByRole("button", { name: /Crear compte|Create account/i });
-    fireEvent.click(signupTabs[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Crea'n un" }));
+    expect(screen.getByRole("dialog", { name: "Crea un compte" })).toBeDefined();
+    expect(screen.getByLabelText("Nom d'usuari")).toBeDefined();
+    // The link that was pressed is gone, and the focus is still in the dialog.
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
 
-    // Public username field should now be present
-    expect(screen.getByLabelText(/Tria un nom d'usuari públic|Choose a public username/i)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Inicia sessió" }));
+    fireEvent.click(screen.getByRole("button", { name: "Has oblidat la contrasenya?" }));
+    expect(screen.queryByLabelText("Contrasenya")).toBeNull();
+    expect(screen.getByRole("button", { name: "Envia l'enllaç" })).toBeDefined();
+  });
 
-    // Switch to Reset tab (Recuperar contrasenya)
-    const resetTab = screen.getByRole("button", { name: /Recuperar contrasenya|Reset password/i });
-    fireEvent.click(resetTab);
+  it("shows the password only when asked", () => {
+    render(<AuthProvider><AuthDialog isOpen onClose={vi.fn()} /></AuthProvider>);
+    const password = screen.getByLabelText<HTMLInputElement>("Contrasenya");
+    expect(password.type).toBe("password");
+    fireEvent.click(screen.getByRole("button", { name: "Mostra el que escrius" }));
+    expect(password.type).toBe("text");
+  });
 
-    // Password field should not be visible in reset mode
-    expect(document.querySelector("#auth-password")).toBeNull();
-    expect(screen.getByRole("button", { name: /Enviar enllaç de recuperació|Send reset instructions/i })).toBeDefined();
+  it("stays open to say that there is a link in the email, because there is no session yet", async () => {
+    const onClose = vi.fn();
+    const onSuccess = vi.fn();
+    vi.spyOn(authModule, "useAuth").mockReturnValue({
+      signUpWithPassword: vi.fn().mockResolvedValue({ message: "Mira el correu", needsEmail: true }),
+    } as unknown as authModule.AuthContextValue);
+    render(<AuthDialog isOpen onClose={onClose} onSuccess={onSuccess} />);
+    fireEvent.click(screen.getByRole("button", { name: "Crea'n un" }));
+    fireEvent.change(screen.getByLabelText("Nom d'usuari"), { target: { value: "carla" } });
+    fireEvent.change(screen.getByLabelText("Correu electrònic"), { target: { value: "carla@example.com" } });
+    fireEvent.change(screen.getByLabelText("Contrasenya"), { target: { value: "secret-1" } });
+    vi.useFakeTimers();
+    fireEvent.submit(document.querySelector("form")!);
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    vi.useRealTimers();
+    expect(screen.getByRole("status").textContent).toBe("Mira el correu");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 
   it("shows error when Google login is attempted without Supabase", async () => {

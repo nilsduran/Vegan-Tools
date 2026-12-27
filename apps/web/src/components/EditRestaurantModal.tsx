@@ -172,6 +172,8 @@ export function EditRestaurantModal({
 
             <AuthDialog
               isOpen={showAuthDialog}
+              title={tx("Sign in to edit this place")}
+              subtitle={tx("Your corrections help the whole community.")}
               onClose={() => setShowAuthDialog(false)}
               onSuccess={() => setShowAuthDialog(false)}
             />

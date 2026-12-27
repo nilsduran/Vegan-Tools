@@ -1,0 +1,10 @@
+.settings-page { max-width: 640px; }
+.settings-page h1 { font-size: var(--fs-3xl); line-height: 1.02; }
+.settings-page h2 { margin: 24px 0 10px; font-size: var(--fs-xl); }
+.settings-page h2:focus { outline: none; }
+.settings-leave { margin-top: 26px; }
+.settings-page > .sheet-alert { margin-top: 12px; }
+.username-form { padding: 14px; }
+.username-form .sheet-alert { margin-top: 10px; }
+.username-form > div { display: flex; gap: 8px; margin-top: 12px; }
+.username-form .primary-button { flex: 1; }

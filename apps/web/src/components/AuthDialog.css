@@ -1,0 +1,19 @@
+/* Signing in. The dialog itself is .sheet, in pieces.css. */
+
+.auth { display: grid; gap: 14px; padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
+.auth form { display: grid; gap: 14px; }
+.auth .primary-button { min-height: 50px; }
+.auth-google { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--r); color: var(--text-primary); background: var(--bg-card); font-weight: 600; }
+.auth-or { display: flex; align-items: center; gap: 12px; color: var(--text-secondary); font-size: var(--fs-sm); }
+.auth-or::before, .auth-or::after { flex: 1; border-top: 1px solid var(--line); content: ""; }
+.auth-password { position: relative; }
+.auth-password input { padding-right: 54px; }
+.auth-password .icon-button { position: absolute; top: 31px; right: 3px; }
+.auth-link { min-height: 44px; padding: 0; border: 0; color: var(--green); background: none; font: inherit; font-weight: 600; }
+.auth-forgot { justify-self: end; margin: -10px 0 -4px; }
+.auth-other { margin: -6px 0; text-align: center; }
+.auth-privacy { color: var(--text-secondary); font-size: var(--fs-sm); text-align: center; }
+
+/* Only on localhost. */
+.auth-localhost-box { display: flex; gap: 8px; }
+.auth-localhost-box button { flex: 1; min-height: 44px; padding: 4px 8px; border: 1px dashed var(--line-strong); border-radius: var(--r); color: var(--text-secondary); background: none; font-size: var(--fs-sm); }

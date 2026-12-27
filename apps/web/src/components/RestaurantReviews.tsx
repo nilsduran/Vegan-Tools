@@ -293,7 +293,7 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
       {pendingAction && (
         <AuthDialog
           isOpen
-          title={pendingAction === "visit" ? undefined : tx("Sign in to save this place")}
+          title={pendingAction === "visit" ? tx("Sign in to rate") : tx("Sign in to save this place")}
           subtitle={pendingAction === "visit" ? undefined : tx("Keep your places in lists and find them again.")}
           onClose={() => setPendingAction(undefined)}
           onSuccess={() => {

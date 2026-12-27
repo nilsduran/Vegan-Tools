@@ -117,7 +117,8 @@
 
 /* A field with its name above. */
 .field { display: block; }
-.field > span { display: block; margin-bottom: 6px; font-weight: 600; }
+.field > :is(span, label) { display: block; margin-bottom: 6px; font-weight: 600; }
+.field > p:not(.sheet-alert) { margin-top: 6px; color: var(--text-secondary); font-size: var(--fs-sm); }
 .field input, .field textarea { display: block; width: 100%; min-height: 50px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--r); color: var(--text-primary); background: var(--bg-card); }
 .field ::placeholder { color: var(--text-secondary); opacity: 1; }
 .field :is(input, textarea):focus { outline: 3px solid var(--green); outline-offset: -1px; }
@@ -130,3 +131,32 @@
 /* What can be done with a visit or a review, under it. */
 .visit-actions { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .visit-actions button { min-height: 44px; padding: 0; border: 0; color: var(--green); background: none; font-weight: 600; }
+
+/* Rows that lead somewhere. */
+.card-rows { margin: 0; padding: 0; list-style: none; }
+.card-rows :is(a, li > button, li > p) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 14px; border: 0; color: var(--text-primary); background: none; text-align: left; text-decoration: none; }
+.card-rows svg { flex: none; }
+.card-rows svg:not(.glyph):first-child { color: var(--green); }
+.card-rows svg:not(.glyph):last-child { color: var(--text-secondary); }
+.card-rows span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.card-rows em { color: var(--text-secondary); font-style: normal; font-variant-numeric: tabular-nums; }
+.card-rows small { display: block; color: var(--text-secondary); font-size: var(--fs-sm); font-weight: 400; }
+.card-rows em { min-width: 0; overflow-wrap: anywhere; text-align: right; }
+.card-rows .is-dangerous, .card-rows .is-dangerous svg:first-child { color: var(--red); }
+/* The block cuts what goes out of it. */
+.card-rows :is(a, li > button):focus-visible { outline: 3px solid var(--green); outline-offset: -3px; }
+
+/* One of a few, side by side. */
+.segmented { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; padding: 4px; border-radius: var(--R); background: var(--bg-subtle); }
+.segmented button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 4px; border: 0; border-radius: var(--r); color: var(--text-primary); background: none; font-weight: 600; }
+.segmented [aria-pressed="true"] { color: var(--on-green); background: var(--green-fill); }
+
+/* The top of a sheet that asks for something: green, and it scrolls with the rest. */
+.sheet-scroll { overflow-y: auto; overscroll-behavior: contain; }
+.sheet-poster { padding: 10px 16px 22px; color: var(--on-green); background: var(--green-fill); }
+.sheet-poster > div { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-right: -12px; color: var(--lime); }
+.sheet-poster .sheet-close { margin-top: 0; color: var(--on-green); }
+.sheet-poster h2 { margin-top: 10px; font-size: 2.25rem; line-height: 1.02; overflow-wrap: anywhere; }
+.sheet-poster p { margin-top: 8px; color: var(--on-green-soft); font-size: var(--fs-md); line-height: 1.35; }
+.sheet-poster :focus-visible { outline: 3px solid var(--lime); outline-offset: -3px; }
+.sheet-notice { padding: 10px 14px; border-radius: var(--R); background: var(--bg-card); font-weight: 600; }

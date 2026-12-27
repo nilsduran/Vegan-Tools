@@ -1,0 +1,9 @@
+/* The welcome. The dialog itself is .sheet, in pieces.css. */
+
+.welcome { display: grid; gap: 14px; padding: 18px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.welcome .primary-button { min-height: 50px; margin-top: 6px; }
+.welcome .text-button { justify-self: center; }
+.welcome-steps { display: flex; gap: 6px; }
+.welcome-steps i { width: 34px; height: 6px; border-radius: 3px; background: var(--on-green-soft); opacity: .4; }
+.welcome-steps .is-done { background: var(--lime); opacity: 1; }
+.welcome-skip { min-height: 44px; padding: 0 8px; border: 0; color: var(--on-green); background: none; font-weight: 600; }

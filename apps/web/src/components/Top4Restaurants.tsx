@@ -200,7 +200,7 @@ export function Top4Restaurants() {
           {filteredCandidates.length === 0 ? (
             <p>{isSearching ? tx("Searching restaurants…") : tx("No restaurants found.")}</p>
           ) : (
-            <ul className="card-list profile-rows">
+            <ul className="card-list card-rows">
               {filteredCandidates.map((cand) => (
                 <li key={cand.id}>
                   <button type="button" onClick={() => handleAdd(cand)}>

@@ -36,7 +36,7 @@ export interface AuthContextValue {
     email: string,
     password: string,
     username: string
-  ) => Promise<{ error?: string; message?: string }>;
+  ) => Promise<{ error?: string; message?: string; /** The account waits for the link sent by email. */ needsEmail?: boolean }>;
   requestPasswordReset?: (email: string) => Promise<{ error?: string; message?: string }>;
   signOut: () => Promise<void>;
   updateUsername: (newUsername: string) => Promise<{ error?: string }>;
@@ -359,7 +359,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string,
     password: string,
     username: string
-  ): Promise<{ error?: string; message?: string }> => {
+  ): Promise<{ error?: string; message?: string; needsEmail?: boolean }> => {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !password || !username.trim()) {
       return { error: tx("Please fill in all fields.") };
@@ -439,7 +439,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(`vegan_tools_new_signup_${data.user.id}`, "true");
     }
     if (!data.session) {
-      return { message: tx("We sent an access link to your email.") };
+      return { message: tx("We sent an access link to your email."), needsEmail: true };
     }
     return {};
   };

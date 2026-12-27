@@ -10,6 +10,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — El disseny nou a configuració, inici de sessió i benvinguda
+
+- **Iniciar sessió, crear un compte i recuperar la contrasenya són el mateix diàleg, amb un enllaç per passar de l'un a l'altre**, en lloc de tres pestanyes. **(maqueta aprovada per en Nils)**
+- **Al mòbil surten de baix, com els altres diàlegs**, i no a pantalla completa com a la maqueta: així es veu d'on vens. **(deduït)**
+- **El títol diu per a què s'inicia la sessió** quan és per a una cosa concreta («Inicia sessió per valorar»); si no, «Hola de nou». **(deduït)**
+- **«Com t'identifiques?» només es pregunta a la benvinguda** i es canvia a Configuració. En crear un compte es desava sense preguntar-ho. **(deduït)**
+
 ## 2026-12-27 — El disseny nou al perfil
 
 - **Diari i ressenyes en dues pestanyes, i els filtres del diari darrere un botó**, que diu quants n'hi ha d'activats. **(maqueta aprovada per en Nils)** Els filtres s'obren al mateix lloc i no en un diàleg, perquè es vegi com canvia la llista. **(deduït)**

@@ -1,44 +1,30 @@
-/**
- * @file SettingsPage.tsx
- * @description Dedicated Account & Settings page.
- * Manages user account (username, email), dietary & lifestyle identity, app language,
- * visual theme, GDPR data export, cache clearing, and account deletion.
- */
-
-import { useState, type FormEvent } from "react";
+/** The account, how the person identifies, the language, the theme and their data. */
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  Check,
-  Download,
-  Edit2,
-  Laptop,
-  LogOut,
-  Moon,
-  Settings,
-  Sun,
-  Trash2,
-  User as UserIcon,
-} from "lucide-react";
+import { ArrowLeft, ChevronRight, Download, Eraser, LogOut, Mail, Monitor, Moon, Pencil, Sun, Trash2, User } from "lucide-react";
 import { isCloudAuthEnabled, useAuth } from "../auth";
 import { deleteAccountApi, exportAccountApi } from "../api";
-import { setLanguage, tx, useLanguage } from "../i18n";
-import { useDocumentHead } from "../utils/seo";
-import { useLifestyle, type LifestyleIdentity } from "../lifestyle";
-import { useTheme, type ThemeMode } from "../theme";
-import {
-  VeganBadgeIcon,
-  VegetarianBadgeIcon,
-  RestaurantBadgeIcon,
-} from "../components/DietIcons";
-import { FlagCatalonia, FlagUK } from "../components/FlagIcons";
+import { AuthDialog } from "../components/AuthDialog";
+import { LanguageChoice } from "../components/LanguageChoice";
+import { LifestyleChoice } from "../components/LifestyleChoice";
+import { tx, useLanguage } from "../i18n";
+import { useLifestyle } from "../lifestyle";
+import { useTheme } from "../theme";
 import { clearLocalDiaryData, getDiaryLogs, getUserTop4 } from "../utils/diary";
+import { useDocumentHead } from "../utils/seo";
 import { clearUserLists, loadUserLists } from "../utils/userLists";
+import "./SettingsPage.css";
+
+const THEMES = [
+  { id: "light", label: "Light", Icon: Sun },
+  { id: "dark", label: "Dark", Icon: Moon },
+  { id: "system", label: "System", Icon: Monitor },
+] as const;
 
 export function SettingsPage() {
-  const language = useLanguage();
+  useLanguage();
   useDocumentHead({
-    title: tx("Account & Settings"),
+    title: tx("Settings"),
     description: tx("Manage your Vegan Tools account, dietary preferences, language, and privacy settings."),
     path: "/settings",
     type: "website",
@@ -48,32 +34,41 @@ export function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { lifestyle, setLifestyle } = useLifestyle();
 
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [isEditingUsername, setIsEditingUsername] = useState(false);
   const [newUsername, setNewUsername] = useState(user?.username || "");
   const [usernameSaving, setUsernameSaving] = useState(false);
   const [usernameError, setUsernameError] = useState<string | null>(null);
-  const [usernameSuccess, setUsernameSuccess] = useState<string | null>(null);
+  const [isCacheCleared, setIsCacheCleared] = useState(false);
+  // For screen readers: on the screen it can already be seen.
+  const [message, setMessage] = useState("");
+  const accountRef = useRef<HTMLHeadingElement>(null);
+
+  const closeUsernameForm = () => {
+    setIsEditingUsername(false);
+    setUsernameError(null);
+    // The form had the focus.
+    accountRef.current?.focus();
+  };
 
   const handleUsernameSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!newUsername.trim() || newUsername.trim() === user?.username) {
-      setIsEditingUsername(false);
+      closeUsernameForm();
       return;
     }
     setUsernameSaving(true);
     setUsernameError(null);
-    setUsernameSuccess(null);
     try {
       const res = await updateUsername(newUsername.trim());
       if (res?.error) {
         setUsernameError(res.error);
       } else {
-        setUsernameSuccess(tx("Username updated successfully!"));
-        setIsEditingUsername(false);
-        setTimeout(() => setUsernameSuccess(null), 3000);
+        closeUsernameForm();
+        setMessage(tx("Username updated successfully!"));
       }
     } catch (err) {
-      setUsernameError(err instanceof Error ? err.message : "Error updating username.");
+      setUsernameError(err instanceof Error ? err.message : tx("Your profile could not be saved. Please try again."));
     } finally {
       setUsernameSaving(false);
     }
@@ -139,469 +134,153 @@ export function SettingsPage() {
     }
   };
 
+  const clearCache = () => {
+    localStorage.removeItem("restaurant_menus_cache");
+    localStorage.removeItem("recent_product_scans_v1");
+    setIsCacheCleared(true);
+    setMessage(tx("Local cache cleared successfully!"));
+  };
+
   return (
-    <div className="page narrow-page profile-container" style={{ maxWidth: "680px", margin: "0 auto", padding: "1.5rem 1rem" }}>
-      {/* Header with back navigation */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
-        <Link
-          to="/profile"
-          className="secondary-button"
-          style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.5rem 0.85rem", fontSize: "var(--fs-sm)" }}
-        >
-          <ArrowLeft size={16} />
-          <span>{tx("Profile")}</span>
-        </Link>
-        {user && (
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={signOut}
-            style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.5rem 0.85rem", fontSize: "var(--fs-sm)" }}
-          >
-            <LogOut size={16} />
-            <span>{tx("Sign out")}</span>
-          </button>
-        )}
-      </div>
+    <div className="page settings-page">
+      <Link to="/profile" className="detail-back-link">
+        <ArrowLeft size={20} aria-hidden="true" />
+        {tx("Profile")}
+      </Link>
+      <h1>{tx("Settings")}</h1>
+      <p className="sr-only" role="status">{message}</p>
 
-      <header className="page-heading" style={{ textAlign: "left", marginBottom: "1.8rem" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-          <Settings size={26} style={{ color: "var(--green)" }} />
-          <h1 style={{ margin: 0, fontSize: "var(--fs-2xl)" }}>{tx("Account & Settings")}</h1>
-        </div>
-      </header>
-
-      {/* Unauthenticated notice */}
-      {!user && (
-        <section
-          className="profile-reviews-section profile-reviews-card"
-          style={{ padding: "1.5rem", marginBottom: "1.5rem", textAlign: "center" }}
-        >
-          <p style={{ margin: "0 0 1rem 0", color: "var(--muted)" }}>
-            {tx("Sign in or create an account to manage your profile and account settings.")}
-          </p>
-          <Link to="/profile" className="primary-button" style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
-            <UserIcon size={16} />
-            <span>{tx("Sign in / Create account")}</span>
-          </Link>
-        </section>
-      )}
-
-      {/* Section 1: Account (Only shown when authenticated) */}
-      {user && (
-        <section
-          className="profile-reviews-section profile-reviews-card"
-          style={{ padding: "1.5rem", marginBottom: "1.5rem" }}
-        >
-          <h2 style={{ fontSize: "var(--fs-lg)", margin: "0 0 1rem 0", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <UserIcon size={18} style={{ color: "var(--green)" }} />
-            <span>{tx("Account")}</span>
-          </h2>
-
-          {usernameSuccess && (
-            <div className="auth-alert success" style={{ marginBottom: "1rem" }}>
-              <Check size={16} />
-              <span>{usernameSuccess}</span>
-            </div>
-          )}
-          {usernameError && (
-            <div className="auth-alert error" style={{ marginBottom: "1rem" }}>
-              <span>{usernameError}</span>
-            </div>
-          )}
-
-          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            {/* Username Row */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "0.85rem 1rem",
-                borderRadius: "var(--r)",
-                background: "var(--bg-subtle)",
-                border: "1px solid var(--line)",
-              }}
-            >
-              <div>
-                <span style={{ fontSize: "var(--fs-xs)", fontWeight: 700, textTransform: "uppercase", color: "var(--muted)", display: "block" }}>
-                  {tx("Username")}
-                </span>
-                <strong style={{ fontSize: "var(--fs-md)", color: "var(--text-primary)" }}>
-                  {user.username}
-                </strong>
-              </div>
-
-              {!isEditingUsername && (
+      <section>
+        <h2 ref={accountRef} tabIndex={-1}>{tx("Account")}</h2>
+        {!user ? (
+          <ul className="card-list card-rows">
+            <li>
+              <button type="button" onClick={() => setIsSigningIn(true)}>
+                <User size={21} aria-hidden="true" />
+                <span>{tx("Sign in / Create account")}</span>
+                <ChevronRight size={19} aria-hidden="true" />
+              </button>
+            </li>
+          </ul>
+        ) : (
+          <ul className="card-list card-rows">
+            <li>
+              {isEditingUsername ? (
+                <form className="field username-form" onSubmit={(event) => void handleUsernameSubmit(event)}>
+                  <label htmlFor="settings-username-input">{tx("Username")}</label>
+                  <input
+                    id="settings-username-input"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    aria-describedby="settings-username-hint"
+                    required
+                    autoFocus
+                    value={newUsername}
+                    onChange={(event) => setNewUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, ""))}
+                    minLength={3}
+                    maxLength={25}
+                  />
+                  <p id="settings-username-hint">{tx("Letters, numbers, underscores and dots. Maximum 2 changes per month.")}</p>
+                  {usernameError && <p className="sheet-alert" role="alert">{usernameError}</p>}
+                  <div>
+                    <button type="button" className="secondary-button" onClick={closeUsernameForm} disabled={usernameSaving}>{tx("Cancel")}</button>
+                    <button type="submit" className="primary-button" disabled={usernameSaving || newUsername.trim().length < 3 || newUsername.trim() === user.username}>
+                      {usernameSaving ? tx("Saving…") : tx("Save")}
+                    </button>
+                  </div>
+                </form>
+              ) : (
                 <button
                   type="button"
-                  className="secondary-button"
                   onClick={() => {
                     setNewUsername(user.username);
                     setIsEditingUsername(true);
                   }}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", padding: "0.45rem 0.75rem", fontSize: "var(--fs-sm)" }}
                 >
-                  <Edit2 size={14} />
-                  <span>{tx("Edit username")}</span>
+                  <User size={21} aria-hidden="true" />
+                  <span>{tx("Username")}</span>
+                  <em>{user.username}</em>
+                  <Pencil size={18} aria-hidden="true" />
                 </button>
               )}
-            </div>
-
-            {/* Editing Username Form */}
-            {isEditingUsername && (
-              <form onSubmit={handleUsernameSubmit} style={{ padding: "1rem", borderRadius: "var(--r)", border: "1px solid var(--green)", background: "var(--green-light)" }}>
-                <label htmlFor="settings-username-input" style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 600, marginBottom: "0.4rem" }}>
-                  {tx("Choose a public username")}
-                </label>
-                <input
-                  id="settings-username-input"
-                  type="text"
-                  required
-                  autoFocus
-                  value={newUsername}
-                  onChange={(e) => setNewUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, ""))}
-                  minLength={3}
-                  maxLength={25}
-                  style={{
-                    padding: "0.6rem 0.8rem",
-                    borderRadius: "var(--r)",
-                    border: "1px solid var(--line)",
-                    width: "100%",
-                    boxSizing: "border-box",
-                    fontSize: "var(--fs-sm)",
-                    marginBottom: "0.4rem",
-                    background: "var(--bg-card)",
-                    color: "var(--text-primary)",
-                  }}
-                />
-                <p style={{ margin: "0 0 0.8rem 0", fontSize: "var(--fs-xs)", color: "var(--muted)" }}>
-                  {tx("Letters, numbers, underscores and dots. Maximum 2 changes per month.")}
-                </p>
-                <div style={{ display: "flex", gap: "0.5rem" }}>
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    onClick={() => {
-                      setIsEditingUsername(false);
-                      setUsernameError(null);
-                    }}
-                    disabled={usernameSaving}
-                    style={{ padding: "0.45rem 0.85rem", fontSize: "var(--fs-sm)" }}
-                  >
-                    <span>{tx("Cancel")}</span>
-                  </button>
-                  <button
-                    type="submit"
-                    className="primary-button"
-                    disabled={usernameSaving || newUsername.trim().length < 3 || newUsername.trim() === user.username}
-                    style={{ padding: "0.45rem 0.85rem", fontSize: "var(--fs-sm)" }}
-                  >
-                    <Check size={14} />
-                    <span>{usernameSaving ? tx("Saving…") : tx("Save username")}</span>
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {/* Email (Readonly) */}
+            </li>
             {user.email && (
-              <div
-                style={{
-                  padding: "0.85rem 1rem",
-                  borderRadius: "var(--r)",
-                  background: "var(--bg-subtle)",
-                  border: "1px solid var(--line)",
-                }}
-              >
-                <span style={{ fontSize: "var(--fs-xs)", fontWeight: 700, textTransform: "uppercase", color: "var(--muted)", display: "block" }}>
-                  {tx("Email address")}
-                </span>
-                <span style={{ fontSize: "var(--fs-sm)", color: "var(--text-primary)" }}>
-                  {user.email}
-                </span>
-              </div>
+              <li>
+                <p>
+                  <Mail size={21} aria-hidden="true" />
+                  <span>{tx("Email")}</span>
+                  <em>{user.email}</em>
+                </p>
+              </li>
             )}
-          </div>
-        </section>
-      )}
-
-      {/* Section 2: Dietary & Lifestyle Identity */}
-      <section
-        className="profile-reviews-section profile-reviews-card"
-        style={{ padding: "1.5rem", marginBottom: "1.5rem" }}
-      >
-        <label
-          style={{
-            fontSize: "var(--fs-xs)",
-            fontWeight: 700,
-            textTransform: "uppercase",
-            letterSpacing: "0.05em",
-            color: "var(--muted)",
-            display: "block",
-            marginBottom: "0.3rem",
-          }}
-        >
-          {tx("Dietary & Lifestyle Identity")}
-        </label>
-        <p style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", margin: "0 0 0.85rem 0" }}>
-          {tx("Choose how you identify to personalize your experience.")}
-        </p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0.6rem" }}>
-          {[
-            {
-              id: "vegan" as LifestyleIdentity,
-              label: tx("Vegan"),
-              icon: <VeganBadgeIcon size={20} />,
-            },
-            {
-              id: "vegetarian" as LifestyleIdentity,
-              label: tx("Vegetarian"),
-              icon: <VegetarianBadgeIcon size={20} />,
-            },
-            {
-              id: "non-veg" as LifestyleIdentity,
-              label: tx("Non Veg"),
-              icon: <RestaurantBadgeIcon size={20} />,
-            },
-          ].map(({ id, label, icon }) => {
-            const isSelected = lifestyle === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setLifestyle(id)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "0.75rem 0.9rem",
-                  borderRadius: "var(--r)",
-                  border: isSelected ? "2px solid var(--green)" : "1px solid var(--line)",
-                  background: isSelected ? "var(--green-light)" : "var(--bg-subtle)",
-                  color: isSelected ? "var(--green-dark)" : "var(--text-primary)",
-                  cursor: "pointer",
-                  textAlign: "left",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{icon}</span>
-                  <span style={{ fontWeight: isSelected ? 700 : 600, fontSize: "var(--fs-sm)" }}>
-                    {label}
-                  </span>
-                </div>
-                {isSelected && <Check size={18} style={{ color: "var(--green)", flexShrink: 0 }} />}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Section 3: Language */}
-      <section
-        className="profile-reviews-section profile-reviews-card"
-        style={{ padding: "1.5rem", marginBottom: "1.5rem" }}
-      >
-        <label
-          style={{
-            fontSize: "var(--fs-xs)",
-            fontWeight: 700,
-            textTransform: "uppercase",
-            letterSpacing: "0.05em",
-            color: "var(--muted)",
-            display: "block",
-            marginBottom: "0.6rem",
-          }}
-        >
-          {tx("Language")}
-        </label>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.6rem", maxWidth: "420px" }}>
-          <button
-            type="button"
-            onClick={() => setLanguage("en")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              padding: "0.75rem 0.9rem",
-              borderRadius: "var(--r)",
-              border: language === "en" ? "2px solid var(--green)" : "1px solid var(--line)",
-              background: language === "en" ? "var(--green-light)" : "var(--bg-subtle)",
-              color: language === "en" ? "var(--green-dark)" : "var(--text-primary)",
-              fontWeight: language === "en" ? 700 : 500,
-              fontSize: "var(--fs-sm)",
-              cursor: "pointer",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-              <FlagUK />
-              <span>English</span>
-            </div>
-            {language === "en" && <Check size={16} style={{ color: "var(--green)" }} />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setLanguage("ca")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              padding: "0.75rem 0.9rem",
-              borderRadius: "var(--r)",
-              border: language === "ca" ? "2px solid var(--green)" : "1px solid var(--line)",
-              background: language === "ca" ? "var(--green-light)" : "var(--bg-subtle)",
-              color: language === "ca" ? "var(--green-dark)" : "var(--text-primary)",
-              fontWeight: language === "ca" ? 700 : 500,
-              fontSize: "var(--fs-sm)",
-              cursor: "pointer",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-              <FlagCatalonia />
-              <span>Català</span>
-            </div>
-            {language === "ca" && <Check size={16} style={{ color: "var(--green)" }} />}
-          </button>
-        </div>
-      </section>
-
-      {/* Section 4: Visual Theme */}
-      <section
-        className="profile-reviews-section profile-reviews-card"
-        style={{ padding: "1.5rem", marginBottom: "1.5rem" }}
-      >
-        <label
-          style={{
-            fontSize: "var(--fs-xs)",
-            fontWeight: 700,
-            textTransform: "uppercase",
-            letterSpacing: "0.05em",
-            color: "var(--muted)",
-            display: "block",
-            marginBottom: "0.6rem",
-          }}
-        >
-          {tx("Theme")}
-        </label>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.6rem", maxWidth: "420px" }}>
-          {[
-            { id: "light" as ThemeMode, label: tx("Light"), icon: Sun },
-            { id: "dark" as ThemeMode, label: tx("Dark"), icon: Moon },
-            { id: "system" as ThemeMode, label: tx("System"), icon: Laptop },
-          ].map(({ id, label, icon: Icon }) => {
-            const isSelected = theme === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTheme(id)}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: "0.35rem",
-                  padding: "0.7rem 0.5rem",
-                  borderRadius: "var(--r)",
-                  border: isSelected ? "2px solid var(--green)" : "1px solid var(--line)",
-                  background: isSelected ? "var(--green-light)" : "var(--bg-subtle)",
-                  color: isSelected ? "var(--green-dark)" : "var(--text-primary)",
-                  fontWeight: isSelected ? 700 : 500,
-                  fontSize: "var(--fs-sm)",
-                  cursor: "pointer",
-                }}
-              >
-                <Icon size={18} style={{ color: isSelected ? "var(--green)" : "var(--muted)" }} />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Section 5: Data & Privacy (GDPR) */}
-      <section
-        className="profile-reviews-section profile-reviews-card"
-        style={{ padding: "1.5rem" }}
-      >
-        <label
-          style={{
-            fontSize: "var(--fs-xs)",
-            fontWeight: 700,
-            textTransform: "uppercase",
-            letterSpacing: "0.05em",
-            color: "var(--muted)",
-            display: "block",
-            marginBottom: "0.3rem",
-          }}
-        >
-          {tx("Data & Privacy (GDPR)")}
-        </label>
-        <p style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", margin: "0 0 0.8rem 0" }}>
-          {tx("Export all your personal logs, reviews and saved lists in an open format.")}
-        </p>
-
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => void handleExportData()}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.45rem",
-              padding: "0.6rem 0.95rem",
-              borderRadius: "var(--r)",
-              fontSize: "var(--fs-sm)",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            <Download size={16} />
-            <span>{tx("Download my data (JSON)")}</span>
-          </button>
-
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => {
-              localStorage.removeItem("restaurant_menus_cache");
-              localStorage.removeItem("recent_product_scans_v1");
-              alert(tx("Local cache cleared successfully!"));
-            }}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.45rem",
-              padding: "0.6rem 0.95rem",
-              borderRadius: "var(--r)",
-              fontSize: "var(--fs-sm)",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            <span>🧹 {tx("Clear local cache")}</span>
-          </button>
-
-          {user && (
-            <button
-              type="button"
-              className="settings-delete-btn"
-              onClick={() => void handleDeleteAccount()}
-              disabled={deletingAccount}
-            >
-              <Trash2 size={16} />
-              <span>{tx("Delete account and data")}</span>
-            </button>
-          )}
-        </div>
-        {accountError && (
-          <p className="settings-error" role="alert">
-            {accountError}
-          </p>
+          </ul>
         )}
       </section>
+
+      <section>
+        <h2 id="settings-lifestyle">{tx("How do you identify?")}</h2>
+        <LifestyleChoice value={lifestyle} onChange={setLifestyle} labelledBy="settings-lifestyle" />
+      </section>
+
+      <section>
+        <h2 id="settings-language">{tx("Language")}</h2>
+        <LanguageChoice labelledBy="settings-language" />
+      </section>
+
+      <section>
+        <h2 id="settings-theme">{tx("Theme")}</h2>
+        <div className="segmented" role="group" aria-labelledby="settings-theme">
+          {THEMES.map(({ id, label, Icon }) => (
+            <button key={id} type="button" aria-pressed={theme === id} onClick={() => setTheme(id)}>
+              <Icon size={19} aria-hidden="true" />
+              {tx(label)}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2>{tx("Your data")}</h2>
+        <ul className="card-list card-rows">
+          <li>
+            <button type="button" onClick={() => void handleExportData()}>
+              <Download size={21} aria-hidden="true" />
+              <span>{tx("Download it all")}</span>
+              <em>JSON</em>
+              <ChevronRight size={19} aria-hidden="true" />
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={clearCache}>
+              <Eraser size={21} aria-hidden="true" />
+              <span>{tx("Clear local cache")}</span>
+              {isCacheCleared && <em>{tx("Done")}</em>}
+              <ChevronRight size={19} aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      {user && (
+        <ul className="card-list card-rows settings-leave">
+          <li>
+            <button type="button" onClick={() => void signOut()}>
+              <LogOut size={21} aria-hidden="true" />
+              <span>{tx("Sign out")}</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" className="is-dangerous" onClick={() => void handleDeleteAccount()} disabled={deletingAccount}>
+              <Trash2 size={21} aria-hidden="true" />
+              <span>{tx("Delete account and data")}</span>
+            </button>
+          </li>
+        </ul>
+      )}
+      {accountError && <p className="sheet-alert" role="alert">{accountError}</p>}
+
+      <AuthDialog isOpen={isSigningIn} onClose={() => setIsSigningIn(false)} />
     </div>
   );
 }
