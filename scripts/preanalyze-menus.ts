@@ -15,7 +15,7 @@
  *   npx tsx scripts/preanalyze-menus.ts --check-sites       # also drop dead websites
  *   API_URL=http://localhost:3002 npx tsx scripts/preanalyze-menus.ts --run --limit 20
  *
- * Flags: --limit N (default 100) · --run · --check-sites · --out file.json
+ * Flags: --limit N (default 100) · --new N (stop after reading N menus that were not saved yet) · --run · --check-sites · --out file.json
  *        · --osm-cache file.json (save/reuse the OpenStreetMap answer)
  *        · --check-open [--open-cache file.json] (Gemini + Google Search: drop places with a sourced
  *          "closed"; spends one grounded search per place, so cache it)
@@ -43,6 +43,7 @@ const option = (name: string) => {
 
 const API = process.env.API_URL ?? "http://localhost:3001";
 const LIMIT = Number(option("limit") ?? 100);
+const NEW = Number(option("new") ?? Infinity);
 const USER_AGENT = process.env.NOMINATIM_USER_AGENT ?? "VeganTools-preanalysis/0.1 (https://nilsduran.github.io)";
 const priorities = JSON.parse(readFileSync(resolve(import.meta.dirname, "../eval/menu-priorities.json"), "utf8")) as Priorities;
 
@@ -262,6 +263,7 @@ if (!flag("run")) {
 console.log(`\nAnalitzant ${batch.length} cartes amb ${API} (una cada 5 s: el límit és de 15 peticions per minut)…\n`);
 const tally = { cached: 0, analysed: 0, failed: 0 };
 for (const [index, item] of batch.entries()) {
+  if (tally.analysed >= NEW) break;
   const started = Date.now();
   const outcome = await analyse(item.place).catch((error: Error) => `failed:${error.message}`);
   tally[outcome.startsWith("cached") ? "cached" : outcome.startsWith("analysed") ? "analysed" : "failed"] += 1;

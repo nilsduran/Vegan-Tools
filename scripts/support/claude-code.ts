@@ -43,7 +43,19 @@ const runClaude: Run = (args, input) => new Promise((done, fail) => {
   child.stdin.end(input);
 });
 
-export async function answerWithClaude(model: string, request: GeminiRequest, effort = "medium", run: Run = runClaude) {
+export interface ClaudeAnswer { response: Response; costUsd: number }
+const inProgress = new Map<string, Promise<ClaudeAnswer>>();
+
+/** The app asks a second time when an answer is slow, as Claude Code's are: whoever repeats a question waits for the first one. */
+export async function answerWithClaude(model: string, request: GeminiRequest, effort = "medium", run: Run = runClaude): Promise<ClaudeAnswer> {
+  const key = JSON.stringify([model, effort, request]);
+  const asked = inProgress.get(key) ?? ask(model, request, effort, run).finally(() => inProgress.delete(key));
+  inProgress.set(key, asked);
+  const { response, costUsd } = await asked;
+  return { response: response.clone(), costUsd };
+}
+
+async function ask(model: string, request: GeminiRequest, effort: string, run: Run): Promise<ClaudeAnswer> {
   const { content, isList, schema } = toClaude(model, request);
   const output = await run([
     "-p", "--model", model, "--effort", effort, "--tools", "", "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence",

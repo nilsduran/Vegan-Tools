@@ -1,0 +1,73 @@
+/**
+ * @file menu-batch.ts
+ * @description The menus read by scripts/read-menus.ts: one file each until somebody has looked at
+ * them, and a page to review their vegan dishes.
+ */
+
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
+import { isSpecialMenu } from "../../apps/api/src/menu-discovery.js";
+import { MemoryRestaurantMenuCache, type CachedRestaurantMenu, type SavedRestaurant } from "../../apps/api/src/restaurant-menu-cache.js";
+
+export type BatchMenu = Pick<CachedRestaurantMenu, "restaurant" | "menu">;
+
+const address = (menu: MenuDraft) => new URL(menu.sourceUrl ?? "https://unknown.invalid");
+/** The menu of Christmas, of New Year's Eve or for groups: not what is served any other day. */
+const isOnlySpecial = (menu: MenuDraft) => isSpecialMenu(address(menu), "");
+/** Its sections, which can be part of the usual menu or be all there is: a person decides. */
+const FESTIVE = /nadal|navid|christmas|xmas|sant esteve|cap d.any|nochevieja|nochebuena|new year|\breis\b|\breyes\b|sant valent|san valent|valentine|\bgrups?\b|\bgrupos?\b/i;
+const specialSections = (menu: MenuDraft) => menu.sections.map(({ name, nameCa }) => nameCa || name).filter((name) => FESTIVE.test(name));
+
+export function readBatch(folder: string): Array<BatchMenu & { file: string }> {
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder).filter((name) => name.endsWith(".json")).sort()
+    .map((name) => ({ file: join(folder, name), ...(JSON.parse(readFileSync(join(folder, name), "utf8")) as BatchMenu) }));
+}
+
+/** Leaves in a folder what the API would share with everyone. Menus that are already public are not read again. */
+export class BatchMenuCache extends MemoryRestaurantMenuCache {
+  constructor(private readonly folder: string, private readonly findPublic: (id: string) => Promise<MenuDraft | undefined>) {
+    super();
+    mkdirSync(folder, { recursive: true });
+    for (const { restaurant, menu } of readBatch(folder)) void super.save(restaurant, menu);
+  }
+
+  override async get(restaurant: RestaurantCandidate) {
+    const here = await super.get(restaurant);
+    if (here) return here;
+    const menu = await this.findPublic(restaurant.id);
+    return menu && { restaurant, menu, savedAt: new Date().toISOString() };
+  }
+
+  override async save(restaurant: SavedRestaurant, menu: MenuDraft) {
+    if (isOnlySpecial(menu)) {
+      console.log(`  Fora: ${restaurant.name} només ensenya un menú especial (${menu.sourceUrl})`);
+      return;
+    }
+    // The original stays on the restaurant's website: the copy kept by this process ends with it.
+    const saved = { ...menu, sourceFiles: [] };
+    await super.save(restaurant, saved);
+    writeFileSync(join(this.folder, `${restaurant.id.replace(/[^\w-]/g, "_")}.json`), JSON.stringify({ restaurant, menu: saved }, null, 1));
+  }
+}
+
+const cell = (text: string | undefined) => (text ?? "").replace(/\s+/g, " ").replaceAll("|", "/").trim();
+
+/** Every dish that would be shown as vegan, with what the menu says of it. */
+export function reviewPage(menus: BatchMenu[]): string {
+  const parts = menus.map(({ restaurant, menu }) => {
+    const dishes = menu.sections.flatMap((section) => section.items);
+    const vegan = dishes.filter((dish) => dish.verdict === "vegan" || dish.verdict === "probably_vegan");
+    const special = specialSections(menu);
+    const diet = restaurant.isVegan ? "local 100 % vegà" : restaurant.isVegetarian ? "local vegetarià" : "local amb carn o peix";
+    return [
+      `## ${restaurant.name}`,
+      `${diet} · ${dishes.length} plats, ${vegan.length} com a vegans · [carta original](${menu.sourceUrl})`,
+      ...(special.length > 0 ? [`**Compte, pot ser un menú especial:** ${special.map(cell).join(", ")}`] : []),
+      "| Plat | Descripció | Resultat | Motiu |\n| --- | --- | --- | --- |\n" +
+        vegan.map((dish) => `| ${cell(dish.originalName)} | ${cell(dish.descriptionCa || dish.description)} | ${dish.verdict === "vegan" ? "Vegà" : "Probablement"} | ${cell(dish.reasonCa || dish.reason)} |`).join("\n"),
+    ].join("\n\n");
+  });
+  return `# Cartes per revisar\n\n${menus.length} cartes llegides i encara no publicades. Per descartar-ne una, esborra'n el fitxer.\n\n${parts.join("\n\n")}\n`;
+}

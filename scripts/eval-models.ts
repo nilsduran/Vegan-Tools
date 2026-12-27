@@ -45,17 +45,7 @@ const isClaude = model.startsWith("claude-");
 if (model.includes("/") && !process.env.OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY is not set in .env");
 
 const now = () => performance.now();
-if (isClaude) {
-  // Starting Claude Code for each question is slow, and the app would give up or ask twice: its clock runs eight times slower.
-  const SLOWER = 8;
-  const { setTimeout: wait, Date: { now: clock } } = globalThis;
-  const start = clock();
-  const abortAfter = AbortSignal.timeout.bind(AbortSignal);
-  Date.now = () => start + (clock() - start) / SLOWER;
-  globalThis.setTimeout = ((run: () => void, ms = 0, ...rest: []) => wait(run, ms >= 1_000 ? ms * SLOWER : ms, ...rest)) as typeof setTimeout;
-  AbortSignal.timeout = (ms) => abortAfter(ms * SLOWER);
-  process.env.GEMINI_API_KEY ||= "unused";
-}
+if (isClaude) process.env.GEMINI_API_KEY ||= "unused";
 
 const spent = { calls: 0, failed: 0, microUsd: 0 };
 const realFetch = globalThis.fetch;

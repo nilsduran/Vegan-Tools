@@ -108,7 +108,7 @@ const LEGAL_PAPER = /(?<![a-z])(?:legal|privac\w*|privad\w*|cookies?|terms|condi
 const NOT_A_MENU_FRAME = /(?:^|\.)(?:googletagmanager\.com|doubleclick\.net|youtube(?:-nocookie)?\.com|vimeo\.com|facebook\.com|instagram\.com|spotify\.com)$/i;
 
 /** What the address of a link says of the menu it leads to and, for a PDF, whose name can be a number, its own words. */
-function isSpecialMenu(url: URL, label = ""): boolean {
+export function isSpecialMenu(url: URL, label = ""): boolean {
   let path = url.pathname;
   try {
     path = decodeURIComponent(path);
