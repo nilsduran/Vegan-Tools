@@ -89,6 +89,36 @@ const SEARCH_MS = 6_000;
 /** "/", "/ca", "/es-es/", "/home", "/index.html". */
 const FRONT_PAGE_PATH = /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?|home|index|inici|inicio|accueil)?(?:\.\w+)?\/?$/i;
 const MENU_PATH = /\b(?:menu\w*|carta|cartes?|speisekarte|plats|platos)\b/i;
+/**
+ * A menu for a day, a group or children, or only of drinks: it is not what the place serves every day.
+ * "Especialitats" are the dishes of the house, and "food and drinks" has them too.
+ */
+const SPECIAL_MENU = new RegExp(`(?<![\\p{L}\\p{N}])(?:${[
+  "nadal", "navidad", "navide[ñn]\\p{L}*", "nochebuena", "nochevieja", "christmas", "xmas", "festive", "nye", "new years?",
+  "cap d\\W?any", "fin de a[ñn]o", "a[ñn]o nuevo", "sant esteve", "san(?:t)? valent[ií]n?", "valentine\\p{L}*",
+  "specials?", "especials?", "especiales", "grups", "grupos", "groups?", "events?", "eventos?", "esdeveniments?",
+  "bodas?", "casaments?", "weddings?", "celebraci\\p{L}*", "catering", "empresas", "empreses",
+  "kids?", "children", "infantil\\p{L}*", "ni[ñn]os", "nens", "gift", "regal(?:s|a|os?)?", "degustaci[oó]n?", "tasting",
+].join("|")})(?![\\p{L}\\p{N}])`, "iu");
+const ONLY_DRINKS = /(?<![a-z])(?:vins?|vinos?|wines?|wine ?list|drinks?|bebidas?|begud[ae]s?|cocktails?|c[oò]cteles?|c[oò]ctels?)(?![a-z])/i;
+const FOOD = /(?<![a-z])(?:foods?|comidas?|menjars?|plats|platos|eat|dishes)(?![a-z])/i;
+
+/** Papers and frames that many websites have, and that are never the menu. */
+const LEGAL_PAPER = /(?<![a-z])(?:legal|privac\w*|privad\w*|cookies?|terms|condici\w*|gdpr|rgpd|impressum|datenschutz)(?![a-z])/i;
+const NOT_A_MENU_FRAME = /(?:^|\.)(?:googletagmanager\.com|doubleclick\.net|youtube(?:-nocookie)?\.com|vimeo\.com|facebook\.com|instagram\.com|spotify\.com)$/i;
+
+/** What the address of a link says of the menu it leads to and, for a PDF, whose name can be a number, its own words. */
+function isSpecialMenu(url: URL, label = ""): boolean {
+  let path = url.pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // An address that is not well written is read as it is.
+  }
+  const words = `${path} ${isPdfPath(url) ? label : ""}`.replace(/[-_+./]+/g, " ");
+  return SPECIAL_MENU.test(words) || (ONLY_DRINKS.test(words) && !FOOD.test(words));
+}
+
 /** What a picture of a menu adds to a page without prices. A page with prices is still preferred. */
 const MENU_IMAGE_SCORE = 40;
 const MAX_MENU_IMAGES = 4;
@@ -117,7 +147,14 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
     if (homepageText.length < 1_000 && CHECKPOINT.test(homepageText)) throw new MenuDiscoveryError(NOT_ALLOWED);
     const homepageScore = scoreMenuText(homepageText);
 
-    const discoveredLinks = extractMenuLinks(html, homepage.url);
+    // Special menus are for when there is nothing else, unless one is what was asked for.
+    const wantsSpecial = isSpecialMenu(homepage.url);
+    const linksOf = (page: DownloadedPage, insideSpecial = false) => {
+      const found = extractMenuLinks(page.buffer.toString("utf8"), page.url);
+      const isSpecial = ({ url, special }: MenuLink) => !wantsSpecial && (special || (insideSpecial && isPdfPath(url)));
+      return { usual: found.filter((link) => !isSpecial(link)).map(({ url }) => url), special: found.filter(isSpecial).map(({ url }) => url) };
+    };
+    const { usual: discoveredLinks, special: specialLinks } = linksOf(homepage);
     // Someone who gives a page inside a site means that page: following its links could end in
     // another restaurant's menu on the same portal. From a front page, the site's own menu page
     // is preferred, because the front page often shows only a few dishes.
@@ -157,9 +194,10 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
       } catch {}
     }
 
-    const queue = discoveredLinks
-      .slice(0, 12)
-      .map((url) => ({ url, depth: 1 }));
+    const queue: Array<{ url: URL; depth: number; special?: boolean }> = [
+      ...discoveredLinks.slice(0, 12).map((url) => ({ url, depth: 1 })),
+      ...specialLinks.slice(0, 2).map((url) => ({ url, depth: 1, special: true })),
+    ];
     const visited = new Set([homepage.url.toString()]);
     let bestCandidate: { page: DownloadedPage; text: string; score: number; pictures: number } | undefined;
 
@@ -185,6 +223,7 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
       // Some menus have no prices: with one of those, guessing addresses is not worth the wait.
       const hasMenuPage = bestCandidate && bestCandidate.score >= 10 && MENU_PATH.test(bestCandidate.page.url.pathname);
       if (hasMenuPage && guesses.has(candidate.url.toString())) break;
+      if (candidate.special && Math.max(bestCandidate?.score ?? 0, homepageScore) >= 10) break;
       visited.add(candidate.url.toString());
       try {
         const current = download(candidate.url);
@@ -205,15 +244,11 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
           }
           if (countPrices(pageText) >= MENU_PRICES) break;
           if (candidate.depth < 2) {
-            const nestedLinks = extractMenuLinks(
-              page.buffer.toString("utf8"),
-              page.url,
-            ).slice(0, 8);
+            const nested = linksOf(page, candidate.special);
+            const depth = candidate.depth + 1;
             // Prioritize links discovered from real pages over blind prospective guesses
-            queue.unshift(...nestedLinks.map((url) => ({
-              url,
-              depth: candidate.depth + 1,
-            })));
+            queue.unshift(...nested.usual.slice(0, 8).map((url) => ({ url, depth })));
+            queue.push(...nested.special.slice(0, 2).map((url) => ({ url, depth, special: true })));
           }
         }
       } catch {
@@ -497,8 +532,14 @@ function isSameSite(url: URL, base: URL) {
   return host === home || host.endsWith(`.${home}`) || home.endsWith(`.${host}`);
 }
 
-function extractMenuLinks(html: string, baseUrl: URL) {
-  const links: Array<{ url: URL; score: number }> = [];
+interface MenuLink {
+  url: URL;
+  score: number;
+  special: boolean;
+}
+
+function extractMenuLinks(html: string, baseUrl: URL): MenuLink[] {
+  const links: MenuLink[] = [];
   const addLink = (rawUrl: string, label: string, baseScore = 0, isEmbedded = false) => {
     try {
       const url = new URL(decodeEntities(rawUrl), baseUrl);
@@ -517,12 +558,14 @@ function extractMenuLinks(html: string, baseUrl: URL) {
         url.hostname.includes("imenupro.com") ||
         url.hostname.includes("menudigital");
       if (keywordMatches === 0 && !isPdf && !isExternalPlatform) return;
+      if (isPdf ? LEGAL_PAPER.test(fileName(url)) : NOT_A_MENU_FRAME.test(url.hostname)) return;
       // A link to another website is somebody else's page: a review, a gift shop, a list of places.
       if (!isPdf && !isExternalPlatform && !isEmbedded && !isSameSite(url, baseUrl)) return;
       links.push({
         url,
         score: baseScore + keywordMatches * 5 + (isPdf ? 30 : 0) + (isExternalPlatform ? 25 : 0) +
           (MENU_PATH.test(url.pathname) ? 20 : 0),
+        special: isSpecialMenu(url, label),
       });
     } catch {
       // Ignore malformed links.
@@ -548,11 +591,13 @@ function extractMenuLinks(html: string, baseUrl: URL) {
     addLink(raw, "script link", 5);
   }
 
+  // The same address can be there several times, and only one of them say that it is a special menu.
+  const special = new Set(links.filter((link) => link.special).map(({ url }) => url.toString()));
   return [...new Map(
     links
       .sort((a, b) => b.score - a.score)
-      .map((entry) => [entry.url.toString(), entry]),
-  ).values()].map((entry) => entry.url);
+      .map((entry) => [entry.url.toString(), { ...entry, special: special.has(entry.url.toString()) }]),
+  ).values()];
 }
 
 export function extractVisibleText(html: string) {

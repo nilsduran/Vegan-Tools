@@ -10,6 +10,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Els menús especials no passen davant de la carta
+
+- **Un menú de festes, de grup, infantil, de degustació o només de begudes es deixa per al final**, i només es llegeix si al web no hi ha res més o si és la pàgina que s'ha demanat. A Blu Bar s'havia desat el menú de Nadal com si fos la carta. **(Nils; que inclogui les begudes, deduït)**
+- **Es coneix per les paraules de l'adreça** i, en un PDF, també per les de l'enllaç, perquè el fitxer es pot dir «1794.pdf». En una pàgina no es miren les de l'enllaç: a Pura Vita feien perdre la carta. **(comprovat)**
+- **Tampoc no són mai la carta** els avisos legals en PDF ni els vídeos inserits: dos locals tenien un vídeo de YouTube com a carta. **(comprovat)**
+- **Mesura**, 169 webs sense Gemini: set locals canvien a millor (Blu Bar, Gut, Gauthier Soho, Unity Diner, ARK, demasie i Gelaaati) i cap no perd la carta que tenia. La Vietnamita passa del menú infantil al de degustació, perquè no s'hi troba cap altra pàgina. **(mesurat)**
+
+---
+
 ## 2026-12-27 — Què hi ha al mapa del lloc
 
 - **Tots els locals curats, sí; els productes de l'escàner, no.** Cada local té contingut propi. Una pàgina de producte repeteix el que ja diu Open Food Facts, i la primera visita pot gastar una cerca web. Continuen sent accessibles amb l'enllaç. **(deduït)**
