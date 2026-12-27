@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 import { getCuisineIcon } from "./RestaurantMap";
-import { getCuisineTags } from "./RestaurantDetailPane";
+import { getCuisineTags } from "../utils/cuisine-tags";
 
 const baseRestaurant: RestaurantCandidate = {
   id: "test",
@@ -155,6 +155,12 @@ describe("Restaurant Cuisine and Badges Classification", () => {
     };
     const tags = getCuisineTags(r);
     expect(tags.some((t) => t.label === "Dining")).toBe(false);
+  });
+
+  it("does not take «Desoriente» for oriental food", () => {
+    const labels = getCuisineTags({ name: "Desoriente", cuisine: "asian", tags: ["ramen"] }).map((tag) => tag.label);
+    expect(labels).not.toContain("Falafel & Middle Eastern");
+    expect(getCuisineTags({ name: "Sabors", cuisine: "oriental", tags: [] }).map((tag) => tag.label)).toContain("Falafel & Middle Eastern");
   });
 });
 

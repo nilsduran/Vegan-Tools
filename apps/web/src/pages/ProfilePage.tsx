@@ -1,577 +1,273 @@
-/**
- * @file ProfilePage.tsx
- * @description User account dashboard, review management, personal diary, and native account settings.
- * Designed for authenticated contributors with full GDPR data portability and account management.
- */
-
-import { useEffect, useMemo, useState } from "react";
+/** The profile: who the person is, their favourites, their lists, and their diary and reviews in two tabs. */
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import type { RestaurantReview } from "@vegan-tools/domain";
-import {
-  Calendar,
-  Compass,
-  ExternalLink,
-  Leaf,
-  Loader2,
-  LogIn,
-  LogOut,
-  MapPin,
-  MessageSquare,
-  Settings,
-  Trash2,
-  User,
-} from "lucide-react";
+import { CalendarDays, ChevronRight, Heart, Leaf, LoaderCircle, MapPin, Settings } from "lucide-react";
 import { deleteRestaurantReview, getUserReviews } from "../api";
-import { useAuth } from "../auth";
+import { useAuth, type AuthUser } from "../auth";
 import { AuthDialog } from "../components/AuthDialog";
+import { RestaurantBadgeIcon, VeganBadgeIcon, VegetarianBadgeIcon } from "../components/DietIcons";
+import { MonthEntries } from "../components/MonthEntries";
+import { Rating } from "../components/Rating";
+import { RatingHistogram } from "../components/RatingHistogram";
 import { Top4Restaurants } from "../components/Top4Restaurants";
 import { UserListsSection } from "../components/UserListsSection";
-import { RatingHistogram } from "../components/RatingHistogram";
-import { LeafRating } from "../components/LeafRating";
-import { deleteVisitLog, useDiaryLogs } from "../utils/diary";
-import { tx, useLanguage } from "../i18n";
+import { VisitDiary } from "../components/VisitDiary";
+import { tx } from "../i18n";
+import { useLifestyle, type LifestyleIdentity } from "../lifestyle";
+import { useDiaryLogs } from "../utils/diary";
+import { findKnownPlace } from "../utils/known-place";
+import type { RatingRange } from "../utils/rating";
 import { useDocumentHead } from "../utils/seo";
-import { useLifestyle } from "../lifestyle";
-import {
-  VeganBadgeIcon,
-  VegetarianBadgeIcon,
-  RestaurantBadgeIcon,
-} from "../components/DietIcons";
+import "./ProfilePage.css";
+
+const LIFESTYLE_TAGS: Record<LifestyleIdentity, { label: string; className: string; Icon: typeof VeganBadgeIcon }> = {
+  vegan: { label: "Vegan", className: "diet-tag", Icon: VeganBadgeIcon },
+  vegetarian: { label: "Vegetarian", className: "diet-tag diet-tag--vegetarian", Icon: VegetarianBadgeIcon },
+  "non-veg": { label: "Non Veg", className: "diet-tag diet-tag--mixed", Icon: RestaurantBadgeIcon },
+};
+
+const TABS = ["diary", "reviews"] as const;
 
 export function ProfilePage() {
-  const language = useLanguage();
   useDocumentHead({
     title: tx("Profile"),
     description: tx("User profile, personal vegan restaurant diary and favorite spots."),
     path: "/profile",
     type: "profile",
   });
-  const { user, token, signOut } = useAuth();
-  const diaryLogs = useDiaryLogs(user?.id, token);
-  const { lifestyle } = useLifestyle();
-
-  const [reviews, setReviews] = useState<RestaurantReview[]>([]);
-  const [loadingReviews, setLoadingReviews] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [diarySearch, setDiarySearch] = useState("");
-  const [diaryPeriod, setDiaryPeriod] = useState<"all" | "year" | "month">("all");
-  const [diaryCuisine, setDiaryCuisine] = useState("all");
-  const [diaryMinimumRating, setDiaryMinimumRating] = useState("all");
-
-  const diaryCuisines = useMemo(
-    () =>
-      [...new Set(diaryLogs.map((log) => log.cuisine?.trim()).filter((cuisine): cuisine is string => Boolean(cuisine)))]
-        .sort((a, b) => a.localeCompare(b, language)),
-    [diaryLogs, language],
+  const { user, token } = useAuth();
+  return (
+    <div className="page profile-page">
+      {user ? <OwnProfile key={user.id} user={user} token={token} /> : <GuestProfile />}
+    </div>
   );
+}
 
-  const filteredDiaryLogs = useMemo(() => {
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth();
-    const query = diarySearch.trim().toLocaleLowerCase(language === "ca" ? "ca-ES" : "en-US");
-    const minimumRating = diaryMinimumRating === "all" ? 0 : Number(diaryMinimumRating);
+function OwnProfile({ user, token }: { user: AuthUser; token: string | null }) {
+  const logs = useDiaryLogs(user.id, token);
+  const { signOut } = useAuth();
+  const { lifestyle } = useLifestyle();
+  const [reviews, setReviews] = useState<RestaurantReview[]>([]);
+  const [reviewsStatus, setReviewsStatus] = useState<"loading" | "ready" | "failed">(token ? "loading" : "ready");
+  const [deletingId, setDeletingId] = useState<string>();
+  const [tab, setTab] = useState<(typeof TABS)[number]>("diary");
+  const [range, setRange] = useState<RatingRange>();
+  const tabsRef = useRef<HTMLDivElement>(null);
 
-    return diaryLogs.filter((log) => {
-      const date = log.visitDate ? new Date(`${log.visitDate}T12:00:00`) : undefined;
-      const matchesPeriod =
-        diaryPeriod === "all" ||
-        (date !== undefined &&
-          date.getFullYear() === currentYear &&
-          (diaryPeriod === "year" || date.getMonth() === currentMonth));
-      const searchable = `${log.restaurantName} ${log.cuisine ?? ""} ${log.notes ?? ""} ${(log.dishesTried ?? []).join(" ")}`.toLocaleLowerCase(
-        language === "ca" ? "ca-ES" : "en-US",
-      );
-      return (
-        matchesPeriod &&
-        (diaryCuisine === "all" || log.cuisine === diaryCuisine) &&
-        log.rating >= minimumRating &&
-        (!query || searchable.includes(query))
-      );
-    });
-  }, [diaryCuisine, diaryLogs, diaryMinimumRating, diaryPeriod, diarySearch, language]);
-
-  const fetchUserReviews = async () => {
-    if (!token) {
-      setReviews([]);
-      return;
-    }
-    setLoadingReviews(true);
-    try {
-      const userRevs = await getUserReviews(token);
-      setReviews(userRevs);
-    } catch {
-      // Offline fallback
-    } finally {
-      setLoadingReviews(false);
-    }
-  };
+  const [attempt, setAttempt] = useState(0);
+  // A visit publishes its review when it reaches the account: then there is something new to read.
+  const unpublishedCount = logs.filter((log) => log.unpublishedReview).length;
 
   useEffect(() => {
-    void fetchUserReviews();
-  }, [token]);
+    if (!token) return setReviewsStatus("ready");
+    let isCurrent = true;
+    getUserReviews(token)
+      .then((loaded) => {
+        if (!isCurrent) return;
+        setReviews(loaded);
+        setReviewsStatus("ready");
+      })
+      .catch(() => {
+        // What was already loaded stays.
+        if (isCurrent) setReviewsStatus((status) => (status === "ready" ? status : "failed"));
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [token, unpublishedCount, attempt]);
 
-  const handleDeleteReview = async (restaurantId: string, reviewId: string) => {
+  // What was deleted had the focus.
+  const focusTab = () => tabsRef.current?.querySelector<HTMLElement>("[aria-selected=true]")?.focus();
+
+  const deleteReview = async (review: RestaurantReview) => {
     if (!token || !confirm(tx("Are you sure you want to delete your review?"))) return;
-    setDeletingId(reviewId);
+    setDeletingId(review.id);
     try {
-      await deleteRestaurantReview(restaurantId, token);
-      setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      await deleteRestaurantReview(review.restaurantId, token);
+      setReviews((current) => current.filter((item) => item.id !== review.id));
+      focusTab();
     } catch {
       alert(tx("Failed to delete review"));
     } finally {
-      setDeletingId(null);
+      setDeletingId(undefined);
     }
   };
 
+  const changeTabWithArrows = (event: KeyboardEvent) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const next = tab === "diary" ? "reviews" : "diary";
+    setTab(next);
+    tabsRef.current?.querySelector<HTMLElement>(`#tab-${next}`)?.focus();
+  };
+
+  const nameOf = (restaurantId: string) =>
+    logs.find((log) => log.restaurantId === restaurantId)?.restaurantName ?? findKnownPlace(restaurantId)?.name ?? tx("Restaurant");
+
+  const average = logs.reduce((sum, log) => sum + log.rating, 0) / logs.length;
+  // An account that has not answered yet is not an empty one.
+  const isUnknown = logs.length === 0 && reviewsStatus !== "ready";
+  const isNew = logs.length === 0 && reviews.length === 0 && reviewsStatus === "ready";
+  const tag = LIFESTYLE_TAGS[lifestyle];
+
+  const waiting =
+    reviewsStatus === "loading" ? (
+      <p className="profile-note" role="status">
+        <LoaderCircle size={20} className="spin" aria-hidden="true" /> {tx("Loading…")}
+      </p>
+    ) : (
+      <div className="profile-note">
+        <p>{tx("Your profile could not be loaded. Check the connection and try again.")}</p>
+        <button type="button" className="secondary-button" onClick={() => { setReviewsStatus("loading"); setAttempt(attempt + 1); }}>{tx("Retry")}</button>
+      </div>
+    );
+
   return (
-    <div className="page profile-page profile-container">
-      {/* Profile Header (Only shown when authenticated) */}
-      {user && (
-        <header className="profile-header-card">
-          <div className="profile-user-info">
-            <div className="profile-avatar">
-              {user.username ? user.username.charAt(0).toUpperCase() : <User size={28} />}
+    <>
+      <header className="profile-poster">
+        <span className={tag.className}><tag.Icon size={18} />{tx(tag.label)}</span>
+        <div className="profile-actions">
+          <button type="button" onClick={() => void signOut()}>{tx("Sign out")}</button>
+          <Link to="/settings" aria-label={tx("Settings")}>
+            <Settings size={32} aria-hidden="true" />
+          </Link>
+        </div>
+        <h1>{user.username || user.name}</h1>
+        <ul className="profile-numbers">
+          <li><b>{isUnknown ? "–" : logs.length}</b>{logs.length === 1 ? tx("visit") : tx("visits")}</li>
+          <li><b>{reviewsStatus === "ready" ? reviews.length : "–"}</b>{reviewsStatus === "ready" && reviews.length === 1 ? tx("review") : tx("reviews")}</li>
+          <li><b>{logs.length > 0 ? <Rating value={average} /> : "–"}</b>{tx("on average")}</li>
+        </ul>
+      </header>
+
+      <Top4Restaurants />
+
+      <div className="profile-columns">
+        <aside>
+          <UserListsSection nameOfPlace={nameOf} />
+          {logs.length > 0 && <RatingHistogram logs={logs} range={range} onRangeChange={(next) => { setRange(next); setTab("diary"); }} />}
+        </aside>
+
+        {isNew ? (
+          <section>
+            <div className="profile-heading">
+              <h2>{tx("Diary")}</h2>
             </div>
-            <div className="profile-user-details">
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <h1 style={{ margin: 0 }}>{user.username}</h1>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "0.3rem" }}>
-                <span
-                  style={{
-                    fontSize: "var(--fs-xs)",
-                    fontWeight: 600,
-                    padding: "0.2rem 0.6rem",
-                    borderRadius: "999px",
-                    background: "var(--green-light)",
-                    color: "var(--green-dark)",
-                    border: "1px solid var(--green-border)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.3rem",
-                  }}
+            <div className="profile-empty">
+              <CalendarDays size={34} aria-hidden="true" />
+              <h3>{tx("There are no visits yet")}</h3>
+              <p>{tx("When you log the first one, you will find it here.")}</p>
+              <Link to="/map" className="primary-button">
+                <MapPin size={20} aria-hidden="true" />
+                {tx("Find a restaurant")}
+              </Link>
+            </div>
+          </section>
+        ) : (
+          <section>
+            <div ref={tabsRef} className="profile-tabs" role="tablist" aria-label={tx("Diary and reviews")} onKeyDown={changeTabWithArrows}>
+              {TABS.map((name) => (
+                <button
+                  key={name}
+                  id={`tab-${name}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === name}
+                  aria-controls={`panel-${name}`}
+                  tabIndex={tab === name ? 0 : -1}
+                  onClick={() => setTab(name)}
                 >
-                  {lifestyle === "vegan" && (
-                    <>
-                      <VeganBadgeIcon size={16} />
-                      <span>{tx("Vegan")}</span>
-                    </>
-                  )}
-                  {lifestyle === "vegetarian" && (
-                    <>
-                      <VegetarianBadgeIcon size={16} />
-                      <span>{tx("Vegetarian")}</span>
-                    </>
-                  )}
-                  {lifestyle === "non-veg" && (
-                    <>
-                      <RestaurantBadgeIcon size={16} />
-                      <span>{tx("Non Veg")}</span>
-                    </>
-                  )}
-                </span>
-              </div>
+                  {name === "diary" ? tx("Diary") : tx("Reviews")}
+                </button>
+              ))}
             </div>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <Link
-              to="/settings"
-              className="secondary-button profile-auth-btn"
-              style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
-            >
-              <Settings size={16} aria-hidden="true" />
-              <span>{tx("Settings")}</span>
-            </Link>
-            <button
-              type="button"
-              className="secondary-button profile-auth-btn"
-              onClick={signOut}
-            >
-              <LogOut size={16} aria-hidden="true" />
-              <span>{tx("Sign out")}</span>
-            </button>
-          </div>
-        </header>
-      )}
-
-      {!user ? (
-        /* Guest Welcome & Value Proposition Card */
-        <section
-          className="profile-reviews-section profile-reviews-card"
-          style={{ padding: "2.5rem 1.75rem", textAlign: "center" }}
-        >
-          <h1 style={{ fontSize: "var(--fs-xl)", marginBottom: "0.5rem" }}>
-            {tx("Sign in to manage your reviews")}
-          </h1>
-          <p
-            style={{
-              maxWidth: "540px",
-              margin: "0 auto 1.5rem",
-              color: "var(--color-muted)",
-              lineHeight: 1.5,
-              fontSize: "var(--fs-sm)",
-            }}
-          >
-            {tx("Sign in or create an account to start your dining diary, Top 4 favorites, and restaurant reviews.")}
-          </p>
-
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => setShowAuthModal(true)}
-            style={{
-              padding: "0.85rem 1.75rem",
-              fontSize: "var(--fs-md)",
-              borderRadius: "var(--r)",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.5rem",
-            }}
-          >
-            <LogIn size={18} aria-hidden="true" />
-            <span>{tx("Sign in / Create account")}</span>
-          </button>
-
-          {/* Language and theme work without an account. */}
-          <div style={{ marginTop: "1.25rem" }}>
-            <Link
-              to="/settings"
-              className="secondary-button profile-auth-btn"
-              style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
-            >
-              <Settings size={16} aria-hidden="true" />
-              <span>{tx("Settings")}</span>
-            </Link>
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: "1.2rem",
-              textAlign: "left",
-              maxWidth: "720px",
-              margin: "2rem auto 0",
-            }}
-          >
-            <div
-              style={{
-                padding: "1rem",
-                borderRadius: "var(--R)",
-                background: "var(--bg-subtle)",
-                border: "1px solid var(--line)",
-              }}
-            >
-              <div style={{ fontSize: "var(--fs-lg)", marginBottom: "0.4rem" }}>⭐️</div>
-              <strong style={{ display: "block", fontSize: "var(--fs-sm)", marginBottom: "0.2rem" }}>
-                {tx("Top 4 Favorites")}
-              </strong>
-              <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", lineHeight: 1.4, display: "block" }}>
-                {tx("Showcase your 4 essential spots")}
-              </span>
+            {/* Hidden and not removed: the diary keeps its search and its filters. */}
+            <div id="panel-diary" role="tabpanel" aria-labelledby="tab-diary" hidden={tab !== "diary"}>
+              {logs.length > 0 ? (
+                <VisitDiary logs={logs} reviews={reviewsStatus === "ready" ? reviews : undefined} range={range} onRangeChange={setRange} onDeleted={focusTab} />
+              ) : isUnknown ? (
+                waiting
+              ) : (
+                <p className="profile-note">{tx("There are no visits yet")}</p>
+              )}
             </div>
-
-            <div
-              style={{
-                padding: "1rem",
-                borderRadius: "var(--R)",
-                background: "var(--bg-subtle)",
-                border: "1px solid var(--line)",
-              }}
-            >
-              <div style={{ fontSize: "var(--fs-lg)", marginBottom: "0.4rem" }}>📖</div>
-              <strong style={{ display: "block", fontSize: "var(--fs-sm)", marginBottom: "0.2rem" }}>
-                {tx("Dining Diary")}
-              </strong>
-              <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", lineHeight: 1.4, display: "block" }}>
-                {tx("Track your favorite spots, dishes tried and notes")}
-              </span>
+            <div id="panel-reviews" role="tabpanel" aria-labelledby="tab-reviews" hidden={tab !== "reviews"}>
+              {reviewsStatus !== "ready" ? (
+                waiting
+              ) : reviews.length === 0 ? (
+                <p className="profile-note">{tx("You have not reviewed any restaurants yet.")}</p>
+              ) : (
+                <MonthEntries
+                  entries={[...reviews]
+                    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+                    .map((review) => ({
+                      id: review.id,
+                      date: review.createdAt,
+                      restaurantId: review.restaurantId,
+                      restaurantName: nameOf(review.restaurantId),
+                      rating: review.leavesScore,
+                      content: review.comment && <p>{review.comment}</p>,
+                      actions: [
+                        { label: tx("Delete review"), onClick: () => void deleteReview(review), isDisabled: deletingId === review.id },
+                      ],
+                    }))}
+                />
+              )}
             </div>
-
-            <div
-              style={{
-                padding: "1rem",
-                borderRadius: "var(--R)",
-                background: "var(--bg-subtle)",
-                border: "1px solid var(--line)",
-              }}
-            >
-              <div style={{ fontSize: "var(--fs-lg)", marginBottom: "0.4rem" }}>🍃</div>
-              <strong style={{ display: "block", fontSize: "var(--fs-sm)", marginBottom: "0.2rem" }}>
-                {tx("Community Reviews")}
-              </strong>
-              <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", lineHeight: 1.4, display: "block" }}>
-                {tx("Share your ratings and leaf reviews to guide vegans")}
-              </span>
-            </div>
-
-            <div
-              style={{
-                padding: "1rem",
-                borderRadius: "var(--R)",
-                background: "var(--bg-subtle)",
-                border: "1px solid var(--line)",
-              }}
-            >
-              <div style={{ fontSize: "var(--fs-lg)", marginBottom: "0.4rem" }}>🌱</div>
-              <strong style={{ display: "block", fontSize: "var(--fs-sm)", marginBottom: "0.2rem" }}>
-                {tx("Dietary preference")}
-              </strong>
-              <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", lineHeight: 1.4, display: "block" }}>
-                {tx("Choose how you identify to personalize your experience.")}
-              </span>
-            </div>
-          </div>
-        </section>
-      ) : (
-        <>
-          {/* Letterboxd-style Top 4 Favorite Restaurants */}
-          <Top4Restaurants />
-
-          {/* User Saved & Custom Lists (Liked, Want to go, Custom lists) */}
-          <UserListsSection />
-
-          {/* Letterboxd-style Rating Distribution Chart */}
-          {filteredDiaryLogs.length > 0 && <RatingHistogram logs={filteredDiaryLogs} />}
-
-          {/* Visit Diary Section */}
-          <section className="profile-reviews-section profile-reviews-card">
-            <div className="profile-reviews-header">
-              <div className="profile-reviews-title-wrap">
-                <Calendar size={20} style={{ color: "var(--green)" }} aria-hidden="true" />
-                <h2>{tx("My Visit Diary")}</h2>
-              </div>
-              <span className="profile-reviews-count-badge">
-                {filteredDiaryLogs.length} {filteredDiaryLogs.length === 1 ? tx("entry") : tx("entries")}
-              </span>
-            </div>
-
-            {diaryLogs.length === 0 ? (
-              <div className="profile-empty-state">
-                <div className="profile-empty-state-icon">📖</div>
-                <h3>{tx("Your visit diary is empty.")}</h3>
-                <p>{tx("Log your restaurant visits, save dishes and track your rating history over time.")}</p>
-                <Link to="/map" className="primary-button profile-auth-btn">
-                  <Compass size={16} aria-hidden="true" />
-                  <span>{tx("Explore restaurants")}</span>
-                </Link>
-              </div>
-            ) : (
-              <>
-                <div className="diary-filters" aria-label={tx("Filter diary")}>
-                  <label>
-                    <span>{tx("Search")}</span>
-                    <input
-                      type="search"
-                      value={diarySearch}
-                      onChange={(event) => setDiarySearch(event.target.value)}
-                      placeholder={tx("Restaurant, dish or note")}
-                    />
-                  </label>
-                  <label>
-                    <span>{tx("Period")}</span>
-                    <select value={diaryPeriod} onChange={(event) => setDiaryPeriod(event.target.value as typeof diaryPeriod)}>
-                      <option value="all">{tx("All time")}</option>
-                      <option value="year">{tx("This year")}</option>
-                      <option value="month">{tx("This month")}</option>
-                    </select>
-                  </label>
-                  <label>
-                    <span>{tx("Cuisine")}</span>
-                    <select value={diaryCuisine} onChange={(event) => setDiaryCuisine(event.target.value)}>
-                      <option value="all">{tx("All cuisines")}</option>
-                      {diaryCuisines.map((cuisine) => <option key={cuisine} value={cuisine}>{cuisine}</option>)}
-                    </select>
-                  </label>
-                  <label>
-                    <span>{tx("Minimum rating")}</span>
-                    <select value={diaryMinimumRating} onChange={(event) => setDiaryMinimumRating(event.target.value)}>
-                      <option value="all">{tx("Any rating")}</option>
-                      {[1, 2, 3, 4, 5].map((rating) => <option key={rating} value={rating}>{rating}+ {tx("leaves")}</option>)}
-                    </select>
-                  </label>
-                </div>
-
-                {filteredDiaryLogs.length === 0 ? (
-                  <div className="profile-empty-state">
-                    <h3>{tx("No diary entries match these filters.")}</h3>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      onClick={() => {
-                        setDiarySearch("");
-                        setDiaryPeriod("all");
-                        setDiaryCuisine("all");
-                        setDiaryMinimumRating("all");
-                      }}
-                    >
-                      {tx("Clear filters")}
-                    </button>
-                  </div>
-                ) : (
-              <ul className="profile-reviews-list">
-                {filteredDiaryLogs.map((log) => {
-                  const formattedDate = log.visitDate
-                    ? new Date(log.visitDate).toLocaleDateString(
-                        language === "ca" ? "ca-ES" : "en-US",
-                        { month: "short", day: "numeric", year: "numeric" },
-                      )
-                    : tx("No date");
-
-                  return (
-                    <li key={log.id} className="profile-review-item">
-                      <div className="profile-review-top">
-                        <div className="profile-review-meta">
-                          <Link
-                            to={`/restaurant/${encodeURIComponent(log.restaurantId)}`}
-                            className="profile-review-restaurant-link"
-                          >
-                            <strong>{log.restaurantName}</strong>
-                            <ExternalLink size={14} aria-hidden="true" />
-                          </Link>
-                          <span className="profile-review-date">• {formattedDate}</span>
-                        </div>
-
-                        <div className="profile-review-score-wrap">
-                          <div className="profile-review-leaf-badge" style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                            <LeafRating value={log.rating} size={15} showScore />
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (confirm(tx("Are you sure you want to delete this visit?"))) {
-                                deleteVisitLog(log.id, user.id, token || undefined);
-                              }
-                            }}
-                            title={tx("Delete visit")}
-                            aria-label={tx("Delete visit")}
-                            className="profile-review-delete-btn"
-                          >
-                            <Trash2 size={16} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {log.dishesTried && log.dishesTried.length > 0 && (
-                        <div className="profile-diary-dishes">
-                          <span>🌱 {log.dishesTried.join(", ")}</span>
-                        </div>
-                      )}
-
-                      {log.notes && (
-                        <p className="profile-review-comment">{log.notes}</p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-                )}
-              </>
-            )}
           </section>
+        )}
+      </div>
+    </>
+  );
+}
 
-          {/* User Reviews Section */}
-          <section className="profile-reviews-section profile-reviews-card">
-            <div className="profile-reviews-header">
-              <div className="profile-reviews-title-wrap">
-                <MessageSquare size={20} style={{ color: "var(--green)" }} aria-hidden="true" />
-                <h2>{tx("My Restaurant Reviews")}</h2>
-              </div>
-              <span className="profile-reviews-count-badge">
-                {reviews.length} {reviews.length === 1 ? tx("review") : tx("reviews")}
-              </span>
-            </div>
+function GuestProfile() {
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  return (
+    <>
+      <header className="profile-poster is-guest">
+        <h1>{tx("Your vegan diary")}</h1>
+        <p>{tx("Keep where you have eaten, what you had and what you thought of it.")}</p>
+        <button type="button" onClick={() => setIsSigningIn(true)}>{tx("Sign in / Create account")}</button>
+      </header>
 
-            {loadingReviews ? (
-              <div className="profile-loading-state">
-                <Loader2 className="animate-spin" size={20} aria-hidden="true" />
-                <span>{tx("Loading reviews…")}</span>
-              </div>
-            ) : reviews.length === 0 ? (
-              <div className="profile-empty-state">
-                <div className="profile-empty-state-icon">🌱</div>
-                <h3>{tx("You have not reviewed any restaurants yet.")}</h3>
-                <p>{tx("Explore the interactive map and rate places with leaves!")}</p>
-                <Link to="/map" className="primary-button profile-auth-btn">
-                  <MapPin size={16} aria-hidden="true" />
-                  <span>{tx("Explore Map")}</span>
-                </Link>
-              </div>
-            ) : (
-              <ul className="profile-reviews-list">
-                {reviews.map((rev) => {
-                  const dateFormatted = new Date(rev.createdAt).toLocaleDateString(
-                    language === "ca" ? "ca-ES" : "en-US",
-                    { month: "short", day: "numeric", year: "numeric" },
-                  );
+      <ul className="profile-reasons">
+        <li>
+          <Heart size={26} aria-hidden="true" />
+          <div>
+            <h2>{tx("Four favourites")}</h2>
+            <p>{tx("The places you would recommend to anyone.")}</p>
+          </div>
+        </li>
+        <li>
+          <CalendarDays size={26} aria-hidden="true" />
+          <div>
+            <h2>{tx("A diary of visits")}</h2>
+            <p>{tx("The dishes and the notes of each visit.")}</p>
+          </div>
+        </li>
+        <li>
+          <Leaf size={26} aria-hidden="true" />
+          <div>
+            <h2>{tx("Reviews with leaves")}</h2>
+            <p>{tx("They help other people find where to eat.")}</p>
+          </div>
+        </li>
+      </ul>
 
-                  return (
-                    <li key={rev.id} className="profile-review-item">
-                      <div className="profile-review-top">
-                        <div className="profile-review-meta">
-                          <Link
-                            to={`/map?place=${encodeURIComponent(rev.restaurantId)}`}
-                            className="profile-review-restaurant-link"
-                          >
-                            <span>{tx("Restaurant on map")}</span>
-                            <ExternalLink size={14} aria-hidden="true" />
-                          </Link>
-                          {rev.userLifestyle && (
-                            <span className={`review-lifestyle-badge lifestyle-${rev.userLifestyle}`}>
-                              {rev.userLifestyle === "vegan"
-                                ? tx("Vegan")
-                                : rev.userLifestyle === "vegetarian"
-                                ? tx("Vegetarian")
-                                : tx("Non-veg")}
-                            </span>
-                          )}
-                          <span className="profile-review-date">• {dateFormatted}</span>
-                        </div>
+      {/* Language and theme work without an account. */}
+      <ul className="card-list profile-rows">
+        <li>
+          <Link to="/settings">
+            <Settings size={21} aria-hidden="true" />
+            <span>{tx("Settings")}</span>
+            <em>{tx("Language and theme")}</em>
+            <ChevronRight size={19} aria-hidden="true" />
+          </Link>
+        </li>
+      </ul>
 
-                        <div className="profile-review-score-wrap">
-                          <div className="profile-review-leaf-badge" style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                            <LeafRating value={rev.leavesScore} size={15} showScore />
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => void handleDeleteReview(rev.restaurantId, rev.id)}
-                            disabled={deletingId === rev.id}
-                            title={tx("Delete review")}
-                            aria-label={tx("Delete review")}
-                            className="profile-review-delete-btn"
-                          >
-                            {deletingId === rev.id ? (
-                              <Loader2 className="animate-spin" size={16} aria-hidden="true" />
-                            ) : (
-                              <Trash2 size={16} aria-hidden="true" />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-
-                      {rev.comment && <p className="profile-review-comment">{rev.comment}</p>}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </>
-      )}
-
-      <AuthDialog
-        isOpen={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
-        onSuccess={() => {
-          setShowAuthModal(false);
-          void fetchUserReviews();
-        }}
-      />
-    </div>
+      <AuthDialog isOpen={isSigningIn} onClose={() => setIsSigningIn(false)} />
+    </>
   );
 }

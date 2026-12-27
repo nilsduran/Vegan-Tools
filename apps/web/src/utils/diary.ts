@@ -25,6 +25,7 @@ import {
   submitRestaurantReview,
 } from "../api";
 import { saveCachedRestaurants } from "./restaurantCache";
+import { RATING_STEPS, toRatingStep } from "./rating";
 import { generateSafeUUID } from "./uuid";
 
 export interface RestaurantVisitLog {
@@ -342,30 +343,13 @@ export function clearLocalDiaryData(userId: string): void {
 }
 
 export function getRatingHistogram(logs: RestaurantVisitLog[]): RatingHistogramBin[] {
-  // 10 half-star bins: 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0
-  const scores = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
-  const counts: Record<number, number> = {};
-  for (const s of scores) {
-    counts[s] = 0;
-  }
-
-  for (const log of logs) {
-    // Snap to closest half-star
-    const rounded = Math.round(log.rating * 2) / 2;
-    const clamped = Math.min(Math.max(rounded, 0.5), 5.0);
-    counts[clamped] = (counts[clamped] || 0) + 1;
-  }
-
-  const maxCount = Math.max(...Object.values(counts), 1);
-
-  return scores.map((score) => {
-    const count = counts[score] || 0;
-    return {
-      score,
-      count,
-      percentage: Math.round((count / maxCount) * 100),
-    };
-  });
+  const counts = RATING_STEPS.map((step) => logs.filter((log) => toRatingStep(log.rating) === step).length);
+  const maxCount = Math.max(...counts, 1);
+  return RATING_STEPS.map((score, index) => ({
+    score,
+    count: counts[index]!,
+    percentage: Math.round((counts[index]! / maxCount) * 100),
+  }));
 }
 
 export function getUserTop4(userId?: string): string[] {

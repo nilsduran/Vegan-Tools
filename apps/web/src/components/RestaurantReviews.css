@@ -34,8 +34,7 @@
 .visit header .rating { font-size: 1.375rem; }
 .visit p { margin-top: 6px; overflow-wrap: anywhere; }
 .visit .visit-dishes { color: var(--text-secondary); font-size: var(--fs-sm); }
-.visit-actions { display: flex; gap: 20px; }
-.visit-actions button, .visit-delete-review { min-height: 44px; padding: 0; border: 0; color: var(--green); background: none; font-weight: 600; }
+.visit-delete-review { min-height: 44px; padding: 0; border: 0; color: var(--green); background: none; font-weight: 600; }
 .visit-delete-review { margin-top: 10px; color: var(--red); }
 
 .photo-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }

@@ -61,8 +61,8 @@ describe("Top4Restaurants component with universal restaurant discovery", () => 
       </MemoryRouter>,
     );
 
-    // Click Edit button
-    const editBtn = screen.getByRole("button", { name: /Edit|Edita/i });
+    // An empty place opens the search
+    const editBtn = screen.getAllByRole("button", { name: "Add one" })[0]!;
     fireEvent.click(editBtn);
 
     // Search input should appear
@@ -92,7 +92,7 @@ describe("Top4Restaurants component with universal restaurant discovery", () => 
         <Top4Restaurants />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Edit|Edita/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Add one" })[0]!);
     fireEvent.change(screen.getByPlaceholderText(/Search restaurant name/i), { target: { value: "Manolo" } });
     fireEvent.click(screen.getByRole("button", { name: /Bar Manolo/i }));
 
@@ -100,5 +100,14 @@ describe("Top4Restaurants component with universal restaurant discovery", () => 
     expect(saved.name).toBe("Bar Manolo");
     expect(getRestaurantDiet(saved)).toBeUndefined();
     expect(vi.mocked(apiModule.saveUserTop4Api).mock.lastCall?.[1][0]).not.toHaveProperty("isVegan");
+  });
+
+  it("never leaves out of the account a favourite that this device no longer knows", () => {
+    diaryModule.setUserTop4(["node-gone", "asante-bcn", "vrutal-bcn"], mockUser.id);
+    render(<Top4Restaurants />, { wrapper: MemoryRouter });
+    fireEvent.click(screen.getByRole("button", { name: "Edit favourites" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove: Vrutal" }));
+    const sent = vi.mocked(apiModule.saveUserTop4Api).mock.lastCall?.[1].map((place) => place.id);
+    expect(sent).toEqual(["node-gone", "asante-bcn"]);
   });
 });

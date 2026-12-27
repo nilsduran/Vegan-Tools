@@ -1,81 +1,89 @@
-/**
- * @file RatingHistogram.tsx
- * @description Letterboxd-style vertical bar histogram for restaurant visit ratings.
- * Groups ratings into 10 half-star bins (0.5 to 5.0) and visualizes the distribution with hover tooltips.
- */
-
-import { useMemo } from "react";
+/** How many visits have each rating. Pressing a bar, or dragging over some, filters the diary. */
+import { useRef, useState, type PointerEvent } from "react";
+import { X } from "lucide-react";
+import { tx, useLanguage } from "../i18n";
 import { getRatingHistogram, type RestaurantVisitLog } from "../utils/diary";
-import { tx } from "../i18n";
-import { LeafRating } from "./LeafRating";
+import { formatRange, RATING_STEPS, toRange, type RatingRange } from "../utils/rating";
+import { Rating, RatingLeafMark } from "./Rating";
 
 interface RatingHistogramProps {
   logs: RestaurantVisitLog[];
+  range?: RatingRange;
+  onRangeChange: (range?: RatingRange) => void;
 }
 
-export function RatingHistogram({ logs }: RatingHistogramProps) {
-  const histogram = useMemo(() => getRatingHistogram(logs), [logs]);
+export function RatingHistogram({ logs, range, onRangeChange }: RatingHistogramProps) {
+  const language = useLanguage();
+  const barsRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number }>();
+  const marked = drag ? toRange(drag.from, drag.to) : range;
 
-  const totalCount = logs.length;
-  const averageRating = useMemo(() => {
-    if (logs.length === 0) return 0;
-    const sum = logs.reduce((acc, l) => acc + l.rating, 0);
-    return Math.round((sum / logs.length) * 10) / 10;
-  }, [logs]);
+  const stepAt = (event: PointerEvent) => {
+    const { left, width } = barsRef.current!.getBoundingClientRect();
+    const index = Math.floor(((event.clientX - left) / width) * RATING_STEPS.length);
+    return RATING_STEPS[Math.min(Math.max(index, 0), RATING_STEPS.length - 1)]!;
+  };
 
-  if (totalCount === 0) {
-    return null;
-  }
+  const choose = (one: number, other: number) => {
+    const isAgain = one === other && range?.min === one && range.max === one;
+    onRangeChange(isAgain ? undefined : toRange(one, other));
+  };
 
   return (
-    <div className="diary-histogram-card" aria-label={tx("Rating distribution")}>
-      <div className="diary-histogram-header">
-        <div className="diary-histogram-title-wrap">
-          <span className="diary-histogram-icon" aria-hidden="true">★</span>
-          <h3 className="diary-histogram-title">{tx("Rating distribution")}</h3>
-        </div>
-        <div className="diary-histogram-stats">
-          <span className="diary-histogram-avg">
-            <LeafRating value={averageRating} size={14} ariaLabel={tx("Average rating")} />
-            <strong>{averageRating.toFixed(1)}</strong>
-          </span>
-          <span className="diary-histogram-count">
-            {totalCount} {totalCount === 1 ? tx("log") : tx("logs")}
-          </span>
-        </div>
+    <section>
+      <div className="profile-heading">
+        <h2>{tx("How I rate")}</h2>
+        {range && (
+          <button type="button" className="text-button" aria-label={`${tx("Remove the filter")}: ${formatRange(range, language)} ${tx("leaves")}`} onClick={() => onRangeChange(undefined)}>
+            <span className="rating">{formatRange(range, language)}<RatingLeafMark /></span>
+            <X size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
-
-      <div className="diary-histogram-chart-wrap" role="figure" aria-label={`${totalCount} ratings with average ${averageRating}`}>
-        <div className="diary-histogram-bars">
-          {histogram.map((bin) => {
-            const heightPercent = bin.count > 0 ? Math.max(bin.percentage, 10) : 0;
-            const tooltipText = `${bin.score} ${tx("leaves")}: ${bin.count} ${bin.count === 1 ? tx("visit") : tx("visits")}`;
-
+      <div className="histogram">
+        <div
+          ref={barsRef}
+          className="histogram-bars"
+          role="group"
+          aria-label={tx("Visits by number of leaves")}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setDrag({ from: stepAt(event), to: stepAt(event) });
+          }}
+          onPointerMove={(event) => drag && setDrag({ ...drag, to: stepAt(event) })}
+          onPointerUp={(event) => {
+            if (!drag) return;
+            setDrag(undefined);
+            choose(drag.from, stepAt(event));
+          }}
+          // On a phone, moving up or down scrolls the page and chooses nothing.
+          onPointerCancel={() => setDrag(undefined)}
+        >
+          {getRatingHistogram(logs).map(({ score, count, percentage }) => {
+            const isMarked = !marked || (score >= marked.min && score <= marked.max);
+            const label = `${score.toLocaleString(language)} ${score === 1 ? tx("leaf") : tx("leaves")}: ${count} ${count === 1 ? tx("visit") : tx("visits")}`;
             return (
-              <div
-                key={bin.score}
-                className="diary-histogram-bar-col"
-                title={tooltipText}
-                data-score={bin.score}
+              <button
+                key={score}
+                type="button"
+                className={isMarked ? undefined : "is-out"}
+                aria-pressed={Boolean(marked) && isMarked}
+                aria-label={label}
+                title={label}
+                // With a pointer it is already chosen when it is lifted.
+                onClick={(event) => event.detail === 0 && choose(score, score)}
               >
-                <div className="diary-histogram-bar-track">
-                  <div
-                    className={`diary-histogram-bar-fill ${bin.count > 0 ? "has-data" : ""}`}
-                    style={{ height: `${heightPercent}%` }}
-                  />
-                </div>
-                <span className="diary-histogram-bar-label">
-                  {bin.score % 1 === 0 ? bin.score : ""}
-                </span>
-              </div>
+                <i className={count > 0 ? "has-visits" : undefined} style={{ height: count > 0 ? `${Math.max(percentage, 8)}%` : undefined }} />
+              </button>
             );
           })}
         </div>
-        <div className="diary-histogram-axis-labels">
-          <span><LeafRating value={0.5} size={13} ariaLabel={tx("One half leaf")} /></span>
-          <span><LeafRating value={5} size={13} ariaLabel={tx("Five leaves")} /></span>
+        <div className="histogram-ends">
+          <Rating value={0.5} />
+          <Rating value={5} />
         </div>
       </div>
-    </div>
+    </section>
   );
 }
