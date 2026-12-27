@@ -6,7 +6,7 @@ import { useLifestyle, type LifestyleIdentity } from "../lifestyle";
 import { useAuth, type AuthUser } from "../auth";
 import { useDialog } from "../utils/dialog";
 import { LanguageChoice } from "./LanguageChoice";
-import { LifestyleChoice } from "./LifestyleChoice";
+import { Choice, LIFESTYLES } from "./Choice";
 import "./OnboardingModal.css";
 
 export interface OnboardingModalProps {
@@ -131,7 +131,7 @@ export function OnboardingModal({ user, isOpen = true, onClose, onComplete, init
                 </div>
               )}
 
-              {step === 3 && <LifestyleChoice value={selectedLifestyle} onChange={setSelectedLifestyle} labelledBy="onboarding-title" isLarge />}
+              {step === 3 && <Choice options={LIFESTYLES} value={selectedLifestyle} onChange={setSelectedLifestyle} labelledBy="onboarding-title" isLarge />}
             </div>
 
             <button type="submit" className="primary-button" disabled={saving || (step === 2 && chosenUsername.trim().length < 3)}>

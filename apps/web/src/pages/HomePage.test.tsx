@@ -108,7 +108,7 @@ describe("HomePage city", () => {
     renderHome();
     fireEvent.click(screen.getByRole("button", { name: "Berlin" }));
     expect(screen.getByRole("link", { name: /See all on map/ }).getAttribute("href")).toMatch(/near=52/);
-    fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
+    fireEvent.click(screen.getByRole("button", { name: "Near me" }));
     expect(await screen.findByRole("button", { name: "Barcelona" })).toBeDefined();
     expect(localStorage.getItem("vegan-tools-city")).toBeNull();
   });

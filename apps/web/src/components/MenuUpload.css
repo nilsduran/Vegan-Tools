@@ -1,0 +1,39 @@
+/* Giving the menu of a place. */
+
+.menu-give { display: grid; gap: 18px; }
+.menu-give-card { overflow: hidden; padding: 0 18px 18px; border-radius: var(--R); color: var(--on-green); background: var(--green-fill); }
+.menu-give-card > svg { display: block; width: 150px; margin: 0 auto 10px; }
+.menu-give-card rect { fill: #fff; }
+.menu-give-card text { fill: var(--on-lime); font: 700 21px var(--font-head); }
+.menu-give-card path { fill: none; }
+.menu-give-card svg g path { stroke: #c4ccc0; stroke-width: 5; stroke-linecap: round; }
+.menu-give-card h2 { font-size: var(--fs-2xl); line-height: 1.05; }
+.menu-give-card p { margin-top: 8px; color: var(--on-green-soft); }
+.menu-give-card b { color: var(--on-green); }
+.menu-give-card button { display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: var(--r); font-weight: 600; }
+.menu-give-card button:focus-visible { outline: 3px solid var(--on-green); outline-offset: 2px; }
+.menu-give-main { width: 100%; min-height: 52px; margin-top: 16px; padding: 6px 14px; color: var(--on-lime); background: var(--lime); }
+.menu-give-more { width: 100%; min-height: 46px; margin-top: 10px; color: var(--on-green); background: none; box-shadow: inset 0 0 0 1px var(--on-green-soft); }
+.menu-give-files { display: grid; gap: 1px; margin: 16px 0 0; padding: 0; overflow: hidden; border-radius: var(--r); list-style: none; }
+.menu-give-files li { display: flex; align-items: center; gap: 10px; padding-left: 14px; color: var(--text-primary); background: var(--bg-card); }
+.menu-give-files span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-give-files svg { flex: none; }
+.menu-give-files button { width: 46px; height: 46px; color: inherit; background: none; }
+.menu-give-link .search-field { height: 52px; padding-right: 6px; }
+.menu-give-link .search-field input { min-height: 0; padding: 0; border: 0; background: none; }
+.menu-give-link .search-field input:focus { outline: none; }
+
+/* Under the map. On a phone that page does not scroll, so it opens over it. */
+.map-menu-upload { width: 100%; max-width: 600px; margin: 48px auto 64px; padding: 0 24px; scroll-margin-top: 5rem; }
+.map-menu-upload:focus { outline: none; }
+.map-menu-upload > .sheet-close { display: none; }
+@media (max-width: 768px) {
+  .map-menu-upload { display: none; }
+  .map-menu-upload.open { position: fixed; inset: 0; z-index: 2100; display: block; max-width: none; margin: 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; background: var(--bg-page); }
+  .map-menu-upload > .sheet-close { display: grid; margin: 0 -8px 4px auto; }
+}
+
+/* A place whose menu we do not have: this is all there is on the page. */
+.menu-missing { display: grid; gap: 14px; max-width: 600px; margin: 0 auto; }
+.menu-missing > .back-to-search-btn { justify-self: start; }
+.menu-missing > h1 { font-size: var(--fs-2xl); overflow-wrap: anywhere; }

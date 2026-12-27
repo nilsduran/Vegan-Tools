@@ -1,0 +1,9 @@
+/* Choosing a city. The dialog itself is .sheet, in pieces.css. */
+
+.city-near-me { width: 100%; margin-top: 10px; }
+.city-none { margin-top: 20px; color: var(--text-secondary); }
+@media (min-width: 640px) {
+  /* It does not change its height while the person types. */
+  .city-sheet { height: min(680px, 100%); }
+}
+.city-sheet .card-rows svg:last-child { color: var(--green); }

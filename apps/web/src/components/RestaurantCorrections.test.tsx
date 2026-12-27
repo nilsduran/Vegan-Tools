@@ -5,8 +5,7 @@ import userEvent from "@testing-library/user-event";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 import * as api from "../api";
 import * as auth from "../auth";
-import { AddRestaurantModal } from "./AddRestaurantModal";
-import { EditRestaurantModal } from "./EditRestaurantModal";
+import { PlaceForm } from "./PlaceForm";
 
 const bar: RestaurantCandidate = {
   id: "node-1",
@@ -32,10 +31,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("EditRestaurantModal", () => {
+describe("correcting a place", () => {
   const open = () => {
     const onSaved = vi.fn();
-    render(<EditRestaurantModal isOpen restaurant={bar} onClose={vi.fn()} onSaved={onSaved} />);
+    render(<PlaceForm place={bar} onClose={vi.fn()} onSaved={onSaved} />);
     return { onSaved, user: userEvent.setup() };
   };
 
@@ -61,7 +60,7 @@ describe("EditRestaurantModal", () => {
       .mockRejectedValueOnce(apiError("DAILY_LIMIT", limit))
       .mockRejectedValueOnce(new TypeError("Failed to fetch"));
     const { user, onSaved } = open();
-    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("switch"));
     await user.click(screen.getByRole("button", { name: "Report closed venue" }));
     expect((await screen.findByRole("alert")).textContent).toBe(limit);
 
@@ -74,7 +73,7 @@ describe("EditRestaurantModal", () => {
 
   it("does not send what changed by itself while the form was open", async () => {
     const submit = vi.spyOn(api, "submitRestaurantEdit").mockResolvedValue({ closed: false, restaurant: bar });
-    const form = (restaurant: RestaurantCandidate) => <EditRestaurantModal isOpen restaurant={restaurant} onClose={vi.fn()} />;
+    const form = (restaurant: RestaurantCandidate) => <PlaceForm place={restaurant} onClose={vi.fn()} />;
     const { rerender } = render(form({ ...bar, isVegan: true }));
     rerender(form({ ...bar, name: "Bar Pepeta", isVegan: false, isVegetarian: false }));
     const user = userEvent.setup();
@@ -83,41 +82,69 @@ describe("EditRestaurantModal", () => {
     expect(submit).toHaveBeenCalledWith("node-1", { openingHours: "24/7" });
   });
 
+  it("tells the page what was saved, also when the form is closed before the answer", async () => {
+    let save = (_: { closed: boolean; restaurant: RestaurantCandidate }) => {};
+    vi.spyOn(api, "submitRestaurantEdit").mockReturnValue(new Promise((resolve) => { save = resolve; }));
+    const onSaved = vi.fn();
+    const { unmount } = render(<PlaceForm place={{ ...bar, isVegan: true }} onClose={vi.fn()} onSaved={onSaved} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Mixed menu" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    unmount();
+    save({ closed: false, restaurant: bar });
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith(bar, false));
+  });
+
+  it("takes an Instagram name, and refuses what is not a link", async () => {
+    const submit = vi.spyOn(api, "submitRestaurantEdit").mockResolvedValue({ closed: false, restaurant: bar });
+    const { user } = open();
+    const link = screen.getByLabelText("Website or Instagram");
+    await user.clear(link);
+    await user.type(link, "barpepet");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/whole link/);
+    expect(submit).not.toHaveBeenCalled();
+    await user.clear(link);
+    await user.type(link, "@bar.pepet");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(submit).toHaveBeenCalledWith("node-1", { websiteUrl: "https://www.instagram.com/bar.pepet/" });
+  });
+
   it("does not send anything when nothing changed", async () => {
     const submit = vi.spyOn(api, "submitRestaurantEdit");
     const { user } = open();
-    await user.type(screen.getByLabelText(/Source or notes/), "I was there");
+    await user.type(screen.getByLabelText(/How do you know/), "I was there");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(screen.getByRole("alert").textContent).toBe("You have not changed anything.");
     expect(submit).not.toHaveBeenCalled();
   });
 });
 
-describe("AddRestaurantModal", () => {
+describe("adding a place", () => {
   const open = () => {
-    const onRestaurantCreated = vi.fn();
-    render(<AddRestaurantModal isOpen onClose={vi.fn()} initialName="Bar Nou" onRestaurantCreated={onRestaurantCreated} />);
-    return { onRestaurantCreated, user: userEvent.setup() };
+    const onSaved = vi.fn();
+    render(<PlaceForm onClose={vi.fn()} initialName="Bar Nou" onSaved={onSaved} />);
+    return { onSaved, user: userEvent.setup() };
   };
 
   it("asks for an account first", () => {
     signIn(null);
     open();
     expect(screen.getByRole("heading", { name: "Sign in to add a restaurant" })).toBeDefined();
-    expect(screen.queryByLabelText(/Address or street/)).toBeNull();
+    expect(screen.queryByLabelText("Address")).toBeNull();
   });
 
   it("does not invent a restaurant when the API could not add it", async () => {
     const reason = "This address is not on the map. Check the street, the number and the town.";
     vi.spyOn(api, "createCustomRestaurant").mockRejectedValueOnce(apiError("ADDRESS_NOT_FOUND", reason)).mockResolvedValueOnce(bar);
-    const { user, onRestaurantCreated } = open();
-    await user.type(screen.getByLabelText(/Address or street/), "Carrer Inventat, 1");
-    await user.click(screen.getByRole("button", { name: "Add and find menu" }));
+    const { user, onSaved } = open();
+    await user.type(screen.getByLabelText("Address"), "Carrer Inventat, 1");
+    await user.click(screen.getByRole("button", { name: "Add it" }));
     expect((await screen.findByRole("alert")).textContent).toBe(reason);
-    expect(onRestaurantCreated).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
     expect(localStorage).toHaveLength(0);
 
-    await user.click(screen.getByRole("button", { name: "Add and find menu" }));
-    await vi.waitFor(() => expect(onRestaurantCreated).toHaveBeenCalledWith(bar));
+    await user.click(screen.getByRole("button", { name: "Add it" }));
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith(bar, false));
   });
 });

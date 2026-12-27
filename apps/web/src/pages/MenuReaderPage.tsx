@@ -5,7 +5,7 @@
  * menu caching, and dish classification rendering.
  */
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   findCuratedMenu,
@@ -16,15 +16,7 @@ import {
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
 import {
-  AlertCircle,
   ArrowLeft,
-  Camera,
-  Clock,
-  ExternalLink,
-  FileImage,
-  FileText,
-  Globe,
-  Images,
   LoaderCircle,
   MapPin,
   PlusCircle,
@@ -45,7 +37,8 @@ import {
   resolveRestaurant,
   searchRestaurants,
 } from "../api";
-import { AddRestaurantModal } from "../components/AddRestaurantModal";
+import { MenuUpload } from "../components/MenuUpload";
+import { PlaceForm } from "../components/PlaceForm";
 import { MenuEditor } from "../components/MenuEditor";
 import { followMenuDraft } from "../menu-polling";
 import "../map.css";
@@ -117,7 +110,7 @@ function sameRestaurant(left?: RestaurantCandidate, right?: RestaurantCandidate)
 }
 
 export function MenuReaderPage() {
-  const language = useLanguage();
+  useLanguage(); // Draws the page again when it changes.
   useDocumentHead({
     title: t("map"),
     description: t("mapSummary"),
@@ -129,7 +122,8 @@ export function MenuReaderPage() {
   const navigate = useNavigate();
   const [files, setFiles] = useState<File[]>([]);
   const [draft, setDraft] = useState<MenuDraft>();
-  const [menuRestaurantId, setMenuRestaurantId] = useState<string>();
+  /** Whose menu is open. It is not always the place selected on the map: a menu opens from the list too. */
+  const [menuPlace, setMenuPlace] = useState<RestaurantCandidate>();
   const [error, setError] = useState("");
   const uploadSectionRef = useRef<HTMLElement>(null);
   // The home page sends what was typed there as ?q=.
@@ -172,9 +166,6 @@ export function MenuReaderPage() {
     zoom?: number;
   } | null>(null);
   const [loadedFromCache, setLoadedFromCache] = useState(false);
-  const [websiteUrlInput, setWebsiteUrlInput] = useState("");
-  const [submittingUrl, setSubmittingUrl] = useState(false);
-  const [fileLimitWarning, setFileLimitWarning] = useState(false);
   const [isAddRestaurantOpen, setIsAddRestaurantOpen] = useState(false);
 
   const draftId = draft?.id;
@@ -204,9 +195,6 @@ export function MenuReaderPage() {
     setSelectedRestaurant(restaurant);
     if (restaurant) {
       setSheetSnapPoint("half");
-      if (restaurant.websiteUrl) {
-        setWebsiteUrlInput(restaurant.websiteUrl);
-      }
     }
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -335,15 +323,22 @@ export function MenuReaderPage() {
     else uploadSectionRef.current?.scrollIntoView?.();
   }, [uploadOpen]);
 
+  // The pages chosen for one place are not the menu of the next one.
+  const filesPlaceRef = useRef(selectedRestaurant?.id);
+  useEffect(() => {
+    if (filesPlaceRef.current && filesPlaceRef.current !== selectedRestaurant?.id) setFiles([]);
+    filesPlaceRef.current = selectedRestaurant?.id;
+  }, [selectedRestaurant?.id]);
+
   const resetMenuState = () => {
     setDraft(undefined);
     setFiles([]);
     setLoadedFromCache(false);
   };
 
-  const openDraft = (next: MenuDraft, restaurantId?: string) => {
+  const openDraft = (next: MenuDraft, place?: RestaurantCandidate) => {
     setDraft(next);
-    setMenuRestaurantId(restaurantId);
+    setMenuPlace(place);
     if (!menuParamOpen && !menuOpeningRef.current) {
       menuOpeningRef.current = true;
       menuEntryPushedRef.current = true;
@@ -386,7 +381,7 @@ export function MenuReaderPage() {
       const curated = findCuratedMenu(restaurant.id);
       if (curated && curated.sections && curated.sections.length > 0) {
         setLoadedFromCache(true);
-        openDraft(curated, restaurant.id);
+        openDraft(curated, restaurant);
         // The one in the app does not have people's corrections.
         void getRestaurantMenu(restaurant.id, () => {
           // Someone has said that the place is no longer vegan, and this menu says that every dish is.
@@ -401,24 +396,23 @@ export function MenuReaderPage() {
       const menu = await getRestaurantMenu(restaurant.id);
       if (menu && menu.sections && menu.sections.length > 0) {
         setLoadedFromCache(true);
-        openDraft(menu, restaurant.id);
+        openDraft(menu, restaurant);
         return;
       }
 
       // 3. Try online discovery via official website
       const resolved = await resolveRestaurant(restaurant);
       if (resolved.websiteUrl) {
-        setWebsiteUrlInput(resolved.websiteUrl);
         const cachedOrDiscovered = await discoverRestaurantMenu(resolved, resolved.websiteUrl);
         if (cachedOrDiscovered) {
           if (cachedOrDiscovered.status === "ready" && (cachedOrDiscovered.sections?.length ?? 0) > 0) {
             setLoadedFromCache(true);
-            openDraft(cachedOrDiscovered, restaurant.id);
+            openDraft(cachedOrDiscovered, restaurant);
             return;
           }
           if (cachedOrDiscovered.status === "processing") {
             setLoadedFromCache(false);
-            openDraft(cachedOrDiscovered, restaurant.id);
+            openDraft(cachedOrDiscovered, restaurant);
             return;
           }
         }
@@ -676,15 +670,36 @@ export function MenuReaderPage() {
     }
   };
 
-  const handleAddFiles = (incoming: File[]) => {
-    const total = files.length + incoming.length;
-    if (total > 8) {
-      setFileLimitWarning(true);
-      const allowed = incoming.slice(0, Math.max(0, 8 - files.length));
-      setFiles((prev) => [...prev, ...allowed]);
-    } else {
-      setFileLimitWarning(false);
-      setFiles((prev) => [...prev, ...incoming]);
+  /** Whose menu the person is giving: when a reading has failed, that of the place it was for. */
+  const givenPlace = (draft && menuPlace) || selectedRestaurant;
+
+  const readFiles = async (chosen: File[]) => {
+    setError("");
+    try {
+      const reading = await createRestaurantMenuAnalysis(chosen, givenPlace);
+      setLoadedFromCache(false);
+      openDraft(reading, givenPlace);
+    } catch (readingError) {
+      setError(readingError instanceof Error ? tx(readingError.message) : tx("Analysis failed."));
+    }
+  };
+
+  const readLink = async (url: string) => {
+    setError("");
+    try {
+      const found = await discoverMenuByUrl(url, givenPlace);
+      if (found.status === "processing" || found.sections.length > 0) {
+        setLoadedFromCache(found.status === "ready");
+        openDraft(found, draft ? menuPlace : undefined);
+      } else {
+        setError(tx(found.error ?? "The website menu was found, but no dishes could be extracted. Upload the PDF or menu photos instead."));
+      }
+    } catch (readingError) {
+      setError(
+        readingError instanceof Error
+          ? tx(readingError.message)
+          : tx("The restaurant website did not return an HTML page or PDF menu."),
+      );
     }
   };
 
@@ -725,168 +740,25 @@ export function MenuReaderPage() {
 
   if (draft && draft.status === "failed" && draft.sections.length === 0) {
     return (
-      <div className="page menu-view-page menu-failed-view" style={{ minHeight: "80vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem 1rem", textAlign: "center" }}>
-        <button
-          type="button"
-          className="back-to-search-btn"
-          style={{ position: "absolute", top: "1.5rem", left: "1.5rem" }}
-          onClick={closeMenu}
-        >
-          <ArrowLeft size={16} />
+      <div className="page menu-view-page menu-missing">
+        <button type="button" className="back-to-search-btn" onClick={closeMenu}>
+          <ArrowLeft size={18} aria-hidden="true" />
           <span>{tx("Back to map")}</span>
         </button>
-        <div style={{ maxWidth: "500px", width: "100%", background: "var(--bg-card)", padding: "2.5rem 2rem", borderRadius: "var(--R)", boxShadow: "0 10px 30px rgba(0,0,0,0.08)", border: "1px solid var(--line)" }}>
-          <div style={{ width: "52px", height: "52px", borderRadius: "50%", background: "var(--bg-subtle)", color: "var(--red)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.25rem" }}>
-            <AlertCircle size={28} />
-          </div>
-          <h2 style={{ fontSize: "var(--fs-lg)", fontWeight: 700, margin: "0 0 0.5rem" }}>
-            {draft.restaurantName || selectedRestaurant?.name || tx("Menu not available automatically")}
-          </h2>
-          <p style={{ color: "var(--muted)", fontSize: "var(--fs-sm)", lineHeight: 1.5, margin: "0 0 1.5rem" }}>
-            {draft.error
+        <h1>{draft.restaurantName || givenPlace?.name || tx("Menu")}</h1>
+        <MenuUpload
+          title={tx("We do not have the menu yet")}
+          files={files}
+          onFilesChange={setFiles}
+          onReadFiles={readFiles}
+          onReadLink={readLink}
+          error={
+            error ||
+            (draft.error
               ? tx(draft.error)
-              : tx("No readable menu page or PDF was found on the restaurant website. Upload the menu instead.")}
-          </p>
-
-          <div style={{ border: "2px dashed var(--line)", borderRadius: "var(--R)", padding: "1.5rem 1rem", background: "var(--bg-subtle)", marginBottom: "1.25rem" }}>
-            <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.6rem", cursor: "pointer" }}>
-              <div style={{ display: "flex", gap: "0.5rem", color: "var(--green)" }}>
-                <Camera size={24} />
-                <FileText size={24} />
-              </div>
-              <span style={{ fontWeight: 600, fontSize: "var(--fs-sm)" }}>{tx("Choose menu photos or a PDF")}</span>
-              <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>{tx("JPG, PNG or PDF (max. 8 pages)")}</span>
-              <input
-                type="file"
-                accept="application/pdf,image/jpeg,image/png,image/webp"
-                multiple
-                style={{ display: "none" }}
-                onChange={(event) => {
-                  const chosen = [...(event.target.files ?? [])];
-                  handleAddFiles(chosen);
-                  event.target.value = "";
-                }}
-              />
-            </label>
-          </div>
-
-          {/* Direct website or menu URL input fallback */}
-          <div style={{ marginBottom: "1.25rem", textAlign: "left" }}>
-            <label
-              style={{
-                display: "block",
-                fontSize: "var(--fs-sm)",
-                fontWeight: 600,
-                marginBottom: "0.35rem",
-                color: "var(--text)",
-              }}
-            >
-              {tx("Or enter website or direct link to menu (PDF/web):")}
-            </label>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const raw = websiteUrlInput.trim();
-                if (!raw) return;
-                const url = !/^https?:\/\//i.test(raw) ? `https://${raw}` : raw;
-                setSubmittingUrl(true);
-                setError("");
-                try {
-                  const res = await discoverMenuByUrl(url, selectedRestaurant);
-                  if (res && (res.status === "processing" || (res.sections && res.sections.length > 0))) {
-                    setLoadedFromCache(res.status === "ready");
-                    setDraft(res);
-                  } else {
-                    setError(
-                      res?.error
-                        ? tx(res.error)
-                        : tx(
-                            "The website menu was found, but no dishes could be extracted. Upload the PDF or menu photos instead.",
-                          ),
-                    );
-                  }
-                } catch (urlErr) {
-                  setError(
-                    urlErr instanceof Error
-                      ? urlErr.message
-                      : tx("The restaurant website did not return an HTML page or PDF menu."),
-                  );
-                } finally {
-                  setSubmittingUrl(false);
-                }
-              }}
-              style={{ display: "flex", gap: "0.5rem" }}
-            >
-              <input
-                type="text"
-                inputMode="url"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                value={websiteUrlInput}
-                onChange={(e) => setWebsiteUrlInput(e.target.value)}
-                placeholder="restaurant.com / https://..."
-                required
-                style={{
-                  flex: 1,
-                  padding: "0.55rem 0.75rem",
-                  borderRadius: "var(--r)",
-                  border: "1px solid var(--line)",
-                  background: "var(--bg-subtle)",
-                  fontSize: "var(--fs-sm)",
-                }}
-              />
-              <button
-                type="submit"
-                className="primary-button"
-                disabled={submittingUrl || !websiteUrlInput.trim()}
-                style={{ padding: "0.55rem 0.9rem", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}
-              >
-                {submittingUrl ? (
-                  <LoaderCircle className="spin" size={15} />
-                ) : (
-                  <Search size={15} />
-                )}
-                <span>{tx("Find menu")}</span>
-              </button>
-            </form>
-          </div>
-
-          {files.length > 0 && (
-            <div style={{ marginBottom: "1.25rem", textAlign: "left" }}>
-              <div style={{ fontWeight: 600, fontSize: "var(--fs-sm)", marginBottom: "0.5rem", color: "var(--text)" }}>
-                {files.length} {files.length === 1 ? (language === "ca" ? "pàgina a punt" : "page ready") : (language === "ca" ? "pàgines a punt" : "pages ready")}
-              </div>
-              <button
-                type="button"
-                className="primary-button"
-                style={{ width: "100%", justifyContent: "center" }}
-                onClick={async () => {
-                  setError("");
-                  try {
-                    setDraft(await createRestaurantMenuAnalysis(files, selectedRestaurant));
-                  } catch (analysisError) {
-                    setError(analysisError instanceof Error ? analysisError.message : tx("Analysis failed."));
-                  }
-                }}
-              >
-                <Upload size={16} />
-                <span>{t("analyze")}</span>
-              </button>
-            </div>
-          )}
-
-          <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center" }}>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={closeMenu}
-            >
-              <ArrowLeft size={16} />
-              <span>{tx("Back to map")}</span>
-            </button>
-          </div>
-        </div>
+              : tx("No readable menu page or PDF was found on the restaurant website. Upload the menu instead."))
+          }
+        />
       </div>
     );
   }
@@ -905,7 +777,7 @@ export function MenuReaderPage() {
         </button>
         <MenuEditor
           initialMenu={draft}
-          restaurantId={menuRestaurantId}
+          restaurantId={menuPlace?.id}
           onUpdateMenu={(updated) => setDraft(updated)}
           cached={loadedFromCache}
           onEditSources={() => {
@@ -926,42 +798,6 @@ export function MenuReaderPage() {
       </div>
     );
   }
-
-  const handleUrlSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    const urlToFetch = websiteUrlInput.trim();
-    if (!urlToFetch) return;
-
-    setError("");
-    setSubmittingUrl(true);
-    try {
-      const discoveredDraft = await discoverMenuByUrl(urlToFetch, selectedRestaurant);
-      if (
-        discoveredDraft &&
-        (discoveredDraft.status === "processing" ||
-          (discoveredDraft.sections && discoveredDraft.sections.length > 0))
-      ) {
-        setLoadedFromCache(discoveredDraft.status === "ready");
-        openDraft(discoveredDraft);
-      } else {
-        setError(
-          discoveredDraft?.error
-            ? tx(discoveredDraft.error)
-            : tx(
-                "The website menu was found, but no dishes could be extracted. Upload the PDF or menu photos instead.",
-              ),
-        );
-      }
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : tx("The restaurant website did not return an HTML page or PDF menu."),
-      );
-    } finally {
-      setSubmittingUrl(false);
-    }
-  };
 
   const filteredResults = filterRestaurants(
     restaurantResults.filter((r) => !isPermanentlyClosedVenue(r)),
@@ -1205,10 +1041,7 @@ export function MenuReaderPage() {
                       onClose={() => handleSelectRestaurant(undefined)}
                       onUpdateRestaurant={handleRestaurantEdited}
                       onOpenMenu={(r) => void selectRestaurant(r)}
-                      onUploadMenu={(r) => {
-                        if (r.websiteUrl) setWebsiteUrlInput(r.websiteUrl);
-                        showUpload();
-                      }}
+                      onUploadMenu={showUpload}
                     />
                   </div>
                 </div>
@@ -1224,10 +1057,7 @@ export function MenuReaderPage() {
                   onClose={() => handleSelectRestaurant(undefined)}
                   onUpdateRestaurant={handleRestaurantEdited}
                   onOpenMenu={(r) => void selectRestaurant(r)}
-                  onUploadMenu={(r) => {
-                    if (r.websiteUrl) setWebsiteUrlInput(r.websiteUrl);
-                    showUpload();
-                  }}
+                  onUploadMenu={showUpload}
                 />
               );
             }
@@ -1260,9 +1090,8 @@ export function MenuReaderPage() {
         </div>
       </div>
 
-      {/* Upload menu section below the map */}
       <section
-        className={`menu-upload bottom-menu-upload ${uploadOpen ? "open" : ""}`}
+        className={`map-menu-upload ${uploadOpen ? "open" : ""}`}
         ref={uploadSectionRef}
         tabIndex={-1}
         aria-label={tx("Add the menu")}
@@ -1270,168 +1099,42 @@ export function MenuReaderPage() {
           if (event.key === "Escape" && uploadOpen) closeUpload();
         }}
       >
-        <button type="button" className="menu-upload-close" onClick={closeUpload} aria-label={tx("Close")}>
-          <X size={22} aria-hidden="true" />
+        <button type="button" className="sheet-close" onClick={closeUpload} aria-label={tx("Close")}>
+          <X size={24} aria-hidden="true" />
         </button>
-        <div className="menu-upload-heading">
-          <h2>{tx("Add the menu")}</h2>
-          <p>{tx("Upload a menu (photos or PDF) to analyze its dishes.")}</p>
-          {selectedRestaurant && <p><strong>{selectedRestaurant.name}</strong></p>}
-        </div>
-
-        {/* 1. Direct Website or Menu Link input */}
-        <div className="menu-url-section-card" style={{ marginBottom: "1.25rem" }}>
-          <div className="menu-url-header">
-            <Globe aria-hidden="true" />
-            <h3>{tx("Website or menu link")}</h3>
-          </div>
-          <p style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", margin: "0.2rem 0 0.75rem" }}>
-            {tx("Enter the restaurant's website or direct link to their menu (PDF or web):")}
-          </p>
-          <form onSubmit={(e) => void handleUrlSubmit(e)} className="menu-url-form">
-            <input
-              type="url"
-              value={websiteUrlInput}
-              onChange={(e) => setWebsiteUrlInput(e.target.value)}
-              placeholder={selectedRestaurant?.websiteUrl || "https://..."}
-              aria-label={tx("Website or menu link")}
-              required
-            />
-            <button
-              type="submit"
-              className="primary-button submit-url-btn"
-              disabled={submittingUrl || !websiteUrlInput.trim()}
-              aria-label={tx("Find menu")}
-            >
-              {submittingUrl ? <LoaderCircle className="spin" /> : <Search size={18} aria-hidden="true" />}
-              <span>{tx("Find menu")}</span>
-            </button>
-          </form>
-        </div>
-
-        <div style={{ textAlign: "center", margin: "1rem 0", color: "var(--muted)", fontSize: "var(--fs-sm)", fontWeight: 500 }}>
-          <span>— {tx("or upload photos / PDF")} —</span>
-        </div>
-
-        {/* 2. Camera and File Options */}
-        <div className="upload-options">
-          <label className="upload-option camera-option">
-            <Camera aria-hidden="true" />
-            <span>
-              <strong>{tx("Take photos")}</strong>
-              <small>{tx("Take one per page")}</small>
-            </span>
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={(event) => {
-                const captured = [...(event.target.files ?? [])];
-                handleAddFiles(captured);
-                event.target.value = "";
-              }}
-            />
-          </label>
-          <label className="upload-option">
-            <Images aria-hidden="true" />
-            <span>
-              <strong>{tx("Choose files")}</strong>
-              <small>{tx("Photos or a PDF")}</small>
-            </span>
-            <input
-              type="file"
-              accept="application/pdf,image/jpeg,image/png,image/webp"
-              multiple
-              onChange={(event) => {
-                const chosen = [...(event.target.files ?? [])];
-                handleAddFiles(chosen);
-                event.target.value = "";
-              }}
-            />
-          </label>
-        </div>
-
-        {/* File limit alert if user attempts more than 8 */}
-        {fileLimitWarning && (
-          <div className="file-limit-warning" role="alert">
-            <AlertCircle aria-hidden="true" />
-            <span>{tx("Maximum limit of 8 files reached.")}</span>
-          </div>
-        )}
-
-        {files.length > 0 && (
-          <>
-            <div className="file-list-heading">
-              <span>
-                {files.length}{" "}
-                {language === "ca"
-                  ? `${files.length === 1 ? "pàgina" : "pàgines"} a punt`
-                  : `${files.length === 1 ? "page" : "pages"} ready`}
-              </span>
-              <small>{tx("Photos are read in this order.")}</small>
-            </div>
-            <ul className="file-list">
-              {files.map((file, index) => (
-                <li key={`${file.name}-${file.lastModified}-${index}`}>
-                  <span className="file-number">{index + 1}</span>
-                  {file.type === "application/pdf" ? <FileText /> : <FileImage />}
-                  <span>{file.name}</span>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${file.name}`}
-                    onClick={() => setFiles(files.filter((_, candidate) => candidate !== index))}
-                  >
-                    <X />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-
-        {files.length > 0 && (
-          <button
-            type="button"
-            className="primary-button large-button"
-            disabled={draft?.status === "processing"}
-            onClick={async () => {
-              setError("");
-              try {
-                setLoadedFromCache(false);
-                openDraft(await createRestaurantMenuAnalysis(files, selectedRestaurant), selectedRestaurant?.id);
-              } catch (analysisError) {
-                setError(analysisError instanceof Error ? analysisError.message : tx("Analysis failed."));
-              }
-            }}
-          >
-            {draft?.status === "processing" ? <LoaderCircle className="spin" /> : <Upload />}
-            {draft?.status === "processing" ? tx("Extracting dishes…") : t("analyze")}
-          </button>
-        )}
-        {(error || draft?.error) && <div className="error-banner" role="alert">{error || draft?.error}</div>}
+        <MenuUpload
+          title={tx("Add the menu")}
+          placeName={selectedRestaurant?.name}
+          files={files}
+          onFilesChange={setFiles}
+          onReadFiles={readFiles}
+          onReadLink={readLink}
+          error={error}
+        />
       </section>
 
-      <AddRestaurantModal
-        isOpen={isAddRestaurantOpen}
-        onClose={() => setIsAddRestaurantOpen(false)}
-        initialName={restaurantQuery.trim()}
-        onRestaurantCreated={(newRestaurant) => {
-          setRestaurantResults((prev) => [
-            newRestaurant,
-            ...prev.filter((r) => r.id !== newRestaurant.id),
-          ]);
-          handleSelectRestaurant(newRestaurant);
-          setMapCenterTarget({
-            lat: newRestaurant.latitude,
-            lng: newRestaurant.longitude,
-            zoom: 16,
-          });
-          setSheetSnapPoint("half");
-          if (newRestaurant.websiteUrl) {
-            void selectRestaurant(newRestaurant);
-          }
-        }}
-      />
+      {isAddRestaurantOpen && (
+        <PlaceForm
+          initialName={restaurantQuery.trim()}
+          onClose={() => setIsAddRestaurantOpen(false)}
+          onSaved={(newRestaurant) => {
+            setRestaurantResults((prev) => [
+              newRestaurant,
+              ...prev.filter((r) => r.id !== newRestaurant.id),
+            ]);
+            handleSelectRestaurant(newRestaurant);
+            setMapCenterTarget({
+              lat: newRestaurant.latitude,
+              lng: newRestaurant.longitude,
+              zoom: 16,
+            });
+            setSheetSnapPoint("half");
+            if (newRestaurant.websiteUrl) {
+              void selectRestaurant(newRestaurant);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

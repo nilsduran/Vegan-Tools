@@ -1,0 +1,4 @@
+/* Correcting a dish. The dialog itself is .sheet, in pieces.css. */
+
+.dish-correction .field { margin-top: 20px; }
+.dish-correction h3:first-child { margin-top: 10px; }

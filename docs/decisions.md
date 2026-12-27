@@ -10,6 +10,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — El disseny nou als formularis
+
+- **Afegir un local i corregir-lo són el mateix formulari** (`PlaceForm`), i **pujar una carta és la mateixa peça** (`MenuUpload`) sota el mapa, a la pàgina de la carta i quan una lectura falla. Eren tres versions diferents. **(Nils: un sol formulari; la peça de la carta és deduïda)**
+- **«Afegeix un restaurant» no té el mapa petit de la maqueta.** L'adreça només se situa en desar-lo; després el mapa ja va al punt nou. **(deduït)**
+- **Abans de pujar una carta sense compte, l'app diu que només la veurà qui la puja** (#58). **(Nils)**
+- **El formulari de visita ja no demana etiquetes** (#56). Les d'una visita antiga es conserven. **(Nils)**
+- **En corregir un plat hi ha quatre respostes, sense «probablement»**: això ho diu una lectura, no una persona. Si el plat era «probablement», no n'hi ha cap de marcada i es queda igual fins que se'n tria una. **(maqueta aprovada per en Nils; el segon és deduït)**
+- **L'enllaç de la carta surt buit**, no amb el web del local: aquell web ja l'ha provat l'app abans de demanar res. **(deduït)**
+- **Una llista ja no es pot marcar com a pública**: només és al dispositiu i no la veia ningú més. **(deduït)**
 ## 2026-12-27 — Lector de cartes: subpàgines, cartes en imatge i motius clars
 
 - **Encàrrec** ([issue 53](https://github.com/nilsduran/Vegan-Tools/issues/53)): repetir la mesura i arreglar el que falli. **(Nils)** També s'ha provat, sense Gemini, amb 169 webs: 97 de Barcelona i 72 del catàleg.

@@ -1,0 +1,12 @@
+/* The form of a place. The dialog itself is .sheet, in pieces.css. */
+
+.place-form { display: grid; align-content: start; gap: 16px; }
+.place-form h3 { margin: 6px 0 -6px; }
+
+.switch { position: relative; display: flex; align-items: center; min-height: 58px; padding: 10px 14px; border-radius: var(--R); background: var(--bg-card); }
+.switch > span { flex: 1; }
+.switch b { display: block; font-weight: 600; }
+.switch small { display: block; color: var(--text-secondary); font-size: var(--fs-sm); }
+.switch input { flex: none; order: 1; appearance: none; width: 52px; height: 30px; margin: 0 0 0 12px; border-radius: 15px; background: radial-gradient(circle at 15px, #fff 11px, transparent 12px), var(--text-secondary); }
+.switch input:checked { background: radial-gradient(circle at 37px, #fff 11px, transparent 12px), var(--green-fill); }
+.switch input:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }

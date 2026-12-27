@@ -27,7 +27,7 @@ import {
   type MenuDraft,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
-import { EditRestaurantModal } from "../components/EditRestaurantModal";
+import { PlaceForm } from "../components/PlaceForm";
 import {
   getCuratedRestaurants,
   getRestaurantById,
@@ -348,11 +348,9 @@ export function RestaurantDetailPage() {
         </p>
       </div>
 
-      {/* Edit Restaurant Modal */}
       {isEditModalOpen && (
-        <EditRestaurantModal
-          isOpen={isEditModalOpen}
-          restaurant={restaurant}
+        <PlaceForm
+          place={restaurant}
           onClose={() => setIsEditModalOpen(false)}
           onSaved={(updated, isClosed) => {
             // Its menu said that every dish was vegan.

@@ -126,7 +126,7 @@ describe("MenuView and DishCorrectionDialog Form UI", () => {
     const editButton = screen.getByRole("button", { name: /correct dish/i });
     await user.click(editButton);
 
-    expect(await screen.findByText(/Dish correction/i)).toBeDefined();
+    expect(await screen.findByRole("dialog", { name: "Correct the dish" })).toBeDefined();
 
     const noteInput = screen.getByRole("textbox");
     await user.clear(noteInput);

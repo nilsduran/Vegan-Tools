@@ -42,7 +42,7 @@ import {
   type UserRestaurantList,
 } from "../utils/userLists";
 import { ListSelectModal } from "./ListSelectModal";
-import { EditRestaurantModal } from "./EditRestaurantModal";
+import { PlaceForm } from "./PlaceForm";
 import { AuthDialog } from "./AuthDialog";
 import { useAuth } from "../auth";
 import { DietTag } from "./DietTag";
@@ -321,9 +321,8 @@ export function RestaurantDetailPane({
         </div>
 
         {isEditModalOpen && (
-          <EditRestaurantModal
-            isOpen
-            restaurant={restaurant}
+          <PlaceForm
+            place={restaurant}
             onClose={() => setIsEditModalOpen(false)}
             onSaved={onUpdateRestaurant}
           />

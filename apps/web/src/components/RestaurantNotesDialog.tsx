@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Check, LoaderCircle, MessageSquareWarning, X } from "lucide-react";
-import { tx, useLanguage } from "../i18n";
+import { X } from "lucide-react";
+import { tx } from "../i18n";
 import { updateRestaurantNotes } from "../api";
 import type { MenuDraft } from "@vegan-tools/domain";
 import { useDialog } from "../utils/dialog";
+import { saveErrorText } from "../utils/saveError";
 
 export function RestaurantNotesDialog({
   menuId,
@@ -20,7 +21,6 @@ export function RestaurantNotesDialog({
   onClose: () => void;
   onSuccess: (updatedMenu: MenuDraft) => void;
 }) {
-  const language = useLanguage();
   const [rawNotes, setRawNotes] = useState(currentNotes || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -39,77 +39,33 @@ export function RestaurantNotesDialog({
       onSuccess(updated);
       onClose();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not update restaurant notes.",
-      );
+      setError(saveErrorText(err));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div ref={dialogRef} tabIndex={-1} className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="restaurant-notes-title">
-      <div className="modal-card">
-        <header className="modal-header">
-          <div>
-            <span className="modal-eyebrow">{tx("Restaurant warning / note")}</span>
-            <h2 id="restaurant-notes-title">{tx("Community notes")}</h2>
-          </div>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={onClose}
-            aria-label={tx("Close")}
-          >
-            <X />
+    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="restaurant-notes-title">
+      <div className="sheet">
+        <div className="sheet-head">
+          <h2 id="restaurant-notes-title">{tx("Community notes")}</h2>
+          <button type="button" className="sheet-close" onClick={onClose} aria-label={tx("Close")}>
+            <X size={24} aria-hidden="true" />
           </button>
-        </header>
-
-        <form onSubmit={handleSubmit} className="modal-form">
-          <div className="form-group">
-            <label htmlFor="restaurant-notes">
-              {tx("Notes that apply to the whole venue")}
-              <small>
-                {language === "ca"
-                  ? "Ex: Fregidora compartida per a tot, o tota la pasta fresca porta ou. La IA polirà el text i el traduirà bilingüe."
-                  : "e.g. Shared fryer for all fried items, or all fresh pasta contains egg. AI will polish and translate."}
-              </small>
+        </div>
+        <form onSubmit={(event) => void handleSubmit(event)} className="sheet-form">
+          <div className="sheet-body">
+            <label className="field">
+              <span>{tx("Notes that apply to the whole venue")}</span>
+              <textarea rows={4} value={rawNotes} onChange={(event) => setRawNotes(event.target.value)} placeholder={tx("They fry everything in the same oil, all the fresh pasta has egg…")} />
             </label>
-            <textarea
-              id="restaurant-notes"
-              rows={4}
-              value={rawNotes}
-              onChange={(e) => setRawNotes(e.target.value)}
-              placeholder={
-                language === "ca"
-                  ? "Escriu la nota aquí..."
-                  : "Type the note here..."
-              }
-            />
           </div>
-
-          {error && <div className="error-banner" role="alert">{error}</div>}
-
-          <footer className="modal-footer">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              {tx("Cancel")}
-            </button>
-            <button
-              type="submit"
-              className="primary-button"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? <LoaderCircle className="spin" /> : <Check />}
-              {isSubmitting
-                ? (language === "ca" ? "Desant i traduint…" : "Saving & translating…")
-                : tx("Save notes")}
-            </button>
-          </footer>
+          <div className="sheet-actions">
+            {error && <p className="sheet-alert" role="alert">{error}</p>}
+            <button type="button" className="secondary-button" onClick={onClose} disabled={isSubmitting}>{tx("Cancel")}</button>
+            <button type="submit" className="primary-button" disabled={isSubmitting}>{isSubmitting ? tx("Saving…") : tx("Save notes")}</button>
+          </div>
         </form>
       </div>
     </div>

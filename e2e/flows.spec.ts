@@ -144,7 +144,7 @@ test("log a visit in the diary and see it on the profile", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Asante" })).toBeVisible();
 });
 
-test("a visit starts empty, with its dishes and tags folded", async ({ page }) => {
+test("a visit starts empty, with its dishes folded", async ({ page }) => {
   await page.goto("/restaurant/asante-bcn");
   await page.getByRole("button", { name: "Been here" }).click();
   await page.getByRole("button", { name: /Log in as\s*tester_local/ }).click();
@@ -156,12 +156,13 @@ test("a visit starts empty, with its dishes and tags folded", async ({ page }) =
   await leaves.getByTestId("leaf-slot-3").click({ position: { x: 8, y: 16 } });
   await expect(leaves).toHaveAttribute("aria-valuenow", "3.5");
 
-  // Dishes and tags are folded until they are wanted.
-  const tag = dialog.getByRole("button", { name: "Italian" });
-  await expect(tag).toBeHidden();
-  await dialog.getByText("What stands out?").click();
-  await tag.click();
-  await expect(tag).toHaveAttribute("aria-pressed", "true");
+  // The dishes are folded until they are wanted.
+  const anotherDish = dialog.getByLabel("Another dish");
+  await expect(anotherDish).toBeHidden();
+  await dialog.getByText("What did you eat?").click();
+  await anotherDish.fill("Hummus");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Hummus" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("correcting a review edits its visit, and does not log another one", async ({ page }) => {
@@ -229,7 +230,7 @@ test("add a menu from the restaurant's pane, and go back to it", async ({ page, 
   // Once signed in, the form opens over the map and can be closed.
   await page.getByRole("button", { name: /Edit restaurant/ }).click();
   await signIn.getByRole("button", { name: /tester_local/ }).click();
-  const editForm = page.getByRole("dialog").filter({ hasText: "Edit restaurant details" });
+  const editForm = page.getByRole("dialog").filter({ hasText: "Correct the details" });
   await editForm.getByRole("button", { name: "Close" }).click();
   await expect(editForm).toBeHidden();
 
@@ -253,7 +254,7 @@ test("add a menu from the restaurant's pane, and go back to it", async ({ page, 
     buffer: Buffer.from("%PDF-1.4"),
   });
   await expect(form.getByText("carta.pdf")).toBeVisible();
-  await form.getByRole("button", { name: /Analy[sz]e/i }).click();
+  await form.getByRole("button", { name: "Read the menu" }).click();
   await expect(page.getByText("Bol de quinoa i cigrons")).toBeVisible({ timeout: 15_000 });
   // The menu shows a moment before it is in the history.
   await expect(page).toHaveURL(/[?&]menu=1/);
