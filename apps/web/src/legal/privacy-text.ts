@@ -82,7 +82,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
         paragraphs: [
           "In Settings you can download your data and delete your account. Deleting it removes your profile, visits, reviews and Top 4. Your corrections to restaurants and menus stay, without your name.",
           "Under the GDPR you can also ask to see, correct, limit or object to the use of your data, and complain to your data protection authority (in Spain, the AEPD). We use your data to give you the service you ask for and, for the location, with your permission.",
-          "Vegan Tools is for adults. If you are under 18, please do not create an account.",
+          "You must be 16 or older to create an account.",
           "Vegan Tools is a non-profit project by Nils Duran, who is responsible for the data. For anything about your data, write to support@vegantools.org.",
         ],
       },
@@ -157,7 +157,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
         paragraphs: [
           "A Configuració pots baixar les teves dades i esborrar el compte. En esborrar-lo desapareixen el perfil, les visites, les ressenyes i el Top 4. Les correccions de restaurants i cartes es queden, sense el teu nom.",
           "Segons el RGPD també pots demanar veure, corregir o limitar l'ús de les teves dades, oposar-t'hi, i reclamar a l'autoritat de protecció de dades (l'AEPD a Espanya, o l'APDCAT en el seu àmbit). Fem servir les dades per donar-te el servei que demanes i, la ubicació, amb el teu permís.",
-          "Vegan Tools és per a majors d'edat. Si tens menys de 18 anys, no creïs cap compte.",
+          "Per crear un compte has de tenir 16 anys o més.",
           "Vegan Tools és un projecte sense ànim de lucre de Nils Duran, que és el responsable de les dades. Per a qualsevol cosa sobre les teves dades, escriu a support@vegantools.org.",
         ],
       },
