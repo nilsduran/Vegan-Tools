@@ -10,6 +10,18 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Lector de cartes: subpàgines, cartes en imatge i motius clars
+
+- **Encàrrec** ([issue 53](https://github.com/nilsduran/Vegan-Tools/issues/53)): repetir la mesura i arreglar el que falli. **(Nils)** També s'ha provat, sense Gemini, amb 169 webs: 97 de Barcelona i 72 del catàleg.
+- **Una carta en imatge es llegeix si el nom del fitxer diu que ho és** («Cafeteria-menu.png»), juntament amb el text de la pàgina. Una pàgina amb preus sempre va abans: a Mallow i Cantina Lab, fotos de plats que es deien «menu» li prenien el lloc. **(comprovat)** Descartat mirar totes les imatges d'una pàgina: gairebé totes són fotos de plats, i també es desarien com a original. **(deduït)**
+- **D'una pàgina interior només se segueix la carta que hi ha just a sota** (`/biocenter` i `/biocenter/menu`) i, si no té preus, el PDF de carta del mateix web. Biocenter passa de 3 plats a 33, i sense begudes és tota la carta. **(comprovat)**
+- **La segona revisió dels plats vegans es fa per lots de 80.** Abans, en una carta amb més de 80 plats vegans, la resta es quedaven sense revisar. **(vist al codi)**
+- **Quan un web no es pot llegir, l'app en diu el motiu** i proposa pujar la carta, també des del QR. Abans hi podia sortir «fetch failed» o l'error de Gemini en anglès. **(deduït)**
+- **No es fa res amb els webs que comproven si ets una persona**: es diu que no ens hi deixen entrar. **(deduït)**
+- **Encara no es llegeixen** les cartes que necessiten JavaScript: caldria un navegador al servidor. Tampoc els webs amb el certificat incomplet, com el de Mercer, que cap dels 169 no té. **(comprovat)**
+
+---
+
 ## 2026-12-27 — La suite sencera, a la CI i no a l'ordinador
 
 - **En local, només els tipus, els tests del que s'ha tocat i mirar la pantalla; la resta la passa la CI.** **(Nils)** Són les mateixes comprovacions, la CI hi triga uns 2 minuts i l'ordinador va just de memòria: només les proves de navegador hi trigaven 5 minuts. `main` ja no accepta res que no hagi passat la CI. **(comprovat)**

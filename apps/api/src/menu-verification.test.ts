@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MenuDraft, MenuItem } from "@vegan-tools/domain";
-import { verifyVeganDishes } from "./menu-verification.js";
+import { reviewInBatches, verifyVeganDishes } from "./menu-verification.js";
 
 function dish(id: string, name: string, verdict: MenuItem["verdict"], description = ""): MenuItem {
   return { id, originalName: name, name, description, price: "", verdict, reason: "", modifications: [] };
@@ -67,5 +67,23 @@ describe("verifyVeganDishes", () => {
     const result = await verifyVeganDishes(menuWith([dish("a", "Formatge de la casa", "vegan")]), { isVegan: true, review });
     expect(verdicts(result)).toEqual({ a: "vegan" });
     expect(review).not.toHaveBeenCalled();
+  });
+});
+
+describe("reviewInBatches", () => {
+  const dishes = Array.from({ length: 200 }, (_, index) => ({ id: `d${index}`, name: `Plat ${index}`, description: "" }));
+
+  it("reviews every dish of a very long menu", async () => {
+    const review = vi.fn(async (batch: typeof dishes) => batch.map(({ id }) => ({ id, risk: "likely" as const })));
+    expect((await reviewInBatches(dishes, review)).map(({ id }) => id)).toEqual(dishes.map(({ id }) => id));
+    expect(Math.max(...review.mock.calls.map(([batch]) => batch.length))).toBeLessThanOrEqual(80);
+  });
+
+  it("keeps what the other questions said when one fails", async () => {
+    const review = async (batch: typeof dishes) => {
+      if (batch[0]!.id === "d0") throw new Error("503");
+      return batch.map(({ id }) => ({ id, risk: "likely" as const }));
+    };
+    expect(await reviewInBatches(dishes, review)).toHaveLength(120);
   });
 });

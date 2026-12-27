@@ -817,6 +817,25 @@ describe("API", () => {
     await app.close();
   });
 
+  it("does not show the raw error of the service that reads menus", async () => {
+    const analyzer: MenuAnalyzer = {
+      async analyze() {
+        throw new Error('{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}');
+      },
+    };
+    const discoverer: MenuDiscoverer = {
+      async discover(websiteUrl) {
+        return { sourceUrl: websiteUrl, upload: { filename: "menu.txt", mimetype: "text/plain", buffer: Buffer.from("menu") } };
+      },
+    };
+    const app = await buildApp(new MemoryRepository(), analyzer, undefined, discoverer);
+    const draft = (await app.inject({ method: "POST", url: "/v1/menus/discover", payload: { websiteUrl: "https://example.com/carta" } })).json();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const failed = await app.inject({ method: "GET", url: `/v1/menus/analyses/${draft.id}?token=${encodeURIComponent(draft.editToken)}` });
+    expect(failed.json()).toMatchObject({ status: "failed", error: "The menu service is busy right now. Please try again in a moment." });
+    await app.close();
+  });
+
   it("says when a scanned link is not a menu, and accepts delivery pages but not social profiles", async () => {
     const analyzer: MenuAnalyzer = {
       async analyze() {

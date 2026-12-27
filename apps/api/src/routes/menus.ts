@@ -9,6 +9,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import {
   dishFeedbackRequestSchema,
   menuPatchSchema,
+  NOT_A_MENU_ERROR,
   restaurantCandidateSchema,
   restaurantNotesRequestSchema,
   type MenuSection,
@@ -17,7 +18,7 @@ import {
 import type { Repository } from "../store.js";
 import type { MenuAnalyzer } from "../menu-analyzer.js";
 import { MenuReadings } from "../menu-readings.js";
-import type { MenuDiscoverer } from "../menu-discovery.js";
+import { MenuDiscoveryError, type MenuDiscoverer } from "../menu-discovery.js";
 import {
   type RestaurantWebsiteFinder,
   isPlausibleOfficialWebsite,
@@ -50,9 +51,14 @@ async function withTimeout<T>(
   }
 }
 
+const SEARCH_TOO_LONG = "Finding a menu on the restaurant website took too long.";
+
+const NO_DISHES = "The website menu was found, but no dishes could be extracted. Upload the PDF or menu photos instead.";
+
 function friendlyMenuError(error: unknown): string {
   const message = error instanceof Error ? error.message : "";
-  if (error instanceof DailyLimitError) return message;
+  if (error instanceof DailyLimitError || error instanceof MenuDiscoveryError || message === NOT_A_MENU_ERROR) return message;
+  if (message === SEARCH_TOO_LONG) return message;
   if (/quota|exhausted|429|resource/i.test(message)) {
     return "The menu service is busy right now. Please try again in a moment.";
   }
@@ -63,9 +69,9 @@ function friendlyMenuError(error: unknown): string {
     return "The menu service is busy right now. Please try again in a moment.";
   }
   if (/took too long|timeout/i.test(message)) {
-    return "Menu analysis took too long. Please try again with a clear image.";
+    return "Reading the menu took too long. Try again, or upload clear photos or a PDF of the menu.";
   }
-  return "Menu analysis failed. Please try again or use a clearer image.";
+  return "The menu could not be read. Try again, or upload clear photos or a PDF of the menu.";
 }
 
 export interface MenuRoutesOptions {
@@ -290,7 +296,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         return await withTimeout(
           menuDiscoverer.discover(normalizedWebsite),
           25_000,
-          "Finding a menu on the restaurant website took too long.",
+          SEARCH_TOO_LONG,
         );
       } catch (initialError) {
         if (!restaurant) throw initialError;
@@ -311,7 +317,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         return withTimeout(
           menuDiscoverer.discover(fallbackWebsite),
           25_000,
-          "Finding a menu on the restaurant website took too long.",
+          SEARCH_TOO_LONG,
         );
       }
     };
@@ -323,22 +329,24 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     const work = withTimeout(
       discoverWithFallback(),
       55_000,
-      "Finding a menu on the restaurant website took too long.",
+      SEARCH_TOO_LONG,
     )
       .then(async (discovered) => {
         discoveredOpeningHours = discovered.openingHours;
         const latestEdits = await currentEdits(request);
         assumed = assumedDiet(latestEdits, place, isBareLink ? crawledWebsite : undefined);
         asShown = dishesAsShown(latestEdits, place, assumed);
+        // The pictures first: the page of each dish is counted from them.
+        const files = [...(discovered.images ?? []), discovered.upload];
         // The original is stored while the menu is read, not before.
-        const saving = menuSourceStore.save(draft.id, [discovered.upload]).catch((sourceError: unknown) => {
+        const saving = menuSourceStore.save(draft.id, files).catch((sourceError: unknown) => {
           request.log.warn({ sourceError }, "Discovered menu source could not be saved");
           return [];
         });
         readings.update(draft.id, { stage: "reading", sourceUrl: discovered.sourceUrl });
         void saving.then((sourceFiles) => readings.update(draft.id, { sourceFiles }));
         return withTimeout(
-          menuAnalyzer.analyze(draft, [discovered.upload], {
+          menuAnalyzer.analyze(draft, files, {
             ...assumed,
             restaurantName,
             onProgress: (progress) => readings.update(draft.id, asShown(progress)),
@@ -351,9 +359,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
             0,
           );
           if (dishCount === 0) {
-            throw new Error(
-              "The website menu was found, but no dishes could be extracted. Upload the PDF or menu photos instead.",
-            );
+            throw new MenuDiscoveryError(NO_DISHES);
           }
           return {
             ...result,
@@ -385,7 +391,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         }
       })
       .catch(async (error: unknown) => {
-        request.log.warn({ error }, "Website menu discovery failed");
+        request.log.warn({ err: error }, "Website menu discovery failed");
         await repo.setMenu({
           ...draft,
           restaurantName,
@@ -394,9 +400,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
           // The dishes already on screen stay there; an unfinished menu is not shared.
           sections: readings.get(draft.id)?.sections ?? [],
           status: "failed",
-          error: error instanceof Error
-            ? error.message
-            : "No readable menu was found. Upload the menu instead.",
+          error: error instanceof Error && error.message === "No dishes could be read in this menu." ? NO_DISHES : friendlyMenuError(error),
         });
       });
     readings.track(draft.id, work);
@@ -484,7 +488,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         }
       })
       .catch(async (error: unknown) => {
-        request.log.warn({ error }, "Menu analysis failed");
+        request.log.warn({ err: error }, "Menu analysis failed");
         await repo.setMenu({
           ...draft,
           restaurantName: progress.restaurantName,

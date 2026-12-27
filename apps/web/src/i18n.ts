@@ -333,6 +333,20 @@ export const caPhrases = {
     "S'ha trobat la web de la carta, però no s'han pogut extreure plats. Pots pujar el PDF o fotos de la carta a continuació.",
   "The restaurant website did not return an HTML page or PDF menu.":
     "La web del restaurant no ha retornat cap pàgina HTML ni PDF de la carta.",
+  "The restaurant's website could not be opened. Upload photos or a PDF of the menu.":
+    "No s'ha pogut obrir el web del restaurant. Puja fotos o un PDF de la carta.",
+  "The restaurant's website does not let us read it. Upload photos or a PDF of the menu.":
+    "El web del restaurant no ens deixa llegir-lo. Puja fotos o un PDF de la carta.",
+  "This page no longer exists. Look for the menu on the restaurant's website, or upload photos or a PDF.":
+    "Aquesta pàgina ja no existeix. Busca la carta al web del restaurant, o puja'n fotos o un PDF.",
+  "The menu on the website is too large. Upload photos or a PDF of the menu.":
+    "La carta del web pesa massa. Puja'n fotos o un PDF més petit.",
+  "Reading the menu took too long. Try again, or upload clear photos or a PDF of the menu.":
+    "Llegir la carta ha trigat massa. Torna-ho a provar, o puja'n fotos clares o un PDF.",
+  "The menu could not be read. Try again, or upload clear photos or a PDF of the menu.":
+    "No s'ha pogut llegir la carta. Torna-ho a provar, o puja'n fotos clares o un PDF.",
+  "The menu service is busy right now. Please try again in a moment.":
+    "Ara mateix hi ha massa demanda per llegir cartes. Torna-ho a provar d'aquí a una estona.",
   "No readable menu page or PDF was found on the restaurant website. Upload the menu instead.":
     "No s'ha trobat cap carta o PDF llegible a la web del restaurant. Pots pujar la carta directament.",
   "We couldn’t verify an official website automatically. Add menu photos or a PDF below.":
