@@ -12,16 +12,8 @@ const BASE_URL = "https://vegantools.org";
 const featuredDir = fileURLToPath(new URL("../packages/domain/src/data/featured/", import.meta.url));
 const outputPath = fileURLToPath(new URL("../apps/web/public/sitemap.xml", import.meta.url));
 
-const staticRoutes = [
-  { path: "/", priority: "1.0", changefreq: "daily" },
-  { path: "/map", priority: "0.9", changefreq: "daily" },
-  { path: "/scanner", priority: "0.8", changefreq: "weekly" },
-  { path: "/resources", priority: "0.8", changefreq: "weekly" },
-  { path: "/about", priority: "0.6", changefreq: "monthly" },
-  { path: "/privacy/", priority: "0.5", changefreq: "monthly" },
-  { path: "/terms", priority: "0.5", changefreq: "monthly" },
-  { path: "/profile", priority: "0.5", changefreq: "monthly" },
-];
+// No <priority> or <changefreq>: Google ignores them. Nor /profile, which is each person's own.
+const staticRoutes = ["/", "/map", "/scanner", "/resources", "/about", "/privacy/", "/terms"];
 
 async function generateSitemap() {
   const jsonFiles = (await readdir(featuredDir)).filter((f) => f.endsWith(".json"));
@@ -38,18 +30,8 @@ async function generateSitemap() {
     }
   }
 
-  const entries = [
-    ...staticRoutes.map((route) => `  <url>
-    <loc>${BASE_URL}${route.path}</loc>
-    <changefreq>${route.changefreq}</changefreq>
-    <priority>${route.priority}</priority>
-  </url>`),
-    ...Array.from(restaurantIds).sort().map((id) => `  <url>
-    <loc>${BASE_URL}/restaurant/${id}</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>`),
-  ];
+  const entries = [...staticRoutes, ...Array.from(restaurantIds).sort().map((id) => `/restaurant/${id}`)]
+    .map((path) => `  <url><loc>${BASE_URL}${path}</loc></url>`);
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
