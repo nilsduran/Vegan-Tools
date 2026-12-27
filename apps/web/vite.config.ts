@@ -39,7 +39,7 @@ function contentSecurityPolicy(mode: string): Plugin {
 /**
  * Writes the privacy policy into its own HTML files. The rest of the site is one empty page that JavaScript fills in, and
  * whoever checks the policy without running it, as Google does to verify the sign-in, found no text. The app replaces it
- * when it starts. Both names are written because hosts look for one or the other before falling back to index.html.
+ * when it starts. Render finds these files only with the final slash (/privacy/), so the links have it.
  */
 function privacyHtml(): Plugin {
   return {
@@ -57,7 +57,7 @@ function privacyHtml(): Plugin {
           .replace('<html lang="en">', `<html lang="${language}">`)
           .replace("<title>Vegan Tools</title>", `<title>${PRIVACY[language].title} · Vegan Tools</title>`)
           .replace(root, () => `<div id="root">${legalHtml(PRIVACY[language])}</div>`);
-        for (const fileName of [`${path}.html`, `${path}/index.html`]) this.emitFile({ type: "asset", fileName, source });
+        this.emitFile({ type: "asset", fileName: `${path}/index.html`, source });
       }
     },
   };
@@ -92,7 +92,7 @@ export default defineConfig(({ mode }) => ({
         // Default patterns plus the barcode engine, so scanning works offline.
         globPatterns: ["**/*.{js,css,html,wasm,woff2}"],
         // For whoever does not run JavaScript; the app has the text already.
-        globIgnores: ["privacy.html", "privacitat.html", "privacy/**", "privacitat/**"],
+        globIgnores: ["privacy/**", "privacitat/**"],
         runtimeCaching: [
           // OpenFreeMap style + TileJSON are unversioned: serve cached, refresh in background.
           {

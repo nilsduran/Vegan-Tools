@@ -25,6 +25,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Revisió legal: la dieta es queda al dispositiu, ressenyes denunciables i majors d'edat
+
+- **Encàrrec.** Tancar el que faltava del RGPD i normes semblants. **(Nils)** El detall és **(deduït)**, sense consulta a cap advocat. L'inventari i el que cal fer a cada proveïdor són a [`data-protection.md`](./data-protection.md).
+- **Ser vegà o vegetarià ja no s'envia ni surt a les ressenyes.** Pot revelar una convicció, que el RGPD protegeix més, i l'app deia «vegà» de qui no ho havia triat. Si no surt del dispositiu, no cal demanar consentiment.
+- **Cada ressenya té «Denuncia»**, que obre un correu a `support@vegantools.org`: la llei de serveis digitals demana una via per avisar. Sense tauler de moderació.
+- **Majors de 18 anys**, perquè les condicions de Gemini no permeten apps dirigides a menors. **(pendent que en Nils ho validi)**
+- **No s'hi afegeix cap avís d'IA nou**: els resultats ja diuen que la lectura és automàtica i que cal confirmar-ho.
+- **Render només serveix `privacy/index.html` amb la barra final** (`/privacy/`), i els enllaços la porten.
+
+---
+
 ## 2026-12-27 — Política de privacitat completa, i llegible sense JavaScript
 
 - **Per què.** Google va rebutjar la verificació de l'inici de sessió: la pàgina «no té prou contingut». El text només sortia en executar JavaScript, i no deia què rebem de Google, que Gemini llegeix les fotos ni quant duren les còpies. **(Nils n'ha passat l'avís)**

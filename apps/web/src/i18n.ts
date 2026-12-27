@@ -1006,6 +1006,8 @@ export const caPhrases = {
   "Dark": "Fosc",
   "System": "Sistema",
   "Lifestyle": "Estil de vida",
+  "Report": "Denuncia",
+  "Report a review": "Denúncia d'una ressenya",
   "Dietary & Lifestyle Identity": "Identitat dietètica i d'estil de vida",
   "Choose how you identify to personalize your experience.": "Tria com et defineixes per personalitzar la teva experiència.",
   "Non Veg": "No vegà",

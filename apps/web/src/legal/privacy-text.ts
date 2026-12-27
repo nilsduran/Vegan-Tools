@@ -59,12 +59,14 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
           "Geoapify, Photon, Nominatim and Overpass: search for places. OSRM: how long it takes to get there.",
           "CARTO, Geoapify, OpenFreeMap and OpenStreetMap: the map. As with any website, whoever serves the map or an image receives your IP address.",
           "YouTube: only if you press play on a video.",
+          "Some of these companies are in the United States or other countries outside the European Union. When they process personal data for us, they do it under the safeguards that the GDPR requires, such as the European Commission's standard contractual clauses.",
         ],
       },
       {
         heading: "6. Cookies and data on your device",
         paragraphs: [
           "We do not use advertising or analytics cookies. Your browser keeps what the app needs to work: your session, language, theme, chosen city, lists, visits and recent scans. You can delete it in the browser. We only count totals, such as how many menus are read each day, without knowing who reads them.",
+          "Whether you are vegan, vegetarian or neither stays on your device: we do not receive it or show it to anyone.",
         ],
       },
       {
@@ -80,6 +82,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
         paragraphs: [
           "In Settings you can download your data and delete your account. Deleting it removes your profile, visits, reviews and Top 4. Your corrections to restaurants and menus stay, without your name.",
           "Under the GDPR you can also ask to see, correct, limit or object to the use of your data, and complain to your data protection authority (in Spain, the AEPD). We use your data to give you the service you ask for and, for the location, with your permission.",
+          "Vegan Tools is for adults. If you are under 18, please do not create an account.",
           "Vegan Tools is a non-profit project by Nils Duran, who is responsible for the data. For anything about your data, write to support@vegantools.org.",
         ],
       },
@@ -131,12 +134,14 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
           "Geoapify, Photon, Nominatim i Overpass: la cerca de llocs. OSRM: quant es triga a arribar-hi.",
           "CARTO, Geoapify, OpenFreeMap i OpenStreetMap: el mapa. Com a qualsevol web, qui serveix el mapa o una imatge rep la teva adreça IP.",
           "YouTube: només si reprodueixes un vídeo.",
+          "Algunes d'aquestes empreses són als Estats Units o en altres països de fora de la Unió Europea. Quan tracten dades personals per a nosaltres, ho fan amb les garanties que demana el RGPD, com ara les clàusules contractuals tipus de la Comissió Europea.",
         ],
       },
       {
         heading: "6. Galetes i dades al teu dispositiu",
         paragraphs: [
           "No fem servir galetes de publicitat ni d'analítica. El navegador desa el que l'app necessita per funcionar: la sessió, l'idioma, el tema, la ciutat triada, les llistes, les visites i els escanejos recents. Ho pots esborrar des del navegador. Només comptem totals, com ara quantes cartes es llegeixen cada dia, sense saber qui les llegeix.",
+          "Si ets vegà, vegetarià o cap de les dues coses es queda al teu dispositiu: no ho rebem ni ho ensenyem a ningú.",
         ],
       },
       {
@@ -152,6 +157,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
         paragraphs: [
           "A Configuració pots baixar les teves dades i esborrar el compte. En esborrar-lo desapareixen el perfil, les visites, les ressenyes i el Top 4. Les correccions de restaurants i cartes es queden, sense el teu nom.",
           "Segons el RGPD també pots demanar veure, corregir o limitar l'ús de les teves dades, oposar-t'hi, i reclamar a l'autoritat de protecció de dades (l'AEPD a Espanya, o l'APDCAT en el seu àmbit). Fem servir les dades per donar-te el servei que demanes i, la ubicació, amb el teu permís.",
+          "Vegan Tools és per a majors d'edat. Si tens menys de 18 anys, no creïs cap compte.",
           "Vegan Tools és un projecte sense ànim de lucre de Nils Duran, que és el responsable de les dades. Per a qualsevol cosa sobre les teves dades, escriu a support@vegantools.org.",
         ],
       },
