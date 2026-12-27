@@ -10,6 +10,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — En un local vegà fora del catàleg, un plat que sembla de carn és «Desconegut»
+
+- **Decisió** ([issue 54](https://github.com/nilsduran/Vegan-Tools/issues/54)): si OpenStreetMap diu que un local és 100 % vegà però no és al catàleg, un plat que sembla de carn no surt «No vegà»: l'app diu que no n'està segura. **(Nils)** Es van descartar deixar-ho com estava, perquè uns «calamars» vegans hi sortien «No vegà», i refiar-se de l'etiqueta, que a vegades és errònia i faria vegana tota la carta.
+- **És de transició**: la base de dades pròpia tindrà cada vegada més restaurants, i en un local comprovat tots els plats ja surten vegans. Per això és una regla petita, sense tocar les instruccions de Gemini. **(Nils: la base creixerà; la conseqüència és deduïda)** Val per a locals comprovats, no per a una còpia d'OpenStreetMap, que en tornaria a portar els errors. **(deduït)**
+- **També els plats que semblen de formatge, llet o ou**, pel mateix motiu. **(deduït)**
+- **Cap plat passa a vegà per l'etiqueta**: les regles i la segona revisió s'apliquen com en qualsevol local. Les correccions de plats continuen tenint l'última paraula. **(deduït)**
+- **Compta el que sap el servidor, mai el que envia el navegador.** També hi compta algú amb compte que digui que el local és vegà, i si diu que no ho és, la regla s'atura. **(deduït)**
+- **Es desa la carta tal com s'ha llegit**, i el dubte s'hi posa en ensenyar-la: així, si el local canvia o entra al catàleg, no queda cap plat mal desat. **(deduït)**
+
+---
+
 ## 2026-12-27 — Menys issues obertes, i què ve després de la base
 
 - **Quan la base estigui feta, primer que el que hi ha funcioni bé**: cobertura; encert, robustesa i confiança; i velocitat general. **(Nils)** Les funcions noves esperen. **(deduït)**

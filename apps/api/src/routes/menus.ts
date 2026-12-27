@@ -11,6 +11,7 @@ import {
   menuPatchSchema,
   restaurantCandidateSchema,
   restaurantNotesRequestSchema,
+  type MenuSection,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
 import type { Repository } from "../store.js";
@@ -29,7 +30,8 @@ import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "..
 import { usageCounters } from "../usage-counters.js";
 import { trustedRestaurantDiet } from "../curated-restaurants.js";
 import { type CommunityEdits, createCommunityEdits, DAILY_EDIT_LIMIT, dishKey, sectionOf, type EditSnapshot } from "../community-edits.js";
-import { asShared, findSharedMenu } from "../shared-menu.js";
+import { asShared, findSharedMenu, isListedAsVegan } from "../shared-menu.js";
+import { doubtAnimalDishes } from "../menu-verification.js";
 import { curatedWebsiteDiet, KnownRestaurants } from "../known-restaurants.js";
 
 async function withTimeout<T>(
@@ -114,6 +116,22 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     return trustedRestaurantDiet(knownRestaurants.get(restaurant?.id) ?? restaurant, asShown);
   }
 
+  /**
+   * How the visitor sees the dishes of a menu that is being read. The shared cache keeps the menu as it was
+   * read, because what is said about the place can change (shared-menu.ts).
+   */
+  function dishesAsShown(edits: EditSnapshot, restaurant: RestaurantCandidate | undefined, assumed: ReturnType<typeof assumedDiet>) {
+    const known = knownRestaurants.get(restaurant?.id);
+    const doubt = !assumed.isVegan && known && isListedAsVegan(known, known.isVegan, edits);
+    return <T extends { sections: MenuSection[] }>(menu: T): T => (doubt ? { ...menu, sections: doubtAnimalDishes(menu.sections) } : menu);
+  }
+
+  /** What is saved for everyone: with what the server knows about the place, and not only what the browser sent. */
+  const toSave = (restaurant: RestaurantCandidate) => ({
+    ...restaurant,
+    listedAsVegan: knownRestaurants.get(restaurant.id)?.isVegan || undefined,
+  });
+
   /** Reading a menu takes minutes: someone may have said meanwhile that the place is not vegan. */
   async function stillHolds(request: FastifyRequest, assumed: ReturnType<typeof assumedDiet>, restaurant: RestaurantCandidate) {
     const now = assumedDiet(await currentEdits(request), restaurant);
@@ -181,7 +199,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     if (restaurant) {
       try {
         const entry = await restaurantMenuCache.get(restaurant);
-        const cached = entry && asShared(entry, edits);
+        const cached = entry && asShared(entry, edits, known);
         const cacheHit = Boolean(cached?.menu && cached.menu.status === "ready" && cached.menu.sections.length > 0);
         usageCounters.increment(cacheHit ? "menus.cache.hit" : "menus.cache.miss");
         if (cached && cacheHit) {
@@ -301,6 +319,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     readings.start(draft.id, found);
     let discoveredOpeningHours: string | undefined;
     let assumed: ReturnType<typeof assumedDiet> = {};
+    let asShown = dishesAsShown(edits, undefined, assumed);
     const work = withTimeout(
       discoverWithFallback(),
       55_000,
@@ -308,7 +327,9 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     )
       .then(async (discovered) => {
         discoveredOpeningHours = discovered.openingHours;
-        assumed = assumedDiet(await currentEdits(request), place, isBareLink ? crawledWebsite : undefined);
+        const latestEdits = await currentEdits(request);
+        assumed = assumedDiet(latestEdits, place, isBareLink ? crawledWebsite : undefined);
+        asShown = dishesAsShown(latestEdits, place, assumed);
         // The original is stored while the menu is read, not before.
         const saving = menuSourceStore.save(draft.id, [discovered.upload]).catch((sourceError: unknown) => {
           request.log.warn({ sourceError }, "Discovered menu source could not be saved");
@@ -320,7 +341,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
           menuAnalyzer.analyze(draft, [discovered.upload], {
             ...assumed,
             restaurantName,
-            onProgress: (progress) => readings.update(draft.id, progress),
+            onProgress: (progress) => readings.update(draft.id, asShown(progress)),
           }),
           180_000,
           "Menu analysis took too long. Please try again.",
@@ -344,7 +365,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         });
       })
       .then(async (result) => {
-        await repo.setMenu(result);
+        await repo.setMenu(asShown(result));
         // Anyone may read a menu; it is shared when an account vouches for it, or
         // when it comes from the website the server knows for this restaurant.
         const shared = signedIn
@@ -357,7 +378,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
             shared.openingHours = discoveredOpeningHours;
           }
           try {
-            await restaurantMenuCache.save(shared, result);
+            await restaurantMenuCache.save(toSave(shared), result);
           } catch (cacheError) {
             request.log.warn({ cacheError }, "Shared menu cache write failed");
           }
@@ -422,7 +443,9 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       return reply.code(400).send({ code: "UNSUPPORTED_FILE", message: "Upload photos, a PDF or a text file." });
     }
 
-    const assumed = assumedDiet(await currentEdits(request), restaurant);
+    const edits = await currentEdits(request);
+    const assumed = assumedDiet(edits, restaurant);
+    const asShown = dishesAsShown(edits, restaurant, assumed);
     const draft = await repo.createMenu();
     // The originals are stored while the menu is read, not before.
     const saving = menuSourceStore.save(draft.id, uploads).catch((sourceError: unknown) => {
@@ -436,7 +459,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       menuAnalyzer.analyze(draft, uploads, {
         ...assumed,
         restaurantName: restaurantName || restaurant?.name,
-        onProgress: (news) => readings.update(draft.id, news),
+        onProgress: (news) => readings.update(draft.id, asShown(news)),
       }),
       180_000,
       "Menu analysis took too long. Please try again.",
@@ -449,12 +472,12 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
           sourceUrl,
           sourceLabel: sourceUrl ? "Restaurant website and saved menu" : result.sourceLabel,
         };
-        await repo.setMenu(completed);
+        await repo.setMenu(asShown(completed));
         // Uploaded files can be anything: only an account makes them everyone's menu.
         if (restaurant && signedIn && (await stillHolds(request, assumed, restaurant))) {
           request.log.info({ restaurantId: restaurant.id, userId: signedIn.id }, "Menu upload shared");
           try {
-            await restaurantMenuCache.save(restaurant, completed);
+            await restaurantMenuCache.save(toSave(restaurant), completed);
           } catch (cacheError) {
             request.log.warn({ cacheError }, "Shared menu cache write failed");
           }
