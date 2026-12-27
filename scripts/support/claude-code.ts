@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { toOpenRouter, withoutNulls, type GeminiRequest } from "./openrouter.js";
 
 interface ClaudeResult {
-  type: string; is_error?: boolean; result?: string; structured_output?: unknown; total_cost_usd?: number;
+  type: string; subtype?: string; is_error?: boolean; result?: string; structured_output?: unknown; total_cost_usd?: number;
   usage?: { input_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; output_tokens?: number };
 }
 type Run = (args: string[], input: string) => Promise<string>;
@@ -53,7 +53,7 @@ export async function answerWithClaude(model: string, request: GeminiRequest, ef
   ], `${JSON.stringify({ type: "user", message: { role: "user", content } })}\n`);
   const answer = output.split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line) as ClaudeResult).find((line) => line.type === "result");
   if (!answer || answer.is_error || (schema && !answer.structured_output)) {
-    return { response: new Response(answer?.result ?? "no answer", { status: 400 }), costUsd: answer?.total_cost_usd ?? 0 };
+    return { response: new Response(`${answer?.subtype ?? "no answer"}: ${answer?.result ?? output.slice(-300)}`, { status: 400 }), costUsd: answer?.total_cost_usd ?? 0 };
   }
   const data = withoutNulls(answer.structured_output) as { list?: unknown };
   const text = schema ? JSON.stringify(isList ? data.list : data) : answer.result ?? "";

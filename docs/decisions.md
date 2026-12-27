@@ -10,6 +10,24 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Models de Claude per llegir cartes en lots
+
+- **Encàrrec.** Fer els lots amb el pla de Claude, i comparar Haiku 5.5, Sonnet 5.6 i Opus 5.6 en mode medium. **(Nils)**
+- **Mesurat**, una passada per model amb les instruccions de l'app: 38 plats de resposta coneguda, les fotos de Casa Carmen i quatre cartes web llargues (Alive, Barnabier, Biocenter, Barbas). **(comprovat)**
+
+| | Encerts de 38 | Falsos «vegà» | Plats de les 4 cartes | Preu equivalent per API, tot |
+|---|---|---|---|---|
+| Gemini 3.5 Flash-Lite (ara) | 35 | 0 | 240 | 0,13 $, sense les fotos |
+| Haiku 5.5 | 35 | 0 | 238 | 0,12 $ |
+| Sonnet 5.6 | 36 | 0 | 239 | 1,17 $ |
+| Opus 5.6 | 36 | 0 | 239 | 2,22 $ |
+
+- **Cap model perd plats.** La diferència és a Alive: el menú del dia surt com un plat o com uns quants.
+- **Sonnet, el més adequat per als lots**: jutja gairebé igual que Opus, amb un català més bo que Haiku i Gemini. Haiku diu «desconegut» més sovint i tradueix pitjor. **(deduït, pendent d'en Nils)**
+- **Gemini afirma més**: diu «vegà» d'un seità arrebossat sense saber de què és l'arrebossat; els tres de Claude ho deixen en dubte.
+- **Només des de l'ordinador d'en Nils.** Les condicions no permeten servir altres persones amb un pla. La web pública i la cerca continuen amb Gemini.
+- `npm run eval:models -- claude-sonnet-5-6 --menus --web` ho repeteix. Els textos de les cartes són a `eval/results/web-menus`, fora de git.
+
 ## 2026-12-27 — Què hi ha al mapa del lloc
 
 - **Tots els locals curats, sí; els productes de l'escàner, no.** Cada local té contingut propi. Una pàgina de producte repeteix el que ja diu Open Food Facts, i la primera visita pot gastar una cerca web. Continuen sent accessibles amb l'enllaç. **(deduït)**

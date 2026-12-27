@@ -226,9 +226,11 @@ const started = now();
 const known = [() => knownMenu("plain menu", DISHES), () => knownMenu("traps menu", TRAPS), realMenu, ...(menusOnly ? [] : [descriptions])];
 const jobs = [...(args.includes("--only-web") ? [] : known), ...webMenus.map((name) => () => webMenu(name))];
 const attempt = (job: () => Promise<void>) => job().catch((error) => void lines.push(`  failed: ${String(error).slice(0, 200)}`));
-// OpenRouter refuses simultaneous requests when the balance is low.
-if (model.includes("/")) for (const job of jobs) await attempt(job);
-else await Promise.all(jobs.map(attempt));
+// OpenRouter refuses simultaneous requests when the balance is low, and each question to Claude Code is a program of its own.
+const atOnce = model.includes("/") ? 1 : isClaude ? 3 : jobs.length;
+await Promise.all(Array.from({ length: atOnce }, async () => {
+  for (let job = jobs.shift(); job; job = jobs.shift()) await attempt(job);
+}));
 console.log(`== ${model}${effort ? ` (${effort})` : ""}`);
 console.log(lines.join("\n"));
 console.log(
