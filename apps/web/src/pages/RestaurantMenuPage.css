@@ -1,6 +1,6 @@
 /* The menu of a place, or how to give it when we do not have it. */
 
-.menu-page { max-width: 860px; margin: 0 auto; padding-top: 12px; }
+.menu-page { max-width: 760px; margin: 0 auto; padding-top: 12px; }
 .menu-page:has(.menu-missing) { max-width: 600px; }
 .menu-page-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .menu-page h1 { margin: 6px 0 14px; font-size: var(--fs-2xl); line-height: 1.05; overflow-wrap: anywhere; }
