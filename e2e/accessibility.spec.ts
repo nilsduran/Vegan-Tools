@@ -31,9 +31,6 @@ const KNOWN: Record<string, Known[]> = {
   ],
   resources: [
   ],
-  "sign-in dialog": [
-    { rule: "target-size", selector: ".auth-field button", why: "«Forgot password?» is 19 px high and touches the field" },
-  ],
 };
 
 async function expectAccessible(page: Page, name: string) {

@@ -109,7 +109,7 @@ npm run dev
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Starts frontend and backend concurrently in development mode |
-| `npm run check` | Comprehensive pre-commit check: Typecheck + Tests + Build + Secret scan |
+| `npm run check` | Everything CI checks on each pull request, run locally |
 | `npm test` | Runs the Vitest test suite across all packages |
 | `npm run typecheck` | Validates TypeScript compilation across all workspaces |
 | `npm run build` | Compiles domain package and builds production bundles |
@@ -127,7 +127,7 @@ Public browser variables must use the `VITE_` prefix and must never contain a Su
 
 Before deploying:
 
-1. Run `npm run check`.
+1. Check that CI has passed.
 2. Back up the data (`npm run backup`, see [`docs/backup.md`](./docs/backup.md)), then apply Supabase migrations in filename order and verify RLS policies before exposing write routes. A new table needs an explicit `grant` to `service_role`.
 3. Confirm `GET /health` and `GET /docs` respond successfully in the deployed API.
 4. Smoke-test one public restaurant lookup and one authenticated write flow.

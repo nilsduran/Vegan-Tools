@@ -5,7 +5,7 @@
  * and authentication context.
  */
 
-import { Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { CookingPot, Home, Leaf, MapPin, ScanBarcode, Settings, User } from "lucide-react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -17,7 +17,7 @@ import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { PageErrorBoundary } from "./components/PageErrorBoundary";
 import { PageMessage } from "./components/PageMessage";
 import { RECIPES_ENABLED } from "./features";
-import { Announcer } from "./utils/announce";
+import { Announcer, useAnnouncement } from "./utils/announce";
 import { lazyPage } from "./utils/lazyPage";
 
 /** An address that matches no page used to show an empty screen. */
@@ -102,6 +102,25 @@ function OnboardingGate() {
   );
 }
 
+const NewPasswordDialog = lazy(() => import("./components/NewPasswordDialog"));
+
+function RecoveryGate() {
+  const { user, isRecovering, endRecovery } = useAuth();
+  const [message, setMessage] = useState<string>();
+  useAnnouncement(message);
+  if (!user || !isRecovering || !endRecovery) return null;
+  return (
+    <Suspense>
+      <NewPasswordDialog
+        onClose={(isSaved) => {
+          if (isSaved) setMessage(tx("Password saved."));
+          endRecovery();
+        }}
+      />
+    </Suspense>
+  );
+}
+
 /** Pages that belong to a section of the navigation without sharing its path. */
 function navSectionFor(pathname: string): string | undefined {
   if (pathname.startsWith("/product/")) return "/scanner";
@@ -127,6 +146,7 @@ export function App() {
     <AuthProvider>
       <ScrollToTop />
       <OnboardingGate />
+      <RecoveryGate />
       <Announcer />
       <div className={`app-shell${native ? " native-app" : ""}`}>
         <header className="site-header">

@@ -256,7 +256,7 @@ function GuestProfile() {
       </ul>
 
       {/* Language and theme work without an account. */}
-      <ul className="card-list profile-rows">
+      <ul className="card-list card-rows">
         <li>
           <Link to="/settings">
             <Settings size={21} aria-hidden="true" />

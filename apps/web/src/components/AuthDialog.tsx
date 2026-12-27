@@ -1,19 +1,17 @@
+/** To sign in, to create an account or to recover the password. */
 import { createPortal } from "react-dom";
-import { useState, type FormEvent } from "react";
-import { CheckCircle, KeyRound, Loader2, Mail, UserPlus, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Leaf, LoaderCircle, X } from "lucide-react";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
-import { useLifestyle, type LifestyleIdentity } from "../lifestyle";
+import { useAnnouncement } from "../utils/announce";
 import { useDialog } from "../utils/dialog";
-import {
-  VeganBadgeIcon,
-  VegetarianBadgeIcon,
-  RestaurantBadgeIcon,
-} from "./DietIcons";
+import { PasswordField } from "./PasswordField";
+import "./AuthDialog.css";
 
 function GoogleIcon() {
   return (
-    <svg className="auth-provider-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <path
         fill="#4285F4"
         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -34,42 +32,62 @@ function GoogleIcon() {
   );
 }
 
-export function AuthDialog({
-  isOpen,
-  onClose,
-  onSuccess,
-  title,
-  subtitle,
-}: {
+type Mode = "login" | "signup" | "reset";
+
+const isLocal = () =>
+  import.meta.env.DEV ||
+  ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname) ||
+  /^(192\.168|10)\./.test(window.location.hostname);
+
+interface AuthDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
-  /** Why the person has to sign in. Rating a place is the default reason. */
+  /** Why the person has to sign in, when it is for something in particular. */
   title?: string;
   subtitle?: string;
-}) {
-  const language = useLanguage();
-  const {
-    signInWithGoogle,
-    signInWithPassword,
-    signUpWithPassword,
-    requestPasswordReset,
-    loginWithUsername,
-  } = useAuth();
-  const { lifestyle, setLifestyle } = useLifestyle();
+}
+
+export function AuthDialog({ isOpen, onClose, onSuccess, title, subtitle }: AuthDialogProps) {
+  useLanguage();
+  const { signInWithGoogle, signInWithPassword, signUpWithPassword, requestPasswordReset, loginWithUsername } = useAuth();
 
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
-  const [signupLifestyle, setSignupLifestyle] = useState<LifestyleIdentity>(lifestyle || "vegan");
+  const [mode, setMode] = useState<Mode>("login");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const dialogRef = useDialog(isOpen, onClose);
 
+  // What was pressed can go away with the form: the focus must not be lost.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+  }, [mode, successMsg, dialogRef]);
+
+  useAnnouncement(successMsg ?? undefined);
+
+  // It stays mounted: whoever opens it next must not find what this person wrote.
+  useEffect(() => {
+    if (isOpen) return;
+    setUsername("");
+    setEmail("");
+    setPassword("");
+    setMode("login");
+    setErrorMsg(null);
+    setSuccessMsg(null);
+  }, [isOpen]);
+
   if (!isOpen) return null;
+
+  const changeMode = (next: Mode) => {
+    setMode(next);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+  };
 
   const handleOAuth = async () => {
     setErrorMsg(null);
@@ -116,8 +134,9 @@ export function AuthDialog({
         if (res.error) {
           setErrorMsg(res.error);
         } else {
-          setLifestyle(signupLifestyle);
           setSuccessMsg(res.message || tx("Account created successfully!"));
+          // Until the link of the email is opened there is no session: the message has to stay.
+          if (res.needsEmail) return;
           setTimeout(() => {
             onSuccess?.();
             onClose();
@@ -149,331 +168,109 @@ export function AuthDialog({
     }
   };
 
+  const logInAs = (name: string) => {
+    loginWithUsername(name);
+    onClose();
+    setTimeout(() => onSuccess?.(), 0);
+  };
+
+  const heading = mode === "login" ? (title ?? tx("Hello again")) : mode === "signup" ? tx("Create an account") : tx("Recover the password");
+  const reason = mode === "reset" ? tx("We will send you a link to choose another one.") : (subtitle ?? tx("To rate, save places and log your visits."));
+
   // Out of the map's panel: its blur filter would trap a fixed dialog inside it, under the header.
   return createPortal(
-    <div className="auth-dialog-backdrop" onClick={onClose} role="presentation">
-      <div
-        ref={dialogRef}
-        tabIndex={-1}
-        className="auth-dialog-modal"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="auth-dialog-title"
-      >
-        <button
-          type="button"
-          className="auth-dialog-close-btn"
-          onClick={onClose}
-          aria-label={tx("Close")}
-        >
-          <X aria-hidden="true" />
-        </button>
-
-        <div className="auth-dialog-header">
-          <div className="auth-dialog-leaf-badge" aria-hidden="true">🍃</div>
-          <h2 id="auth-dialog-title">
-            {mode === "reset"
-              ? tx("Reset password")
-              : mode === "signup"
-              ? tx("Create account")
-              : title ?? tx("Sign in to rate")}
-          </h2>
-          <p className="auth-dialog-subtitle">
-            {mode === "reset"
-              ? tx("If the account exists, we have sent instructions to reset your password.")
-              : subtitle ?? tx("Share your vegan experience to help the community.")}
-          </p>
-        </div>
-
-        {errorMsg && <div className="auth-alert error" role="alert">{errorMsg}</div>}
-        {successMsg && (
-          <div className="auth-alert success" role="alert">
-            <CheckCircle aria-hidden="true" />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        {/* 1. Fast Social Logins (Google & Apple) */}
-        {mode !== "reset" && (
-          <>
-            <div className="auth-oauth-buttons">
-              <button
-                type="button"
-                className="auth-oauth-btn google"
-                disabled={loading}
-                onClick={() => void handleOAuth()}
-              >
-                <GoogleIcon />
-                <span>{tx("Continue with Google")}</span>
+    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="auth-dialog-title">
+      <div className="sheet" onClick={(event) => event.stopPropagation()}>
+        <div className="sheet-scroll">
+          <header className="sheet-poster">
+            <div>
+              <Leaf size={28} aria-hidden="true" />
+              <button type="button" className="sheet-close" onClick={onClose} aria-label={tx("Close")}>
+                <X size={24} aria-hidden="true" />
               </button>
             </div>
+            <h2 id="auth-dialog-title">{heading}</h2>
+            <p>{reason}</p>
+          </header>
 
-            <div className="auth-divider">
-              <span>{tx("or with email")}</span>
-            </div>
-          </>
-        )}
+          <div className="auth">
+            {successMsg && <p className="sheet-notice">{successMsg}</p>}
 
-        {/* Localhost developer bypass */}
-        {typeof window !== "undefined" &&
-          (import.meta.env.DEV ||
-            window.location.hostname === "localhost" ||
-            window.location.hostname === "127.0.0.1" ||
-            window.location.hostname === "[::1]" ||
-            window.location.hostname.startsWith("192.168.") ||
-            window.location.hostname.startsWith("10.")) && (
-            <div className="auth-localhost-box" style={{ marginBottom: "1rem" }}>
-              <div className="auth-localhost-header">
-                <span className="auth-localhost-badge">Local Dev</span>
-                <span>{tx("Quick local access")}</span>
+            {isLocal() && !successMsg && (
+              <div className="auth-localhost-box">
+                <button type="button" onClick={() => logInAs("tester_local")}>{tx("Log in as")} <strong>tester_local</strong></button>
+                <button type="button" onClick={() => logInAs("comunitat_veg")}>{tx("Log in as")} <strong>comunitat</strong></button>
               </div>
-              <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem" }}>
-                <button
-                  type="button"
-                  className="auth-localhost-btn"
-                  onClick={() => {
-                    loginWithUsername("tester_local");
-                    onClose();
-                    setTimeout(() => {
-                      onSuccess?.();
-                    }, 0);
-                  }}
-                >
-                  ⚡ {tx("Log in as")} <strong>tester_local</strong>
+            )}
+
+            {mode !== "reset" && !successMsg && (
+              <>
+                <button type="button" className="auth-google" disabled={loading} onClick={() => void handleOAuth()}>
+                  <GoogleIcon />
+                  {tx("Continue with Google")}
                 </button>
-                <button
-                  type="button"
-                  className="auth-localhost-btn secondary"
-                  onClick={() => {
-                    loginWithUsername("comunitat_veg");
-                    onClose();
-                    setTimeout(() => {
-                      onSuccess?.();
-                    }, 0);
-                  }}
-                >
-                  {tx("Log in as")} <strong>comunitat</strong>
-                </button>
-              </div>
-            </div>
-          )}
-
-        {/* 2. Mode tabs: Login vs Signup vs Reset */}
-        <div className="auth-mode-tabs">
-          <button
-            type="button"
-            className={mode === "login" ? "active" : ""}
-            aria-pressed={mode === "login"}
-            onClick={() => {
-              setMode("login");
-              setErrorMsg(null);
-              setSuccessMsg(null);
-            }}
-          >
-            {tx("Sign in")}
-          </button>
-          <button
-            type="button"
-            className={mode === "signup" ? "active" : ""}
-            aria-pressed={mode === "signup"}
-            onClick={() => {
-              setMode("signup");
-              setErrorMsg(null);
-              setSuccessMsg(null);
-            }}
-          >
-            {tx("Create account")}
-          </button>
-          <button
-            type="button"
-            className={mode === "reset" ? "active" : ""}
-            aria-pressed={mode === "reset"}
-            onClick={() => {
-              setMode("reset");
-              setErrorMsg(null);
-              setSuccessMsg(null);
-            }}
-          >
-            {tx("Reset password")}
-          </button>
-        </div>
-
-        {/* 3. Form */}
-        <form onSubmit={(e) => void handleSubmit(e)} className="auth-form">
-          {/* Public username field for signup */}
-          {mode === "signup" && (
-            <div className="auth-field">
-              <label htmlFor="auth-username">{tx("Choose a public username")}</label>
-              <input
-                id="auth-username"
-                type="text"
-                autoComplete="username"
-                aria-describedby="auth-username-hint"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, ""))}
-                placeholder={tx("username (e.g. carla_vegan)")}
-                minLength={3}
-                maxLength={25}
-              />
-              <p id="auth-username-hint" style={{ margin: "0.25rem 0 0 0", fontSize: "var(--fs-xs)", color: "var(--text-secondary)" }}>
-                {tx("This name will identify your visits, Top 4 favorites, and community reviews.")}
-              </p>
-            </div>
-          )}
-
-          <div className="auth-field">
-            <label htmlFor="auth-email">{tx("Email address")}</label>
-            <input
-              id="auth-email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={tx("you@example.com")}
-            />
-          </div>
-
-          {mode !== "reset" && (
-            <div className="auth-field">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <label htmlFor="auth-password">{tx("Password")}</label>
-                {mode === "login" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("reset");
-                      setErrorMsg(null);
-                      setSuccessMsg(null);
-                    }}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      color: "var(--green)",
-                      fontSize: "var(--fs-xs)",
-                      cursor: "pointer",
-                      padding: 0,
-                    }}
-                  >
-                    {tx("Forgot password?")}
-                  </button>
-                )}
-              </div>
-              <input
-                id="auth-password"
-                type="password"
-                autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                minLength={6}
-              />
-            </div>
-          )}
-
-          <button type="submit" className="auth-submit-btn" disabled={loading}>
-            {loading ? (
-              <>
-                <Loader2 className="animate-spin" aria-hidden="true" />
-                <span className="sr-only">{tx("Loading…")}</span>
-              </>
-            ) : mode === "login" ? (
-              <span>{tx("Sign in")}</span>
-            ) : mode === "signup" ? (
-              <>
-                <UserPlus size={18} aria-hidden="true" />
-                <span>{tx("Create account")}</span>
-              </>
-            ) : (
-              <>
-                <Mail size={18} aria-hidden="true" />
-                <span>{tx("Send reset instructions")}</span>
+                <p className="auth-or">{tx("or with email")}</p>
               </>
             )}
-          </button>
-        </form>
 
-        {/* Footer Navigation */}
-        <div style={{ marginTop: "1rem", textAlign: "center", fontSize: "var(--fs-sm)" }}>
-          {mode === "login" && (
-            <p style={{ margin: 0, color: "var(--text-secondary)" }}>
-              {tx("Don't have an account? Sign up")}{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("signup");
-                  setErrorMsg(null);
-                  setSuccessMsg(null);
-                }}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--green)",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  padding: 0,
-                }}
-              >
-                {tx("Create account")}
+            {/* Once it is done there is nothing left to send. */}
+            <form onSubmit={(event) => void handleSubmit(event)} hidden={Boolean(successMsg)}>
+              {mode === "signup" && (
+                <div className="field">
+                  <label htmlFor="auth-username">{tx("Username")}</label>
+                  <input
+                    id="auth-username"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    aria-describedby="auth-username-hint"
+                    required
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, ""))}
+                    placeholder={tx("username (e.g. carla_vegan)")}
+                    minLength={3}
+                    maxLength={25}
+                  />
+                  <p id="auth-username-hint">{tx("Everyone will see it next to your reviews.")}</p>
+                </div>
+              )}
+
+              <div className="field">
+                <label htmlFor="auth-email">{tx("Email address")}</label>
+                <input id="auth-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder={tx("you@example.com")} />
+              </div>
+
+              {mode !== "reset" && (
+                <PasswordField label={tx("Password")} value={password} onChange={setPassword} isNew={mode === "signup"} />
+              )}
+
+              {mode === "login" && (
+                <button type="button" className="auth-link auth-forgot" onClick={() => changeMode("reset")}>{tx("Forgot password?")}</button>
+              )}
+
+              {errorMsg && (
+                <p ref={(alert) => alert?.scrollIntoView?.({ block: "nearest" })} className="sheet-alert" role="alert">{errorMsg}</p>
+              )}
+
+              <button type="submit" className="primary-button" disabled={loading}>
+                {loading && <LoaderCircle size={20} className="spin" aria-hidden="true" />}
+                {mode === "login" ? tx("Sign in") : mode === "signup" ? tx("Create account") : tx("Send the link")}
               </button>
-            </p>
-          )}
+            </form>
 
-          {mode === "signup" && (
-            <p style={{ margin: 0, color: "var(--text-secondary)" }}>
-              {tx("Already have an account? Sign in")}{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("login");
-                  setErrorMsg(null);
-                  setSuccessMsg(null);
-                }}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--green)",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  padding: 0,
-                }}
-              >
-                {tx("Sign in")}
-              </button>
-            </p>
-          )}
+            {mode === "login" ? (
+              <p className="auth-other">
+                {tx("No account?")} <button type="button" className="auth-link" onClick={() => changeMode("signup")}>{tx("Create one")}</button>
+              </p>
+            ) : (
+              <p className="auth-other">
+                {mode === "signup" && `${tx("Already have one?")} `}
+                <button type="button" className="auth-link" onClick={() => changeMode("login")}>{mode === "signup" ? tx("Sign in") : tx("Back to sign in")}</button>
+              </p>
+            )}
 
-          {mode === "reset" && (
-            <p style={{ margin: 0, color: "var(--text-secondary)" }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("login");
-                  setErrorMsg(null);
-                  setSuccessMsg(null);
-                }}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--green)",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  padding: 0,
-                }}
-              >
-                ← {tx("Back to sign in")}
-              </button>
-            </p>
-          )}
-        </div>
-
-        <div className="auth-dialog-footer">
-          <p className="auth-privacy-note">
-            🔒 {tx("Zero tracking cookies or ad trackers. Delegated security and strict privacy compliance.")}
-          </p>
+            <p className="auth-privacy">{tx("No trackers and no advertising cookies.")}</p>
+          </div>
         </div>
       </div>
     </div>,

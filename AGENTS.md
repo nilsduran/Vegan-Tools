@@ -87,11 +87,10 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
      - `npm run explore`: escenaris exploratoris amb una persona al circuit (navegador visible i lent, criteris de codi i de persona, informe). No és al CI ni a `npm run check`; s'executa a petició d'en Nils i només els de la zona que s'està tocant (`--area`). Res no es desa fora d'una sandbox en memòria. Vegeu [`docs/exploratory.md`](./docs/exploratory.md).
      - `npm run smoke:api`: comprovació real de l'API desplegada: que respon i que la base de dades accepta el que s'hi escriu.
    - **Estàndard de qualitat i velocitat**: [`docs/architecture.md` §8](./docs/architecture.md). Qualsevol funcionalitat que faci servir la càmera, la geolocalització o fitxers necessita una prova E2E als dos perfils; simular el component dins d'una prova de pàgina no compta. Si un canvi fa passar una ruta del seu pressupost de JavaScript, s'apuja el pressupost al mateix canvi i se n'explica el motiu.
-   - **Abans de finalitzar la sessió o concloure una fase sencera**, executar la suite completa:
-     ```bash
-     npm run check
-     # Executa: typecheck -> test -> audit:pins -> build -> check:secrets -> test:e2e
-     ```
+   - **La suite sencera la passa la CI, no l'ordinador**: s'executa a cada pujada a una PR, també en esborrany, i `main` no accepta res que no la passi.
+     - **En local**: `npm run typecheck`, els tests del que s'ha tocat i, si canvia la interfície, mirar-ho en mòbil i escriptori.
+     - **Abans de dir que la feina està acabada**: que la CI hagi passat amb l'últim commit.
+     - **Si falla un job**, repeteix en local només aquella prova. `npm run check` ho executa tot; fes-lo servir només si la CI no està disponible.
 
 3. **Interfície, UX i Mapa**:
    - Prioritzar solucions lleugeres i estàndard (ex: `geo:` a mòbil, Google Maps a desktop).

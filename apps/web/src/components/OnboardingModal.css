@@ -1,0 +1,20 @@
+/* The welcome. The dialog itself is .sheet, in pieces.css. In the middle of the screen, and
+   the three steps are the same size, so nothing jumps when going from one to the next. */
+
+.welcome-backdrop { align-items: center; padding: 16px; }
+.welcome-backdrop .sheet { max-width: 440px; height: 620px; max-height: calc(100dvh - 32px); border-radius: var(--R); }
+.welcome-backdrop .sheet-scroll { display: flex; flex: 1; flex-direction: column; }
+.welcome-backdrop .sheet-poster { display: flex; flex: none; flex-direction: column; min-height: 216px; padding: 10px 20px 12px; text-align: center; }
+.welcome-backdrop .sheet-poster > div { display: grid; grid-template-columns: 1fr auto 1fr; margin: 0 -12px; }
+.welcome-backdrop .sheet-poster h2 { margin-top: auto; font-size: 2rem; }
+.welcome-backdrop .sheet-poster > :last-child { margin-bottom: auto; }
+.welcome-backdrop .sheet-poster p { text-wrap: balance; }
+.welcome { display: flex; flex: 1 0 auto; flex-direction: column; gap: 8px; padding: 20px; }
+.welcome-answer { display: grid; gap: 14px; margin: auto 0; }
+/* Always in view: on a short screen the answers scroll behind it. */
+.welcome .primary-button { position: sticky; bottom: 20px; flex: none; min-height: 52px; margin-top: 12px; box-shadow: 0 0 0 20px var(--bg-page); }
+.welcome-back { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; color: var(--on-green); background: none; }
+.welcome-steps { display: flex; grid-column: 2; gap: 6px; }
+.welcome-steps i { width: 28px; height: 6px; border-radius: 3px; background: var(--on-green-soft); opacity: .4; }
+.welcome-steps .is-done { background: var(--lime); opacity: 1; }
+.welcome-skip { justify-self: end; min-height: 48px; padding: 0 12px; border: 0; color: var(--on-green); background: none; font-weight: 600; white-space: nowrap; }
