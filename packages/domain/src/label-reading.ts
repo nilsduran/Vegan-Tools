@@ -9,6 +9,9 @@
  * - additives of either origin (E471): the rules decide, the AI doubts too much about them.
  *
  * Neither can say "vegan" alone. Measured in docs/benchmark-results.md.
+ *
+ * Some labels cannot be copied (Gemini refuses to repeat published texts). Then there are only the
+ * words the AI picked out, and the answer is an animal ingredient or "unknown" (classifyLabelWords).
  */
 
 import { toLexiconTerm } from "./animal-lexicon.js";
@@ -38,6 +41,8 @@ function toFinding(word: string, status: IngredientStatus): IngredientFinding {
     substitutions: [],
   };
 }
+
+export const LABEL_NOT_COPIED = "This label could not be read in full. Scan the barcode or type the ingredients.";
 
 const names = (findings: IngredientFinding[]) => findings.map((finding) => finding.name).join(", ");
 
@@ -132,4 +137,12 @@ export function classifyLabel(
     };
   }
   return rules;
+}
+
+/** The verdict when the list itself could not be copied: never a positive one. */
+export function classifyLabelWords(words: Omit<LabelReading, "text">): Classification {
+  const text = [...words.slaughter, ...words.secretion, ...words.unsure, ...words.unknown].join(", ");
+  const result = classifyLabel(text, { ...words, text });
+  if (result.verdict === "non_vegetarian" || result.verdict === "vegetarian") return result;
+  return { ...result, verdict: "unknown", reason: LABEL_NOT_COPIED, definitive: false };
 }
