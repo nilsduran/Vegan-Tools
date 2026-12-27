@@ -270,7 +270,7 @@ What "good enough to ship" means, and which check enforces each part. `npm run c
 | Golden classification set | Vitest (`golden-benchmark.test.ts`) | Any animal product read as vegan; classifier speed | `npm test` |
 | End to end | Playwright (`e2e/`) | Real browser flows on a **desktop** and a **mobile** (Pixel 7, touch) profile, the scanner through a fake camera, speed budgets, new accessibility failures (axe) | `npm run test:e2e`, CI `E2E` |
 | Production | `npm run smoke:api` | The deployed API does not answer, or Supabase rejects what people write (`/health/writes`) | GitHub, twice a day (`production-smoke.yml`), and by hand after a deploy |
-| Real-world scans | `npm run eval:scan`, `npm run eval:menus` | Real barcodes, links and cosmetics brands (`eval/scan-cases.json`); real menus vs look-alikes (`eval/menu-links.json`). Spend Gemini quota | By hand, against an API without Supabase |
+| Real-world scans | `npm run eval:scan`, `npm run eval:labels`, `npm run eval:menus` | Real barcodes, links and cosmetics brands (`eval/scan-cases.json`); photos of real ingredient labels (`eval/label-cases.json`); real menus vs look-alikes (`eval/menu-links.json`). Spend Gemini quota | By hand, against an API without Supabase |
 | Camera frames | `scripts/bench-barcode-formats.ts`, `scripts/read-frame.ts` | Reader speed per format; why a saved real frame is or is not read | By hand |
 
 Rules:

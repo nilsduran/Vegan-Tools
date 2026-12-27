@@ -24,6 +24,9 @@ export interface AnimalTermMatch {
   source: "open_food_facts" | "hand_written";
 }
 
+/** "cacao1", "lait2": the mark of a footnote ("1 organic"). Not "e471", "b12" or a misread "ge1atine". */
+export const FOOTNOTE_MARK = /(?<![a-z0-9])([a-z]{3,})\d(?![a-z0-9])/g;
+
 const lexicon = lexiconData as { n: string[]; v: string[]; s: string[] };
 const nonVegetarianTerms = new Set(lexicon.n);
 const vegetarianTerms = new Set(lexicon.v);
@@ -140,6 +143,7 @@ function toSegments(text: string): string[][] {
     .replace(/œ/g, "oe")
     .replace(/æ/g, "ae")
     .replace(/ß/g, "ss")
+    .replace(FOOTNOTE_MARK, "$1")
     // Ingredient separators: a term never spans two ingredients.
     .split(/[,;:()[\]{}./•|*\n]+/)
     .map(normalizeTokens)
@@ -164,11 +168,21 @@ function isPlantBased(tokens: string[], start: number, end: number, known: Known
   return veganWords.has(tokens[end + 2] ?? "");
 }
 
+/**
+ * Animal only when it is the whole ingredient: Portuguese "polvo" is octopus, but
+ * Spanish "cacao en polvo" is powder.
+ */
+const WHOLE_ENTRY_TERMS = new Set(["polvo"]);
+
 export function scanAnimalTerms(text: string): AnimalTermScan {
   const matches = new Map<string, AnimalTermMatch>();
   const shielded = new Set<string>();
   const milkAnimals: string[] = [];
   for (const tokens of toSegments(text)) {
+    if (tokens.length === 1 && WHOLE_ENTRY_TERMS.has(tokens[0]!)) {
+      matches.set(tokens[0]!, { term: tokens[0]!, status: "non_vegetarian", source: "hand_written" });
+      continue;
+    }
     let index = 0;
     while (index < tokens.length) {
       let consumed = 1;

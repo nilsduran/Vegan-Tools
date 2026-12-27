@@ -273,7 +273,7 @@ export const INGREDIENT_DICTIONARY: IngredientDefinition[] = [
   {
     id: "mono-diglycerides",
     name: "Mono- and diglycerides",
-    aliases: ["mono- and diglycerides", "mono- i diglicèrids", "mono- y diglicéridos", "mono and diglycerides", "monoglycerides", "diglycerides", "mono i diglicèrids", "mono i diglicerids", "mono y diglicéridos", "mono y digliceridos", "e471"],
+    aliases: ["mono- and diglycerides", "mono- i diglicèrids", "mono- y diglicéridos", "mono and diglycerides", "monoglycerides", "diglycerides", "mono i diglicèrids", "mono i diglicerids", "mono y diglicéridos", "mono y digliceridos", "diglicèrids", "diglicéridos", "digliceridi", "diglycérides", "diglyceride", "e471"],
     status: "ambiguous",
     reason: "E471 may be produced from plant or animal fats unless its source is stated.",
     category: "additive",
@@ -313,7 +313,7 @@ export const INGREDIENT_DICTIONARY: IngredientDefinition[] = [
   {
     id: "vitamin-d3",
     name: "Vitamin D3",
-    aliases: ["vitamin d3", "vitamina d3", "cholecalciferol", "colecalciferol"],
+    aliases: ["vitamin d3", "vitamina d3", "vitamine d3", "cholecalciferol", "colecalciferol"],
     status: "ambiguous",
     reason: "Vitamin D3 is often derived from lanolin, although vegan lichen-derived versions exist.",
     category: "additive",

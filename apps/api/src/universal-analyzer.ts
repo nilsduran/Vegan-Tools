@@ -15,6 +15,7 @@ import { GoogleGenAI, Type } from "@google/genai";
 import {
   capAutomatedVerdict,
   classifyIngredients,
+  classifyLabel,
   isValidGtin,
   normalizeGtin,
   scanSubjectSchema,
@@ -26,6 +27,7 @@ import {
 } from "@vegan-tools/domain";
 import { generateWithFallback, type GenerateParams, type GenerateResult } from "./gemini.js";
 import { SCAN_MODELS, SEARCH_MODELS } from "./gemini-models.js";
+import { LABEL_READING_FIELDS, LABEL_READING_KEYS, LABEL_READING_RULES, parseLabelReading } from "./label-reading.js";
 import { downloadPublicUrl, extractVisibleText } from "./menu-discovery.js";
 
 export type ScanLanguage = "ca" | "en";
@@ -110,6 +112,11 @@ export interface RawScanAnswer {
   alternatives?: string[];
   ingredientsText?: string;
   gtin?: string;
+  /** Only for photos (label-reading.ts). */
+  slaughter?: string[];
+  secretion?: string[];
+  unsure?: string[];
+  unknown?: string[];
 }
 
 const VERDICTS: DietVerdict[] = [
@@ -151,11 +158,12 @@ export function finalizeScanAnswer(
   };
 
   const labelText = raw.ingredientsText?.trim();
-  // A list read from a page (shop, manufacturer) is judged by the rules too,
-  // never by the model's opinion; it is not the label in hand, so it stays
+  const labelReading = labelText ? parseLabelReading(labelText, raw) : undefined;
+  // A list read from a page (shop, manufacturer) is judged by its ingredients too,
+  // never by the model's verdict; it is not the label in hand, so it stays
   // an automated answer.
   if ((subject === "food" || subject === "cosmetic") && labelText && labelText.split(/[,;]/).length >= 3) {
-    const analysis = classifyIngredients(labelText, { assurance: "unverified" });
+    const analysis = classifyLabel(labelText, labelReading, "unverified");
     return {
       ...base,
       verdict: capAutomatedVerdict(analysis.verdict),
@@ -167,7 +175,9 @@ export function finalizeScanAnswer(
     };
   }
   if (subject === "ingredient_label" && labelText) {
-    const analysis = classifyIngredients(labelText, { assurance: "label_based", fromPhoto: true });
+    const analysis = labelReading
+      ? classifyLabel(labelText, labelReading)
+      : classifyIngredients(labelText, { assurance: "label_based", fromPhoto: true });
     return {
       ...base,
       verdict: analysis.verdict,
@@ -175,6 +185,7 @@ export function finalizeScanAnswer(
       ingredientsText: labelText,
       findings: analysis.findings,
       traces: analysis.traces,
+      labelReading,
       assurance: "label_based",
     };
   }
@@ -248,6 +259,12 @@ const SCAN_SCHEMA = {
     gtin: { type: Type.STRING },
   },
   required: ["subject", "title", "verdict", "reason"],
+};
+
+const PHOTO_SCHEMA = {
+  ...SCAN_SCHEMA,
+  properties: { ...SCAN_SCHEMA.properties, ...LABEL_READING_FIELDS },
+  required: [...SCAN_SCHEMA.required, ...LABEL_READING_KEYS],
 };
 
 /** Total time for one answer, across models; the scanner should not hang. */
@@ -354,10 +371,10 @@ export class GeminiUniversalAnalyzer implements UniversalAnalyzer {
         contents: [{
           parts: [
             { inlineData: { mimeType: image.mimetype, data: image.buffer.toString("base64") } },
-            { text: `${SCAN_RULES}\n${writeIn(language, '"reason", "concerns" and "alternatives"')} Keep "ingredientsText" in its original language.` },
+            { text: `${SCAN_RULES}\n${writeIn(language, '"reason", "concerns" and "alternatives"')} Keep "ingredientsText" in its original language.\n\nWhenever you fill "ingredientsText", fill these four lists too; otherwise leave them empty. ${LABEL_READING_RULES}` },
           ],
         }],
-        config: { responseMimeType: "application/json", responseSchema: SCAN_SCHEMA, temperature: 0 },
+        config: { responseMimeType: "application/json", responseSchema: PHOTO_SCHEMA, temperature: 0 },
       },
       SCAN_MODELS,
     );

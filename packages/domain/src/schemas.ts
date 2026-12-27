@@ -114,6 +114,21 @@ export const scanSourceSchema = z.object({
 });
 export type ScanSource = z.infer<typeof scanSourceSchema>;
 
+/** What the AI understood of an ingredient list it read from a photo. The words are as written on the label. */
+export const labelReadingSchema = z.object({
+  /** The list as it was read: the reading says nothing about words added later. */
+  text: z.string(),
+  /** From a killed animal: meat, fish, gelatine, carmine... */
+  slaughter: z.array(z.string()),
+  /** Dairy, eggs, honey, beeswax... */
+  secretion: z.array(z.string()),
+  /** Of animal or plant origin, and the label does not say which. */
+  unsure: z.array(z.string()),
+  /** Not understood well enough to say. */
+  unknown: z.array(z.string()),
+});
+export type LabelReading = z.infer<typeof labelReadingSchema>;
+
 export const universalScanResultSchema = z.object({
   subject: scanSubjectSchema,
   title: z.string(),
@@ -125,7 +140,8 @@ export const universalScanResultSchema = z.object({
   ingredientsText: z.string().optional(),
   findings: z.array(ingredientFindingSchema).default([]),
   traces: z.array(z.string()).default([]),
-  /** label_based when the verdict comes from the rule engine on a label; unverified for AI identification. */
+  labelReading: labelReadingSchema.optional(),
+  /** label_based when the verdict comes from the ingredients on a label; unverified for AI identification. */
   assurance: assuranceSchema,
   gtin: z.string().optional(),
   menuUrl: z.string().url().optional(),
