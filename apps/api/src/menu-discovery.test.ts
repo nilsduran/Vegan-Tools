@@ -176,6 +176,49 @@ describe("choosing the menu page", () => {
     }
   });
 
+  describe("with a menu for one day, for groups or only of drinks", () => {
+    const isPdf = "%PDF";
+    function siteWithPdfs(pages: Record<string, string>) {
+      vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+        const body = pages[decodeURIComponent(new URL(String(input)).pathname)];
+        const type = body === isPdf ? "application/pdf" : "text/html";
+        return new Response(body ?? "not found", { status: body ? 200 : 404, headers: { "Content-Type": type } });
+      }));
+    }
+    const special = `<p>Menú de Nadal</p><a href="/uploads/1794.pdf">Menú de Nadal</a>`;
+
+    it("prefers the menu of every day", async () => {
+      siteWithPdfs({
+        "/": `<a href="/ca/menus-especials">Menús especials</a><a href="/ca/menjar">Menjar</a>`,
+        "/ca/menus-especials": special, "/uploads/1794.pdf": isPdf, "/ca/menjar": dishes(30),
+      });
+      expect(await sourceOf("https://example.com/")).toBe("https://example.com/ca/menjar");
+      for (const other of ["Carta-Cap-dany-2027", "Menu_San_Valentín", "Soho-NYE-2026", "menu-grupos", "kids-menu", "winelist_web", "carta-vinos", "AVIS_LEGAL"]) {
+        siteWithPdfs({ "/": `<a href="/${other}.pdf">Menu carta</a><a href="/carta">Carta</a>`, [`/${other}.pdf`]: isPdf, "/carta": dishes(30) });
+        expect(await sourceOf("https://example.com/")).toBe("https://example.com/carta");
+      }
+    });
+
+    it("knows it by the words of the link when the PDF has a number for a name", async () => {
+      siteWithPdfs({ "/": `<a href="/f/1.pdf">Menú de Nadal, carta especial</a><a href="/f/2.pdf">Carta</a>`, "/f/1.pdf": isPdf, "/f/2.pdf": isPdf });
+      expect(await sourceOf("https://example.com/")).toBe("https://example.com/f/2.pdf");
+    });
+
+    it("does not take other menus for one of those", async () => {
+      for (const usual of ["especialitats-carta", "Grand-menu_foods_drink", "menu-nadalia", "carta-regaliz"]) {
+        siteWithPdfs({ "/": `<a href="/menu/${usual}.pdf">Menu</a><a href="/other/x.pdf">x</a>`, [`/menu/${usual}.pdf`]: isPdf, "/other/x.pdf": isPdf });
+        expect(await sourceOf("https://example.com/")).toBe(`https://example.com/menu/${usual}.pdf`);
+      }
+    });
+
+    it("reads it when there is nothing else, or when it is what was asked for", async () => {
+      siteWithPdfs({ "/": `<a href="/menus-especials">Menús</a>`, "/menus-especials": special, "/uploads/1794.pdf": isPdf });
+      expect(await sourceOf("https://example.com/")).toBe("https://example.com/uploads/1794.pdf");
+      siteWithPdfs({ "/menus-especials": `${special}<a href="/menjar">Menjar</a>`, "/uploads/1794.pdf": isPdf, "/menjar": dishes(30) });
+      expect(await sourceOf("https://example.com/menus-especials")).toBe("https://example.com/uploads/1794.pdf");
+    });
+  });
+
   it("does not leave the restaurant's website for an article", async () => {
     site({
       "/": `<p>Menu, tapas, pizza, postres i begudes al centre de la ciutat. Obrim cada dia de dimarts a diumenge, migdia i vespre.</p><a href="https://magazine.example/food-guide">Food guide: the best menu</a>`,
