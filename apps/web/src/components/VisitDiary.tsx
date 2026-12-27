@@ -65,11 +65,12 @@ export function VisitDiary({ logs, reviews, onDeleted }: VisitDiaryProps) {
 
   // Saving the last visit to a place replaces its review, which can say something the visit does not.
   const isLast = (log: RestaurantVisitLog) => logs.find((other) => other.restaurantId === log.restaurantId)?.id === log.id;
+  const unpublishedOf = (log: RestaurantVisitLog) =>
+    logs.find((other) => other.restaurantId === log.restaurantId && other.unpublishedReview)?.unpublishedReview;
   const reviewTextOf = (log: RestaurantVisitLog) =>
-    isLast(log)
-      ? (logs.find((other) => other.restaurantId === log.restaurantId && other.unpublishedReview)?.unpublishedReview ??
-          reviews?.find((review) => review.restaurantId === log.restaurantId))?.comment
-      : undefined;
+    isLast(log) ? (unpublishedOf(log) ?? reviews?.find((review) => review.restaurantId === log.restaurantId))?.comment : undefined;
+  // Its text could be erased without the person having seen it.
+  const isReviewUnknown = (log: RestaurantVisitLog) => !reviews && isLast(log) && !log.notes && !unpublishedOf(log);
 
   return (
     <>
@@ -154,7 +155,7 @@ export function VisitDiary({ logs, reviews, onDeleted }: VisitDiaryProps) {
               </>
             ),
             actions: [
-              { label: tx("Edit"), onClick: () => setEdited(log), isDisabled: !reviews && !log.notes && isLast(log) },
+              { label: tx("Edit"), onClick: () => setEdited(log), isDisabled: isReviewUnknown(log) },
               { label: tx("Delete visit"), onClick: () => remove(log) },
             ],
           }))}
