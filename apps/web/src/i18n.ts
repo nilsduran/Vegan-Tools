@@ -579,6 +579,7 @@ export const caPhrases = {
   "No account?": "No tens compte?",
   "Create one": "Crea'n un",
   "Already have one?": "Ja en tens?",
+  "You must be 16 or older to create an account.": "Per crear un compte has de tenir 16 anys o més.",
   "No trackers and no advertising cookies.": "Sense rastrejadors ni galetes publicitàries.",
   "Choose the language": "Tria l'idioma",
   "It stays on this device. You can change it whenever you want.": "Es queda en aquest dispositiu. Ho pots canviar quan vulguis.",

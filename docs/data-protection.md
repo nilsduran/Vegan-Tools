@@ -22,8 +22,8 @@ Per a cadascun cal tenir acceptat el contracte de tractament de dades (DPA) i sa
 
 | Proveïdor | Què hi ha | Què cal tenir |
 | :--- | :--- | :--- |
-| Supabase | Comptes, base de dades, fitxers | [DPA](https://supabase.com/legal/dpa), que forma part de les condicions; apuntar la regió |
-| Render | Web, API i registres | [DPA](https://render.com/dpa), que forma part de les condicions; apuntar la regió |
+| Supabase | Comptes, base de dades, fitxers | [DPA](https://supabase.com/legal/dpa), que forma part de les condicions. Regió: Irlanda (AWS eu-west-1) |
+| Render | Web, API i registres | [DPA](https://render.com/dpa), que forma part de les condicions. Regió de l'API: Oregon, EUA |
 | Google (Gemini) | Fotos, cartes, cerques | Servei de pagament, que inclou el DPA |
 | Google (inici de sessió) | Nom, correu, foto | — |
 | Porkbun | Reenviament de support@ | — |

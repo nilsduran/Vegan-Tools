@@ -269,6 +269,13 @@ export function AuthDialog({ isOpen, onClose, onSuccess, title, subtitle }: Auth
               </p>
             )}
 
+            {/* Also when signing in: Google creates the account if there was none. In a tab, not to lose what is written. */}
+            {mode !== "reset" && (
+              <p className="auth-privacy">
+                {tx("You must be 16 or older to create an account.")}{" "}
+                <a href="/terms" target="_blank" rel="noreferrer">{tx("Terms")}</a> · <a href="/privacy/" target="_blank" rel="noreferrer">{tx("Privacy")}</a>
+              </p>
+            )}
             <p className="auth-privacy">{tx("No trackers and no advertising cookies.")}</p>
           </div>
         </div>
