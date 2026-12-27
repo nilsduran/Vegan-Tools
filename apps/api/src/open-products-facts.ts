@@ -28,7 +28,7 @@ export async function lookupOpenProductsFacts(gtin: string): Promise<ProductResu
       {
         headers: {
           Accept: "application/json",
-          "User-Agent": process.env.OFF_USER_AGENT ?? "VeganTools/0.1 (contact@vegantools.org)",
+          "User-Agent": process.env.OFF_USER_AGENT ?? "VeganTools/0.1 (support@vegantools.org)",
         },
         signal: AbortSignal.timeout(8_000),
       },

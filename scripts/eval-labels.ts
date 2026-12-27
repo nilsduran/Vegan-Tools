@@ -39,7 +39,7 @@ const only = args.includes("--only") ? args[args.indexOf("--only") + 1]?.split("
 const file = resolve(root, `eval/results/labels-${kind}.json`);
 /** The free plan allows 15 calls a minute. */
 const SPACING_MS = 4_300;
-const OFF_HEADERS = { "User-Agent": process.env.OFF_USER_AGENT ?? "VeganTools/0.1 (contact@example.com)" };
+const OFF_HEADERS = { "User-Agent": process.env.OFF_USER_AGENT ?? "VeganTools/0.1 (support@vegantools.org)" };
 
 const says = (verdict: string): Says =>
   verdict === "vegan" || verdict === "probably_vegan" ? "vegan" : verdict === "unknown" || verdict === "probably_vegetarian" ? "ask" : "no";

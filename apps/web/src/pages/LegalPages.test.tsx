@@ -2,6 +2,7 @@
 import { render, screen, cleanup } from "@testing-library/react";
 import { describe, expect, it, afterEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
+import { legalHtml, PRIVACY } from "../legal/privacy-text";
 import { PrivacyPage } from "./PrivacyPage";
 import { TermsPage } from "./TermsPage";
 
@@ -10,7 +11,7 @@ describe("Legal Pages", () => {
     cleanup();
   });
 
-  it("renders PrivacyPage content and zero-tracking commitment", () => {
+  it("renders the privacy policy", () => {
     render(
       <MemoryRouter>
         <PrivacyPage />
@@ -18,8 +19,19 @@ describe("Legal Pages", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1 })).toBeDefined();
-    expect(screen.getAllByText(/Zero Tracking|Zero rastreig/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: PRIVACY.en.sections[0]!.heading })).toBeDefined();
     expect(screen.getAllByText(/GDPR|RGPD/i).length).toBeGreaterThan(0);
+  });
+
+  it("has the same policy in both languages, also without JavaScript", () => {
+    const shape = (language: "ca" | "en") => PRIVACY[language].sections.map(({ paragraphs, items }) => [paragraphs?.length, items?.length]);
+    expect(shape("ca")).toEqual(shape("en"));
+    for (const language of ["ca", "en"] as const) {
+      const text = new DOMParser().parseFromString(legalHtml(PRIVACY[language]), "text/html").body.textContent!;
+      for (const { heading, paragraphs = [], items = [] } of PRIVACY[language].sections) {
+        for (const part of [heading, ...paragraphs, ...items]) expect(text).toContain(part);
+      }
+    }
   });
 
   it("renders TermsPage content, Safe Space policy, and medical disclaimer", () => {

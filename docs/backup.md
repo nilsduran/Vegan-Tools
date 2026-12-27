@@ -29,7 +29,7 @@ Les còpies van a la carpeta `VeganTools-copies` del teu usuari de Windows, cada
 
 - Un cop per setmana, perquè les correccions de restaurants són compartides.
 - Sempre abans d'aplicar una migració a Supabase.
-- Guarda les tres últimes i esborra les que tinguin més de tres mesos: qui esborra el compte encara surt a les còpies velles. Les que acaben en `_abans-de-restaurar` no compten entre les tres: esborra-les quan la restauració estigui bé.
+- Les còpies de més de 90 dies s'esborren soles en acabar bé una còpia nova a la mateixa carpeta, perquè qui esborra el compte encara hi surt i la política de privacitat promet tres mesos com a màxim. Si passes mesos sense fer-ne cap, o n'has desat a un altre lloc, esborra-les a mà. Les que acaben en `_abans-de-restaurar`, esborra-les quan la restauració estigui bé.
 
 Si en vols una altra fora de l'ordinador, posa-la en un disc xifrat (per exemple, un USB amb BitLocker).
 

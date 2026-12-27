@@ -58,7 +58,7 @@ export async function lookupOpenBeautyFacts(gtin: string): Promise<ProductResult
       headers: {
         Accept: "application/json",
         "User-Agent":
-          process.env.OBF_USER_AGENT ?? "VeganTools/0.1 (contact@vegantools.org)",
+          process.env.OBF_USER_AGENT ?? "VeganTools/0.1 (support@vegantools.org)",
       },
       signal: AbortSignal.timeout(8_000),
     });
