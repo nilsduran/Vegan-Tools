@@ -5,7 +5,7 @@
  * and authentication context.
  */
 
-import { Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { CookingPot, Home, Leaf, MapPin, ScanBarcode, Settings, User } from "lucide-react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -102,6 +102,18 @@ function OnboardingGate() {
   );
 }
 
+const NewPasswordDialog = lazy(() => import("./components/NewPasswordDialog"));
+
+function RecoveryGate() {
+  const { isRecovering, endRecovery } = useAuth();
+  if (!isRecovering || !endRecovery) return null;
+  return (
+    <Suspense>
+      <NewPasswordDialog onClose={endRecovery} />
+    </Suspense>
+  );
+}
+
 /** Pages that belong to a section of the navigation without sharing its path. */
 function navSectionFor(pathname: string): string | undefined {
   if (pathname.startsWith("/product/")) return "/scanner";
@@ -127,6 +139,7 @@ export function App() {
     <AuthProvider>
       <ScrollToTop />
       <OnboardingGate />
+      <RecoveryGate />
       <Announcer />
       <div className={`app-shell${native ? " native-app" : ""}`}>
         <header className="site-header">

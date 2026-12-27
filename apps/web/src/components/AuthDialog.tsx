@@ -1,10 +1,11 @@
 /** To sign in, to create an account or to recover the password. */
 import { createPortal } from "react-dom";
 import { useEffect, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Leaf, LoaderCircle, X } from "lucide-react";
+import { Leaf, LoaderCircle, X } from "lucide-react";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
 import { useDialog } from "../utils/dialog";
+import { PasswordField } from "./PasswordField";
 import "./AuthDialog.css";
 
 function GoogleIcon() {
@@ -53,7 +54,6 @@ export function AuthDialog({ isOpen, onClose, onSuccess, title, subtitle }: Auth
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isPasswordShown, setIsPasswordShown] = useState(false);
   const [mode, setMode] = useState<Mode>("login");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -227,23 +227,7 @@ export function AuthDialog({ isOpen, onClose, onSuccess, title, subtitle }: Auth
               </div>
 
               {mode !== "reset" && (
-                <div className="field auth-password">
-                  <label htmlFor="auth-password">{tx("Password")}</label>
-                  <input
-                    id="auth-password"
-                    type={isPasswordShown ? "text" : "password"}
-                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                    aria-describedby={mode === "signup" ? "auth-password-hint" : undefined}
-                    required
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    minLength={6}
-                  />
-                  <button type="button" className="icon-button" aria-pressed={isPasswordShown} aria-label={tx("Show what is typed")} onClick={() => setIsPasswordShown(!isPasswordShown)}>
-                    {isPasswordShown ? <EyeOff size={22} aria-hidden="true" /> : <Eye size={22} aria-hidden="true" />}
-                  </button>
-                  {mode === "signup" && <p id="auth-password-hint">{tx("At least 6 characters.")}</p>}
-                </div>
+                <PasswordField label={tx("Password")} value={password} onChange={setPassword} isNew={mode === "signup"} />
               )}
 
               {mode === "login" && (

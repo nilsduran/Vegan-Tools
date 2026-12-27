@@ -38,6 +38,10 @@ export interface AuthContextValue {
     username: string
   ) => Promise<{ error?: string; message?: string; /** The account waits for the link sent by email. */ needsEmail?: boolean }>;
   requestPasswordReset?: (email: string) => Promise<{ error?: string; message?: string }>;
+  /** The person comes from the link of «Forgot password?», and has to choose another one. */
+  isRecovering?: boolean;
+  endRecovery?: () => void;
+  setNewPassword?: (password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   updateUsername: (newUsername: string) => Promise<{ error?: string }>;
   loginWithUsername: (username: string) => void;
@@ -157,6 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [token, setToken] = useState<string | null>(() => getStoredLocalSession()?.token ?? null);
   const [loading, setLoading] = useState(true);
+  const [isRecovering, setIsRecovering] = useState(false);
 
   useEffect(() => {
     setAuthToken(token);
@@ -204,6 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const { data: authListener } = supabase.auth.onAuthStateChange(
         (event, newSession) => {
+          if (event === "PASSWORD_RECOVERY") setIsRecovering(true);
           if (newSession?.user) {
             setSession(newSession);
             setToken(newSession.access_token);
@@ -468,6 +474,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   };
 
+  const setNewPassword = async (password: string): Promise<{ error?: string }> => {
+    try {
+      const { error } = await (await loadSupabase()).auth.updateUser({ password });
+      return error ? { error: error.message } : {};
+    } catch {
+      return { error: tx("The password could not be saved. Please try again.") };
+    }
+  };
+
   const updateUsername = async (newUsername: string): Promise<{ error?: string }> => {
     if (!user) return { error: "Not logged in" };
 
@@ -617,6 +632,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInWithMagicLink,
         signInWithPassword,
         signUpWithPassword,
+        isRecovering,
+        endRecovery: () => setIsRecovering(false),
+        setNewPassword,
         requestPasswordReset,
         signOut,
         updateUsername,
