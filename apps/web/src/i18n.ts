@@ -306,6 +306,8 @@ export const caPhrases = {
     "S'ha trobat la web de la carta, però no s'han pogut extreure plats. Pots pujar el PDF o fotos de la carta a continuació.",
   "The restaurant website did not return an HTML page or PDF menu.":
     "La web del restaurant no ha retornat cap pàgina HTML ni PDF de la carta.",
+  "This is the brand's menu: it may vary from one restaurant to another.":
+    "És la carta de la marca: pot variar segons el local.",
   "The restaurant's website could not be opened. Upload photos or a PDF of the menu.":
     "No s'ha pogut obrir el web del restaurant. Puja fotos o un PDF de la carta.",
   "The restaurant's website does not let us read it. Upload photos or a PDF of the menu.":

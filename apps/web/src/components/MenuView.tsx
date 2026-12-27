@@ -325,6 +325,11 @@ export function MenuView({
             </p>
           )
         )}
+        {menu.brandMenu && (
+          <p className="menu-evidence" role="note">
+            {tx("This is the brand's menu: it may vary from one restaurant to another.")}
+          </p>
+        )}
         {freshness?.stale && (
           <div className="menu-stale-banner" role="note">
             <p>

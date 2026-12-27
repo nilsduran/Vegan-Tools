@@ -85,6 +85,14 @@ describe("MenuView and DishCorrectionDialog Form UI", () => {
     expect(container.querySelector(".menu-reading-status")).toBeNull();
   });
 
+  it("says that the menu of a brand may vary, and only then", () => {
+    const notice = "This is the brand's menu: it may vary from one restaurant to another.";
+    const { rerender } = render(<MenuView menu={{ ...sampleMenu, brandMenu: true }} />);
+    expect(screen.getByText(notice)).toBeTruthy();
+    rerender(<MenuView menu={sampleMenu} />);
+    expect(screen.queryByText(notice)).toBeNull();
+  });
+
   it("says that a menu cut short is incomplete and its vegan dishes are not checked", () => {
     const { container } = render(<MenuView menu={arriving({ status: "failed", stage: undefined })} onEditSources={() => {}} />);
     expect(screen.getByRole("alert").textContent).toMatch(/stopped halfway|tallat a mig fer/);

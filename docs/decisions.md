@@ -10,6 +10,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Franquícies: una carta per marca
+
+- **Els locals d'una marca comparteixen la carta**, amb l'avís que pot variar segons el local, i el que té carta pròpia fa servir la seva ([issue 42](https://github.com/nilsduran/Vegan-Tools/issues/42)). **(Nils)**
+- **Són la mateixa marca si tenen el mateix nom i el mateix web** (`brand-menu.ts`). Descartat `brand:wikidata`: només el té OpenStreetMap, i a Barcelona només 4 marques dels 252 locals. Un local amb una pàgina pròpia al web de la marca, com els de Dionisos, té la seva carta. **(deduït)**
+- **Només es comparteix la carta llegida del web que el servidor coneix**, no la que puja algú: aquesta és d'aquell local. **(deduït)**
+- **Una carta llegida com a 100 % vegana només passa a un altre local curat com a tal**: si no, hi donaria per vegans tots els plats. **(deduït)**
+- **Corregir un plat d'una carta de marca el corregeix a tots els locals que la fan servir.** **(deduït)**
+- **`preanalyze:menus` no desava res si l'API no havia vist abans el local.** Ara primer l'hi demana. També compta una marca com una sola carta. **(vist al codi)**
+
+---
+
 ## 2026-12-27 — El disseny nou als formularis
 
 - **Afegir un local i corregir-lo són el mateix formulari** (`PlaceForm`), i **pujar una carta és la mateixa peça** (`MenuUpload`) sota el mapa, a la pàgina de la carta i quan una lectura falla. Eren tres versions diferents. **(Nils: un sol formulari; la peça de la carta és deduïda)**
