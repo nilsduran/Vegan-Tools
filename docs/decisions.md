@@ -10,6 +10,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Miniatures difuminades i pàgina de valors antiga
+
+- **A «Recents» de l'escàner, la miniatura d'un producte amb carn o peix surt difuminada**, amb la mateixa regla que la foto gran: només els «No vegetarià». Es descobreix a la fitxa del producte. **(Nils)**
+- **Esborrada `ValuesPage`**, amb els seus textos i estils: no hi portava cap enllaç. El que diu el projecte és a «Sobre» i a [`docs/values.md`](values.md); el manifest llarg queda a l'historial de git. **(Nils)**
+
+---
+
 ## 2026-12-27 — Lectures de carta a mitges
 
 - **Gemini de vegades s'atura a mitja carta i diu que ha acabat**, i no hi ha cap error. Un PDF de 74 plats s'havia quedat curt 4 vegades de 9, i la carta del Virens, en 15 plats de 40. **(comprovat)**

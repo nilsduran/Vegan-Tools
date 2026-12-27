@@ -1145,27 +1145,6 @@ export const caPhrases = {
   "No cookies, no advertising profiling, no Google Analytics or tracking pixels.": "Sense galetes de rastreig, sense perfils comercials ni eines invasives de tercers.",
   "App Version": "Versió de l'aplicació",
   // Values Page & Manifesto
-  "Ethical Manifesto & Values": "Manifest Ètic & Carta de Valors",
-  "Why we created Vegan Tools": "Per què hem creat Vegan Tools",
-  "A free, transparent, community-driven tool dedicated to animal liberation and to everyone who chooses to live without harming other sentient beings.":
-    "Una eina comunitària, gratuïta i transparent al servei de l'alliberament animal i de les persones que han decidit viure sense fer mal a cap altre ésser sintient.",
-  "Animal ethics, not a temporary trend": "Ètica animal, no pas una moda",
-  "Veganism is neither a temporary diet nor a commercial niche. It is a clear ethical conviction: profound respect for the life, dignity, and freedom of all animals. We started this project because we were tired of daily uncertainty: asking the server five times if the broth has bones, if the dough contains butter, or deciphering endless ingredient lists in tiny print at the supermarket. Vegan Tools exists to make this journey simpler, safer, and calmer.":
-    "El veganisme no és una dieta temporal ni un nínxol comercial. És una convicció ètica clara: el respecte profund per la vida, la dignitat i la llibertat de tots els animals. Vam començar aquest projecte perquè estàvem farts de la incertesa diària: haver de preguntar cinc vegades al cambrer si el brou porta ossos, si la massa té mantega o haver de desxifrar etiquetes infinites amb lletra petita al supermercat. Vegan Tools neix per fer aquest camí més senzill, segur i tranquil.",
-  "Safe Space": "Espai Segur (Safe Space)",
-  "Most restaurant portals are designed for meat-eaters, displaying animal bodies and meat dishes prominently on the front page. At Vegan Tools, we uphold an uncompromising principle: this app is a visual safe haven. You will never encounter photographs of dead animals on the map or restaurant menus. If you scan a product barcode that turns out not to be vegan, its photo is blurred by default to respect your peace of mind.":
-    "La majoria d'aplicacions i portals de restauració estan pensats per a qui consumeix carn, mostrant imatges de cossos d'animals i plats de carnassa a la portada. A Vegan Tools tenim un principi no negociable: aquesta aplicació és un refugi visual. Mai no trobaràs fotografies d'animals morts al mapa ni a les cartes. I si escaneixes un producte amb el codi de barres que resulta no ser vegà, la seva foto queda difuminada per defecte per respectar la teva tranquil·litat.",
-  "Rigor and honesty with ingredients": "Rigor i honestedat amb els ingredients",
-  "We inspect ingredients down to the finest detail, especially hidden animal derivatives that often go unnoticed: insect cochineal (E120), pork or beef gelatin, albumen, milk whey, or shellac. We prefer to exercise caution and raise a doubt rather than greenlight an option that isn't truly vegan. On restaurant menus, we clearly distinguish 100% vegan dishes from those that require kitchen modifications.":
-    "Revisem els ingredients amb el màxim detall, especialment els derivats amagats que sovint passen desapercebuts: carmí d'insectes (E120), gelatina de porc o vedella, albúmina, sèrum de llet o goma laca. Preferim ser prudents i avisar d'un dubte abans que donar per bona una opció que no ho és. A les cartes de restaurant distingim clarament els plats que són 100% vegans d'aquells que requereixen demanar canvis a la cuina.",
-  "True privacy: zero ads, zero tracking": "Privacitat real: sense anuncis ni rastreig",
-  "We have no investors asking for monetization metrics or agreements with advertising networks. We use no tracking cookies and never share your data with third parties. Your geolocation is only used to locate you on the map during searches and is never permanently stored on user profiles.":
-    "No tenim inversors que ens demanin mètriques de monetització ni acords amb empreses de publicitat. No utilitzem cookies de seguiment ni compartim la teva informació amb ningú. La teva geolocalització només es fa servir per situar-te al mapa en el moment de la cerca i no queda emmagatzemada en cap perfil.",
-  "Open source and community": "Codi obert i comunitat",
-  "We believe in mutual aid and open collaboration. Vegan Tools is powered by incredible community projects like OpenStreetMap and Open Food Facts. The codebase is free and open-source, allowing anyone to inspect how it works, contribute improvements, or fork it to support other initiatives sharing the same values.":
-    "Creiem en el suport mutu i en la col·laboració oberta. Vegan Tools s'alimenta de grans projectes comunitaris com OpenStreetMap i Open Food Facts. El codi del projecte és lliure i obert, de manera que qualsevol persona pot inspeccionar com funciona, aportar millores o adaptar-lo per ajudar altres iniciatives que comparteixin els mateixos valors.",
-  "If you want to collaborate, suggest a restaurant, contribute menus, or help with development, you are warmly invited to join our open community.":
-    "Si vols col·laborar, suggerir un restaurant, afegir cartes o ajudar en el desenvolupament, ets benvingut a participar a la nostra comunitat oberta.",
   // Restaurant Menu Page & Reader
   "Restaurant details could not be loaded.": "No s'han pogut carregar les dades del restaurant.",
   // Auth errors & validations
