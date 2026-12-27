@@ -7,8 +7,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const analyzeScanUrl = vi.fn<(url: string, language: string) => Promise<UniversalScanResult>>();
 const failedDraft = { status: "failed", sections: [], error: NOT_A_MENU_ERROR } as unknown as MenuDraft;
+const discoverMenuByUrl = vi.fn(async () => failedDraft);
 vi.mock("../api", () => ({
-  discoverMenuByUrl: vi.fn(async () => failedDraft),
+  discoverMenuByUrl: () => discoverMenuByUrl(),
   analyzeScanUrl: (url: string, language: string) => analyzeScanUrl(url, language),
   getBrandEthics: vi.fn(),
 }));
@@ -56,5 +57,13 @@ describe("ScannedMenuPage", () => {
     analyzeScanUrl.mockResolvedValue({ ...article, subject: "menu", menuUrl: "https://blog.example/how-to-write-a-carta" });
     renderPage("https://blog.example/how-to-write-a-carta");
     expect(await screen.findByText("This link is not a restaurant menu.")).toBeTruthy();
+  });
+
+  it("offers to upload the menu when the website cannot be read", async () => {
+    const error = "The restaurant's website could not be opened. Upload photos or a PDF of the menu.";
+    discoverMenuByUrl.mockResolvedValueOnce({ ...failedDraft, error });
+    renderPage("https://restaurant.example/carta");
+    expect((await screen.findByRole("link", { name: "Upload the menu" })).getAttribute("href")).toBe("/map?upload=1");
+    expect(screen.getByText(error)).toBeTruthy();
   });
 });

@@ -74,7 +74,8 @@ export function ScannedMenuPage() {
                 <span>{tx("Open scanned link")}</span>
               </a>
             )}
-            <Link className="primary-button" to="/scanner">{tx("Scan another")}</Link>
+            <Link className={notAMenu ? "primary-button" : "secondary-button"} to="/scanner">{tx("Scan another")}</Link>
+            {!notAMenu && <Link className="primary-button" to="/map?upload=1">{tx("Upload the menu")}</Link>}
           </div>
         </div>
       )}

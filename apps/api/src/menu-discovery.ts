@@ -40,12 +40,16 @@ export const safeMenuAgent = new Agent({
   },
 });
 
+interface MenuFile {
+  filename: string;
+  mimetype: string;
+  buffer: Buffer;
+}
+
 export interface DiscoveredMenu {
-  upload: {
-    filename: string;
-    mimetype: string;
-    buffer: Buffer;
-  };
+  upload: MenuFile;
+  /** Pictures of the menu found on the page, when its text does not have the dishes. */
+  images?: MenuFile[];
   sourceUrl: string;
   openingHours?: string;
 }
@@ -53,6 +57,28 @@ export interface DiscoveredMenu {
 export interface MenuDiscoverer {
   discover(websiteUrl: string): Promise<DiscoveredMenu>;
 }
+
+/** Why a website could not be read, in words for the person who asked (i18n.ts has them in Catalan). */
+export class MenuDiscoveryError extends Error {}
+
+const NOT_OPENED = "The restaurant's website could not be opened. Upload photos or a PDF of the menu.";
+const NOT_ALLOWED = "The restaurant's website does not let us read it. Upload photos or a PDF of the menu.";
+const PAGE_GONE = "This page no longer exists. Look for the menu on the restaurant's website, or upload photos or a PDF.";
+const TOO_LARGE = "The menu on the website is too large. Upload photos or a PDF of the menu.";
+
+function readableError(error: unknown): MenuDiscoveryError {
+  const message = error instanceof Error ? error.message : "";
+  const status = Number(message.match(/website returned (\d{3})/)?.[1]);
+  if (status === 404 || status === 410) return new MenuDiscoveryError(PAGE_GONE, { cause: error });
+  if (status >= 400 && status < 500) return new MenuDiscoveryError(NOT_ALLOWED, { cause: error });
+  if (/too large/.test(message)) return new MenuDiscoveryError(TOO_LARGE, { cause: error });
+  // Addresses that do not exist or are not allowed already have their own words.
+  if (/address|Only public/.test(message)) return new MenuDiscoveryError(message, { cause: error });
+  return new MenuDiscoveryError(NOT_OPENED, { cause: error });
+}
+
+/** The page that some hosts show to programs while they decide whether to let them in. */
+const CHECKPOINT = /request is being verified|checking your browser|verify(?:ing)? (?:that )?you are (?:a )?human|enable javascript and cookies to continue/i;
 
 /** Pages downloaded ahead of the one being read; a restaurant's website is often a small server. */
 const DOWNLOADS_AHEAD = 3;
@@ -63,20 +89,32 @@ const SEARCH_MS = 6_000;
 /** "/", "/ca", "/es-es/", "/home", "/index.html". */
 const FRONT_PAGE_PATH = /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?|home|index|inici|inicio|accueil)?(?:\.\w+)?\/?$/i;
 const MENU_PATH = /\b(?:menu\w*|carta|cartes?|speisekarte|plats|platos)\b/i;
+/** What a picture of a menu adds to a page without prices. A page with prices is still preferred. */
+const MENU_IMAGE_SCORE = 40;
+const MAX_MENU_IMAGES = 4;
+/** Smaller pictures are icons and thumbnails, where nothing can be read. */
+const MIN_IMAGE_BYTES = 30_000;
+/** Gemini takes 20 MB in one question, and files grow by a third on the way. */
+const MAX_IMAGES_BYTES = 14_000_000;
 
 export class WebsiteMenuDiscoverer implements MenuDiscoverer {
   async discover(websiteUrl: string): Promise<DiscoveredMenu> {
-    const raw = !/^https?:\/\//i.test(websiteUrl.trim()) ? `https://${websiteUrl.trim()}` : websiteUrl.trim();
-    const homepage = await downloadPublicUrl(new URL(raw));
+    // OpenStreetMap separates several websites with ";".
+    const first = websiteUrl.trim().split(/;\s*(?=https?:)/i)[0]!;
+    const raw = !/^https?:\/\//i.test(first) ? `https://${first}` : first;
+    const homepage = await downloadPublicUrl(new URL(raw)).catch((error: unknown) => {
+      throw readableError(error);
+    });
     if (homepage.mimetype === "application/pdf") {
       return pdfUpload(homepage.url, homepage.buffer);
     }
     if (!homepage.mimetype.includes("html")) {
-      throw new Error("The restaurant website did not return an HTML page or PDF menu.");
+      throw new MenuDiscoveryError("The restaurant website did not return an HTML page or PDF menu.");
     }
 
     const html = homepage.buffer.toString("utf8");
     const homepageText = extractVisibleText(html);
+    if (homepageText.length < 1_000 && CHECKPOINT.test(homepageText)) throw new MenuDiscoveryError(NOT_ALLOWED);
     const homepageScore = scoreMenuText(homepageText);
 
     const discoveredLinks = extractMenuLinks(html, homepage.url);
@@ -89,15 +127,9 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
         ? countPrices(homepageText) >= MENU_PRICES && !linksToMenu
         : homepageScore >= 10
     ) {
-      return {
-        upload: {
-          filename: "restaurant-menu.txt",
-          mimetype: "text/plain",
-          buffer: Buffer.from(`Source: ${homepage.url.toString()}\n\n${homepageText}`, "utf8"),
-        },
-        sourceUrl: homepage.url.toString(),
-        openingHours: extractOpeningHoursFromHtml(html),
-      };
+      const openingHours = extractOpeningHoursFromHtml(html);
+      const own = FRONT_PAGE_PATH.test(homepage.url.pathname) ? undefined : await ownMenuOf(homepage, homepageText, discoveredLinks);
+      return { ...(own ?? (await menuPage(homepage, homepageText))), openingHours };
     }
 
     const pages: DownloadedPage[] = [];
@@ -129,7 +161,7 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
       .slice(0, 12)
       .map((url) => ({ url, depth: 1 }));
     const visited = new Set([homepage.url.toString()]);
-    let bestCandidate: { page: DownloadedPage; text: string; score: number } | undefined;
+    let bestCandidate: { page: DownloadedPage; text: string; score: number; pictures: number } | undefined;
 
     // Pages are judged one by one, in order, but the next few are already downloading:
     // most guesses are 404s, and waiting for each in turn took most of the search.
@@ -162,11 +194,14 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
         if (page.mimetype.includes("html")) {
           pages.push(page);
           const pageText = extractVisibleText(page.buffer.toString("utf8"));
-          const pageScore = scoreMenuText(pageText);
+          const pictures = pictureScore(page, pageText);
+          const pageScore = scoreMenuText(pageText) + pictures;
+          // Photos of dishes can be called "menu" too: against prices, pictures count for nothing.
+          if (bestCandidate && countPrices(pageText) >= MENU_PRICES) bestCandidate.score -= bestCandidate.pictures;
           // Between similar pages, the one whose address says it is the menu.
           const rank = (score: number, url: URL) => score + (MENU_PATH.test(url.pathname) ? 10 : 0);
           if (!bestCandidate || rank(pageScore, page.url) > rank(bestCandidate.score, bestCandidate.page.url)) {
-            bestCandidate = { page, text: pageText, score: pageScore };
+            bestCandidate = { page, text: pageText, score: pageScore, pictures };
           }
           if (countPrices(pageText) >= MENU_PRICES) break;
           if (candidate.depth < 2) {
@@ -197,25 +232,131 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
       }
     }
 
-    const best = bestCandidate && bestCandidate.score >= homepageScore
+    const hasPrices = bestCandidate !== undefined && countPrices(bestCandidate.text) >= MENU_PRICES;
+    const homepageTotal = homepageScore + (hasPrices ? 0 : pictureScore(homepage, homepageText));
+    const best = bestCandidate && bestCandidate.score >= homepageTotal
       ? bestCandidate
-      : { page: homepage, text: homepageText, score: homepageScore };
+      : { page: homepage, text: homepageText, score: homepageTotal };
 
     if (!best || (best.text.length < 80 && best.score < 5) || best.score < 1) {
-      throw new Error(
+      throw new MenuDiscoveryError(
         "No readable menu page or PDF was found on the restaurant website. Upload the menu instead.",
       );
     }
-    return {
-      upload: {
-        filename: "restaurant-menu.txt",
-        mimetype: "text/plain",
-        buffer: Buffer.from(`Source: ${best.page.url.toString()}\n\n${best.text}`, "utf8"),
-      },
-      sourceUrl: best.page.url.toString(),
-      openingHours: discoveredHours,
-    };
+    return { ...(await menuPage(best.page, best.text)), openingHours: discoveredHours };
   }
+}
+
+const pictureScore = (page: DownloadedPage, text: string) =>
+  countPrices(text) < MENU_PRICES && menuImageUrls(page).length > 0 ? MENU_IMAGE_SCORE : 0;
+
+/** The text of a page and, when it has no dishes with prices, the pictures of the menu it shows. */
+async function menuPage(page: DownloadedPage, text: string): Promise<DiscoveredMenu> {
+  const images = countPrices(text) < MENU_PRICES ? await downloadMenuImages(page) : [];
+  return {
+    upload: {
+      filename: "restaurant-menu.txt",
+      mimetype: "text/plain",
+      buffer: Buffer.from(`Source: ${page.url.toString()}\n\n${text}`, "utf8"),
+    },
+    ...(images.length > 0 && { images }),
+    sourceUrl: page.url.toString(),
+  };
+}
+
+/**
+ * The whole menu of a page inside a site, when the page only introduces it: the menu page right below it
+ * ("/biocenter" and "/biocenter/menu") or, if the page has no prices, the site's own PDF of the menu.
+ * Nothing else is followed from here: in a portal, the other links lead to other restaurants.
+ */
+async function ownMenuOf(page: DownloadedPage, text: string, links: URL[]): Promise<DiscoveredMenu | undefined> {
+  const base = page.url.pathname.replace(/\/$/, "");
+  const prices = countPrices(text);
+  const own = links.filter((link) => {
+    if (!isSameSite(link, page.url)) return false;
+    if (link.pathname.startsWith(`${base}/`)) return MENU_PATH.test(link.pathname.slice(base.length));
+    return prices < MENU_PRICES && isPdfPath(link) && MENU_PATH.test(fileName(link)) && !NOT_THE_DISHES.test(fileName(link));
+  });
+  for (const link of own.slice(0, 2)) {
+    try {
+      const found = await downloadPublicUrl(link);
+      if (found.mimetype === "application/pdf") return pdfUpload(found.url, found.buffer);
+      const foundText = found.mimetype.includes("html") ? extractVisibleText(found.buffer.toString("utf8")) : "";
+      if (countPrices(foundText) >= Math.max(MENU_PRICES, prices)) return await menuPage(found, foundText);
+    } catch {
+      // The page that was given is still there.
+    }
+  }
+  return undefined;
+}
+
+/** "carta-alergenos.pdf" or "carta-vins.pdf" are not what can be eaten. */
+const NOT_THE_DISHES = /al[·.]?l?[eèé]rg|allerg|\b(?:vins?|vinos?|wines?|drinks?|bebidas?|begudes|cocktails?|c[oò]cteles?|c[oò]ctels?)\b/i;
+
+const isPdfPath = (url: URL) => url.pathname.toLowerCase().endsWith(".pdf");
+
+/** The last part of an address, readable: "CARTA+CF+ESP.jpg" is "CARTA CF ESP.jpg". */
+function fileName(url: URL): string {
+  const name = url.pathname.split("/").pop() ?? "";
+  try {
+    return decodeURIComponent(name).replace(/[+_]/g, " ");
+  } catch {
+    return name;
+  }
+}
+
+/** "Cafeteria-menu.png" or "menu-en.jpg", and not the icon that opens the site's own menu. */
+const MENU_IMAGE_NAME = /(?:^|[^a-zà-ÿ])(?:men[uú]s?|cartas?|cartes?|speisekarte|menukort)(?![a-zà-ÿ])/i;
+const PAGE_FURNITURE = /icon|logo|close|open|button|toggle|hamburger|background|banner|header/i;
+
+/** The pictures of a page whose file name says that they are the menu, the largest version of each. */
+export function menuImageUrls(page: Pick<DownloadedPage, "url" | "buffer">): URL[] {
+  const html = page.buffer.toString("utf8");
+  const sources: string[] = [];
+  for (const tag of openTags(html, ["img"])) {
+    const widest = (attribute(tag, "srcset") ?? attribute(tag, "data-srcset") ?? "")
+      .split(/,\s+/)
+      .map((entry) => entry.trim().match(/^(\S+)\s+(\d+)w$/))
+      .filter((entry) => entry !== null)
+      .sort((a, b) => Number(b[2]) - Number(a[2]))[0]?.[1];
+    const source = widest ?? attribute(tag, "data-src") ?? attribute(tag, "data-lazy-src") ?? attribute(tag, "src");
+    if (source) sources.push(source);
+  }
+  for (const tag of openTags(html, ["a"])) {
+    const href = attribute(tag, "href");
+    if (href) sources.push(href);
+  }
+  const found = new Map<string, URL>();
+  for (const source of sources) {
+    try {
+      const url = new URL(decodeEntities(source), page.url);
+      const name = fileName(url);
+      if (!/^https?:$/.test(url.protocol) || !/\.(?:jpe?g|png|webp)$/i.test(name)) continue;
+      if (!MENU_IMAGE_NAME.test(name) || PAGE_FURNITURE.test(name)) continue;
+      // WordPress writes the size of a reduced copy in its name.
+      const [, width, height] = name.match(/-(\d+)x(\d+)\.\w+$/) ?? [];
+      if (width && Math.min(Number(width), Number(height)) < 600) continue;
+      // The same picture for phones and computers, or in another size.
+      const key = name.toLowerCase().replace(/\.\w+$|-\d+x\d+|-scaled|mobile|desktop/g, "");
+      if (!found.has(key)) found.set(key, url);
+    } catch {
+      // Ignore malformed addresses.
+    }
+  }
+  return [...found.values()].slice(0, MAX_MENU_IMAGES);
+}
+
+async function downloadMenuImages(page: DownloadedPage): Promise<MenuFile[]> {
+  const downloads = await Promise.allSettled(menuImageUrls(page).map((url) => downloadPublicUrl(url)));
+  let total = 0;
+  return downloads.flatMap((download) => {
+    if (download.status === "rejected") return [];
+    const { url, mimetype, buffer } = download.value;
+    if (!/^image\/(?:jpeg|png|webp)$/.test(mimetype) || buffer.length < MIN_IMAGE_BYTES) return [];
+    if (total + buffer.length > MAX_IMAGES_BYTES) return [];
+    total += buffer.length;
+    return [{ filename: fileName(url), mimetype, buffer }];
+  });
 }
 
 interface DownloadedPage {

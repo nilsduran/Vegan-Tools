@@ -112,6 +112,17 @@ function lowerByReview(item: MenuItem, review: DishReview | undefined): MenuItem
   };
 }
 
+/** Dishes in one question. With more, the answer can stop halfway. */
+const REVIEW_BATCH = 80;
+
+/** Reviews every dish of a long menu. What one failed question leaves out does not lose the others. */
+export async function reviewInBatches(dishes: DishToReview[], review: DishReviewer): Promise<DishReview[]> {
+  const batches: DishToReview[][] = [];
+  for (let start = 0; start < dishes.length; start += REVIEW_BATCH) batches.push(dishes.slice(start, start + REVIEW_BATCH));
+  const answers = await Promise.allSettled(batches.map((batch) => review(batch)));
+  return answers.flatMap((answer) => (answer.status === "fulfilled" ? answer.value : []));
+}
+
 export async function verifyVeganDishes(
   menu: MenuDraft,
   options: { isVegan?: boolean; review?: DishReviewer } = {},

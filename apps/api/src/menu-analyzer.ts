@@ -21,7 +21,7 @@ import {
 import { generateWithFallback } from "./gemini.js";
 import { MENU_MODELS, MENU_REVIEW_MODELS } from "./gemini-models.js";
 import { wholeDishes } from "./partial-menu.js";
-import { verifyVeganDishes, type DishReview, type DishToReview } from "./menu-verification.js";
+import { reviewInBatches, verifyVeganDishes, type DishReview, type DishToReview } from "./menu-verification.js";
 
 interface Upload {
   filename: string;
@@ -243,7 +243,7 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
     // focused AI review. It can only lower a verdict.
     return verifyVeganDishes(result, {
       isVegan: options?.isVegan,
-      review: (dishes) => reviewVeganDishes(ai, dishes),
+      review: (dishes) => reviewInBatches(dishes, (batch) => reviewVeganDishes(ai, batch)),
     });
   }
 }
@@ -502,7 +502,7 @@ risk: "none" when nothing typical is a concern, "possible" when some restaurants
 kind: "slaughter" for meat, fish, seafood, stock, lard or gelatine; "secretion" for dairy, egg or honey.
 reason: one short English sentence telling what to ask the staff; reasonCa: the same in Catalan.
 Do not flag ingredients that are clearly plant-based (soy milk, vegan cheese, olive oil).
-Dishes (JSON): ${JSON.stringify(dishes.slice(0, 80))}`;
+Dishes (JSON): ${JSON.stringify(dishes)}`;
   const response = await generateWithFallback(ai, {
     contents: [prompt],
     config: {
