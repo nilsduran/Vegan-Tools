@@ -10,6 +10,16 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Lectures de carta a mitges
+
+- **Gemini de vegades s'atura a mitja carta i diu que ha acabat**, i no hi ha cap error. Un PDF de 74 plats s'havia quedat curt 4 vegades de 9, i la carta del Virens, en 15 plats de 40. **(comprovat)**
+- **Després de llegir, es torna a mirar la carta amb la llista de plats i es demanen només els que falten**, fins a tres vegades o fins que no en surt cap. Va alhora que la revisió dels plats vegans, i els plats afegits també es revisen. **(deduït)**
+- **Mesura**: 9 lectures d'aquell PDF, totes de 74 plats (una havia començat amb 8), i 11 cartes més sense cap plat inventat. Una carta sencera triga entre 1 i 5 s més, i cada lectura gasta almenys una petició més. **(mesurat)**
+- **Les instruccions de la primera lectura no canvien**: les versions que ho van provar perdien plats (22-12-2026). **(deduït)**
+- **Si aquesta comprovació falla, la carta es queda com estava**: és millor que no donar-ne cap. **(deduït)**
+- **La dieta d'OpenStreetMap es perdia en buscar un local pel seu identificador** (Nominatim i Geoapify): un local 100 % vegà hi sortia sense dir-ho. **(vist al codi)**
+
+---
 ## 2026-12-27 — El disseny nou a les pàgines per llegir
 
 - **«Sobre», privacitat i condicions fan servir la mateixa plantilla** (`ReadingPage`), també la còpia de la política sense JavaScript. El text legal no canvia. **(maqueta aprovada per en Nils)**

@@ -1674,12 +1674,7 @@ export async function restaurantRoutes(
           category?: string;
           importance?: number;
           address?: NominatimAddress;
-          extratags?: {
-            website?: string;
-            "contact:website"?: string;
-            opening_hours?: string;
-            cuisine?: string;
-          };
+          extratags?: Record<string, string>;
         }>;
 
         // If local search yielded 0 results and we had a location bias, fallback to global search
@@ -1741,6 +1736,8 @@ export async function restaurantRoutes(
               : inferTagsAndVegan({
                   name: item.name ?? item.display_name,
                   cuisine: item.extratags?.cuisine,
+                  vegan: item.extratags?.["diet:vegan"],
+                  vegetarian: item.extratags?.["diet:vegetarian"],
                   type: item.type,
                   latitude: Number(item.lat),
                   longitude: Number(item.lon),
@@ -1876,6 +1873,8 @@ export async function restaurantRoutes(
             const { tags, isVegan, isVegetarian, cuisine } = inferTagsAndVegan({
               name: item.name ?? item.display_name,
               cuisine: item.extratags?.cuisine,
+              vegan: item.extratags?.["diet:vegan"],
+              vegetarian: item.extratags?.["diet:vegetarian"],
               type: item.type,
               latitude: Number(item.lat),
               longitude: Number(item.lon),
@@ -1936,6 +1935,7 @@ export async function restaurantRoutes(
                   website?: string;
                   opening_hours?: string;
                   contact?: { website?: string; phone?: string };
+                  datasource?: { raw?: Record<string, string> };
                 };
               }>;
             };
@@ -1948,6 +1948,9 @@ export async function restaurantRoutes(
               } catch {}
               const { tags, isVegan, isVegetarian, cuisine } = inferTagsAndVegan({
                 name: feat.name || cleanId,
+                cuisine: feat.datasource?.raw?.cuisine,
+                vegan: feat.datasource?.raw?.["diet:vegan"],
+                vegetarian: feat.datasource?.raw?.["diet:vegetarian"],
                 latitude: feat.lat,
                 longitude: feat.lon,
               });
