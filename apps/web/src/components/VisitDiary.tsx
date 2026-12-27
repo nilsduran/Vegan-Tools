@@ -6,9 +6,14 @@ import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
 import { getCuisineTags } from "../utils/cuisine-tags";
 import { deleteVisitLog, type RestaurantVisitLog } from "../utils/diary";
+import { formatRating, RATING_STEPS, toRange, toRatingStep, type RatingRange } from "../utils/rating";
 import { LogVisitModal } from "./LogVisitModal";
 import { MonthEntries } from "./MonthEntries";
 import { RatingLeafMark } from "./Rating";
+
+/** The years to filter by, the last one first. */
+const YEARS: string[] = [];
+for (let year = Math.max(2027, new Date().getFullYear()); year >= 2026; year--) YEARS.push(String(year));
 
 const cuisinesOf = (log: RestaurantVisitLog) =>
   getCuisineTags({ name: log.restaurantName, cuisine: log.cuisine }).map((tag) => tag.label);
@@ -18,43 +23,45 @@ interface VisitDiaryProps {
   logs: RestaurantVisitLog[];
   /** Undefined until they are known. */
   reviews?: RestaurantReview[];
+  /** The ratings to show. The chart of the profile changes them too. */
+  range?: RatingRange;
+  onRangeChange: (range?: RatingRange) => void;
   onDeleted: () => void;
 }
 
-export function VisitDiary({ logs, reviews, onDeleted }: VisitDiaryProps) {
+export function VisitDiary({ logs, reviews, range, onRangeChange, onDeleted }: VisitDiaryProps) {
   const language = useLanguage();
   const { user, token } = useAuth();
   const [search, setSearch] = useState("");
   const [isFiltering, setIsFiltering] = useState(false);
-  const [period, setPeriod] = useState<"year" | "month">();
+  const [year, setYear] = useState<string>();
   const [cuisine, setCuisine] = useState<string>();
-  const [minimumRating, setMinimumRating] = useState<number>();
   const [edited, setEdited] = useState<RestaurantVisitLog>();
 
-  const activeCount = [period, cuisine, minimumRating].filter(Boolean).length;
+  const activeCount = [year, cuisine, range].filter(Boolean).length;
   const cuisines = useMemo(
     () => [...new Set(logs.flatMap(cuisinesOf))].sort((a, b) => tx(a).localeCompare(tx(b), language)),
     [logs, language],
   );
 
-  const now = new Date();
-  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const { min, max } = range ?? { min: 0.5, max: 5 };
+  const steps = RATING_STEPS.map((step) => <option key={step} value={step}>{formatRating(step, language)}</option>);
   const query = search.trim().toLocaleLowerCase();
   const shown = logs.filter((log) => {
     const text = `${log.restaurantName} ${log.cuisine ?? ""} ${log.notes ?? ""} ${(log.dishesTried ?? []).join(" ")}`;
     return (
-      (!period || log.visitDate?.startsWith(period === "year" ? month.slice(0, 4) : month)) &&
+      (!year || log.visitDate?.startsWith(year)) &&
       (!cuisine || cuisinesOf(log).includes(cuisine)) &&
-      (!minimumRating || log.rating >= minimumRating) &&
+      (!range || (toRatingStep(log.rating) >= range.min && toRatingStep(log.rating) <= range.max)) &&
       (!query || text.toLocaleLowerCase().includes(query))
     );
   });
 
   const clear = () => {
     setSearch("");
-    setPeriod(undefined);
+    setYear(undefined);
     setCuisine(undefined);
-    setMinimumRating(undefined);
+    onRangeChange(undefined);
   };
 
   const remove = (log: RestaurantVisitLog) => {
@@ -102,21 +109,26 @@ export function VisitDiary({ logs, reviews, onDeleted }: VisitDiaryProps) {
           <div role="group" aria-label={tx("Period")}>
             <p>{tx("Period")}</p>
             <div className="chips">
-              {([["month", "This month"], ["year", "This year"]] as const).map(([value, label]) => (
-                <button key={value} type="button" className={`filter-pill ${period === value ? "active" : ""}`} aria-pressed={period === value} onClick={() => setPeriod(period === value ? undefined : value)}>
-                  {tx(label)}
+              {YEARS.map((value) => (
+                <button key={value} type="button" className={`filter-pill ${year === value ? "active" : ""}`} aria-pressed={year === value} onClick={() => setYear(year === value ? undefined : value)}>
+                  {value}
                 </button>
               ))}
             </div>
           </div>
-          <div role="group" aria-label={tx("Minimum rating")}>
-            <p>{tx("Minimum rating")}</p>
-            <div className="chips">
-              {[2, 3, 4, 5].map((value) => (
-                <button key={value} type="button" className={`filter-pill ${minimumRating === value ? "active" : ""}`} aria-pressed={minimumRating === value} aria-label={`${value === 5 ? value : `${value}+`} ${tx("leaves")}`} onClick={() => setMinimumRating(minimumRating === value ? undefined : value)}>
-                  <span className="rating">{value === 5 ? value : `${value}+`}<RatingLeafMark /></span>
-                </button>
-              ))}
+          <div role="group" aria-label={tx("Rating")}>
+            <p>{tx("Rating")}</p>
+            <div className="rating-range">
+              {tx("From")}
+              {/* An end that passes the other one takes it along. */}
+              <select aria-label={tx("Lowest rating")} value={min} onChange={(event) => onRangeChange(toRange(Number(event.target.value), Math.max(max, Number(event.target.value))))}>
+                {steps}
+              </select>
+              {tx("to")}
+              <select aria-label={tx("Highest rating")} value={max} onChange={(event) => onRangeChange(toRange(Math.min(min, Number(event.target.value)), Number(event.target.value)))}>
+                {steps}
+              </select>
+              <RatingLeafMark />
             </div>
           </div>
           {cuisines.length > 1 && (

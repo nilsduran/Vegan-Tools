@@ -3,17 +3,19 @@
 
 .page.profile-page { padding-top: 0; }
 
-.profile-poster { position: relative; margin: 0 -16px; padding: 14px 16px 20px; color: var(--on-green); background: var(--green-fill); }
-.profile-poster h1 { margin-top: 14px; font-size: 2.75rem; line-height: 1; letter-spacing: -.025em; overflow-wrap: anywhere; }
-.profile-poster .diet-tag { margin: 8px 0; }
-.profile-numbers { display: flex; gap: 26px; margin: 16px 0 0; padding: 0; list-style: none; color: var(--on-green-soft); font-size: var(--fs-sm); }
+.profile-poster { display: grid; grid-template-columns: 1fr auto; align-items: center; margin: 0 -16px; padding: 8px 16px 20px; color: var(--on-green); background: var(--green-fill); }
+.profile-poster h1 { grid-column: 1 / 3; margin-top: 10px; font-size: 2.75rem; line-height: 1; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.profile-poster .diet-tag { justify-self: start; }
+.profile-numbers { display: flex; grid-column: 1 / 3; gap: 26px; margin: 16px 0 0; padding: 0; list-style: none; color: var(--on-green-soft); font-size: var(--fs-sm); }
 .profile-numbers b { display: block; color: var(--lime); font: 800 1.75rem/1.05 var(--font-head); font-variant-numeric: lining-nums; }
 .profile-numbers .rating { font: inherit; }
 .profile-numbers .rating-mark { color: inherit; }
-.profile-settings { position: absolute; top: 14px; right: 6px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r); color: var(--lime); }
+.profile-actions { display: flex; align-items: center; gap: 8px; margin-right: -8px; }
+.profile-actions button { min-height: 48px; padding: 0 8px; border: 0; border-radius: var(--r); color: var(--on-green); background: none; font-weight: 600; }
+.profile-actions a { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r); color: var(--lime); }
 .profile-poster :focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
 
-.profile-poster.is-guest { padding: 12px 16px 24px; }
+.profile-poster.is-guest { display: block; padding: 12px 16px 24px; }
 .is-guest p { max-width: 30em; margin: 10px 0 18px; color: var(--on-green-soft); font-size: var(--fs-md); line-height: 1.35; }
 .is-guest button { min-height: 48px; padding: 0 20px; border: 0; border-radius: var(--r); color: var(--on-lime); background: var(--lime); font-weight: 600; }
 .profile-reasons { margin: 0; padding: 10px 0 20px; list-style: none; }
@@ -65,8 +67,12 @@
 .list-delete { min-height: 44px; margin-top: 10px; padding: 0; border: 0; color: var(--red); background: none; font-weight: 600; }
 
 .histogram { padding: 18px 18px 12px; border-radius: var(--R); background: var(--bg-card); }
-.histogram-bars { display: flex; align-items: flex-end; gap: 5px; height: 88px; }
-.histogram-bars i { flex: 1; height: 3px; border-radius: 3px 3px 0 0; background: var(--leaf-empty); }
+/* Across it chooses ratings; up and down it still scrolls the page. */
+.histogram-bars { display: flex; height: 88px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.histogram-bars button { display: flex; flex: 1; align-items: flex-end; min-width: 0; padding: 0 2.5px; border: 0; background: none; }
+.histogram-bars button:hover i { opacity: .75; }
+.histogram-bars .is-out i { opacity: .3; }
+.histogram-bars i { width: 100%; height: 3px; border-radius: 3px 3px 0 0; background: var(--leaf-empty); }
 .histogram-bars .has-visits { background: var(--green); }
 .histogram-ends { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--line); }
 
@@ -84,8 +90,9 @@
 .diary-filter span { position: absolute; top: -7px; right: -7px; display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; color: var(--on-lime); background: var(--lime); font-size: var(--fs-xs); font-weight: 700; }
 .diary-filters { display: grid; gap: 14px; margin-top: 14px; }
 .diary-filters p { margin-bottom: 6px; font-weight: 600; }
-.diary-filters .rating { color: inherit; }
-.diary-filters .active .rating-mark { color: var(--lime); }
+.rating-range { display: flex; align-items: center; gap: 8px; }
+.rating-range select { min-height: 48px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r); color: var(--text-primary); background: var(--bg-card); font: inherit; }
+.rating-range select:focus-visible { outline: 3px solid var(--green); outline-offset: -1px; }
 .diary-filters > .text-button { justify-self: start; margin: -6px 0 0 -8px; }
 
 .month h3 { margin: 18px 0 8px; color: var(--text-secondary); font-size: var(--fs-lg); }
@@ -112,14 +119,12 @@
 
 @media (min-width: 900px) {
   .page.profile-page { padding-top: 8px; }
-  .profile-poster { display: flex; align-items: center; gap: 56px; margin: 0; padding: 26px 34px 30px; border-radius: var(--R); }
-  .profile-who { flex: 1; min-width: 0; }
-  .profile-poster .diet-tag { margin: 0; }
-  .profile-poster h1 { margin-top: 12px; font-size: 3.75rem; }
-  .profile-numbers { gap: 40px; margin: 0; font-size: var(--fs-md); }
+  .profile-poster { column-gap: 40px; margin: 0; padding: 16px 34px 28px; border-radius: var(--R); }
+  .profile-poster h1 { grid-column: 1; margin-top: 8px; font-size: 3.75rem; }
+  .profile-numbers { grid-column: 2; align-self: end; gap: 40px; margin: 0; font-size: var(--fs-md); }
   .profile-numbers b { font-size: 2.625rem; }
-  .profile-settings { position: static; flex: none; margin-right: -10px; }
-  .profile-poster.is-guest { display: block; padding: 30px 34px 34px; }
+  .profile-actions { justify-self: end; gap: 12px; }
+  .profile-poster.is-guest { padding: 30px 34px 34px; }
   .is-guest h1 { margin-top: 0; }
   .profile-reasons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; padding: 18px 0 26px; }
   .profile-reasons li + li { border-top: 0; }

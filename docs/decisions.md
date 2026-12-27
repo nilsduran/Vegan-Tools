@@ -14,7 +14,9 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 - **Diari i ressenyes en dues pestanyes, i els filtres del diari darrere un botó**, que diu quants n'hi ha d'activats. **(maqueta aprovada per en Nils)** Els filtres s'obren al mateix lloc i no en un diàleg, perquè es vegi com canvia la llista. **(deduït)**
 - **Els totals només són a dalt, al costat del nom.** La maqueta els repetia a les pestanyes, i en Nils no vol res dues vegades. La mitjana i «Com valoro» compten tot el diari, encara que hi hagi filtres. **(deduït)**
-- **El perfil ja no té «Tancar sessió»**: és a Configuració, a un toc. **(maqueta)**
+- **El període es tria per anys, de moment 2027 i 2026, i la puntuació amb un rang de mitja en mitja fulla.** **(Nils)** Si un extrem passa l'altre, l'arrossega, i així el rang sempre és vàlid. **(deduït)**
+- **«Com valoro» també filtra el diari**: prémer una barra tria aquella nota, i arrossegar, un rang. **(Nils)** Al mòbil, moure el dit amunt o avall continua desplaçant la pàgina. **(deduït)**
+- **«Tanca la sessió» és al perfil**, al costat de l'engranatge, i no només a Configuració com a la maqueta: hi quedava massa amagat. **(Nils)**
 - **Una ressenya des del perfil només es pot eliminar.** Per canviar-la s'edita la visita, que és d'on surt. **(deduït)**
 - **La cuina del diari es filtra amb les mateixes etiquetes que la fitxa**, i no amb el text que es va desar amb la visita. **(deduït)**
 - **El nom d'un local porta a la seva fitxa**, i no al mapa. L'avatar i com t'identifiques a cada ressenya ja no surten: és el teu perfil. **(deduït)**

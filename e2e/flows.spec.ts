@@ -125,6 +125,23 @@ test("log a visit in the diary and see it on the profile", async ({ page }) => {
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Reviews" }).click();
   await expect(page.getByRole("tabpanel", { name: "Reviews" })).toBeVisible();
+
+  // Dragging over the chart keeps the visits with those ratings: this one has a single leaf.
+  const drag = async (from: string, to: string) => {
+    const start = (await page.getByRole("button", { name: from }).boundingBox())!;
+    const end = (await page.getByRole("button", { name: to }).boundingBox())!;
+    await page.mouse.move(start.x + start.width / 2, start.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(end.x + end.width / 2, end.y + 40, { steps: 4 });
+    await page.mouse.up();
+  };
+  await page.getByRole("button", { name: /^2 leaves:/ }).scrollIntoViewIfNeeded();
+  await drag("4 leaves:", "2 leaves:");
+  await expect(page.getByRole("button", { name: "Remove the filter: 2.0 – 4.0 leaves" })).toBeVisible();
+  await expect(page.getByText("No visit matches.")).toBeVisible();
+  await page.getByRole("button", { name: /^1 leaf:/ }).click();
+  await expect(page.getByRole("button", { name: "Remove the filter: 1.0 leaves" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Asante" })).toBeVisible();
 });
 
 test("a visit starts empty, with its dishes and tags folded", async ({ page }) => {

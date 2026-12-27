@@ -100,7 +100,7 @@ describe("ProfilePage", () => {
 
     expect(screen.getByRole("heading", { name: /vegi_chef/i })).toBeDefined();
     expect(screen.getByRole("heading", { name: "My favourites" })).toBeDefined();
-    expect(screen.getByRole("img", { name: /Visits by number of leaves. 4.5: 1/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: "4.5 leaves: 1 visit" })).toBeDefined();
     expect(screen.getByText(/Phenomenal brunch and burgers!/i)).toBeDefined();
     expect(screen.getByText(/Roots Burger/i)).toBeDefined();
   });
@@ -168,17 +168,55 @@ describe("ProfilePage", () => {
     saveVisitLog({ ...visit, restaurantName: "Burger place", cuisine: "burger", visitDate: "2025-12-01", rating: 3 });
     saveVisitLog({ ...visit, restaurantName: "Pizza place", cuisine: "pizza", visitDate: "2025-12-02", rating: 5 });
     open();
-    expect(screen.queryByRole("group", { name: "Minimum rating" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Rating" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Filter diary" }));
-    fireEvent.click(screen.getByRole("button", { name: "4+ leaves" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Lowest rating" }), { target: { value: "4" } });
     expect(screen.queryByText("Burger place")).toBeNull();
     expect(screen.getByText("Pizza place")).toBeDefined();
     expect(screen.getByRole("button", { name: "Filter diary (1)" })).toBeDefined();
 
-    fireEvent.click(screen.getByRole("button", { name: "This month" }));
+    fireEvent.click(screen.getByRole("button", { name: "2026" }));
     expect(screen.getByText("No visit matches.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Show them all" }));
     expect(screen.getByText("Burger place")).toBeDefined();
+  });
+
+  it("keeps the lowest rating under the highest one", () => {
+    signIn();
+    saveVisitLog({ ...visit, visitDate: "2026-12-01" });
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Filter diary" }));
+    const lowest = screen.getByRole<HTMLSelectElement>("combobox", { name: "Lowest rating" });
+    const highest = screen.getByRole<HTMLSelectElement>("combobox", { name: "Highest rating" });
+    expect([...lowest.options].map((option) => option.value)).toEqual(["0.5", "1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5"]);
+    fireEvent.change(highest, { target: { value: "2" } });
+    fireEvent.change(lowest, { target: { value: "3.5" } });
+    expect([lowest.value, highest.value]).toEqual(["3.5", "3.5"]);
+    fireEvent.change(highest, { target: { value: "1" } });
+    expect([lowest.value, highest.value]).toEqual(["1", "1"]);
+  });
+
+  it("filters the diary from the chart, and shows it from the reviews tab", () => {
+    signIn();
+    saveVisitLog({ ...visit, restaurantName: "Three", visitDate: "2026-12-01", rating: 3 });
+    saveVisitLog({ ...visit, restaurantName: "Five", visitDate: "2026-12-02", rating: 5 });
+    open();
+    fireEvent.click(screen.getByRole("tab", { name: "Reviews" }));
+    fireEvent.click(screen.getByRole("button", { name: "3 leaves: 1 visit" }));
+    expect(screen.getByRole("tab", { name: "Diary" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText("Three")).toBeDefined();
+    expect(screen.queryByText("Five")).toBeNull();
+    // The same bar again takes the filter away.
+    fireEvent.click(screen.getByRole("button", { name: "3 leaves: 1 visit" }));
+    expect(screen.getByText("Five")).toBeDefined();
+  });
+
+  it("signs out from the profile", () => {
+    const signOut = vi.fn();
+    vi.spyOn(authModule, "useAuth").mockReturnValue({ user: { id: "user-123", username: "vegi_chef", name: "@vegi_chef" }, token: "mock-token", signOut } as unknown as authModule.AuthContextValue);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(signOut).toHaveBeenCalled();
   });
 
   it("opens a visit to correct it, and deletes it after asking", async () => {

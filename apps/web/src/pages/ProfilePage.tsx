@@ -17,6 +17,7 @@ import { tx } from "../i18n";
 import { useLifestyle, type LifestyleIdentity } from "../lifestyle";
 import { useDiaryLogs } from "../utils/diary";
 import { findKnownPlace } from "../utils/known-place";
+import type { RatingRange } from "../utils/rating";
 import { useDocumentHead } from "../utils/seo";
 import "./ProfilePage.css";
 
@@ -45,11 +46,13 @@ export function ProfilePage() {
 
 function OwnProfile({ user, token }: { user: AuthUser; token: string | null }) {
   const logs = useDiaryLogs(user.id, token);
+  const { signOut } = useAuth();
   const { lifestyle } = useLifestyle();
   const [reviews, setReviews] = useState<RestaurantReview[]>([]);
   const [reviewsStatus, setReviewsStatus] = useState<"loading" | "ready" | "failed">(token ? "loading" : "ready");
   const [deletingId, setDeletingId] = useState<string>();
   const [tab, setTab] = useState<(typeof TABS)[number]>("diary");
+  const [range, setRange] = useState<RatingRange>();
   const tabsRef = useRef<HTMLDivElement>(null);
 
   const [attempt, setAttempt] = useState(0);
@@ -122,18 +125,19 @@ function OwnProfile({ user, token }: { user: AuthUser; token: string | null }) {
   return (
     <>
       <header className="profile-poster">
-        <div className="profile-who">
-          <span className={tag.className}><tag.Icon size={18} />{tx(tag.label)}</span>
-          <h1>{user.username || user.name}</h1>
+        <span className={tag.className}><tag.Icon size={18} />{tx(tag.label)}</span>
+        <div className="profile-actions">
+          <button type="button" onClick={() => void signOut()}>{tx("Sign out")}</button>
+          <Link to="/settings" aria-label={tx("Settings")}>
+            <Settings size={32} aria-hidden="true" />
+          </Link>
         </div>
+        <h1>{user.username || user.name}</h1>
         <ul className="profile-numbers">
           <li><b>{isUnknown ? "–" : logs.length}</b>{logs.length === 1 ? tx("visit") : tx("visits")}</li>
           <li><b>{reviewsStatus === "ready" ? reviews.length : "–"}</b>{reviewsStatus === "ready" && reviews.length === 1 ? tx("review") : tx("reviews")}</li>
           <li><b>{logs.length > 0 ? <Rating value={average} /> : "–"}</b>{tx("on average")}</li>
         </ul>
-        <Link to="/settings" className="profile-settings" aria-label={tx("Settings")}>
-          <Settings size={24} aria-hidden="true" />
-        </Link>
       </header>
 
       <Top4Restaurants />
@@ -141,7 +145,7 @@ function OwnProfile({ user, token }: { user: AuthUser; token: string | null }) {
       <div className="profile-columns">
         <aside>
           <UserListsSection nameOfPlace={nameOf} />
-          {logs.length > 0 && <RatingHistogram logs={logs} />}
+          {logs.length > 0 && <RatingHistogram logs={logs} range={range} onRangeChange={(next) => { setRange(next); setTab("diary"); }} />}
         </aside>
 
         {isNew ? (
@@ -180,7 +184,7 @@ function OwnProfile({ user, token }: { user: AuthUser; token: string | null }) {
             {/* Hidden and not removed: the diary keeps its search and its filters. */}
             <div id="panel-diary" role="tabpanel" aria-labelledby="tab-diary" hidden={tab !== "diary"}>
               {logs.length > 0 ? (
-                <VisitDiary logs={logs} reviews={reviewsStatus === "ready" ? reviews : undefined} onDeleted={focusTab} />
+                <VisitDiary logs={logs} reviews={reviewsStatus === "ready" ? reviews : undefined} range={range} onRangeChange={setRange} onDeleted={focusTab} />
               ) : isUnknown ? (
                 waiting
               ) : (
