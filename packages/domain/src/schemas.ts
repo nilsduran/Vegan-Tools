@@ -265,6 +265,8 @@ export const menuDraftSchema = z.object({
   communityNotes: z.string().optional(),
   communityNotesCa: z.string().optional(),
   error: z.string().optional(),
+  /** Read for another place of the same brand. Set each time it is shown, never saved for everyone. */
+  brandMenu: z.boolean().optional(),
   publicSlug: z.string().optional(),
   createdAt: z.string(),
   originalDeleteAt: z.string(),

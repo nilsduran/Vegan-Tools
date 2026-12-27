@@ -5,6 +5,7 @@
  */
 
 import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
+import { brandMenuKey } from "./brand-menu.js";
 import type { EditedPlace, EditSnapshot } from "./community-edits.js";
 import { CURATED_MENUS } from "./curated-menus.js";
 import { CURATED_RESTAURANTS, curatedVenueOf, trustedRestaurantDiet } from "./curated-restaurants.js";
@@ -51,6 +52,28 @@ export function asShared(entry: CachedRestaurantMenu, edits: EditSnapshot, known
   };
 }
 
+/**
+ * The menu read for another place of the same brand, for a place without one of its own. The rules are those
+ * of this place. The corrections are first those of the place where it was read, because its dishes are the
+ * brand's, and then this one's. Throws when the cache cannot be read.
+ */
+export async function findBrandMenu(
+  place: RestaurantCandidate,
+  cache: RestaurantMenuCache | undefined,
+  edits: EditSnapshot,
+  known?: RestaurantCandidate,
+): Promise<{ place: EditedPlace; menu: MenuDraft } | undefined> {
+  const diet = edits.complete ? trustedRestaurantDiet(place, (venue) => edits.place(venue).restaurant) : {};
+  const key = brandMenuKey(place, diet);
+  const entry = key ? await cache?.getBrand(key) : undefined;
+  if (!entry || !asShared(entry, edits)) return undefined;
+  const menu = withTodaysRules({ ...entry, restaurant: place }, edits, known);
+  return {
+    place: entry.restaurant,
+    menu: { ...edits.menu(place, edits.menu(entry.restaurant, menu)), restaurantName: place.name, brandMenu: true },
+  };
+}
+
 /** `known`, when given, also finds the menu saved for the same place with another provider's id. Throws when the cache cannot be read. */
 export async function findSharedMenu(
   id: string,
@@ -79,6 +102,10 @@ export async function findSharedMenu(
   const entry =
     (await cache?.get(unknownPlace)) ??
     (known || id !== cleanId ? await cache?.get(known ?? { ...unknownPlace, id }) : undefined);
-  const shared = entry && asShared(entry, edits, known);
+  if (!entry) {
+    const brand = known && (await findBrandMenu(edits.place(known).restaurant, cache, edits, known));
+    return brand && { ...brand, curated: false };
+  }
+  const shared = asShared(entry, edits, known);
   return shared && { place: entry.restaurant, menu: shared.menu, curated: false };
 }

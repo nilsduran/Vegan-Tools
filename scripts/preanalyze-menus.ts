@@ -4,8 +4,8 @@
  * through the API's normal menu discovery so the first visitor finds the menu in the cache.
  *
  * Candidates come from OpenStreetMap (vegan places, plus any place named in
- * eval/menu-priorities.json). Closed places are left out; chains are listed apart because
- * how to treat franchises is still undecided (docs/decisions.md). Popularity is not in OSM:
+ * eval/menu-priorities.json). Closed places are left out, and the places of a brand that share
+ * a menu count as one (apps/api/src/brand-menu.ts). Popularity is not in OSM:
  * the order uses the lists in eval/menu-priorities.json as a proxy (see support/menu-priority.ts).
  *
  * Dry run by default: it only prints the ranked list. --run spends Gemini quota and, if the
@@ -15,7 +15,7 @@
  *   npx tsx scripts/preanalyze-menus.ts --check-sites       # also drop dead websites
  *   API_URL=http://localhost:3002 npx tsx scripts/preanalyze-menus.ts --run --limit 20
  *
- * Flags: --limit N (default 100) · --run · --check-sites · --include-chains · --out file.json
+ * Flags: --limit N (default 100) · --run · --check-sites · --out file.json
  *        · --osm-cache file.json (save/reuse the OpenStreetMap answer)
  *        · --check-open [--open-cache file.json] (Gemini + Google Search: drop places with a sourced
  *          "closed"; spends one grounded search per place, so cache it)
@@ -27,7 +27,7 @@ import { resolve } from "node:path";
 import { config } from "dotenv";
 import { SEARCH_MODELS } from "../apps/api/src/gemini-models.ts";
 import { createOpenChecker, QuotaExhaustedError, type OpenCheck } from "./support/open-check.ts";
-import { dropDuplicates, rankPlaces, type OsmPlace, type Priorities, type Ranked } from "./support/menu-priority.ts";
+import { dropDuplicates, onePerBrand, rankPlaces, websiteOf, type OsmPlace, type Priorities, type Ranked } from "./support/menu-priority.ts";
 
 // .env of this checkout or, in a worktree, of the main one (the same way probe-gemini.ts does).
 const root = resolve(import.meta.dirname, "..");
@@ -78,7 +78,7 @@ nwr["amenity"~"^(${foodAmenity})$"]["name"~"^(${named})$",i](area.bcn);
         const latitude = element.lat ?? element.center?.lat;
         const longitude = element.lon ?? element.center?.lon;
         if (!element.tags?.name || typeof latitude !== "number" || typeof longitude !== "number") continue;
-        places.push({ id: `osm-${element.type.charAt(0).toUpperCase()}-${element.id}`, name: element.tags.name, latitude, longitude, tags: element.tags });
+        places.push({ id: `${element.type}-${element.id}`, name: element.tags.name, latitude, longitude, tags: element.tags });
       }
       return places;
     } catch {
@@ -86,17 +86,6 @@ nwr["amenity"~"^(${foodAmenity})$"]["name"~"^(${named})$",i](area.bcn);
     }
   }
   throw new Error("Overpass did not answer. Try again in a minute.");
-}
-
-function websiteOf(place: OsmPlace): string | undefined {
-  const raw = place.tags.website ?? place.tags["contact:website"] ?? place.tags.url;
-  if (!raw) return undefined;
-  try {
-    const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
-    return ["http:", "https:"].includes(url.protocol) ? url.toString() : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /**
@@ -150,6 +139,9 @@ async function post(path: string, body: unknown) {
 
 /** "cached", "analysed:<dishes>" or "failed:<reason>". Discovery caches the menu itself when it succeeds. */
 async function analyse(place: OsmPlace): Promise<string> {
+  // The server shares a menu only for the restaurants it knows, and it knows them once it has looked them up.
+  const lookup = await fetch(`${API}/v1/restaurants/${place.id}`);
+  if (!lookup.ok) return `failed:${lookup.status} not known to the server`;
   const created = await post("/v1/menus/discover", { restaurant: toCandidate(place) });
   if (!created.ok) return `failed:${created.status} ${created.data.message ?? ""}`;
   if (created.status === 200) return "cached";
@@ -172,7 +164,12 @@ function line(rank: number, item: Ranked) {
 const osmCache = option("osm-cache");
 let places: OsmPlace[];
 if (osmCache && existsSync(osmCache)) {
-  places = JSON.parse(readFileSync(osmCache, "utf8")) as OsmPlace[];
+  const types: Record<string, string> = { N: "node", W: "way", R: "relation" };
+  places = (JSON.parse(readFileSync(osmCache, "utf8")) as OsmPlace[]).map((place) => ({
+    ...place,
+    // Answers saved before 27 December 2026 have the id of the search, which the server cannot look up.
+    id: place.id.replace(/^osm-([NWR])-/, (_, type: string) => `${types[type]}-`),
+  }));
   console.log(`OpenStreetMap: ${places.length} llocs de ${osmCache}`);
 } else {
   console.log(`Consultant OpenStreetMap (Barcelona)…`);
@@ -184,8 +181,9 @@ const ranked = rankPlaces(places, priorities);
 const unique = dropDuplicates(ranked);
 
 const closed = unique.filter((item) => item.excluded === "closed");
-const chains = unique.filter((item) => item.excluded === "chain");
-let candidates = unique.filter((item) => !item.excluded || (flag("include-chains") && item.excluded === "chain"));
+const open = unique.filter((item) => !item.excluded);
+let candidates = onePerBrand(open);
+const sharing = open.length - candidates.length;
 
 if (flag("check-sites")) {
   console.log(`Comprovant ${candidates.filter((item) => websiteOf(item.place)).length} webs…`);
@@ -243,13 +241,12 @@ if (flag("check-open")) {
 } else {
   batch = candidates.slice(0, LIMIT);
 }
-console.log(`\n${unique.length} llocs únics a OSM · ${candidates.length} candidats · ${closed.length} tancats exclosos · ${chains.length} cadenes apart\n`);
+console.log(`\n${unique.length} llocs únics a OSM · ${candidates.length} candidats · ${closed.length} tancats exclosos · ${sharing} que comparteixen la carta de la marca\n`);
 console.log(" #  pts  nom                              web       per què");
 batch.forEach((item, index) => console.log(line(index + 1, item)));
 console.log(`\nSant Gervasi al lot: ${batch.filter((item) => item.inSantGervasi).length} · sense web a OSM: ${batch.filter((item) => !websiteOf(item.place)).length}`);
 if (closed.length > 0) console.log(`Tancats exclosos: ${closed.map((item) => item.place.name).join(", ")}`);
 for (const item of closedByGemini) console.log(`Tancat segons Gemini: ${item.name} — ${item.evidence} (${item.sources.slice(0, 2).join(", ")})`);
-if (chains.length > 0) console.log(`Cadenes (decisió pendent, --include-chains per afegir-les): ${chains.slice(0, 15).map((item) => item.place.name).join(", ")}${chains.length > 15 ? "…" : ""}`);
 
 const outFile = option("out");
 if (outFile) {

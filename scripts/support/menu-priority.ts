@@ -8,6 +8,8 @@
  * editorial lists name it, a manual list, being in Sant Gervasi, and a recent OSM check.
  */
 
+import { brandMenuKey } from "../../apps/api/src/brand-menu.ts";
+
 export interface OsmPlace {
   id: string;
   name: string;
@@ -26,8 +28,8 @@ export interface Ranked {
   place: OsmPlace;
   score: number;
   reasons: string[];
-  /** Why it is kept out of the batch (closed, chain), if it is. */
-  excluded?: "closed" | "chain";
+  /** Why it is kept out of the batch, if it is. */
+  excluded?: "closed";
   inSantGervasi: boolean;
 }
 
@@ -65,6 +67,35 @@ export function dropDuplicates(ranked: Ranked[]): Ranked[] {
   const kept: Ranked[] = [];
   for (const item of ranked) if (!kept.some((other) => isSamePlace(other.place, item.place))) kept.push(item);
   return kept;
+}
+
+export function websiteOf(place: OsmPlace): string | undefined {
+  const raw = place.tags.website ?? place.tags["contact:website"] ?? place.tags.url;
+  if (!raw) return undefined;
+  try {
+    const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    return ["http:", "https:"].includes(url.protocol) ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Places of a brand share one menu, unless their website is a page of their own. One without a website waits for the others. */
+function shareMenu(left: OsmPlace, right: OsmPlace): boolean {
+  const [a, b] = [left, right].map((place) => brandMenuKey({ name: place.name, websiteUrl: websiteOf(place) }));
+  if (a && b) return a === b;
+  const brand = left.tags["brand:wikidata"];
+  return brand !== undefined && brand === right.tags["brand:wikidata"];
+}
+
+/** Keeps one place for each menu: the best-ranked one that has a website, or the best-ranked one. */
+export function onePerBrand(ranked: Ranked[]): Ranked[] {
+  const withWebsite = ranked.filter(({ place }) => websiteOf(place));
+  const kept = new Set<Ranked>();
+  for (const item of [...withWebsite, ...ranked.filter((other) => !withWebsite.includes(other))]) {
+    if (![...kept].some((other) => shareMenu(other.place, item.place))) kept.add(item);
+  }
+  return ranked.filter((item) => kept.has(item));
 }
 
 const SANT_GERVASI_POSTCODES = new Set(["08006", "08017", "08021", "08022"]);
@@ -139,7 +170,6 @@ export function rankPlaces(places: OsmPlace[], priorities: Priorities, now = new
 
     let excluded: Ranked["excluded"];
     if (looksClosed(place) || priorities.closed.some((name) => namesMatch(name, place.name))) excluded = "closed";
-    else if (place.tags["brand:wikidata"]) excluded = "chain";
 
     return { place, score, reasons, excluded, inSantGervasi: santGervasi };
   });

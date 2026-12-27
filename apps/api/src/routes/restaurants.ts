@@ -675,7 +675,7 @@ export async function restaurantRoutes(
   // Restaurant menu endpoint
   app.get<{ Params: { id: string } }>("/v1/restaurants/:id/menu", async (request, reply) => {
     try {
-      const shared = await findSharedMenu(request.params.id, restaurantMenuCache, await currentEdits(request));
+      const shared = await findSharedMenu(request.params.id, restaurantMenuCache, await currentEdits(request), knownRestaurants.get(request.params.id));
       if (!shared?.curated) usageCounters.increment(shared ? "menus.cache.hit" : "menus.cache.miss");
       if (shared) {
         reply.header("Cache-Control", SHARED_DATA_CACHE);

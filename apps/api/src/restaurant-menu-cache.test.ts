@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MemoryRestaurantMenuCache,
   SupabaseRestaurantMenuCache,
+  type SavedRestaurant,
 } from "./restaurant-menu-cache.js";
 
 function fakeSupabase() {
@@ -38,7 +39,9 @@ function fakeSupabase() {
     }
     const key = url.searchParams.get("restaurant_key")?.replace(/^eq\./, "");
     const since = url.searchParams.get("updated_at")?.replace(/^gte\./, "") ?? "";
+    const brandKey = url.searchParams.get("restaurant->>brandKey")?.replace(/^eq\./, "");
     const rows = [...cacheMap.entries()]
+      .filter(([, row]) => brandKey === undefined || (row.restaurant as SavedRestaurant).brandKey === brandKey)
       .filter(([rowKey, row]) =>
         (key === undefined || rowKey === key) && row.updated_at >= since &&
         (["latitude", "longitude"] as const).every((axis) =>
@@ -191,6 +194,16 @@ describe("RestaurantMenuCache database persistence", () => {
     // Another branch of the same chain is another place.
     expect(await cache.get(place({ id: "geoapify-9", latitude: 41.41 }))).toBeUndefined();
     expect(await cache.get(place({ id: "unknown", latitude: 0, longitude: 0 }))).toBeUndefined();
+  });
+
+  it.each(["memory", "supabase"])("finds the menu of a brand by its key (%s)", async (kind) => {
+    if (kind === "supabase") fakeSupabase();
+    const cache = kind === "supabase" ? new SupabaseRestaurantMenuCache("https://project.supabase.co", "key") : new MemoryRestaurantMenuCache();
+    const brandKey = "verd i bo & fills|verd.example/?local=2+3|";
+    await cache.save({ ...place(), brandKey }, readyMenu);
+    await cache.save(place({ id: "osm-N-2", latitude: 41.5 }), readyMenu);
+    expect((await cache.getBrand(brandKey))?.restaurant.id).toBe("osm-N-1");
+    expect(await cache.getBrand("verd i bo|verd.example|")).toBeUndefined();
   });
 
   it("does not serve menus saved while places with vegan options counted as vegan", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropDuplicates, inSantGervasi, looksClosed, namesMatch, rankPlaces, type OsmPlace, type Priorities } from "./menu-priority.ts";
+import { dropDuplicates, inSantGervasi, looksClosed, namesMatch, onePerBrand, rankPlaces, type OsmPlace, type Priorities } from "./menu-priority.ts";
 
 const place = (name: string, tags: Record<string, string> = {}, latitude = 41.38, longitude = 2.17): OsmPlace => ({
   id: `osm-N-${name}`,
@@ -58,6 +58,28 @@ describe("dropDuplicates", () => {
   });
 });
 
+describe("onePerBrand", () => {
+  const kept = (...places: OsmPlace[]) => onePerBrand(rankPlaces(places, priorities, now)).map((item) => item.place.latitude);
+
+  it("keeps one place for each menu, and the ones with a page of their own", () => {
+    expect(kept(
+      place("Verd", { website: "https://verd.example" }, 41.38),
+      place("Verd", { website: "https://www.verd.example/" }, 41.39),
+      place("Verd", { website: "https://verd.example/born" }, 41.4),
+    )).toEqual([41.38, 41.4]);
+  });
+
+  it("prefers the place of a brand that has a website, whatever its rank", () => {
+    const brand = { "brand:wikidata": "Q1" };
+    expect(kept(
+      place("Verd", { ...brand, "diet:vegan": "only" }, 41.38),
+      place("Verd", { ...brand, website: "https://verd.example" }, 41.39),
+    )).toEqual([41.39]);
+    // Without a brand or a website, nothing says that they are the same.
+    expect(kept(place("Verd", {}, 41.38), place("Verd", {}, 41.39))).toEqual([41.38, 41.39]);
+  });
+});
+
 describe("rankPlaces", () => {
   it("puts 100% vegan places named by several lists first", () => {
     const ranked = rankPlaces(
@@ -69,14 +91,14 @@ describe("rankPlaces", () => {
     expect(ranked[0]!.reasons.join(" ")).toContain("2 llistes");
   });
 
-  it("excludes closed places and chains instead of ranking them", () => {
+  it("excludes closed places instead of ranking them", () => {
     const ranked = rankPlaces(
       [place("Rasoterra", { "diet:vegan": "only" }), place("Burger King", { "brand:wikidata": "Q177054" }), place("Casa Meva")],
       priorities,
       now,
     );
     const byName = Object.fromEntries(ranked.map((item) => [item.place.name, item.excluded]));
-    expect(byName).toEqual({ Rasoterra: "closed", "Burger King": "chain", "Casa Meva": undefined });
+    expect(byName).toEqual({ Rasoterra: "closed", "Burger King": undefined, "Casa Meva": undefined });
   });
 
   it("only orders: a recent check and the manual list add points, Sant Gervasi too", () => {

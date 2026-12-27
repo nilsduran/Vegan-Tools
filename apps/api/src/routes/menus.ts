@@ -12,6 +12,7 @@ import {
   NOT_A_MENU_ERROR,
   restaurantCandidateSchema,
   restaurantNotesRequestSchema,
+  type MenuDraft,
   type MenuSection,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
@@ -31,7 +32,8 @@ import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "..
 import { usageCounters } from "../usage-counters.js";
 import { trustedRestaurantDiet } from "../curated-restaurants.js";
 import { type CommunityEdits, createCommunityEdits, DAILY_EDIT_LIMIT, dishKey, sectionOf, type EditSnapshot } from "../community-edits.js";
-import { asShared, findSharedMenu, isListedAsVegan } from "../shared-menu.js";
+import { brandMenuKey } from "../brand-menu.js";
+import { asShared, findBrandMenu, findSharedMenu, isListedAsVegan } from "../shared-menu.js";
 import { doubtAnimalDishes } from "../menu-verification.js";
 import { curatedWebsiteDiet, KnownRestaurants } from "../known-restaurants.js";
 
@@ -138,6 +140,12 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     listedAsVegan: knownRestaurants.get(restaurant.id)?.isVegan || undefined,
   });
 
+  /** Only a menu from the website the server knows is the brand's: an uploaded one is of that place alone. */
+  function brandKeyOf(id: string, website: string, assumed: ReturnType<typeof assumedDiet>) {
+    const known = knownRestaurants.get(id);
+    return known && knownRestaurants.isOwnWebsite(id, website) ? brandMenuKey({ name: known.name, websiteUrl: website }, assumed) : undefined;
+  }
+
   /** Reading a menu takes minutes: someone may have said meanwhile that the place is not vegan. */
   async function stillHolds(request: FastifyRequest, assumed: ReturnType<typeof assumedDiet>, restaurant: RestaurantCandidate) {
     const now = assumedDiet(await currentEdits(request), restaurant);
@@ -200,20 +208,35 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     const isBareLink = !restaurant && !request.body?.restaurantId && !request.body?.restaurantName?.trim();
     const edits = await currentEdits(request);
 
+    const sendRead = async (menu: MenuDraft) => {
+      const draft = await repo.createMenu();
+      const sessionMenu = { ...menu, id: draft.id, editToken: draft.editToken };
+      await repo.setMenu(sessionMenu);
+      return reply.code(200).send(sessionMenu);
+    };
+    /** Other places of the brand may have the same page as their website, and then the same menu. */
+    const readForBrand = async (website: string | undefined) => {
+      if (!restaurant || !website) return undefined;
+      try {
+        return (await findBrandMenu({ ...restaurant, websiteUrl: website }, restaurantMenuCache, edits, known))?.menu;
+      } catch (cacheError) {
+        request.log.warn({ err: cacheError }, "Brand menu lookup failed");
+        return undefined;
+      }
+    };
+
+    const listedWebsite = restaurant?.websiteUrl ?? known?.websiteUrl;
     // A menu someone already read is the answer: look for it before anything else,
     // above all before searching the web for the restaurant's site.
     if (restaurant) {
       try {
         const entry = await restaurantMenuCache.get(restaurant);
         const cached = entry && asShared(entry, edits, known);
-        const cacheHit = Boolean(cached?.menu && cached.menu.status === "ready" && cached.menu.sections.length > 0);
+        const own = cached?.menu.status === "ready" && cached.menu.sections.length > 0 ? cached.menu : undefined;
+        const ready = own ?? (entry ? undefined : await readForBrand(listedWebsite));
+        const cacheHit = Boolean(ready);
         usageCounters.increment(cacheHit ? "menus.cache.hit" : "menus.cache.miss");
-        if (cached && cacheHit) {
-          const draft = await repo.createMenu();
-          const sessionMenu = { ...cached.menu, id: draft.id, editToken: draft.editToken };
-          await repo.setMenu(sessionMenu);
-          return reply.code(200).send(sessionMenu);
-        }
+        if (ready) return await sendRead(ready);
       } catch (cacheError) {
         request.log.warn({ cacheError }, "Restaurant menu cache lookup failed");
       }
@@ -283,6 +306,12 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         code: "SOCIAL_MEDIA_NOT_CRAWLABLE",
         message: "This restaurant only has a social profile (such as Instagram). Enter a direct link to their menu or upload photos/PDF.",
       });
+    }
+
+    // The website may not have been known until now.
+    if (websiteUrl !== listedWebsite) {
+      const ready = await readForBrand(websiteUrl);
+      if (ready) return sendRead(ready);
     }
 
     const restaurantName =
@@ -384,7 +413,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
             shared.openingHours = discoveredOpeningHours;
           }
           try {
-            await restaurantMenuCache.save(toSave(shared), result);
+            await restaurantMenuCache.save({ ...toSave(shared), brandKey: brandKeyOf(shared.id, crawledWebsite, assumed) }, result);
           } catch (cacheError) {
             request.log.warn({ cacheError }, "Shared menu cache write failed");
           }

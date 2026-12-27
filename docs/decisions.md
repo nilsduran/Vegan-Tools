@@ -16,6 +16,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **«Sobre» queda en quatre idees curtes** i els enllaços al codi, la privacitat i les condicions. Ja no diu que la ubicació «es queda al dispositiu», perquè la cerca l'envia al servidor. **(maqueta aprovada per en Nils; el segon és comprovat amb la política de privacitat)**
 - **Recursos conserva tot el contingut**, encara que la maqueta només n'ensenyi una part. Vídeos, documentals i llibres es trien amb el selector de sempre, i les donacions ja no van dins d'un requadre verd. **(deduït)**
 
+## 2026-12-27 — Franquícies: una carta per marca
+
+- **Els locals d'una marca comparteixen la carta**, amb l'avís que pot variar segons el local, i el que té carta pròpia fa servir la seva ([issue 42](https://github.com/nilsduran/Vegan-Tools/issues/42)). **(Nils)**
+- **Són la mateixa marca si tenen el mateix nom i el mateix web** (`brand-menu.ts`). Descartat `brand:wikidata`: només el té OpenStreetMap, i a Barcelona només 4 marques dels 252 locals. Un local amb una pàgina pròpia al web de la marca, com els de Dionisos, té la seva carta. **(deduït)**
+- **Només es comparteix la carta llegida del web que el servidor coneix**, no la que puja algú: aquesta és d'aquell local. **(deduït)**
+- **Una carta llegida com a 100 % vegana només passa a un altre local curat com a tal**: si no, hi donaria per vegans tots els plats. **(deduït)**
+- **Corregir un plat d'una carta de marca el corregeix a tots els locals que la fan servir.** **(deduït)**
+- **`preanalyze:menus` no desava res si l'API no havia vist abans el local.** Ara primer l'hi demana. També compta una marca com una sola carta. **(vist al codi)**
+
+---
+
 ## 2026-12-27 — El disseny nou als formularis
 
 - **Afegir un local i corregir-lo són el mateix formulari** (`PlaceForm`), i **pujar una carta és la mateixa peça** (`MenuUpload`) sota el mapa, a la pàgina de la carta i quan una lectura falla. Eren tres versions diferents. **(Nils: un sol formulari; la peça de la carta és deduïda)**
@@ -25,6 +36,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **En corregir un plat hi ha quatre respostes, sense «probablement»**: això ho diu una lectura, no una persona. Si el plat era «probablement», no n'hi ha cap de marcada i es queda igual fins que se'n tria una. **(maqueta aprovada per en Nils; el segon és deduït)**
 - **L'enllaç de la carta surt buit**, no amb el web del local: aquell web ja l'ha provat l'app abans de demanar res. **(deduït)**
 - **Una llista ja no es pot marcar com a pública**: només és al dispositiu i no la veia ningú més. **(deduït)**
+
 ## 2026-12-27 — Lector de cartes: subpàgines, cartes en imatge i motius clars
 
 - **Encàrrec** ([issue 53](https://github.com/nilsduran/Vegan-Tools/issues/53)): repetir la mesura i arreglar el que falli. **(Nils)** També s'ha provat, sense Gemini, amb 169 webs: 97 de Barcelona i 72 del catàleg.
