@@ -753,7 +753,12 @@ export function ProductScannerPage() {
                   }}
                 >
                   {item.imageUrl ? (
-                    <img src={item.imageUrl} alt="" className="recent-scan-img" referrerPolicy="no-referrer" />
+                    <img
+                      src={item.imageUrl}
+                      alt=""
+                      className={`recent-scan-img${item.verdict === "non_vegetarian" ? " is-sensitive-blurred" : ""}`}
+                      referrerPolicy="no-referrer"
+                    />
                   ) : (
                     <div className="recent-scan-placeholder"><ScanBarcode aria-hidden="true" /></div>
                   )}

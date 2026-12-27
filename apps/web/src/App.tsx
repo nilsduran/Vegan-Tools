@@ -27,7 +27,6 @@ const RecipeVeganizerPage = lazyPage(() => import("./pages/RecipeVeganizerPage")
 const ProfilePage = lazyPage(() => import("./pages/ProfilePage").then((m) => m.ProfilePage));
 const RestaurantDetailPage = lazyPage(() => import("./pages/RestaurantDetailPage").then((m) => m.RestaurantDetailPage));
 const RestaurantMenuPage = lazyPage(() => import("./pages/RestaurantMenuPage").then((m) => m.RestaurantMenuPage));
-const ValuesPage = lazyPage(() => import("./pages/ValuesPage").then((m) => m.ValuesPage));
 const ResourcesPage = lazyPage(() => import("./pages/ResourcesPage").then((m) => m.ResourcesPage));
 const RecipeDetailPage = lazyPage(() => import("./pages/RecipeDetailPage").then((m) => m.RecipeDetailPage));
 const AboutPage = lazyPage(() => import("./pages/AboutPage").then((m) => m.AboutPage));

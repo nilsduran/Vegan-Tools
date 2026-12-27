@@ -86,6 +86,7 @@
 .recent-scan-card { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; color: inherit; background: none; text-align: left; }
 .recent-scan-card + .recent-scan-card { border-top: 1px solid var(--line); }
 .recent-scan-img, .recent-scan-placeholder { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: var(--r); object-fit: contain; background: #fff; color: #4c5a52; }
+.recent-scan-img.is-sensitive-blurred { filter: blur(6px) grayscale(30%); clip-path: inset(0 round var(--r)); }
 .recent-scan-info { flex: 1; min-width: 0; }
 .recent-scan-info strong, .recent-scan-info small { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .recent-scan-info small { color: var(--text-secondary); font-size: var(--fs-xs); font-weight: 400; }

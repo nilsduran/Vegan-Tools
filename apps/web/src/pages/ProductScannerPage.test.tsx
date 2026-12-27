@@ -240,6 +240,14 @@ describe("ProductScannerPage Form UI", () => {
     ).toBeDefined();
   });
 
+  it("blurs the picture of a product with meat among the recent ones", () => {
+    const recent = (gtin: string, verdict: string) => ({ gtin, productName: gtin, verdict, imageUrl: `https://example.com/${gtin}.jpg`, timestamp: 1 });
+    localStorage.setItem("vegan-tools-recent-scans", JSON.stringify([recent("1", "non_vegetarian"), recent("2", "vegan")]));
+    renderScanner("/product");
+    const blurred = [...document.querySelectorAll(".recent-scan-img")].map((image) => image.classList.contains("is-sensitive-blurred"));
+    expect(blurred).toEqual([true, false]);
+  });
+
   it("persists successfully scanned products to recent scans in localStorage", async () => {
     const mockProduct: ProductResult = {
       gtin: "8410000000001",

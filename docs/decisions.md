@@ -10,6 +10,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — Miniatures difuminades i pàgina de valors antiga
+
+- **A «Recents» de l'escàner, la miniatura d'un producte amb carn o peix surt difuminada**, amb la mateixa regla que la foto gran: només els «No vegetarià». Es descobreix a la fitxa del producte. **(Nils)**
+- **Esborrada `ValuesPage`**, amb els seus textos i estils: no hi portava cap enllaç. El que diu el projecte és a «Sobre» i a [`docs/values.md`](values.md); el manifest llarg queda a l'historial de git. **(Nils)**
+
+---
+
 ## 2026-12-27 — El disseny nou a les pàgines per llegir
 
 - **«Sobre», privacitat i condicions fan servir la mateixa plantilla** (`ReadingPage`), també la còpia de la política sense JavaScript. El text legal no canvia. **(maqueta aprovada per en Nils)**
