@@ -118,7 +118,13 @@ test("log a visit in the diary and see it on the profile", async ({ page }) => {
   await page.getByRole("dialog").getByText("Close").click();
 
   await page.goto("/profile");
-  await expect(page.getByText("Asante").first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Asante" })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Options: Asante" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Reviews" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Reviews" })).toBeVisible();
 });
 
 test("a visit starts empty, with its dishes and tags folded", async ({ page }) => {

@@ -61,8 +61,8 @@ describe("Top4Restaurants component with universal restaurant discovery", () => 
       </MemoryRouter>,
     );
 
-    // Click Edit button
-    const editBtn = screen.getByRole("button", { name: /Edit|Edita/i });
+    // An empty place opens the search
+    const editBtn = screen.getAllByRole("button", { name: "Add one" })[0]!;
     fireEvent.click(editBtn);
 
     // Search input should appear
@@ -92,7 +92,7 @@ describe("Top4Restaurants component with universal restaurant discovery", () => 
         <Top4Restaurants />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Edit|Edita/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Add one" })[0]!);
     fireEvent.change(screen.getByPlaceholderText(/Search restaurant name/i), { target: { value: "Manolo" } });
     fireEvent.click(screen.getByRole("button", { name: /Bar Manolo/i }));
 

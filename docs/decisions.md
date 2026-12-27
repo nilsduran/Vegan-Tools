@@ -10,6 +10,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — El disseny nou al perfil
+
+- **Diari i ressenyes en dues pestanyes, i els filtres del diari darrere un botó**, que diu quants n'hi ha d'activats. **(maqueta aprovada per en Nils)** Els filtres s'obren al mateix lloc i no en un diàleg, perquè es vegi com canvia la llista. **(deduït)**
+- **Els totals només són a dalt, al costat del nom.** La maqueta els repetia a les pestanyes, i en Nils no vol res dues vegades. La mitjana i «Com valoro» compten tot el diari, encara que hi hagi filtres. **(deduït)**
+- **El perfil ja no té «Tancar sessió»**: és a Configuració, a un toc. **(maqueta)**
+- **Una ressenya des del perfil només es pot eliminar.** Per canviar-la s'edita la visita, que és d'on surt. **(deduït)**
+- **Un preferit nou no en substitueix cap**: amb quatre triats, primer se n'ha de treure un. Abans se n'anava l'últim sense avisar. **(deduït)**
+
 ## 2026-12-25 — El disseny nou a la fitxa, les ressenyes i la visita
 
 - **Encàrrec** ([issue 102](https://github.com/nilsduran/Vegan-Tools/issues/102)): portar la distribució de les maquetes a la resta de pantalles, en PR petites. Aquesta és la primera.

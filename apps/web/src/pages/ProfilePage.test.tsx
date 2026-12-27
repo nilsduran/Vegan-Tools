@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ProfilePage } from "./ProfilePage";
 import { saveVisitLog, setUserTop4 } from "../utils/diary";
+import { toggleLiked } from "../utils/userLists";
 import * as api from "../api";
 import * as authModule from "../auth";
 
@@ -17,7 +18,7 @@ vi.mock("../api", () => ({
   saveUserTop4Api: vi.fn().mockResolvedValue([]),
 }));
 
-describe("ProfilePage with Letterboxd Diary & Top 4", () => {
+describe("ProfilePage", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
@@ -51,8 +52,9 @@ describe("ProfilePage with Letterboxd Diary & Top 4", () => {
     );
 
     expect(screen.queryByRole("heading", { name: /My Profile/i })).toBeNull();
-    expect(screen.getByRole("heading", { name: /Sign in to manage your reviews/i })).toBeDefined();
-    expect(screen.getByText(/Showcase your 4 essential spots/i)).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Your vegan diary" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Sign in / Create account" })).toBeDefined();
+    expect(screen.getByRole("link", { name: /Settings/ })).toBeDefined();
   });
 
   it("displays Top 4, rating histogram and visit logs when logged in", () => {
@@ -97,8 +99,8 @@ describe("ProfilePage with Letterboxd Diary & Top 4", () => {
     );
 
     expect(screen.getByRole("heading", { name: /vegi_chef/i })).toBeDefined();
-    expect(screen.getByText(/Favourite restaurants|Restaurants preferits/i)).toBeDefined();
-    expect(screen.getByText(/Rating distribution/i)).toBeDefined();
+    expect(screen.getByRole("heading", { name: "My favourites" })).toBeDefined();
+    expect(screen.getByRole("img", { name: /Visits by number of leaves. 4.5: 1/ })).toBeDefined();
     expect(screen.getByText(/Phenomenal brunch and burgers!/i)).toBeDefined();
     expect(screen.getByText(/Roots Burger/i)).toBeDefined();
   });
@@ -132,11 +134,91 @@ describe("ProfilePage with Letterboxd Diary & Top 4", () => {
         <ProfilePage />
       </MemoryRouter>,
     );
+    fireEvent.click(await screen.findByRole("tab", { name: "Reviews" }));
     await screen.findByText("Lovely burgers");
+    // The review does not say the name of the place: this device knows it.
+    fireEvent.click(screen.getByRole("button", { name: "Options: Asante" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete review" }));
 
     await waitFor(() => expect(alert).toHaveBeenCalledWith("Failed to delete review"));
     expect(screen.getByText("Lovely burgers")).toBeDefined();
     vi.unstubAllGlobals();
+  });
+
+  const signIn = () =>
+    vi.spyOn(authModule, "useAuth").mockReturnValue({
+      user: { id: "user-123", username: "vegi_chef", name: "@vegi_chef" },
+      token: "mock-token",
+    } as unknown as authModule.AuthContextValue);
+  const visit = { userId: "user-123", restaurantId: "a", restaurantName: "Asante", rating: 4 };
+  const open = () => render(<ProfilePage />, { wrapper: MemoryRouter });
+
+  it("puts the visits by month, the last one first, and those without a date at the end", async () => {
+    signIn();
+    saveVisitLog({ ...visit, restaurantName: "No day" });
+    saveVisitLog({ ...visit, restaurantName: "Old", visitDate: "2025-03-01" });
+    saveVisitLog({ ...visit, restaurantName: "New", visitDate: "2025-12-31" });
+    open();
+    await waitFor(() => expect(screen.getAllByRole("heading", { level: 3 }).map((title) => title.textContent)).toEqual(["December 2025", "March 2025", "No date"]));
+    expect(screen.getAllByRole("heading", { level: 4 }).map((title) => title.textContent)).toEqual(["New", "Old", "No day"]);
+  });
+
+  it("filters the diary behind one button, which says how many filters are on", async () => {
+    signIn();
+    saveVisitLog({ ...visit, restaurantName: "Burger place", cuisine: "burger", visitDate: "2025-12-01", rating: 3 });
+    saveVisitLog({ ...visit, restaurantName: "Pizza place", cuisine: "pizza", visitDate: "2025-12-02", rating: 5 });
+    open();
+    expect(screen.queryByRole("group", { name: "Minimum rating" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Filter diary" }));
+    fireEvent.click(screen.getByRole("button", { name: "4+ leaves" }));
+    expect(screen.queryByText("Burger place")).toBeNull();
+    expect(screen.getByText("Pizza place")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Filter diary (1)" })).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "This month" }));
+    expect(screen.getByText("No visit matches.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Show them all" }));
+    expect(screen.getByText("Burger place")).toBeDefined();
+  });
+
+  it("opens a visit to correct it, and deletes it after asking", async () => {
+    signIn();
+    vi.stubGlobal("confirm", () => true);
+    saveVisitLog({ ...visit, visitDate: "2025-12-01", notes: "Nice" });
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Options: Asante" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("dialog")).toBeDefined();
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Delete visit", hidden: true }));
+    await waitFor(() => expect(screen.queryByText("Nice")).toBeNull());
+    vi.unstubAllGlobals();
+  });
+
+  it("does not say that there are no reviews when they could not be loaded", async () => {
+    signIn();
+    vi.mocked(api.getUserReviews).mockRejectedValueOnce(new Error("offline"));
+    open();
+    fireEvent.click(screen.getByRole("tab", { name: "Reviews" }));
+    expect(await screen.findByText(/could not be loaded/)).toBeDefined();
+    expect(screen.queryByText(/not reviewed any/)).toBeNull();
+  });
+
+  it("invites a new account to find a place, without empty tabs", async () => {
+    signIn();
+    open();
+    expect(await screen.findByRole("link", { name: "Find a restaurant" })).toBeDefined();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Add one" })).toHaveLength(4);
+  });
+
+  it("opens a list with its places, and takes one out", async () => {
+    signIn();
+    toggleLiked("asante-bcn");
+    open();
+    fireEvent.click(screen.getByRole("button", { name: /Liked/ }));
+    expect(within(screen.getByRole("dialog")).getByRole("link", { name: /Asante/ }).getAttribute("href")).toBe("/restaurant/asante-bcn");
+    fireEvent.click(screen.getByRole("button", { name: "Remove from list: Asante" }));
+    expect(await screen.findByText("No restaurants in this list yet.")).toBeDefined();
   });
 });
