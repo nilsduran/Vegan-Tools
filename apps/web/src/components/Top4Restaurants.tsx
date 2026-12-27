@@ -1,13 +1,9 @@
-/**
- * @file Top4Restaurants.tsx
- * @description Letterboxd-style "Top 4 Favorite Restaurants" showcase component.
- * Allows users to pin their 4 absolute favorite dining spots to the top of their profile.
- */
+/** The four places the person would send anyone to. */
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Edit2, LoaderCircle, Plus, Star, X } from "lucide-react";
-import { FEATURED_RESTAURANTS, type RestaurantCandidate } from "@vegan-tools/domain";
+import { LoaderCircle, Plus, Search, X } from "lucide-react";
+import { FEATURED_RESTAURANTS, shortAddress, type RestaurantCandidate } from "@vegan-tools/domain";
 import { getDiaryLogs, useUserTop4 } from "../utils/diary";
 import {
   getCachedRestaurant,
@@ -20,6 +16,7 @@ import { searchRestaurants } from "../api";
 import { useAuth } from "../auth";
 import { tx } from "../i18n";
 import { getCuisineIcon } from "../utils/cuisine-icon";
+import { CuisineGlyph } from "./CuisineGlyph";
 
 export function Top4Restaurants() {
   const { user, token } = useAuth();
@@ -28,6 +25,10 @@ export function Top4Restaurants() {
   const [searchQuery, setSearchQuery] = useState("");
   const [remoteCandidates, setRemoteCandidates] = useState<RestaurantCandidate[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const doneRef = useRef<HTMLButtonElement>(null);
+  const seenRef = useRef(new Map<string, RestaurantCandidate>());
+  const [brokenPhotos, setBrokenPhotos] = useState<string[]>([]);
 
   // Gather all known restaurants (cached + curated + any logged in diary for this user)
   const diaryLogs = getDiaryLogs(user?.id);
@@ -56,8 +57,16 @@ export function Top4Restaurants() {
 
   // Find candidate by id
   const getPlace = (id: string): RestaurantCandidate | undefined => {
-    return getCachedRestaurant(id) || allCandidates.find((c) => c.id === id);
+    return getCachedRestaurant(id) || seenRef.current.get(id) || allCandidates.find((c) => c.id === id);
   };
+  // Each search fills the cache and can push a favourite out of it.
+  for (const id of top4) {
+    const place = getPlace(id);
+    if (place) seenRef.current.set(id, place);
+  }
+  // What is sent replaces the list of the account: a place left out would be lost there.
+  const getPlaceToSend = (id: string): RestaurantCandidate =>
+    getPlace(id) ?? { id, name: id, address: "", latitude: 0, longitude: 0, mapUrl: UNKNOWN_PLACE_MAP_URL, provider: "curated" };
 
   // Debounced dynamic search calling universal restaurant search API
   useEffect(() => {
@@ -92,19 +101,17 @@ export function Top4Restaurants() {
 
   const handleRemove = (idToRemove: string) => {
     const nextIds = top4.filter((id) => id !== idToRemove);
-    updateTop4(nextIds, nextIds.map(getPlace).filter(Boolean) as RestaurantCandidate[]);
+    updateTop4(nextIds, nextIds.map(getPlaceToSend));
+    doneRef.current?.focus();
   };
 
   const handleAdd = (cand: RestaurantCandidate) => {
-    if (top4.includes(cand.id)) return;
+    if (top4.includes(cand.id) || top4.length >= 4) return;
     saveCachedRestaurant(cand);
-    const nextIds = top4.length >= 4 ? [...top4.slice(0, 3), cand.id] : [...top4, cand.id];
-    const nextCandidates = nextIds
-      .map((id) => (id === cand.id ? cand : getPlace(id)))
-      .filter(Boolean) as RestaurantCandidate[];
-    saveCachedRestaurants(nextCandidates);
-    updateTop4(nextIds, nextCandidates);
+    const nextIds = [...top4, cand.id];
+    updateTop4(nextIds, nextIds.map((id) => (id === cand.id ? cand : getPlaceToSend(id))));
     setSearchQuery("");
+    (nextIds.length < 4 ? searchRef : doneRef).current?.focus();
   };
 
   // Combine remote search results with matching local candidates
@@ -128,141 +135,88 @@ export function Top4Restaurants() {
     )
     .slice(0, 10);
 
-  const slots = [0, 1, 2, 3];
+  // One that this device does not know can still be opened, and taken out.
+  const places: Array<Pick<RestaurantCandidate, "id" | "name" | "imageUrl"> & { emoji?: string }> = top4.map((id) => {
+    const place = getPlace(id);
+    return place ? { ...place, emoji: getCuisineIcon(place) } : { id, name: tx("Restaurant") };
+  });
 
   return (
-    <div className="top4-card" role="group" aria-label={tx("Favorite restaurants")}>
-      <div className="top4-header">
-        <div className="top4-title-wrap">
-          <Star size={18} className="top4-star-icon" fill="currentColor" aria-hidden="true" />
-          <h2 className="top4-title">{tx("Favourite restaurants")}</h2>
-        </div>
-        <button
-          type="button"
-          className="top4-edit-toggle-btn"
-          onClick={() => setIsEditing(!isEditing)}
-          aria-label={isEditing ? tx("Done") : tx("Edit favourites")}
-        >
-          <Edit2 size={14} aria-hidden="true" />
-          <span>{isEditing ? tx("Done") : tx("Edit")}</span>
-        </button>
+    <section>
+      <div className="profile-heading">
+        <h2>{tx("My favourites")}</h2>
+        {(isEditing || places.length > 0) && (
+          <button ref={doneRef} type="button" className="text-button" aria-label={isEditing ? tx("Done") : tx("Edit favourites")} onClick={() => setIsEditing(!isEditing)}>
+            {isEditing ? tx("Done") : tx("Edit")}
+          </button>
+        )}
       </div>
 
-      <div className="top4-grid">
-        {slots.map((index) => {
-          const placeId = top4[index];
-          const place = placeId ? getPlace(placeId) : null;
-
-          if (!place) {
-            return (
-              <div
-                key={`empty-${index}`}
-                className="top4-slot empty"
-                onClick={() => setIsEditing(true)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter" && event.key !== " ") return;
-                  event.preventDefault();
-                  setIsEditing(true);
-                }}
-                aria-label={tx("Add favorite restaurant")}
-              >
-                <div className="top4-slot-empty-content">
-                  <Plus size={20} />
-                  <span>{tx("Add")}</span>
-                </div>
-              </div>
-            );
-          }
-
-          return (
-            <div key={place.id} className="top4-slot filled">
-              <Link to={`/restaurant/${place.id}`} className="top4-slot-link">
-                <div className="top4-slot-cover">
-                  {place.imageUrl ? (
-                    <img
-                      src={place.imageUrl}
-                      alt={place.name}
-                      className="top4-slot-img"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="top4-slot-cover-placeholder">
-                      <span>{getCuisineIcon(place)}</span>
-                    </div>
-                  )}
-                  <span className="top4-slot-cuisine" aria-hidden="true">
-                    {getCuisineIcon(place)}
-                  </span>
-                </div>
-                <div className="top4-slot-info">
-                  <span className="top4-slot-name">{place.name}</span>
-                </div>
-              </Link>
-              {isEditing && (
-                <button
-                  type="button"
-                  className="top4-slot-remove-btn"
-                  onClick={() => handleRemove(place.id)}
-                  title={tx("Remove")}
-                  aria-label={`${tx("Remove")}: ${place.name}`}
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {isEditing && (
-        <div className="top4-picker-drawer">
-          <div className="top4-picker-header">
-            <h4>{tx("Choose a restaurant")} ({top4.length}/4)</h4>
-            <div className="top4-search-input-wrap">
-              <input
-                type="text"
-                className="top4-search-input"
-                placeholder={tx("Search restaurant name…")}
-                aria-label={tx("Search restaurant name…")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                autoFocus
-              />
-              {isSearching && (
-                <LoaderCircle size={16} className="top4-search-spinner" aria-hidden="true" />
-              )}
-            </div>
-          </div>
-
-          <div className="top4-candidates-list">
-            {isSearching && filteredCandidates.length === 0 ? (
-              <p className="top4-empty-search">{tx("Searching restaurants…")}</p>
-            ) : filteredCandidates.length === 0 ? (
-              <p className="top4-empty-search">{tx("No restaurants found.")}</p>
-            ) : (
-              filteredCandidates.map((cand) => (
-                <button
-                  key={cand.id}
-                  type="button"
-                  className="top4-candidate-item"
-                  onClick={() => handleAdd(cand)}
-                >
-                  <div className="top4-cand-icon">
-                    {getCuisineIcon(cand)}
-                  </div>
-                  <div className="top4-cand-text">
-                    <span className="top4-cand-name">{cand.name}</span>
-                    <span className="top4-cand-addr">{cand.address.split(",")[0]}</span>
-                  </div>
-                  <Plus size={16} className="top4-cand-add" />
-                </button>
-              ))
+      <ul className="favourites">
+        {places.map((place) => (
+          <li key={place.id} className="favourite">
+            <Link to={`/restaurant/${encodeURIComponent(place.id)}`}>
+              <span className="favourite-photo">
+                {place.imageUrl && !brokenPhotos.includes(place.imageUrl) ? (
+                  <img src={place.imageUrl} alt="" loading="lazy" onError={() => setBrokenPhotos((current) => [...current, place.imageUrl!])} />
+                ) : (
+                  <CuisineGlyph emoji={place.emoji} size={40} />
+                )}
+              </span>
+              <b>{place.name}</b>
+            </Link>
+            {isEditing && (
+              <button type="button" className="favourite-remove" onClick={() => handleRemove(place.id)} aria-label={`${tx("Remove")}: ${place.name}`}>
+                <X size={20} aria-hidden="true" />
+              </button>
             )}
-          </div>
+          </li>
+        ))}
+        {Array.from({ length: 4 - places.length }, (_, index) => (
+          <li key={`empty-${index}`}>
+            <button type="button" className="favourite-add" onClick={() => { setIsEditing(true); searchRef.current?.focus(); }}>
+              <Plus size={26} aria-hidden="true" />
+              {tx("Add one")}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {isEditing && top4.length < 4 && (
+        <div className="favourite-picker">
+          <label className="search-field">
+            <Search size={20} aria-hidden="true" />
+            <input
+              ref={searchRef}
+              type="search"
+              placeholder={tx("Search restaurant name…")}
+              aria-label={tx("Search restaurant name…")}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              autoFocus
+            />
+            {isSearching && <LoaderCircle size={20} className="spin" aria-hidden="true" />}
+          </label>
+          {filteredCandidates.length === 0 ? (
+            <p>{isSearching ? tx("Searching restaurants…") : tx("No restaurants found.")}</p>
+          ) : (
+            <ul className="card-list profile-rows">
+              {filteredCandidates.map((cand) => (
+                <li key={cand.id}>
+                  <button type="button" onClick={() => handleAdd(cand)}>
+                    <CuisineGlyph emoji={getCuisineIcon(cand)} size={26} />
+                    <span>
+                      {cand.name}
+                      {cand.address && <small>{shortAddress(cand.address)}</small>}
+                    </span>
+                    <Plus size={19} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

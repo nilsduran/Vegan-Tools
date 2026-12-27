@@ -1,0 +1,142 @@
+/* The profile. On a phone everything is in one column under the name; on a wide screen the
+   lists and the chart go in a column on the right, beside the diary. */
+
+.page.profile-page { padding-top: 0; }
+
+.profile-poster { display: grid; grid-template-columns: 1fr auto; align-items: center; margin: 0 -16px; padding: 8px 16px 20px; color: var(--on-green); background: var(--green-fill); }
+.profile-poster h1 { grid-column: 1 / 3; margin-top: 10px; font-size: 2.75rem; line-height: 1; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.profile-poster .diet-tag { justify-self: start; }
+.profile-numbers { display: flex; grid-column: 1 / 3; gap: 26px; margin: 16px 0 0; padding: 0; list-style: none; color: var(--on-green-soft); font-size: var(--fs-sm); }
+.profile-numbers b { display: block; color: var(--lime); font: 800 1.75rem/1.05 var(--font-head); font-variant-numeric: lining-nums; }
+.profile-numbers .rating { font: inherit; }
+.profile-numbers .rating-mark { color: inherit; }
+.profile-actions { display: flex; align-items: center; gap: 8px; margin-right: -8px; }
+.profile-actions button { min-height: 48px; padding: 0 8px; border: 0; border-radius: var(--r); color: var(--on-green); background: none; font-weight: 600; }
+.profile-actions a { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r); color: var(--lime); }
+.profile-poster :focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+
+.profile-poster.is-guest { display: block; padding: 12px 16px 24px; }
+.is-guest p { max-width: 30em; margin: 10px 0 18px; color: var(--on-green-soft); font-size: var(--fs-md); line-height: 1.35; }
+.is-guest button { min-height: 48px; padding: 0 20px; border: 0; border-radius: var(--r); color: var(--on-lime); background: var(--lime); font-weight: 600; }
+.profile-reasons { margin: 0; padding: 10px 0 20px; list-style: none; }
+.profile-reasons li { display: flex; gap: 16px; padding: 16px 0; }
+.profile-reasons li + li { border-top: 1px solid var(--line); }
+.profile-reasons svg { flex: none; margin-top: 2px; color: var(--green); }
+.profile-reasons h2 { font-size: var(--fs-lg); line-height: 1.15; }
+.profile-reasons p { margin-top: 3px; color: var(--text-secondary); line-height: 1.35; }
+
+.profile-heading { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 16px 0 6px; }
+.profile-heading h2 { font-size: var(--fs-xl); }
+.profile-heading .text-button { margin-right: -8px; }
+
+/* These fill a block that cuts what goes out of it: their focus ring goes inside. */
+.profile-rows :is(a, li > button):focus-visible, .favourite a:focus-visible, .list-place a:focus-visible { outline: 3px solid var(--green); outline-offset: -3px; }
+
+.favourites { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.favourite { position: relative; overflow: hidden; border-radius: var(--R); background: var(--bg-card); }
+.favourite a { display: block; color: inherit; text-decoration: none; }
+.favourite-photo { display: grid; place-items: center; height: 104px; background: var(--bg-subtle); --glyph-behind: var(--bg-subtle); }
+.favourite img { width: 100%; height: 104px; object-fit: cover; }
+.favourite b { display: block; padding: 9px 12px 12px; font: 800 var(--fs-lg)/1.1 var(--font-head); overflow-wrap: anywhere; }
+.favourite-remove { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; color: var(--text-primary); background: var(--bg-page); }
+.favourite-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 100%; min-height: 104px; border: 2px dashed var(--line-strong); border-radius: var(--R); color: var(--green); background: none; font-size: var(--fs-sm); font-weight: 600; }
+.favourite-picker { margin-top: 12px; }
+.favourite-picker > p { padding: 14px 0; color: var(--text-secondary); }
+.favourite-picker .card-list { max-height: 330px; margin-top: 8px; overflow-y: auto; }
+
+/* Rows that lead somewhere. */
+.profile-rows { margin: 0; padding: 0; list-style: none; }
+.profile-rows :is(a, li > button) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 14px; border: 0; color: var(--text-primary); background: none; text-align: left; text-decoration: none; }
+.profile-rows svg { flex: none; }
+.profile-rows svg:not(.glyph):first-child { color: var(--green); }
+.profile-rows svg:not(.glyph):last-child { color: var(--text-secondary); }
+.profile-rows span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.profile-rows em { color: var(--text-secondary); font-style: normal; font-variant-numeric: tabular-nums; }
+.profile-rows small { display: block; color: var(--text-secondary); font-size: var(--fs-sm); font-weight: 400; }
+.new-list { display: flex; gap: 8px; margin-bottom: 10px; }
+.new-list input { flex: 1; min-width: 0; }
+.new-list .primary-button { flex: none; }
+
+.list-place { display: flex; align-items: center; padding-right: 6px; }
+.list-place a { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 60px; padding: 8px 8px 8px 14px; color: inherit; text-decoration: none; }
+.list-place span { min-width: 0; }
+.list-place b { display: block; line-height: 1.2; overflow-wrap: anywhere; }
+.list-place small { color: var(--text-secondary); font-size: var(--fs-sm); }
+.list-place .icon-button { flex: none; }
+.list-empty { padding: 8px 0; color: var(--text-secondary); }
+.list-delete { min-height: 44px; margin-top: 10px; padding: 0; border: 0; color: var(--red); background: none; font-weight: 600; }
+
+.histogram { padding: 18px 18px 12px; border-radius: var(--R); background: var(--bg-card); }
+/* Across it chooses ratings; up and down it still scrolls the page. */
+.histogram-bars { display: flex; height: 88px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.histogram-bars button { display: flex; flex: 1; align-items: flex-end; min-width: 0; padding: 0 2.5px; border: 0; background: none; }
+.histogram-bars button:hover i { opacity: .75; }
+.histogram-bars .is-out i { opacity: .3; }
+.histogram-bars i { width: 100%; height: 3px; border-radius: 3px 3px 0 0; background: var(--leaf-empty); }
+.histogram-bars .has-visits { background: var(--green); }
+.histogram-ends { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--line); }
+
+.profile-tabs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; border-bottom: 2px solid var(--line); }
+.profile-tabs button { min-height: 50px; margin-bottom: -2px; padding: 0; border: 0; border-bottom: 4px solid transparent; color: var(--text-secondary); background: none; font: 800 1.375rem/1 var(--font-head); }
+.profile-tabs [aria-selected="true"] { border-color: var(--green); color: var(--green); }
+.profile-note { padding: 18px 0; color: var(--text-secondary); }
+.profile-note svg { vertical-align: -4px; }
+.profile-note button { margin-top: 12px; }
+
+.diary-find { display: flex; gap: 8px; margin-top: 14px; }
+.diary-find .search-field { flex: 1; min-width: 0; }
+.diary-filter { position: relative; display: grid; flex: none; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--r); color: var(--green); background: var(--bg-subtle); }
+.diary-filter.is-active { color: var(--lime); background: var(--green-fill); }
+.diary-filter span { position: absolute; top: -7px; right: -7px; display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; color: var(--on-lime); background: var(--lime); font-size: var(--fs-xs); font-weight: 700; }
+.diary-filters { display: grid; gap: 14px; margin-top: 14px; }
+.diary-filters p { margin-bottom: 6px; font-weight: 600; }
+.rating-range { display: flex; align-items: center; gap: 8px; }
+.rating-range select { min-height: 48px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r); color: var(--text-primary); background: var(--bg-card); font: inherit; }
+.rating-range select:focus-visible { outline: 3px solid var(--green); outline-offset: -1px; }
+.diary-filters > .text-button { justify-self: start; margin: -6px 0 0 -8px; }
+
+.month h3 { margin: 18px 0 8px; color: var(--text-secondary); font-size: var(--fs-lg); }
+.month h3::first-letter { text-transform: uppercase; }
+.month .card-list { margin: 0; padding: 0; list-style: none; }
+.entry { display: grid; grid-template-columns: 38px minmax(0, 1fr) 44px; gap: 12px; padding: 14px 4px 14px 14px; }
+.entry-day { color: var(--text-secondary); font-size: var(--fs-xs); text-align: center; }
+.entry-day b { display: block; color: var(--green); font: 800 1.75rem/1 var(--font-head); font-variant-numeric: lining-nums; }
+.entry header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.entry h4 { min-width: 0; font: 800 var(--fs-lg)/1.15 var(--font-head); overflow-wrap: anywhere; }
+.entry h4 a { color: inherit; text-decoration: none; }
+.entry h4 a:hover { text-decoration: underline; }
+.entry header .rating { flex: none; font-size: var(--fs-lg); }
+.entry-text > p { margin-top: 5px; line-height: 1.35; overflow-wrap: anywhere; }
+.entry-text > .entry-dishes { color: var(--text-secondary); font-size: var(--fs-sm); }
+.entry .visit-actions { margin-bottom: -10px; }
+.entry > .icon-button { margin-top: -10px; }
+
+.profile-empty { margin-top: 14px; padding: 26px 20px 20px; border-radius: var(--R); background: var(--bg-card); text-align: center; }
+.profile-empty > svg { margin: 0 auto 10px; color: var(--green); }
+.profile-empty h3 { font-size: var(--fs-lg); }
+.profile-empty p { margin-top: 4px; color: var(--text-secondary); }
+.profile-empty > :is(a, button) { margin-top: 16px; }
+
+@media (min-width: 900px) {
+  .page.profile-page { padding-top: 8px; }
+  .profile-poster { column-gap: 40px; margin: 0; padding: 16px 34px 28px; border-radius: var(--R); }
+  .profile-poster h1 { grid-column: 1; margin-top: 8px; font-size: 3.75rem; }
+  .profile-numbers { grid-column: 2; align-self: end; gap: 40px; margin: 0; font-size: var(--fs-md); }
+  .profile-numbers b { font-size: 2.625rem; }
+  .profile-actions { justify-self: end; gap: 12px; }
+  .profile-poster.is-guest { padding: 30px 34px 34px; }
+  .is-guest h1 { margin-top: 0; }
+  .profile-reasons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; padding: 18px 0 26px; }
+  .profile-reasons li + li { border-top: 0; }
+
+  .profile-heading { margin-top: 26px; }
+  .favourites { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .favourite-photo, .favourite img { height: 150px; }
+  .favourite b { padding: 11px 16px 15px; font-size: 1.375rem; }
+  .favourite-add { min-height: 150px; }
+
+  .profile-columns { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 36px; align-items: start; margin-top: 26px; }
+  .profile-columns > aside { order: 2; }
+  .profile-columns > aside > section:first-child > .profile-heading, .profile-columns > section > .profile-heading { margin-top: 0; }
+  .profile-tabs { margin-top: 0; }
+}

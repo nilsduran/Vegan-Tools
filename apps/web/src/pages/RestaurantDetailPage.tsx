@@ -35,7 +35,7 @@ import {
   searchRestaurants,
 } from "../api";
 import { getCuisineIcon } from "../utils/cuisine-icon";
-import { getCuisineTags } from "../components/RestaurantDetailPane";
+import { getCuisineTags } from "../utils/cuisine-tags";
 import { CuisineGlyph } from "../components/CuisineGlyph";
 import { DietTag } from "../components/DietTag";
 import { PlaceMenu } from "../components/PlaceMenu";

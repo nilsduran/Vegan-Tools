@@ -126,3 +126,7 @@
 /* A white block, and rows in it. */
 .card-list { overflow: hidden; border-radius: var(--R); background: var(--bg-card); }
 .card-list > li + li { border-top: 1px solid var(--line); }
+
+/* What can be done with a visit or a review, under it. */
+.visit-actions { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.visit-actions button { min-height: 44px; padding: 0; border: 0; color: var(--green); background: none; font-weight: 600; }

@@ -220,35 +220,6 @@
   color: var(--text-primary);
 }
 
-.review-lifestyle-badge {
-  font-size: var(--fs-xs);
-  padding: 0.1rem 0.45rem;
-  border-radius: 999px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-}
-
-.review-lifestyle-badge.lifestyle-vegan {
-  background: var(--green-light);
-  color: var(--green);
-  border: 1px solid var(--green-border);
-}
-
-.review-lifestyle-badge.lifestyle-vegetarian {
-  background: var(--warn-bg);
-  color: var(--warn-text);
-  border: 1px solid var(--warn-line);
-}
-
-.review-lifestyle-badge.lifestyle-non-veg,
-.review-lifestyle-badge.lifestyle-non_veg {
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  border: 1px solid var(--line);
-}
-
 /* =========================================================
    Auth Modal Dialog Styles
    ========================================================= */

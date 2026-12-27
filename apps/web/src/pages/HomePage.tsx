@@ -10,7 +10,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { tx, useLanguage } from "../i18n";
 import { useDocumentHead } from "../utils/seo";
 import { getCuisineIcon } from "../utils/cuisine-icon";
-import { getCuisineTags } from "../components/RestaurantDetailPane";
+import { getCuisineTags } from "../utils/cuisine-tags";
 import { CityPickerModal, type SelectedCity } from "../components/CityPickerModal";
 import { CuisineGlyph } from "../components/CuisineGlyph";
 import { HomePoster } from "../components/HomePoster";
