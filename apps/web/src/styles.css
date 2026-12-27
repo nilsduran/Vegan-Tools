@@ -403,23 +403,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   color: var(--green);
 }
 
-/* ==========================================================================
-   Profile Page Dedicated Classes
-   ========================================================================== */
-.profile-container {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 1.5rem 1rem;
-}
-
-.profile-reviews-card {
-  background: var(--bg-card);
-  border: 1px solid var(--line);
-  border-radius: var(--R);
-  padding: 1.5rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
 .page-loading-skeleton {
   min-height: 60vh;
   display: flex;
@@ -598,62 +581,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   color: var(--muted);
   line-height: 1.5;
   margin: 0;
-}
-
-/* Localhost developer bypass */
-.auth-localhost-box {
-  margin-top: 1rem;
-  padding: 0.85rem;
-  border-radius: var(--R);
-  background: var(--green-light);
-  border: 1px dashed var(--green);
-}
-
-.auth-localhost-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--green);
-}
-
-.auth-localhost-badge {
-  background: var(--green-fill);
-  color: #fff;
-  padding: 0.15rem 0.45rem;
-  border-radius: var(--r);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.auth-localhost-btn {
-  flex: 1;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--r);
-  border: 1px solid var(--green);
-  background: var(--bg-card);
-  color: var(--green);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.auth-localhost-btn:hover {
-  background: var(--green-fill);
-  color: #fff;
-}
-
-.auth-localhost-btn.secondary {
-  border-color: var(--line);
-  color: var(--text-secondary);
-}
-
-.auth-localhost-btn.secondary:hover {
-  background: var(--bg-subtle);
-  color: var(--text-primary);
 }
 
 /* ==========================================================================
@@ -1519,31 +1446,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   color: var(--red) !important;
   border: 1px solid var(--red-line) !important;
   font-weight: 700 !important;
-}
-
-/* Settings Delete Button */
-.settings-delete-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.6rem 0.95rem;
-  border-radius: var(--r);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid var(--red-line);
-  background: var(--bg-subtle);
-  color: var(--red);
-  transition: all 0.15s ease;
-}
-.settings-delete-btn:hover {
-  background: var(--red-light);
-}
-
-.settings-error {
-  margin: 0.75rem 0 0;
-  color: var(--red);
-  font-size: var(--fs-sm);
 }
 
 /* Evidence level under a verdict (scanner) */

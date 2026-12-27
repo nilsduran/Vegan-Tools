@@ -113,7 +113,7 @@ export function UserListsSection({ nameOfPlace }: { nameOfPlace: (id: string) =>
         </form>
       )}
 
-      <ul className="card-list profile-rows">
+      <ul className="card-list card-rows">
         {lists.map((list) => {
           const Icon = list.id === "liked" ? Heart : list.id === "want_to_go" ? Bookmark : Folder;
           return (

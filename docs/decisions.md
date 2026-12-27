@@ -10,6 +10,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — La suite sencera, a la CI i no a l'ordinador
+
+- **En local, només els tipus, els tests del que s'ha tocat i mirar la pantalla; la resta la passa la CI.** **(Nils)** Són les mateixes comprovacions, la CI hi triga uns 2 minuts i l'ordinador va just de memòria: només les proves de navegador hi trigaven 5 minuts. `main` ja no accepta res que no hagi passat la CI. **(comprovat)**
+
+## 2026-12-27 — El disseny nou a configuració, inici de sessió i benvinguda
+
+- **Iniciar sessió, crear un compte i recuperar la contrasenya són el mateix diàleg, amb un enllaç per passar de l'un a l'altre**, en lloc de tres pestanyes. **(maqueta aprovada per en Nils)**
+- **Al mòbil surten de baix, com els altres diàlegs**, i no a pantalla completa com a la maqueta: així es veu d'on vens. **(deduït)**
+- **La benvinguda va centrada i amb més espai, també al mòbil.** **(Nils)** Els tres passos fan la mateixa mida i «Enrere» és una fletxa a dalt, perquè el botó de continuar no es mogui. **(deduït)**
+- **El títol diu per a què s'inicia la sessió** quan és per a una cosa concreta («Inicia sessió per valorar»); si no, «Hola de nou». **(deduït)**
+- **«Com t'identifiques?» només es pregunta a la benvinguda** i es canvia a Configuració. En crear un compte es desava sense preguntar-ho. **(deduït)** La benvinguda es donava per feta quan el compte tenia més de vint segons, i qui confirmava el correu o entrava amb Google no la veia mai: quedava com a «Vegà» sense haver-ho triat. **(comprovat al codi)** Diu «Es queda en aquest dispositiu», perquè la dieta ja no surt a les ressenyes.
 ## 2026-12-27 — En un local vegà fora del catàleg, un plat que sembla de carn és «Desconegut»
 
 - **Decisió** ([issue 54](https://github.com/nilsduran/Vegan-Tools/issues/54)): si OpenStreetMap diu que un local és 100 % vegà però no és al catàleg, un plat que sembla de carn no surt «No vegà»: l'app diu que no n'està segura. **(Nils)** Es van descartar deixar-ho com estava, perquè uns «calamars» vegans hi sortien «No vegà», i refiar-se de l'etiqueta, que a vegades és errònia i faria vegana tota la carta.

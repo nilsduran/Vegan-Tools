@@ -1,15 +1,13 @@
+/** The welcome of a new account: language, username and how the person identifies. */
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Check, User, X } from "lucide-react";
-import { setLanguage, tx, useLanguage } from "../i18n";
+import { ArrowLeft } from "lucide-react";
+import { tx, useLanguage } from "../i18n";
 import { useLifestyle, type LifestyleIdentity } from "../lifestyle";
 import { useAuth, type AuthUser } from "../auth";
 import { useDialog } from "../utils/dialog";
-import { FlagCatalonia, FlagUK } from "./FlagIcons";
-import {
-  VeganBadgeIcon,
-  VegetarianBadgeIcon,
-  RestaurantBadgeIcon,
-} from "./DietIcons";
+import { LanguageChoice } from "./LanguageChoice";
+import { LifestyleChoice } from "./LifestyleChoice";
+import "./OnboardingModal.css";
 
 export interface OnboardingModalProps {
   user: AuthUser;
@@ -19,14 +17,8 @@ export interface OnboardingModalProps {
   initialStep?: 1 | 2 | 3;
 }
 
-export function OnboardingModal({
-  user,
-  isOpen = true,
-  onClose,
-  onComplete,
-  initialStep = 1,
-}: OnboardingModalProps) {
-  const language = useLanguage();
+export function OnboardingModal({ user, isOpen = true, onClose, onComplete, initialStep = 1 }: OnboardingModalProps) {
+  useLanguage();
   const { updateUsername } = useAuth();
   const { lifestyle, setLifestyle } = useLifestyle();
 
@@ -39,9 +31,7 @@ export function OnboardingModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSkip = () => {
-    if (typeof localStorage !== "undefined") {
-      localStorage.setItem(`vegan_tools_onboarding_done_${user.id}`, "true");
-    }
+    localStorage.setItem(`vegan_tools_onboarding_done_${user.id}`, "true");
     onClose();
   };
 
@@ -70,343 +60,84 @@ export function OnboardingModal({
         }
       }
       setLifestyle(selectedLifestyle);
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem(`vegan_tools_onboarding_done_${user.id}`, "true");
-      }
+      localStorage.setItem(`vegan_tools_onboarding_done_${user.id}`, "true");
       onComplete?.();
       onClose();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Error saving profile setup.");
+      setErrorMsg(err instanceof Error ? err.message : tx("Your profile could not be saved. Please try again."));
     } finally {
       setSaving(false);
     }
   };
 
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (step === 1) setStep(2);
+    else if (step === 2) setStep(3);
+    else void handleFinish();
+  };
+
+  const heading = step === 1 ? tx("Choose the language") : step === 2 ? tx("Choose your username") : tx("How do you identify?");
+  const reason =
+    step === 1
+      ? undefined
+      : step === 2
+        ? tx("Everyone will see it next to your reviews.")
+        : tx("It stays on this device. You can change it whenever you want.");
+
   return (
-    <div className="auth-dialog-backdrop" onClick={handleSkip} role="presentation">
-      <div
-        ref={dialogRef}
-        tabIndex={-1}
-        className="auth-dialog-modal onboarding-modal-card"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="onboarding-title"
-        style={{ maxWidth: "440px" }}
-      >
-        <button
-          type="button"
-          className="auth-dialog-close-btn"
-          onClick={handleSkip}
-          aria-label={tx("Close")}
-        >
-          <X aria-hidden="true" />
-        </button>
+    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop welcome-backdrop" onClick={handleSkip} role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+      <div className="sheet" onClick={(event) => event.stopPropagation()}>
+        <div className="sheet-scroll">
+          <header className="sheet-poster">
+            <div>
+              {step > 1 && (
+                <button type="button" className="welcome-back" aria-label={tx("Back")} disabled={saving} onClick={() => setStep(step === 3 ? 2 : 1)}>
+                  <ArrowLeft size={24} aria-hidden="true" />
+                </button>
+              )}
+              <span className="welcome-steps" role="img" aria-label={`${step} / 3`}>
+                {[1, 2, 3].map((number) => <i key={number} className={number <= step ? "is-done" : undefined} />)}
+              </span>
+              <button type="button" className="welcome-skip" onClick={handleSkip}>{tx("Skip it")}</button>
+            </div>
+            <h2 id="onboarding-title">{heading}</h2>
+            {reason && <p>{reason}</p>}
+          </header>
 
-        {/* Step Indicator */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.2rem" }}>
-          <div style={{ display: "flex", gap: "0.35rem" }}>
-            {[1, 2, 3].map((num) => (
-              <div
-                key={num}
-                style={{
-                  width: "28px",
-                  height: "4px",
-                  borderRadius: "2px",
-                  background: step >= num ? "var(--green)" : "var(--line)",
-                  transition: "background 0.2s ease",
-                }}
-              />
-            ))}
-          </div>
-          <span style={{ fontSize: "var(--fs-xs)", fontWeight: 600, color: "var(--muted)" }}>
-            {step === 1
-              ? tx("Step 1 of 3")
-              : step === 2
-              ? tx("Step 2 of 3")
-              : tx("Step 3 of 3")}
-          </span>
-        </div>
+          <form className="welcome" onSubmit={handleSubmit}>
+            <div className="welcome-answer">
+              {errorMsg && <p className="sheet-alert" role="alert">{errorMsg}</p>}
 
-        {errorMsg && (
-          <div className="auth-alert error" role="alert" style={{ marginBottom: "1rem" }}>
-            {errorMsg}
-          </div>
-        )}
+              {step === 1 && <LanguageChoice labelledBy="onboarding-title" isLarge />}
 
-        {/* Step 1: Language */}
-        {step === 1 && (
-          <div>
-            <div className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
-              <div aria-hidden="true" style={{ fontSize: "var(--fs-2xl)", marginBottom: "0.3rem" }}>🌍</div>
-              <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "var(--fs-lg)" }}>
-                {tx("Choose your preferred language")}
-              </h2>
-              <p style={{ margin: 0, color: "var(--muted)", fontSize: "var(--fs-sm)", lineHeight: 1.45 }}>
-                {tx("Select your language for restaurant menus, ingredient scans, and community reviews.")}
-              </p>
+              {step === 2 && (
+                <div className="field">
+                  <input
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    aria-labelledby="onboarding-title"
+                    aria-describedby="onboarding-username-hint"
+                    required
+                    autoFocus
+                    value={chosenUsername}
+                    onChange={(event) => setChosenUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, ""))}
+                    placeholder={tx("username (e.g. carla_vegan)")}
+                    minLength={3}
+                    maxLength={25}
+                  />
+                  <p id="onboarding-username-hint">{tx("Letters, numbers, underscores and dots. 3 to 25 characters.")}</p>
+                </div>
+              )}
+
+              {step === 3 && <LifestyleChoice value={selectedLifestyle} onChange={setSelectedLifestyle} labelledBy="onboarding-title" isLarge />}
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "1.5rem" }}>
-              <button
-                type="button"
-                lang="en"
-                aria-pressed={language === "en"}
-                onClick={() => {
-                  setLanguage("en");
-                }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "0.85rem 1rem",
-                  borderRadius: "var(--R)",
-                  border: language === "en" ? "2px solid var(--green)" : "1px solid var(--line)",
-                  background: language === "en" ? "var(--green-light)" : "var(--bg-subtle)",
-                  color: language === "en" ? "var(--green-dark)" : "var(--text-primary)",
-                  fontWeight: language === "en" ? 700 : 500,
-                  fontSize: "var(--fs-sm)",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                  <FlagUK width={24} height={16} />
-                  <span>English</span>
-                </div>
-                {language === "en" && <Check size={18} style={{ color: "var(--green)" }} />}
-              </button>
-
-              <button
-                type="button"
-                lang="ca"
-                aria-pressed={language === "ca"}
-                onClick={() => {
-                  setLanguage("ca");
-                }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "0.85rem 1rem",
-                  borderRadius: "var(--R)",
-                  border: language === "ca" ? "2px solid var(--green)" : "1px solid var(--line)",
-                  background: language === "ca" ? "var(--green-light)" : "var(--bg-subtle)",
-                  color: language === "ca" ? "var(--green-dark)" : "var(--text-primary)",
-                  fontWeight: language === "ca" ? 700 : 500,
-                  fontSize: "var(--fs-sm)",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                  <FlagCatalonia width={24} height={16} />
-                  <span>Català</span>
-                </div>
-                {language === "ca" && <Check size={18} style={{ color: "var(--green)" }} />}
-              </button>
-            </div>
-
-            <button
-              type="button"
-              className="primary-button"
-              onClick={() => setStep(2)}
-              style={{ width: "100%", justifyContent: "center", padding: "0.75rem", fontSize: "var(--fs-sm)" }}
-            >
-              <span>{tx("Continue")}</span>
-              <ArrowRight size={18} />
+            <button type="submit" className="primary-button" disabled={saving || (step === 2 && chosenUsername.trim().length < 3)}>
+              {step < 3 ? tx("Continue") : saving ? tx("Saving…") : tx("Done")}
             </button>
-          </div>
-        )}
-
-        {/* Step 2: Username */}
-        {step === 2 && (
-          <div>
-            <div className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
-              <div aria-hidden="true" style={{ fontSize: "var(--fs-2xl)", marginBottom: "0.3rem" }}>👤</div>
-              <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "var(--fs-lg)" }}>
-                {tx("Choose your username")}
-              </h2>
-              <p style={{ margin: 0, color: "var(--muted)", fontSize: "var(--fs-sm)", lineHeight: 1.45 }}>
-                {tx("This name will identify your visits, Top 4 favorites, and community reviews.")}
-              </p>
-            </div>
-
-            <form
-              onSubmit={(e: FormEvent) => {
-                e.preventDefault();
-                if (chosenUsername.trim().length >= 3) {
-                  setStep(3);
-                }
-              }}
-            >
-              <div className="auth-field" style={{ marginBottom: "1.5rem" }}>
-                <input
-                  type="text"
-                  autoComplete="username"
-                  aria-labelledby="onboarding-title"
-                  aria-describedby="onboarding-username-hint"
-                  required
-                  autoFocus
-                  value={chosenUsername}
-                  onChange={(e) =>
-                    setChosenUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, ""))
-                  }
-                  placeholder={tx("username (e.g. carla_vegan)")}
-                  minLength={3}
-                  maxLength={25}
-                  style={{
-                    padding: "0.75rem 0.9rem",
-                    fontSize: "var(--fs-md)",
-                    borderRadius: "var(--r)",
-                    border: "1px solid var(--line)",
-                    width: "100%",
-                    boxSizing: "border-box",
-                  }}
-                />
-                <span id="onboarding-username-hint" style={{ display: "block", marginTop: "0.35rem", fontSize: "var(--fs-xs)", color: "var(--muted)" }}>
-                  {tx("Letters, numbers, underscores and dots. 3 to 25 characters.")}
-                </span>
-              </div>
-
-              <div style={{ display: "flex", gap: "0.75rem" }}>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => setStep(1)}
-                  style={{ padding: "0.75rem 1rem", fontSize: "var(--fs-sm)" }}
-                >
-                  <ArrowLeft size={16} />
-                  <span>{tx("Back")}</span>
-                </button>
-                <button
-                  type="submit"
-                  className="primary-button"
-                  disabled={chosenUsername.trim().length < 3}
-                  style={{ flex: 1, justifyContent: "center", padding: "0.75rem", fontSize: "var(--fs-sm)" }}
-                >
-                  <span>{tx("Continue")}</span>
-                  <ArrowRight size={18} />
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-
-        {/* Step 3: Dietary Preference */}
-        {step === 3 && (
-          <div>
-            <div className="auth-dialog-header" style={{ textAlign: "left", marginBottom: "1.2rem" }}>
-              <div aria-hidden="true" style={{ fontSize: "var(--fs-2xl)", marginBottom: "0.3rem" }}>🌱</div>
-              <h2 id="onboarding-title" style={{ margin: "0 0 0.35rem 0", fontSize: "var(--fs-lg)" }}>
-                {tx("What is your dietary preference?")}
-              </h2>
-              <p style={{ margin: 0, color: "var(--muted)", fontSize: "var(--fs-sm)", lineHeight: 1.45 }}>
-                {tx("Helps personalize restaurant reviews and menu recommendations.")}
-              </p>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", marginBottom: "1.5rem" }}>
-              {[
-                {
-                  id: "vegan" as LifestyleIdentity,
-                  label: tx("Vegan"),
-                  desc: tx("100% plant-based and animal-free"),
-                  icon: <VeganBadgeIcon size={22} />,
-                },
-                {
-                  id: "vegetarian" as LifestyleIdentity,
-                  label: tx("Vegetarian"),
-                  desc: tx("Plant-based, exploring full vegan options"),
-                  icon: <VegetarianBadgeIcon size={22} />,
-                },
-                {
-                  id: "non-veg" as LifestyleIdentity,
-                  label: tx("Non Veg"),
-                  desc: tx("Exploring vegan dining and reducing impact"),
-                  icon: <RestaurantBadgeIcon size={22} />,
-                },
-              ].map(({ id, label, desc, icon }) => {
-                const isSelected = selectedLifestyle === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => setSelectedLifestyle(id)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      padding: "0.85rem 1rem",
-                      borderRadius: "var(--R)",
-                      border: isSelected ? "2px solid var(--green)" : "1px solid var(--line)",
-                      background: isSelected ? "var(--green-light)" : "var(--bg-subtle)",
-                      color: isSelected ? "var(--green-dark)" : "var(--text-primary)",
-                      cursor: "pointer",
-                      textAlign: "left",
-                      transition: "all 0.15s ease",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                        {icon}
-                      </span>
-                      <div>
-                        <div style={{ fontWeight: isSelected ? 700 : 600, fontSize: "var(--fs-sm)" }}>{label}</div>
-                        <div style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", marginTop: "2px" }}>
-                          {desc}
-                        </div>
-                      </div>
-                    </div>
-                    {isSelected && <Check size={20} style={{ color: "var(--green)", flexShrink: 0 }} />}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div style={{ display: "flex", gap: "0.75rem" }}>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => setStep(2)}
-                disabled={saving}
-                style={{ padding: "0.75rem 1rem", fontSize: "var(--fs-sm)" }}
-              >
-                <ArrowLeft size={16} />
-                <span>{tx("Back")}</span>
-              </button>
-              <button
-                type="button"
-                className="primary-button"
-                onClick={() => void handleFinish()}
-                disabled={saving}
-                style={{ flex: 1, justifyContent: "center", padding: "0.75rem", fontSize: "var(--fs-sm)" }}
-              >
-                <Check size={18} />
-                <span>{saving ? tx("Saving…") : tx("Complete setup")}</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Footer subtle skip */}
-        <div style={{ textAlign: "center", marginTop: "1rem" }}>
-          <button
-            type="button"
-            onClick={handleSkip}
-            style={{
-              background: "none",
-              border: "none",
-              color: "var(--muted)",
-              fontSize: "var(--fs-xs)",
-              cursor: "pointer",
-              padding: "0.25rem",
-              textDecoration: "underline",
-            }}
-          >
-            {tx("Skip for now")}
-          </button>
+          </form>
         </div>
       </div>
     </div>
