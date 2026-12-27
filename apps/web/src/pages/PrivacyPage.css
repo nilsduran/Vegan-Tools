@@ -1,0 +1,26 @@
+.privacy-updated {
+  margin: 1rem 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+}
+
+.privacy-page .values-section-text p + p,
+.privacy-page .values-section-text p + ul {
+  margin-top: 0.75rem;
+}
+
+.privacy-page .values-section-text ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.privacy-page .values-section-text li {
+  font-size: var(--fs-sm);
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.privacy-page .values-section-text li + li {
+  margin-top: 0.4rem;
+}

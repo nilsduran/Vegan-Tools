@@ -4,8 +4,14 @@ import { supabaseCredentialsFromEnvironment } from "./environment.js";
 import { CURATED_MENUS } from "./curated-menus.js";
 import { findCuratedVenue, isSamePlace, SAME_PLACE_RADIUS_METERS } from "./curated-restaurants.js";
 
+/**
+ * `listedAsVegan` is what the server itself knew when the menu was saved. The rest of the record, `isVegan`
+ * too, may be what a browser sent; this field is not in the schema of a request, so it never comes from one.
+ */
+export type SavedRestaurant = RestaurantCandidate & { listedAsVegan?: boolean };
+
 export interface CachedRestaurantMenu {
-  restaurant: RestaurantCandidate;
+  restaurant: SavedRestaurant;
   menu: MenuDraft;
   savedAt: string;
 }
@@ -13,7 +19,7 @@ export interface CachedRestaurantMenu {
 export interface RestaurantMenuCache {
   get(restaurant: RestaurantCandidate): Promise<CachedRestaurantMenu | undefined>;
   list(limit?: number): Promise<CachedRestaurantMenu[]>;
-  save(restaurant: RestaurantCandidate, menu: MenuDraft): Promise<void>;
+  save(restaurant: SavedRestaurant, menu: MenuDraft): Promise<void>;
 }
 
 function restaurantKey(restaurant: RestaurantCandidate) {
@@ -78,7 +84,7 @@ export class MemoryRestaurantMenuCache implements RestaurantMenuCache {
       .slice(0, limit);
   }
 
-  async save(restaurant: RestaurantCandidate, menu: MenuDraft) {
+  async save(restaurant: SavedRestaurant, menu: MenuDraft) {
     this.menus.set(restaurantKey(restaurant), {
       restaurant,
       menu: cachedMenu(menu),
@@ -121,7 +127,7 @@ export class SupabaseRestaurantMenuCache implements RestaurantMenuCache {
       throw new Error(`Shared menu cache read failed (${response.status}).`);
     }
     const rows = await response.json() as Array<{
-      restaurant: RestaurantCandidate;
+      restaurant: SavedRestaurant;
       menu: MenuDraft;
       updated_at: string;
     }>;
@@ -155,7 +161,7 @@ export class SupabaseRestaurantMenuCache implements RestaurantMenuCache {
     return this.read([], limit);
   }
 
-  async save(restaurant: RestaurantCandidate, menu: MenuDraft) {
+  async save(restaurant: SavedRestaurant, menu: MenuDraft) {
     const endpoint = new URL("/rest/v1/restaurant_menu_cache", this.url);
     endpoint.searchParams.set("on_conflict", "restaurant_key");
     const response = await databaseFetch(endpoint, {

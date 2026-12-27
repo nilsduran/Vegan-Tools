@@ -32,7 +32,6 @@ interface RestaurantReviewsProps {
 }
 
 /** What people say they are. The colour of their initial is the one of the same diet on the map. */
-const LIFESTYLE_LABELS: Record<string, string> = { vegan: "Vegan", vegetarian: "Vegetarian", "non-veg": "Non-veg", non_veg: "Non-veg" };
 
 /** What opening one's visits waits for what was written on other devices. */
 const DIARY_WAIT_MS = 2_000;
@@ -226,7 +225,6 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
           ) : (
             <ul>
               {otherReviews.map((rev) => {
-                const lifestyle = rev.userLifestyle ? LIFESTYLE_LABELS[rev.userLifestyle] : undefined;
                 const tags = (rev.tags ?? []).map((id) => {
                   const known = CATEGORY_FILTERS.find((filter) => filter.id === id);
                   return known ? tx(known.labelKey) : id;
@@ -235,18 +233,21 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
                 return (
                   <li key={rev.id} className="review">
                     <header>
-                      <span className={`review-initial ${rev.userLifestyle ?? ""}`} aria-hidden="true">
+                      <span className="review-initial" aria-hidden="true">
                         {rev.userName.replace(/^@/, "").charAt(0).toUpperCase()}
                       </span>
                       <div>
                         <strong>{rev.userName}</strong>
-                        <small>{[lifestyle && tx(lifestyle), formatShortDate(new Date(rev.createdAt), language)].filter(Boolean).join(" · ")}</small>
+                        <small>{formatShortDate(new Date(rev.createdAt), language)}</small>
                       </div>
                       <Rating value={rev.leavesScore} />
                     </header>
                     {rev.comment && <p>{rev.comment}</p>}
                     {rev.photos && rev.photos.length > 0 && <PhotoStrip photos={rev.photos} />}
                     {tags.length > 0 && <p className="review-tags">{tags.join(" · ")}</p>}
+                    <a className="review-report" href={`mailto:support@vegantools.org?subject=${encodeURIComponent(`${tx("Report a review")}: ${restaurant.name} (${rev.id})`)}`}>
+                      {tx("Report")}
+                    </a>
                   </li>
                 );
               })}

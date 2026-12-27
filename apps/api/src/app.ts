@@ -142,7 +142,8 @@ export async function buildApp(
   const universalAnalyzer = deps.universalAnalyzer ?? new GeminiUniversalAnalyzer();
 
   const app = Fastify({
-    logger: true,
+    // The default log has the whole address and the IP: the coordinates and words of each search, next to who made it.
+    logger: { serializers: { req: (request) => ({ method: request.method, url: request.url?.split("?")[0] }) } },
     bodyLimit: 15 * 1024 * 1024,
     requestIdHeader: "x-request-id",
   });

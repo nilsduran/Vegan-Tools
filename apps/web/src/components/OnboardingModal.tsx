@@ -83,7 +83,7 @@ export function OnboardingModal({ user, isOpen = true, onClose, onComplete, init
       ? undefined
       : step === 2
         ? tx("Everyone will see it next to your reviews.")
-        : tx("It is shown next to your reviews. You can change it whenever you want.");
+        : tx("It stays on this device. You can change it whenever you want.");
 
   return (
     <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop" onClick={handleSkip} role="dialog" aria-modal="true" aria-labelledby="onboarding-title">

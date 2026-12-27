@@ -14,7 +14,7 @@
  * Skipped for 100% vegan venues, where the venue itself is the evidence.
  */
 
-import { classifyIngredients, type DietVerdict, type MenuDraft, type MenuItem } from "@vegan-tools/domain";
+import { classifyIngredients, type DietVerdict, type MenuDraft, type MenuItem, type MenuSection } from "@vegan-tools/domain";
 
 export interface DishToReview {
   id: string;
@@ -72,6 +72,28 @@ export function applyDishRules(menu: MenuDraft): MenuDraft {
       items: section.items.map((item) => (VEGAN_GROUP.includes(item.verdict) ? lowerByRules(item) : item)),
     })),
   };
+}
+
+const HAS_ANIMAL: DietVerdict[] = ["non_vegetarian", "vegetarian", "probably_vegetarian"];
+
+/**
+ * In a place that is listed as 100% vegan but is not one of the curated ones, a dish that sounds like
+ * meat or cheese may be a vegan version, or the listing may be wrong: the app says that it is not sure.
+ * No dish becomes vegan because of the listing.
+ */
+export function doubtAnimalDishes(sections: MenuSection[]): MenuSection[] {
+  return sections.map((section) => ({
+    ...section,
+    items: section.items.map((item) =>
+      HAS_ANIMAL.includes(item.verdict)
+        ? {
+            ...item,
+            verdict: "unknown" as const,
+            reason: "This place is listed as 100% vegan, but this dish sounds like it has animal ingredients: ask the staff.",
+            reasonCa: "El local consta com a 100 % vegà, però aquest plat sembla que porta ingredients animals: pregunta-ho al personal.",
+          }
+        : item),
+  }));
 }
 
 function lowerByReview(item: MenuItem, review: DishReview | undefined): MenuItem {

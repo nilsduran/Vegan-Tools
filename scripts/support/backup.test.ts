@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, type TestContext } from "vitest";
 // @ts-expect-error Plain JavaScript modules.
-import { TABLES } from "./backup/copy.mjs";
+import { deleteOldCopies, TABLES } from "./backup/copy.mjs";
 // @ts-expect-error Plain JavaScript modules.
 import { embeddedProject } from "./backup/embedded-project.mjs";
 
@@ -247,6 +247,26 @@ describe("backup and restore", () => {
       expect(account).toMatchObject({ id: ANA, email: "ana@example.test" });
       expect(account).not.toHaveProperty("last_sign_in_at");
     });
+  });
+
+  it("deletes copies older than 90 days, and nothing else", async () => {
+    const parent = mkdtempSync(join(tmpdir(), "backup-old-"));
+    try {
+      const folder = (name: string, file: string) => {
+        mkdirSync(join(parent, name));
+        writeFileSync(join(parent, name, file), "{}");
+      };
+      folder("2026-01-01_10-00-00", "manifest.json");
+      folder("2026-01-02_10-00-00_abans-de-restaurar", "manifest.json");
+      folder("2026-01-03_10-00-00", "INCOMPLETA.txt");
+      folder("2026-01-04_10-00-00", "photo.jpg");
+      folder("other", "manifest.json");
+      folder("2026-03-03_10-00-00", "manifest.json");
+      expect(await deleteOldCopies(parent, new Date("2026-06-01T09:00:00"))).toHaveLength(3);
+      expect(readdirSync(parent).sort()).toEqual(["2026-01-04_10-00-00", "2026-03-03_10-00-00", "other"]);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
   });
 
   describe("the list of tables", () => {

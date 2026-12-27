@@ -15,7 +15,40 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Iniciar sessió, crear un compte i recuperar la contrasenya són el mateix diàleg, amb un enllaç per passar de l'un a l'altre**, en lloc de tres pestanyes. **(maqueta aprovada per en Nils)**
 - **Al mòbil surten de baix, com els altres diàlegs**, i no a pantalla completa com a la maqueta: així es veu d'on vens. **(deduït)**
 - **El títol diu per a què s'inicia la sessió** quan és per a una cosa concreta («Inicia sessió per valorar»); si no, «Hola de nou». **(deduït)**
-- **«Com t'identifiques?» només es pregunta a la benvinguda** i es canvia a Configuració. En crear un compte es desava sense preguntar-ho. **(deduït)** La benvinguda es donava per feta quan el compte tenia més de vint segons, i qui confirmava el correu o entrava amb Google no la veia mai: quedava com a «Vegà», que surt a les seves ressenyes. **(comprovat al codi)**
+- **«Com t'identifiques?» només es pregunta a la benvinguda** i es canvia a Configuració. En crear un compte es desava sense preguntar-ho. **(deduït)** La benvinguda es donava per feta quan el compte tenia més de vint segons, i qui confirmava el correu o entrava amb Google no la veia mai: quedava com a «Vegà» sense haver-ho triat. **(comprovat al codi)** Diu «Es queda en aquest dispositiu», perquè la dieta ja no surt a les ressenyes.
+## 2026-12-27 — En un local vegà fora del catàleg, un plat que sembla de carn és «Desconegut»
+
+- **Decisió** ([issue 54](https://github.com/nilsduran/Vegan-Tools/issues/54)): si OpenStreetMap diu que un local és 100 % vegà però no és al catàleg, un plat que sembla de carn no surt «No vegà»: l'app diu que no n'està segura. **(Nils)** Es van descartar deixar-ho com estava, perquè uns «calamars» vegans hi sortien «No vegà», i refiar-se de l'etiqueta, que a vegades és errònia i faria vegana tota la carta.
+- **És de transició**: la base de dades pròpia tindrà cada vegada més restaurants, i en un local comprovat tots els plats ja surten vegans. Per això és una regla petita, sense tocar les instruccions de Gemini. **(Nils: la base creixerà; la conseqüència és deduïda)** Val per a locals comprovats, no per a una còpia d'OpenStreetMap, que en tornaria a portar els errors. **(deduït)**
+- **També els plats que semblen de formatge, llet o ou**, pel mateix motiu. **(deduït)**
+- **Cap plat passa a vegà per l'etiqueta**: les regles i la segona revisió s'apliquen com en qualsevol local. Les correccions de plats continuen tenint l'última paraula. **(deduït)**
+- **Compta el que sap el servidor, mai el que envia el navegador.** També hi compta algú amb compte que digui que el local és vegà, i si diu que no ho és, la regla s'atura. **(deduït)**
+- **Es desa la carta tal com s'ha llegit**, i el dubte s'hi posa en ensenyar-la: així, si el local canvia o entra al catàleg, no queda cap plat mal desat. **(deduït)**
+
+---
+## 2026-12-27 — Els títols, amb l'EB Garamond
+
+- **En Nils veia que les lletres dels títols feien onades, i ha triat l'EB Garamond.** **(Nils)**
+- **La causa era la Sansita**: la «h», la «i», la «m» i la «n» baixen un 1,4 % de la línia, i la «k» i la «r» no. A la mida dels títols, amb la pantalla al 150 %, és un píxel sencer. En mostres grans no es nota. A l'EB Garamond totes les rectes queden al 0,2 %. **(mesurat)**
+- **Es dibuixa al 110 %** (`size-adjust`), perquè té les minúscules petites. Així no cal canviar cap mida. **(deduït)**
+- **Descartades**: Cormorant Garamond (massa prima als títols petits), Fraunces, Bricolage Grotesque, Alegreya Sans, Gabarito i Hanken Grotesk. **(provades en captures)**
+
+## 2026-12-27 — Menys issues obertes, i què ve després de la base
+
+- **Quan la base estigui feta, primer que el que hi ha funcioni bé**: cobertura; encert, robustesa i confiança; i velocitat general. **(Nils)** Les funcions noves esperen. **(deduït)**
+- **Quinze issues tancades** en una revisió de les 39 obertes. **(proposat per l'agent, acceptat per en Nils)**
+  - Deu de llunyanes passen a «Idees sense issue» del roadmap, amb l'enllaç per reobrir-les.
+  - Els formularis (#59) i l'avís de carta sense compte (#58) es fan amb el disseny nou (#102), que refà aquelles pantalles. La portada (#66) va amb el mapa (#65): totes dues comencen per tornar a mesurar.
+  - Les etiquetes fotografiades (#43) ja es proven amb `npm run eval:labels`: fotos reals, errors de lectura, gallec i basc. Les fotos són d'Open Food Facts, i no pròpies com deia la issue.
+- **Les etiquetes es treuen del formulari de visita** (#56), dins de la #102: no arriben al compte ni es veuen enlloc. **(proposat per l'agent, acceptat per en Nils)**
+- **La #54 continua oberta**: en Nils encara no ha decidit quina prova cal per donar per 100 % vegà un local de fora del catàleg.
+
+---
+
+## 2026-12-27 — L'idioma d'una primera visita
+
+- **Català si el navegador té el català a qualsevol posició de la llista d'idiomes, o el castellà com a primer.** La resta, anglès. Abans només comptava el primer idioma, i qui viu a Catalunya amb el navegador en castellà veia el web en anglès. L'enllaç (`?lang=`) i el que s'ha triat abans continuen manant. **(Nils)**
+- **Inconvenient acceptat**: qui té el navegador en castellà fora de Catalunya també veu el web en català d'entrada. **(Nils)**
 ## 2026-12-27 — Quan Gemini es nega a copiar una etiqueta, se li demanen només els ingredients animals
 
 - **Problema**: amb alguns productes coneguts, Gemini no torna cap text (`RECITATION`) i l'app demanava una foto millor, tot i que la foto era bona. La mateixa foto un dia es copia i un altre no. **(comprovat amb vuit productes)**
@@ -24,6 +57,27 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Descartat, passar a l'altre model de la llista**: també s'hi nega. **(mesurat amb dos productes)**
 - **Una etiqueta sense llista ja no agafa mai el veredicte de la IA.** Abans, si la IA deia que era una etiqueta i no en copiava res, podia sortir «Probablement vegà». **(vist al codi)**
 - **A la fitxa d'un producte sense ingredients**, la foto desada a Open Food Facts no fa la segona crida: l'app demana escriure els ingredients. **(deduït)**
+
+---
+
+## 2026-12-27 — Revisió legal: la dieta es queda al dispositiu, ressenyes denunciables i edat mínima
+
+- **Encàrrec.** Tancar el que faltava del RGPD i normes semblants. **(Nils)** El detall és **(deduït)**, sense consulta a cap advocat. L'inventari i el que cal fer a cada proveïdor són a [`data-protection.md`](./data-protection.md).
+- **Ser vegà o vegetarià ja no s'envia ni surt a les ressenyes.** Pot revelar una convicció, que el RGPD protegeix més, i l'app deia «vegà» de qui no ho havia triat. Si no surt del dispositiu, no cal demanar consentiment.
+- **Cada ressenya té «Denuncia»**, que obre un correu a `support@vegantools.org`: la llei de serveis digitals demana una via per avisar. Sense tauler de moderació.
+- **16 anys per crear un compte; sense compte, cap límit.** **(Nils)** És l'edat més alta que demana el RGPD a la UE per consentir (a Espanya, 14). Descartat 18: el contingut és per a tothom.
+- **No s'hi afegeix cap avís d'IA nou**: els resultats ja diuen que la lectura és automàtica i que cal confirmar-ho.
+- **Render només serveix `privacy/index.html` amb la barra final** (`/privacy/`), i els enllaços la porten.
+
+---
+
+## 2026-12-27 — Política de privacitat completa, i llegible sense JavaScript
+
+- **Per què.** Google va rebutjar la verificació de l'inici de sessió: la pàgina «no té prou contingut». El text només sortia en executar JavaScript, i no deia què rebem de Google, que Gemini llegeix les fotos ni quant duren les còpies. **(Nils n'ha passat l'avís)**
+- **El text és a `legal/privacy-text.ts`**, i no a `i18n.ts`, perquè el build també l'escriu a l'HTML de `/privacy` i `/privacitat`, i perquè `i18n.ts` es baixa a totes les pàgines. Cada frase descriu el que fa el codi: si canvia l'un, canvia l'altre. **(deduït)**
+- **El registre de l'API ja no apunta la IP ni els paràmetres de l'adreça.** Hi sortien les coordenades i el text de cada cerca, encara que la pàgina deia que no es desaven. **(deduït)**
+- **Contacte públic: `support@vegantools.org`.** **(Nils)**
+- **Còpies de seguretat: tres mesos com a màxim.** `npm run backup` esborra les de més de 90 dies quan la nova ha anat bé. **(Nils)**
 
 ---
 

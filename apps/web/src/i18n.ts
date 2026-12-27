@@ -595,7 +595,7 @@ export const caPhrases = {
   "Already have one?": "Ja en tens?",
   "No trackers and no advertising cookies.": "Sense rastrejadors ni galetes publicitàries.",
   "Choose the language": "Tria l'idioma",
-  "It is shown next to your reviews. You can change it whenever you want.": "Surt al costat de les teves ressenyes. Ho pots canviar quan vulguis.",
+  "It stays on this device. You can change it whenever you want.": "Es queda en aquest dispositiu. Ho pots canviar quan vulguis.",
   "Skip it": "Salta-ho",
   "Your profile could not be saved. Please try again.": "No s'ha pogut desar el teu perfil. Torna-ho a provar.",
   "Your data": "Les teves dades",
@@ -902,23 +902,8 @@ export const caPhrases = {
   "View on GitHub": "Veure el codi a GitHub",
   "Privacy": "Privacitat",
   "Privacy Policy": "Política de privadesa",
-  "Privacy & Zero-Tracking Policy": "Política de privadesa i zero rastreig",
-  "Our strict zero-tracking privacy commitment, GDPR compliance, and transparent data policy.":
-    "El nostre compromís estricte de privacitat sense rastreig, compliment del RGPD i política de dades transparent.",
-  "Vegan Tools is engineered with privacy as a non-negotiable core value. We do not track you, sell your data, or use advertising profiling.":
-    "Vegan Tools està dissenyat amb la privacitat com a valor bàsic no negociable. No et rastregem, no venem les teves dades ni creem perfils publicitaris.",
-  "1. Zero Tracking & No Third-Party Cookies": "1. Zero rastreig i sense cookies de tercers",
   "We do not use tracking cookies, behavioral fingerprinting, or third-party advertising trackers (such as Google Analytics or Meta Pixel). Your navigation, searches, and interactions on Vegan Tools are completely private. Because we do not store tracking cookies, there is no annoying cookie banner to accept.":
     "No utilitzem cookies de rastreig, empremtes digitals de comportament ni rastrejadors de publicitat de tercers (com Google Analytics o Meta Pixel). La teva navegació, cerques i interaccions a Vegan Tools són completament privades. En no guardar cookies de seguiment, no cal cap banner molest de consentiment.",
-  "2. Geolocation & Map Searches": "2. Geolocalització i cerques al mapa",
-  "When you permit Vegan Tools to access your location to find nearby restaurants, your coordinates are processed strictly in your browser and sent ephemerally to our open search engine (Nominatim / Photon / Geoapify) solely to rank proximity. We never record your GPS history, travel logs, or movement profiles on any server.":
-    "Quan permets a Vegan Tools accedir a la teva ubicació per trobar restaurants propers, les coordenades es processen estrictament al navegador i s'envien de forma efímera als motors de cerca oberts (Nominatim / Photon / Geoapify) només per calcular la proximitat. Mai no registrem el teu historial GPS ni patrons de mobilitat en cap servidor.",
-  "3. Authentication & Account Data": "3. Autenticació i dades del compte",
-  "Authentication is optional and powered by Supabase. If you sign in (e.g. via Google OAuth), we only store your public email address, username, and user ID needed to associate your personal dining diary, reviews, and favorites. We never share this information with advertisers or data brokers.":
-    "L'autenticació és opcional i funciona mitjançant Supabase. Si inicies sessió (ex: amb Google OAuth), només guardem la teva adreça de correu pública, nom d'usuari i ID necessari per associar el teu diari personal de visites, ressenyes i preferits. Mai no compartim aquesta informació amb anunciants o intermediaris.",
-  "4. Your Rights & Data Deletion (GDPR)": "4. Els teus drets i supressió de dades (RGPD)",
-  "Under European GDPR and international privacy frameworks, you retain full ownership of your data. You may request full export or permanent deletion of your account and all associated dining logs and reviews at any time through your profile settings or by contacting us via our open-source GitHub repository. If you delete your account, your corrections to restaurants and menus stay, without your name.":
-    "D'acord amb el RGPD europeu i les normatives de privacitat, mantens la propietat absoluta de les teves dades. Pots sol·licitar l'exportació completa o l'eliminació permanent del teu compte i de tots els registres de visites i ressenyes associats des del teu perfil o contactant-nos a través del repositori públic a GitHub. Si esborres el compte, les teves correccions de restaurants i cartes es conserven, sense el teu nom.",
   "Terms": "Condicions",
   "Terms of Service": "Condicions del servei",
   "Terms of Service & Community Charter": "Condicions del servei i carta comunitària",
@@ -1042,6 +1027,8 @@ export const caPhrases = {
   "Dark": "Fosc",
   "System": "Sistema",
   "Lifestyle": "Estil de vida",
+  "Report": "Denuncia",
+  "Report a review": "Denúncia d'una ressenya",
   "Non Veg": "No vegà",
   "Non-veg": "No vegà",
   "Log in as": "Entrar com a",
@@ -1222,6 +1209,15 @@ export const caPhrases = {
   "This establishment is permanently closed.": "Aquest establiment està tancat permanentment.",
 } as const;
 
+/**
+ * First visit: Catalan for whoever has it anywhere in the browser list, and for whoever has Spanish first, because many
+ * people in Catalonia keep the browser in Spanish. English for the rest.
+ */
+export function languageForBrowser(preferred: readonly string[]): Language {
+  const codes = preferred.map((code) => code.toLowerCase().split("-")[0]);
+  return codes.includes("ca") || codes[0] === "es" ? "ca" : "en";
+}
+
 function getInitialLanguage(): Language {
   if (typeof window !== "undefined") {
     const params = new URLSearchParams(window.location.search);
@@ -1234,10 +1230,8 @@ function getInitialLanguage(): Language {
     const stored = localStorage.getItem("vegan-tools-language");
     if (stored === "ca" || stored === "en") return stored;
   }
-  if (typeof navigator !== "undefined" && navigator.language?.startsWith("ca")) {
-    return "ca";
-  }
-  return "en";
+  if (typeof navigator === "undefined") return "en";
+  return languageForBrowser(navigator.languages?.length ? navigator.languages : [navigator.language ?? ""]);
 }
 
 let language: Language = getInitialLanguage();

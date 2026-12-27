@@ -64,3 +64,39 @@ describe("a saved menu goes through today's rules", () => {
     expect(await shown(bar, saved({ [name]: "vegan" }), correct)).toEqual({ [name]: "vegan" });
   });
 });
+
+describe("a place listed as 100% vegan that is not curated", () => {
+  const dishes = { Calamars: "non_vegetarian", "Pasta amb formatge": "vegetarian", "Croquetes de pernil": "vegan", Hummus: "vegan", "Plat del dia": "unknown" } as const;
+  const unsure = { Calamars: "unknown", "Pasta amb formatge": "unknown", "Croquetes de pernil": "unknown", Hummus: "vegan", "Plat del dia": "unknown" };
+  const asRead = { ...dishes, "Croquetes de pernil": "non_vegetarian" };
+  const listed = { ...bar, listedAsVegan: true };
+
+  it("is not sure about the dishes that sound like meat or cheese, and calls none vegan for it", async () => {
+    expect(await shown(listed, saved(dishes))).toEqual(unsure);
+    const entry = asShared({ restaurant: listed, menu: saved(dishes), savedAt: "2099-01-01T00:00:00Z" }, new EditSnapshot([], true));
+    expect(entry!.menu.sections[0]!.items[0]!.reasonCa).toMatch(/pregunta-ho/);
+  });
+
+  it("believes what the server knows of the place, and not the record that a browser may have sent", async () => {
+    const entry = { restaurant: { ...bar, isVegan: true, tags: ["vegan"] }, menu: saved(dishes), savedAt: "2099-01-01T00:00:00Z" };
+    const verdict = (known?: RestaurantCandidate) => asShared(entry, new EditSnapshot([], true), known)!.menu.sections[0]!.items[0]!.verdict;
+    expect(verdict()).toBe("non_vegetarian");
+    expect(verdict({ ...bar, isVegan: true })).toBe("unknown");
+  });
+
+  it("follows what people say about the place, and about a dish", async () => {
+    const say = (diet: "vegan" | "vegetarian") => (edits: CommunityEdits) => edits.add({ place: bar, userId: "ana", changes: { diet } });
+    expect(await shown(listed, saved(dishes), say("vegetarian"))).toEqual(asRead);
+    expect(await shown(bar, saved(dishes), say("vegan"))).toEqual(unsure);
+    const correct = (edits: CommunityEdits) => edits.add({
+      place: bar, userId: "ana", dish: dishKey("Calamars"),
+      changes: { dish: { verdict: "non_vegetarian", reason: "Squid.", reasonCa: "Calamar.", modifications: [], section: "plats" } },
+    });
+    expect(await shown(listed, saved(dishes), correct)).toEqual({ ...unsure, Calamars: "non_vegetarian" });
+  });
+
+  it("takes nothing for granted when people's corrections cannot be read", () => {
+    const entry = asShared({ restaurant: listed, menu: saved(dishes), savedAt: "2099-01-01T00:00:00Z" }, new EditSnapshot([], false));
+    expect(entry!.menu.sections[0]!.items[0]!.verdict).toBe("non_vegetarian");
+  });
+});

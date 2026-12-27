@@ -23,32 +23,38 @@ Aquí hi ha la direcció: objectius i fases. **Les tasques són a les [issues de
 
 **Fase 1**
 - Cartes: [pre-analitzar Barcelona](https://github.com/nilsduran/Vegan-Tools/issues/42), [casos que fallen](https://github.com/nilsduran/Vegan-Tools/issues/53), [locals 100 % vegans fora del catàleg](https://github.com/nilsduran/Vegan-Tools/issues/54), [de l'escaneig a la fitxa](https://github.com/nilsduran/Vegan-Tools/issues/51)
-- Confiança: [etiquetes fotografiades](https://github.com/nilsduran/Vegan-Tools/issues/43), [què diem quan falta informació](https://github.com/nilsduran/Vegan-Tools/issues/44), [escenaris exploratoris](https://github.com/nilsduran/Vegan-Tools/issues/55)
-- Dades de la comunitat: [correccions per a tothom](https://github.com/nilsduran/Vegan-Tools/issues/41), [corregir productes](https://github.com/nilsduran/Vegan-Tools/issues/90), [fotos i etiquetes](https://github.com/nilsduran/Vegan-Tools/issues/56), [còpies i privacitat](https://github.com/nilsduran/Vegan-Tools/issues/57), [avís sense compte](https://github.com/nilsduran/Vegan-Tools/issues/58)
-- Accessibilitat i disseny: [llista amb teclat](https://github.com/nilsduran/Vegan-Tools/issues/40), [contrast i botons](https://github.com/nilsduran/Vegan-Tools/issues/49), [mapa accessible](https://github.com/nilsduran/Vegan-Tools/issues/50), [tema fosc](https://github.com/nilsduran/Vegan-Tools/issues/48), [disseny nou](https://github.com/nilsduran/Vegan-Tools/issues/47)
-- Persones: [20 persones de prova](https://github.com/nilsduran/Vegan-Tools/issues/69)
+- Confiança: [què diem quan falta informació](https://github.com/nilsduran/Vegan-Tools/issues/44), [escenaris exploratoris](https://github.com/nilsduran/Vegan-Tools/issues/55)
+- Dades de la comunitat: [correccions per a tothom](https://github.com/nilsduran/Vegan-Tools/issues/41), [corregir productes](https://github.com/nilsduran/Vegan-Tools/issues/90), [còpies i privacitat](https://github.com/nilsduran/Vegan-Tools/issues/57)
+- Accessibilitat i disseny: [llista amb teclat](https://github.com/nilsduran/Vegan-Tools/issues/40), [contrast i botons](https://github.com/nilsduran/Vegan-Tools/issues/49), [mapa accessible](https://github.com/nilsduran/Vegan-Tools/issues/50), [tema fosc](https://github.com/nilsduran/Vegan-Tools/issues/48), [disseny nou a la resta de pantalles](https://github.com/nilsduran/Vegan-Tools/issues/102)
+- Persones: [la valoració que es perd en entrar amb Google](https://github.com/nilsduran/Vegan-Tools/issues/101), [20 persones de prova](https://github.com/nilsduran/Vegan-Tools/issues/69)
 
 **Fase 2**
-- Restaurants i mapa: [ampliar el catàleg](https://github.com/nilsduran/Vegan-Tools/issues/45), [posicions i horaris](https://github.com/nilsduran/Vegan-Tools/issues/46), [un sol formulari](https://github.com/nilsduran/Vegan-Tools/issues/59), [etiquetes de cuina](https://github.com/nilsduran/Vegan-Tools/issues/60), [locals desats](https://github.com/nilsduran/Vegan-Tools/issues/61), [proveïdors de cerca](https://github.com/nilsduran/Vegan-Tools/issues/62), [plats adaptables](https://github.com/nilsduran/Vegan-Tools/issues/77)
-- Escàner: [base de dades pròpia](https://github.com/nilsduran/Vegan-Tools/issues/52), [resultat sense repeticions](https://github.com/nilsduran/Vegan-Tools/issues/73), [valoracions de productes](https://github.com/nilsduran/Vegan-Tools/issues/74), [alternatives veganes](https://github.com/nilsduran/Vegan-Tools/issues/75), [etiqueta de la roba](https://github.com/nilsduran/Vegan-Tools/issues/76)
-- Que ens trobin: [pàgines de ciutat](https://github.com/nilsduran/Vegan-Tools/issues/63), [glossari](https://github.com/nilsduran/Vegan-Tools/issues/64), [Instagram](https://github.com/nilsduran/Vegan-Tools/issues/67), [adhesius QR](https://github.com/nilsduran/Vegan-Tools/issues/68), [receptari](https://github.com/nilsduran/Vegan-Tools/issues/78)
-- Velocitat: [mapa al mòbil](https://github.com/nilsduran/Vegan-Tools/issues/65), [portada](https://github.com/nilsduran/Vegan-Tools/issues/66), [arrencades en fred](https://github.com/nilsduran/Vegan-Tools/issues/70)
+- Restaurants i mapa: [ampliar el catàleg](https://github.com/nilsduran/Vegan-Tools/issues/45), [posicions i horaris](https://github.com/nilsduran/Vegan-Tools/issues/46), [etiquetes de cuina](https://github.com/nilsduran/Vegan-Tools/issues/60), [locals desats](https://github.com/nilsduran/Vegan-Tools/issues/61)
+- Escàner: [base de dades pròpia](https://github.com/nilsduran/Vegan-Tools/issues/52), [resultat sense repeticions](https://github.com/nilsduran/Vegan-Tools/issues/73)
+- Que ens trobin: [pàgines de ciutat](https://github.com/nilsduran/Vegan-Tools/issues/63), [glossari](https://github.com/nilsduran/Vegan-Tools/issues/64)
+- Velocitat: [mapa i portada al mòbil](https://github.com/nilsduran/Vegan-Tools/issues/65), [arrencades en fred](https://github.com/nilsduran/Vegan-Tools/issues/70)
 
 **Fase 3**
-- [Liberapay i GitHub Sponsors](https://github.com/nilsduran/Vegan-Tools/issues/71), [subvencions](https://github.com/nilsduran/Vegan-Tools/issues/72)
+- Donacions i subvencions: encara són idees, més avall.
 
 **Prioritat fins a la beta: el producte** (Nils, 28-11-2026). Per això buscar persones de prova, les donacions i les arrencades en fred estan aparcades.
+
+**Quan la base estigui feta, que el que hi ha funcioni bé** (Nils, 27-12-2026):
+1. **Cobertura**: més cartes, locals i productes que es poden llegir.
+2. **Encert, robustesa i confiança**: que la resposta sigui bona, que no falli i que se'n vegi la font.
+3. **Velocitat general.**
 
 ---
 
 ## 💭 Idees sense issue
 
-Llunyanes o sense decidir. Quan una es vulgui fer, se n'obre la issue i s'esborra d'aquí.
+Llunyanes o sense decidir. Quan una es vulgui fer, se n'obre la issue (o es reobre la que s'enllaça) i s'esborra d'aquí.
 
-- **Escàner**: historial sincronitzat; llegir els codis en un Web Worker, si en un iPhone real la previsualització va a batzegades; pel·lícules, sèries i videojocs.
-- **Mapa**: horaris en segon pla per reactivar «Obert ara» (cobertura > 90 %); sincronització amb OpenStreetMap; rajoles de Barcelona en local. Hubs fora de Catalunya, només a petició d'en Nils.
+- **Escàner**: historial sincronitzat; llegir els codis en un Web Worker, si en un iPhone real la previsualització va a batzegades; pel·lícules, sèries i videojocs; [valoracions de productes vegans](https://github.com/nilsduran/Vegan-Tools/issues/74); [alternatives veganes](https://github.com/nilsduran/Vegan-Tools/issues/75) quan un producte no ho és; [llegir l'etiqueta de la roba](https://github.com/nilsduran/Vegan-Tools/issues/76).
+- **Mapa**: horaris en segon pla per reactivar «Obert ara» (cobertura > 90 %); sincronització amb OpenStreetMap; rajoles de Barcelona en local. Hubs fora de Catalunya, només a petició d'en Nils. [Menys proveïdors de cerca](https://github.com/nilsduran/Vegan-Tools/issues/62); [filtre de plats adaptables](https://github.com/nilsduran/Vegan-Tools/issues/77).
 - **Perfil i comunitat**: estadístiques gastronòmiques i d'impacte, llistes públiques, gamificació, ambaixadors locals, moderador automàtic d'imatges.
-- **Receptari** (desactivat a `apps/web/src/features.ts`): fotografies pas a pas al Mode Cuina.
+- **Receptari** (desactivat a `apps/web/src/features.ts`): [ampliar-lo a 30–40 receptes](https://github.com/nilsduran/Vegan-Tools/issues/78) per tornar-lo a activar; fotografies pas a pas al Mode Cuina.
+- **Donar-se a conèixer i sostenir-ho**: [Instagram](https://github.com/nilsduran/Vegan-Tools/issues/67); [adhesius QR per a locals vegans](https://github.com/nilsduran/Vegan-Tools/issues/68); [Liberapay i GitHub Sponsors](https://github.com/nilsduran/Vegan-Tools/issues/71); [subvencions](https://github.com/nilsduran/Vegan-Tools/issues/72).
 - **Plataforma**: aplicacions natives, subdominis o prefixos d'idioma, enllaços d'afiliat d'Amazon segons el país.
 
 ---

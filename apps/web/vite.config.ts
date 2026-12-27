@@ -1,6 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { legalHtml, PRIVACY } from "./src/legal/privacy-text";
 
 // The barcode reader (ZXing, WebAssembly) is bundled: BarcodeCamera.tsx points
 // its .wasm at the local file, so scanning works offline with no CDN request.
@@ -35,10 +36,38 @@ function contentSecurityPolicy(mode: string): Plugin {
   };
 }
 
+/**
+ * Writes the privacy policy into its own HTML files. The rest of the site is one empty page that JavaScript fills in, and
+ * whoever checks the policy without running it, as Google does to verify the sign-in, found no text. The app replaces it
+ * when it starts. Render finds these files only with the final slash (/privacy/), so the links have it.
+ */
+function privacyHtml(): Plugin {
+  return {
+    name: "privacy-html",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      const index = bundle["index.html"];
+      if (index?.type !== "asset") return this.error("index.html is not in the build");
+      const root = '<div id="root"></div>';
+      const page = String(index.source);
+      if (!page.includes(root)) return this.error("index.html has no empty root");
+      for (const [path, language] of [["privacy", "en"], ["privacitat", "ca"]] as const) {
+        const source = page
+          .replace('<html lang="en">', `<html lang="${language}">`)
+          .replace("<title>Vegan Tools</title>", `<title>${PRIVACY[language].title} · Vegan Tools</title>`)
+          .replace(root, () => `<div id="root">${legalHtml(PRIVACY[language])}</div>`);
+        this.emitFile({ type: "asset", fileName: `${path}/index.html`, source });
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   envDir: "../../",
   plugins: [
     contentSecurityPolicy(mode),
+    privacyHtml(),
     react(),
     VitePWA({
       registerType: "autoUpdate",
@@ -62,6 +91,8 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         // Default patterns plus the barcode engine, so scanning works offline.
         globPatterns: ["**/*.{js,css,html,wasm,woff2}"],
+        // For whoever does not run JavaScript; the app has the text already.
+        globIgnores: ["privacy/**", "privacitat/**"],
         runtimeCaching: [
           // OpenFreeMap style + TileJSON are unversioned: serve cached, refresh in background.
           {
