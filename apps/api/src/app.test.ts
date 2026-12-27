@@ -769,6 +769,54 @@ describe("API", () => {
     await app.close();
   });
 
+  it("is not sure about the squid of a place that the map lists as vegan, but not because the client says so", async () => {
+    const dish = (name: string, verdict: "vegan" | "non_vegetarian") => ({
+      id: name, originalName: name, name, description: "", price: "", verdict, reason: "Contains it.", modifications: [],
+    });
+    const sections = [{ id: "s", name: "Mains", items: [dish("Squid", "non_vegetarian"), dish("Hummus", "vegan")] }];
+    const contexts: Array<boolean | undefined> = [];
+    const analyzer: MenuAnalyzer = {
+      async analyze(menu, _uploads, options) {
+        contexts.push(options?.isVegan);
+        options?.onProgress?.({ stage: "reading", sections });
+        return { ...menu, status: "ready", sections };
+      },
+    };
+    const discoverer: MenuDiscoverer = {
+      async discover(websiteUrl) {
+        return { sourceUrl: websiteUrl, upload: { filename: "menu.txt", mimetype: "text/plain", buffer: Buffer.from("menu") } };
+      },
+    };
+    const listed = { id: "osm-N-2", name: "La Verda", address: "", latitude: 41.39, longitude: 2.17, provider: "openstreetmap", mapUrl: "https://www.openstreetmap.org/", websiteUrl: "https://laverda.example/", isVegan: true } as const;
+    const claimed = { ...listed, id: "osm-N-3", name: "El Bou", latitude: 41.5, listedAsVegan: true };
+    const get = vi.spyOn(KnownRestaurants.prototype, "get").mockImplementation((id) => (id === listed.id ? { ...listed } : undefined));
+    const cache = new MemoryRestaurantMenuCache();
+    const app = await buildApp({ repo: new MemoryRepository(), menuAnalyzer: analyzer, menuDiscoverer: discoverer, restaurantMenuCache: cache });
+    const headers = { authorization: `Bearer x.${Buffer.from(JSON.stringify({ sub: "user-1" })).toString("base64url")}.x` };
+    const verdicts = (menu: { sections: typeof sections }) => menu.sections[0]!.items.map((item) => item.verdict);
+
+    for (const [restaurant, squid] of [[listed, "unknown"], [claimed, "non_vegetarian"]] as const) {
+      const discover = () => app.inject({ method: "POST", url: "/v1/menus/discover", headers, payload: { restaurant } });
+      const draft = (await discover()).json();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const read = await app.inject({ method: "GET", url: `/v1/menus/analyses/${draft.id}?token=${encodeURIComponent(draft.editToken)}` });
+      expect(verdicts(read.json())).toEqual([squid, "vegan"]);
+      // What is saved is what was read; the doubt is added each time it is shown.
+      const saved = await cache.get(restaurant);
+      expect(verdicts(saved!.menu as never)).toEqual(["non_vegetarian", "vegan"]);
+      const again = await discover();
+      expect(again.statusCode).toBe(200);
+      expect(verdicts(again.json())).toEqual([squid, "vegan"]);
+      // Also after a restart, when the server no longer remembers the place.
+      const page = await app.inject({ method: "GET", url: `/v1/restaurants/${restaurant.id}/menu` });
+      expect(verdicts(page.json())).toEqual([squid, "vegan"]);
+    }
+    // The analysis itself never takes the place for vegan.
+    expect(contexts).toEqual([undefined, undefined]);
+    get.mockRestore();
+    await app.close();
+  });
+
   it("says when a scanned link is not a menu, and accepts delivery pages but not social profiles", async () => {
     const analyzer: MenuAnalyzer = {
       async analyze() {
