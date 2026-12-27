@@ -1224,6 +1224,15 @@ export const caPhrases = {
   "This establishment is permanently closed.": "Aquest establiment està tancat permanentment.",
 } as const;
 
+/**
+ * First visit: Catalan for whoever has it anywhere in the browser list, and for whoever has Spanish first, because many
+ * people in Catalonia keep the browser in Spanish. English for the rest.
+ */
+export function languageForBrowser(preferred: readonly string[]): Language {
+  const codes = preferred.map((code) => code.toLowerCase().split("-")[0]);
+  return codes.includes("ca") || codes[0] === "es" ? "ca" : "en";
+}
+
 function getInitialLanguage(): Language {
   if (typeof window !== "undefined") {
     const params = new URLSearchParams(window.location.search);
@@ -1236,10 +1245,8 @@ function getInitialLanguage(): Language {
     const stored = localStorage.getItem("vegan-tools-language");
     if (stored === "ca" || stored === "en") return stored;
   }
-  if (typeof navigator !== "undefined" && navigator.language?.startsWith("ca")) {
-    return "ca";
-  }
-  return "en";
+  if (typeof navigator === "undefined") return "en";
+  return languageForBrowser(navigator.languages?.length ? navigator.languages : [navigator.language ?? ""]);
 }
 
 let language: Language = getInitialLanguage();
