@@ -5,18 +5,13 @@
  * ingredient rationale, and allergen indicators based on the user's dietary preferences.
  */
 
-import { useState, useEffect, type FormEvent } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
-  BookOpen,
-  Camera,
-  Compass,
-  FileText,
-  Globe,
+  ExternalLink,
   LoaderCircle,
   MapPin,
-  Search,
 } from "lucide-react";
 import {
   findCuratedMenu,
@@ -31,10 +26,12 @@ import {
   getRestaurantMenu,
   resolveRestaurant,
 } from "../api";
+import { MenuUpload } from "../components/MenuUpload";
 import { MenuView } from "../components/MenuView";
 import { followMenuDraft } from "../menu-polling";
 import { tx, useLanguage } from "../i18n";
 import { getCachedRestaurant, saveCachedRestaurant } from "../utils/restaurantCache";
+import "./RestaurantMenuPage.css";
 
 function isSocialMediaUrl(url?: string): boolean {
   if (!url) return false;
@@ -61,8 +58,7 @@ function isSocialMediaUrl(url?: string): boolean {
 
 export function RestaurantMenuPage() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
-  const language = useLanguage();
+  useLanguage(); // Draws the page again when it changes.
 
   const [restaurant, setRestaurant] = useState<RestaurantCandidate | null>(() => {
     return id ? getCachedRestaurant(id) ?? null : null;
@@ -80,10 +76,7 @@ export function RestaurantMenuPage() {
     if (menu.sections.length > 0) setMenuDraft(menu);
   };
 
-  // Manual URL & file fallback state
-  const [customMenuUrl, setCustomMenuUrl] = useState("");
-  const [isAnalyzingCustomUrl, setIsAnalyzingCustomUrl] = useState(false);
-  const [isUploadingMenuFiles, setIsUploadingMenuFiles] = useState(false);
+  const [menuFiles, setMenuFiles] = useState<File[]>([]);
 
   // 1. Fetch restaurant candidate if not in memory
   useEffect(() => {
@@ -95,16 +88,11 @@ export function RestaurantMenuPage() {
           if (cand) {
             setRestaurant(cand);
             saveCachedRestaurant(cand);
-            if (cand.websiteUrl && !customMenuUrl) {
-              setCustomMenuUrl(cand.websiteUrl);
-            }
           }
         })
         .finally(() => setLoadingRestaurant(false));
-    } else if (restaurant.websiteUrl && !customMenuUrl) {
-      setCustomMenuUrl(restaurant.websiteUrl);
     }
-  }, [id, restaurant, customMenuUrl]);
+  }, [id, restaurant]);
 
   // 2. Load menu (curated, API, or automated discovery via website)
   useEffect(() => {
@@ -156,9 +144,6 @@ export function RestaurantMenuPage() {
           if (candidate && !isCancelled) {
             setRestaurant(candidate);
             saveCachedRestaurant(candidate);
-            if (candidate.websiteUrl && !customMenuUrl) {
-              setCustomMenuUrl(candidate.websiteUrl);
-            }
           }
         } catch {
           // Fall through
@@ -169,7 +154,6 @@ export function RestaurantMenuPage() {
 
       if (!candidate) {
         setLoadingMenu(false);
-        setMenuError(tx("Could not obtain official menu automatically."));
         return;
       }
 
@@ -182,9 +166,6 @@ export function RestaurantMenuPage() {
             candidateWithWebsite = resolved;
             setRestaurant(resolved);
             saveCachedRestaurant(resolved);
-            if (resolved.websiteUrl && !isSocialMediaUrl(resolved.websiteUrl)) {
-              setCustomMenuUrl(resolved.websiteUrl);
-            }
           }
         } catch {
           // Resolution failed, will fall through to manual prompt
@@ -215,11 +196,6 @@ export function RestaurantMenuPage() {
 
       if (!isCancelled) {
         setLoadingMenu(false);
-        if (candidateWithWebsite.websiteUrl && isSocialMediaUrl(candidateWithWebsite.websiteUrl)) {
-          setMenuError(tx("This restaurant only lists a social media profile. Enter their direct menu link or upload photos/PDF."));
-        } else {
-          setMenuError(tx("Could not obtain official menu automatically."));
-        }
       }
     }
 
@@ -230,30 +206,15 @@ export function RestaurantMenuPage() {
     };
   }, [id]);
 
-  const handleCustomUrlSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    const raw = customMenuUrl.trim();
-    if (!raw) return;
-    const url = !/^https?:\/\//i.test(raw) ? `https://${raw}` : raw;
-    setIsAnalyzingCustomUrl(true);
+  /** Reads what the person has given, and shows it or says why not. */
+  const showMenu = async (read: () => Promise<MenuDraft>, nothingFound: string) => {
     setMenuError(null);
-    let cancelled = false;
     try {
-      const res = await discoverMenuByUrl(url, restaurant ?? { id, name: "" });
-      const finalDraft = await followMenuDraft(res, () => cancelled, showDishes);
-      if (finalDraft.sections && finalDraft.sections.length > 0) {
-        setMenuDraft(finalDraft);
-      } else {
-        setMenuError(
-          finalDraft.error
-            ? tx(finalDraft.error)
-            : tx("Finding menu on website failed."),
-        );
-      }
-    } catch (err) {
-      setMenuError(err instanceof Error ? err.message : tx("Finding menu on website failed."));
-    } finally {
-      setIsAnalyzingCustomUrl(false);
+      const menu = await followMenuDraft(await read(), () => false, showDishes);
+      if (menu.sections.length > 0) setMenuDraft(menu);
+      else setMenuError(tx(menu.error ?? nothingFound));
+    } catch (error) {
+      setMenuError(error instanceof Error ? tx(error.message) : tx(nothingFound));
     }
   };
 
@@ -279,71 +240,27 @@ export function RestaurantMenuPage() {
     }
   };
 
-  const handleCustomFileUpload = async (files: File[]) => {
-    if (files.length === 0) return;
-    setIsUploadingMenuFiles(true);
-    setMenuError(null);
-    let cancelled = false;
-    try {
-      const draft = await createRestaurantMenuAnalysis(files, restaurant ?? undefined);
-      const finalDraft = await followMenuDraft(draft, () => cancelled, showDishes);
-      if (finalDraft.sections && finalDraft.sections.length > 0) {
-        setMenuDraft(finalDraft);
-      } else {
-        setMenuError(
-          finalDraft.error
-            ? tx(finalDraft.error)
-            : tx("Menu analysis could not extract dishes from the uploaded files."),
-        );
-      }
-    } catch (err) {
-      setMenuError(err instanceof Error ? err.message : tx("Menu analysis failed"));
-    } finally {
-      setIsUploadingMenuFiles(false);
-    }
-  };
-
   return (
-    <div className="page menu-view-page" style={{ maxWidth: "860px", margin: "0 auto", padding: "1.25rem 1rem" }}>
-      {/* Top back navigation */}
-      <nav style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.25rem" }}>
-        <Link
-          to={`/restaurant/${id}`}
-          className="detail-back-link"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-          <span>{restaurant?.name ? restaurant.name : tx("Back")}</span>
+    <div className="page menu-view-page menu-page">
+      <nav className="menu-page-bar">
+        <Link to={`/restaurant/${id}`} className="detail-back-link">
+          <ArrowLeft size={18} aria-hidden="true" />
+          <span>{tx("Place details")}</span>
         </Link>
         {restaurant && (
-          <Link
-            to={`/map?q=${encodeURIComponent(restaurant.name)}`}
-            className="detail-back-link"
-            style={{ fontSize: "var(--fs-sm)" }}
-          >
-            <MapPin size={15} aria-hidden="true" />
+          <Link to={`/map?q=${encodeURIComponent(restaurant.name)}`} className="detail-back-link">
+            <MapPin size={18} aria-hidden="true" />
             <span>{tx("View on map")}</span>
           </Link>
         )}
       </nav>
+      <h1>{restaurant?.name || menuDraft?.restaurantName || tx("Menu")}</h1>
 
-      {/* Restaurant Title Header */}
-      <div style={{ marginBottom: "0.75rem" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <BookOpen size={22} style={{ color: "var(--green)" }} aria-hidden="true" />
-          <h1 style={{ margin: 0, fontSize: "var(--fs-xl)", fontWeight: 700 }}>
-            {restaurant?.name || menuDraft?.restaurantName || tx("Menu")}
-          </h1>
-        </div>
-      </div>
-
-      {/* Loading state */}
       {(loadingMenu || loadingRestaurant) && !menuDraft && (
-        <div style={{ padding: "3rem 1rem", textAlign: "center" }}>
-          <LoaderCircle className="spin" size={32} style={{ margin: "0 auto 1rem", color: "var(--green)" }} />
-          <p style={{ color: "var(--text-muted)", fontSize: "var(--fs-sm)" }}>
-            {tx("Loading menu...")}
-          </p>
-        </div>
+        <p className="menu-page-loading" role="status">
+          <LoaderCircle className="spin" size={32} aria-hidden="true" />
+          <span>{tx("Loading menu...")}</span>
+        </p>
       )}
 
       {/* Active interactive menu with full dietary filtering */}
@@ -359,138 +276,21 @@ export function RestaurantMenuPage() {
         />
       )}
 
-      {/* Fallback when no menu could be found */}
-      {!loadingMenu && (!menuDraft || !menuDraft.sections || menuDraft.sections.length === 0) && (
-        <div
-          style={{
-            background: "var(--bg-subtle)",
-            border: "1px solid var(--line)",
-            borderRadius: "var(--R)",
-            padding: "1.75rem",
-            maxWidth: "540px",
-            margin: "1rem auto",
-          }}
-        >
-          <h3 style={{ margin: "0 0 0.5rem 0", fontSize: "var(--fs-md)" }}>
-            {tx("Menu not available yet")}
-          </h3>
-          <p style={{ color: "var(--text-muted)", fontSize: "var(--fs-sm)", lineHeight: 1.5, margin: 0 }}>
-            {tx("Could not obtain official menu automatically. You can enter a direct link to the menu or upload photos/PDF.")}
-          </p>
-
-          {menuError && menuError !== tx("Could not obtain official menu automatically.") && (
-            <div
-              style={{
-                marginTop: "0.85rem",
-                padding: "0.6rem 0.85rem",
-                borderRadius: "var(--r)",
-                background: "var(--bg-subtle)",
-                color: "var(--red)",
-                fontSize: "var(--fs-sm)",
-              }}
-            >
-              {menuError}
-            </div>
-          )}
-
-          {/* Direct website/menu link */}
-          <div style={{ marginTop: "1.2rem" }}>
-            <label style={{ display: "block", fontSize: "var(--fs-sm)", fontWeight: 600, marginBottom: "0.35rem" }}>
-              {tx("Website or menu link")}
-            </label>
-            <form onSubmit={(e) => void handleCustomUrlSubmit(e)} style={{ display: "flex", gap: "0.5rem" }}>
-              <input
-                type="text"
-                inputMode="url"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                value={customMenuUrl}
-                onChange={(e) => setCustomMenuUrl(e.target.value)}
-                placeholder="restaurant.com / https://..."
-                required
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  padding: "0.55rem 0.75rem",
-                  borderRadius: "var(--r)",
-                  border: "1px solid var(--line)",
-                  fontSize: "var(--fs-sm)",
-                  background: "var(--bg-card)",
-                }}
-              />
-              <button
-                type="submit"
-                className="primary-button"
-                disabled={isAnalyzingCustomUrl || !customMenuUrl.trim()}
-                style={{ padding: "0.55rem 0.9rem", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}
-              >
-                {isAnalyzingCustomUrl ? <LoaderCircle className="spin" size={15} /> : <Search size={15} />}
-                <span>{tx("Find menu")}</span>
-              </button>
-            </form>
-          </div>
-
-          {/* File upload */}
-          <div style={{ marginTop: "1rem" }}>
-            <label
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "0.4rem",
-                padding: "1rem",
-                border: "2px dashed var(--line)",
-                borderRadius: "var(--r)",
-                background: "var(--bg-card)",
-                cursor: isUploadingMenuFiles ? "wait" : "pointer",
-                textAlign: "center",
-              }}
-            >
-              <div style={{ display: "flex", gap: "0.4rem", color: "var(--green)" }}>
-                <Camera size={18} />
-                <FileText size={18} />
-              </div>
-              <span style={{ fontSize: "var(--fs-sm)", fontWeight: 600 }}>
-                {isUploadingMenuFiles ? tx("Extracting dishes…") : tx("Upload menu photo or PDF")}
-              </span>
-              <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-muted)" }}>
-                {tx("JPG, PNG or PDF (max. 8 pages)")}
-              </span>
-              <input
-                type="file"
-                accept="application/pdf,image/jpeg,image/png,image/webp"
-                multiple
-                disabled={isUploadingMenuFiles}
-                className="sr-only"
-                onChange={(e) => {
-                  const files = [...(e.target.files ?? [])];
-                  if (files.length > 0) void handleCustomFileUpload(files);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-          </div>
-
+      {!loadingMenu && !menuDraft?.sections?.length && (
+        <div className="menu-missing">
+          <MenuUpload
+            title={tx("We do not have the menu yet")}
+            files={menuFiles}
+            onFilesChange={setMenuFiles}
+            onReadFiles={(files) => showMenu(() => createRestaurantMenuAnalysis(files, restaurant ?? undefined), "Menu analysis could not extract dishes from the uploaded files.")}
+            onReadLink={(url) => showMenu(() => discoverMenuByUrl(url, restaurant ?? { id, name: "" }), "Finding menu on website failed.")}
+            error={menuError ?? undefined}
+          />
           {restaurant?.websiteUrl && (
-            <div style={{ marginTop: "1rem", textAlign: "center" }}>
-              <a
-                href={restaurant.websiteUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="secondary-button"
-                style={{ width: "100%", justifyContent: "center" }}
-              >
-                <Globe size={15} />
-                <span>
-                  {/instagram\.com/i.test(restaurant.websiteUrl)
-                    ? tx("Visit Instagram profile")
-                    : isSocialMediaUrl(restaurant.websiteUrl)
-                      ? tx("Visit social profile")
-                      : tx("Visit restaurant website")}
-                </span>
-              </a>
-            </div>
+            <a href={restaurant.websiteUrl} target="_blank" rel="noreferrer" className="secondary-button">
+              <ExternalLink size={18} aria-hidden="true" />
+              <span>{/instagram\.com/i.test(restaurant.websiteUrl) ? tx("See their Instagram") : tx("Visit their website")}</span>
+            </a>
           )}
         </div>
       )}

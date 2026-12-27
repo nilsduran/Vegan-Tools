@@ -482,9 +482,8 @@ describe("MenuReaderPage Form UI", () => {
     fireEvent.change(fileInput, { target: { files: [pdfFile] } });
 
     expect(await screen.findByText("lunch-menu.pdf")).toBeDefined();
-    expect(screen.getByText(/1 page ready|1 pàgina a punt/i)).toBeDefined();
 
-    const analyzeButton = screen.getByRole("button", { name: /analyze menu|analitza la carta|analitza el menú/i });
+    const analyzeButton = screen.getByRole("button", { name: "Read the menu" });
     expect((analyzeButton as HTMLButtonElement).disabled).toBe(false);
 
     await user.click(analyzeButton);
@@ -495,6 +494,34 @@ describe("MenuReaderPage Form UI", () => {
         undefined,
       );
     });
+  });
+
+  it("gives the menu to the place whose reading failed, not to nobody or to the one selected on the map", async () => {
+    const place: RestaurantCandidate = {
+      id: "node-8", name: "Bar Mixt", address: "Carrer Nou, 1, Vic", latitude: 41.93, longitude: 2.25,
+      websiteUrl: "https://barmixt.example", mapUrl: "https://www.openstreetmap.org/node/8", provider: "openstreetmap",
+    };
+    const reading: MenuDraft = {
+      id: "m8", editToken: "t8", status: "processing", restaurantName: place.name, sourceLabel: "Website menu", sourceFiles: [],
+      sourceCapturedAt: new Date().toISOString(), originalLanguage: "ca", sections: [],
+      createdAt: new Date().toISOString(), originalDeleteAt: new Date().toISOString(),
+    };
+    vi.mocked(api.searchRestaurants).mockResolvedValue([place]);
+    vi.mocked(api.resolveRestaurant).mockResolvedValue(place);
+    vi.mocked(api.discoverRestaurantMenu).mockResolvedValue(reading);
+    vi.mocked(api.getMenuDraft).mockResolvedValue({ ...reading, status: "failed", error: "Menu analysis failed" });
+    vi.mocked(api.createRestaurantMenuAnalysis).mockResolvedValue(reading);
+
+    const { container } = render(<MemoryRouter initialEntries={["/map?q=Bar%20Mixt"]}><MenuReaderPage /></MemoryRouter>);
+    const row = (await screen.findAllByText("Bar Mixt", {}, { timeout: 5_000 })).map((name) => name.closest("li")).find(Boolean)!;
+    fireEvent.click([...row.querySelectorAll("button")].find((button) => button.textContent === "Menu")!);
+
+    expect(await screen.findByText("We do not have the menu yet", {}, { timeout: 5_000 })).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1, name: "Bar Mixt" })).toBeDefined();
+    const page = createFakeFile("carta.png", "image/png");
+    fireEvent.change(container.querySelector('input[type="file"][multiple]')!, { target: { files: [page] } });
+    fireEvent.click(screen.getByRole("button", { name: "Read the menu" }));
+    await waitFor(() => expect(api.createRestaurantMenuAnalysis).toHaveBeenCalledWith([page], place));
   });
 
   it("handles PNG image menu upload and triggers analysis", async () => {
@@ -528,7 +555,7 @@ describe("MenuReaderPage Form UI", () => {
 
     expect(await screen.findByText("dinner-menu.png")).toBeDefined();
 
-    const analyzeButton = screen.getByRole("button", { name: /analyze menu|analitza la carta|analitza el menú/i });
+    const analyzeButton = screen.getByRole("button", { name: "Read the menu" });
     await user.click(analyzeButton);
 
     await waitFor(() => {
@@ -573,9 +600,8 @@ describe("MenuReaderPage Form UI", () => {
     expect(await screen.findByText("drinks.pdf")).toBeDefined();
     expect(screen.getByText("starters.png")).toBeDefined();
     expect(screen.getByText("mains.png")).toBeDefined();
-    expect(screen.getByText(/3 pages ready|3 pàgines a punt/i)).toBeDefined();
 
-    const analyzeButton = screen.getByRole("button", { name: /analyze menu|analitza la carta|analitza el menú/i });
+    const analyzeButton = screen.getByRole("button", { name: "Read the menu" });
     await user.click(analyzeButton);
 
     await waitFor(() => {
@@ -609,12 +635,12 @@ describe("MenuReaderPage Form UI", () => {
       </MemoryRouter>
     );
 
-    const urlInput = screen.getByRole("textbox", { name: /website or menu link|enllaç de la carta o web/i });
+    const urlInput = screen.getByRole("textbox", { name: "Or paste its link" });
     fireEvent.change(urlInput, {
       target: { value: "https://www.restaurantgreta.com/cat/catala-carta-restaurant-greta" },
     });
 
-    const submitUrlBtn = screen.getByRole("button", { name: /find menu|cerca la carta/i });
+    const submitUrlBtn = screen.getByRole("button", { name: "Search" });
     fireEvent.click(submitUrlBtn);
 
     await waitFor(() => {

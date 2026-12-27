@@ -1,12 +1,33 @@
 import { useEffect, useState } from "react";
 import type { DietVerdict, MenuItem } from "@vegan-tools/domain";
-import { LoaderCircle, Pencil, X, Check } from "lucide-react";
-import { t, tx, useLanguage } from "../i18n";
+import { CircleHelp, CircleX, X } from "lucide-react";
+import { tx, useLanguage } from "../i18n";
 import { localizeGeneratedText } from "../generated-i18n";
 import { submitDishFeedback } from "../api";
 import { useAuth } from "../auth";
 import { useDialog } from "../utils/dialog";
 import { saveErrorText } from "../utils/saveError";
+import { Choice, type ChoiceOption } from "./Choice";
+import { VeganBadgeIcon, VegetarianBadgeIcon } from "./DietIcons";
+import "./DishCorrectionDialog.css";
+
+const VERDICTS: ChoiceOption<DietVerdict>[] = [
+  { id: "vegan", label: "Vegan", Icon: VeganBadgeIcon, tone: "vegan" },
+  { id: "vegetarian", label: "Vegetarian", Icon: VegetarianBadgeIcon, tone: "vegetarian" },
+  { id: "non_vegetarian", label: "Not vegan", Icon: CircleX, tone: "no" },
+  { id: "unknown", label: "Unknown", Icon: CircleHelp, tone: "unknown" },
+];
+
+type Adaptation = "none" | "vegan" | "vegetarian";
+const ADAPTATIONS: Record<Adaptation, string> = { none: "No", vegan: "To vegan", vegetarian: "To vegetarian" };
+
+/** What a dish can become: a vegan one, nothing else. */
+const adaptationsOf = (verdict: DietVerdict): Adaptation[] =>
+  verdict === "vegan" || verdict === "probably_vegan"
+    ? ["none"]
+    : verdict === "vegetarian" || verdict === "probably_vegetarian"
+      ? ["none", "vegan"]
+      : ["none", "vegan", "vegetarian"];
 
 export function DishCorrectionDialog({
   item,
@@ -29,9 +50,7 @@ export function DishCorrectionDialog({
   const language = useLanguage();
   const { user } = useAuth();
   const [verdict, setVerdict] = useState<DietVerdict>(item.verdict);
-  const [targetModification, setTargetModification] = useState<
-    "vegan" | "vegetarian" | "none"
-  >(item.modifiableTo ?? (item.modifications[0]?.target || "none"));
+  const [targetModification, setTargetModification] = useState<Adaptation>(item.modifiableTo ?? (item.modifications[0]?.target || "none"));
   const [rawNote, setRawNote] = useState(
     language === "ca"
       ? (item.reasonCa?.trim() || localizeGeneratedText(item.reason || "", "ca"))
@@ -63,6 +82,10 @@ export function DishCorrectionDialog({
 
   if (!isOpen) return null;
 
+  // «Probably» is what a reading says: it stays as it was, with no answer marked, until the person chooses one.
+  const adaptations = adaptationsOf(verdict);
+  const adaptation = adaptations.includes(targetModification) ? targetModification : "none";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -76,7 +99,7 @@ export function DishCorrectionDialog({
           verdict,
           rawNote,
           targetModification:
-            targetModification === "none" ? undefined : targetModification,
+            adaptation === "none" ? undefined : adaptation,
           restaurantId,
         },
         token,
@@ -90,124 +113,66 @@ export function DishCorrectionDialog({
   };
 
   return (
-    <div ref={dialogRef} tabIndex={-1} className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="dish-correction-title">
-      <div className="modal-card">
-        <header className="modal-header">
+    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="dish-correction-title">
+      <div className="sheet">
+        <div className="sheet-head">
           <div>
-            <span className="modal-eyebrow">{tx("Dish correction")}</span>
-            <h2 id="dish-correction-title">{language === "ca" && item.nameCa ? item.nameCa : item.name}</h2>
+            <h2 id="dish-correction-title">{tx("Correct the dish")}</h2>
+            <p>{[language === "ca" && item.nameCa ? item.nameCa : item.name, item.price].filter(Boolean).join(" · ")}</p>
           </div>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={close}
-            aria-label={tx("Close")}
-          >
-            <X />
+          <button type="button" className="sheet-close" onClick={close} aria-label={tx("Close")}>
+            <X size={24} aria-hidden="true" />
           </button>
-        </header>
+        </div>
 
-        {saved ? (
-          <div className="modal-form">
-            <p role="status">
-              {saved.shared
-                ? tx("Saved. Everyone will see the change.")
-                : tx("Saved only in your copy of this menu.")}
-            </p>
-            <footer className="modal-footer">
-              <button type="button" className="primary-button" onClick={close}>
-                {tx("Close")}
-              </button>
-            </footer>
-          </div>
-        ) : (
-        <form onSubmit={handleSubmit} className="modal-form">
-          {restaurantId && (
-            <p style={{ margin: 0, fontSize: "var(--fs-sm)", color: "var(--text-secondary)" }}>
-              {user
-                ? tx("Your changes are for everyone. You can make up to 20 a day.")
-                : tx("Sign in so that everyone sees your correction.")}
-            </p>
-          )}
-          <div className="form-group">
-            <label htmlFor="dish-correction-verdict">{tx("Dietary verdict")}</label>
-            <select
-              id="dish-correction-verdict"
-              value={verdict}
-              onChange={(e) => setVerdict(e.target.value as DietVerdict)}
-            >
-              <option value="vegan">{t("vegan")}</option>
-              <option value="probably_vegan">{t("probablyVegan")}</option>
-              <option value="vegetarian">{t("vegetarian")}</option>
-              <option value="probably_vegetarian">{t("probablyVegetarian")}</option>
-              <option value="non_vegetarian">{tx("Carnist")}</option>
-              <option value="unknown">{t("unknown")}</option>
-            </select>
-          </div>
+        <form onSubmit={(event) => void handleSubmit(event)} className="sheet-form">
+          <div className="sheet-body dish-correction">
+            <h3 id="dish-correction-verdict">{tx("What is it?")}</h3>
+            <Choice options={VERDICTS} value={verdict} onChange={setVerdict} labelledBy="dish-correction-verdict" />
 
-          <div className="form-group">
-            <label htmlFor="dish-correction-adaptation">{tx("Practical adaptation")}</label>
-            <select
-              id="dish-correction-adaptation"
-              value={targetModification}
-              onChange={(e) =>
-                setTargetModification(
-                  e.target.value as "vegan" | "vegetarian" | "none",
-                )
-              }
-            >
-              <option value="none">{tx("No adaptation")}</option>
-              <option value="vegan">{tx("Adaptable to vegan")}</option>
-              <option value="vegetarian">{tx("Adaptable to vegetarian")}</option>
-            </select>
-          </div>
+            {adaptations.length > 1 && (
+              <>
+                <h3 id="dish-correction-adaptation">{tx("Can they adapt it?")}</h3>
+                <div className="chips" role="group" aria-labelledby="dish-correction-adaptation">
+                  {adaptations.map((target) => (
+                    <button key={target} type="button" className={`filter-pill ${adaptation === target ? "active" : ""}`} aria-pressed={adaptation === target} onClick={() => setTargetModification(target)}>
+                      {tx(ADAPTATIONS[target])}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
 
-          <div className="form-group">
-            <label htmlFor="dish-correction-note">
-              {tx("Explanation or notes")}
-              <small>
-                {language === "ca"
-                  ? "Escriu en qualsevol idioma i sense preocupar-te per les faltes; la IA polirà el text i el traduirà bilingüe."
-                  : "Type in any language; AI will fix typos and generate clean Catalan and English notes."}
-              </small>
+            <label className="field">
+              <span>{tx("Explain it")}</span>
+              <textarea
+                rows={3}
+                value={rawNote}
+                onChange={(event) => setRawNote(event.target.value)}
+                placeholder={tx("The fresh pasta has egg, ask for it without cheese…")}
+              />
             </label>
-            <textarea
-              id="dish-correction-note"
-              rows={3}
-              value={rawNote}
-              onChange={(e) => setRawNote(e.target.value)}
-              placeholder={
-                language === "ca"
-                  ? "Ex: la pasta fresca porta ou, o demanar sense la salsa de formatge..."
-                  : "e.g. fresh pasta contains egg, or ask without cheese sauce..."
-              }
-            />
           </div>
 
-          {error && <div className="error-banner" role="alert">{error}</div>}
-
-          <footer className="modal-footer">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              {tx("Cancel")}
-            </button>
-            <button
-              type="submit"
-              className="primary-button"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? <LoaderCircle className="spin" /> : <Check />}
-              {isSubmitting
-                ? (language === "ca" ? "Desant i traduint…" : "Saving & translating…")
-                : tx("Save correction")}
-            </button>
-          </footer>
+          <div className="sheet-actions">
+            {error && <p className="sheet-alert" role="alert">{error}</p>}
+            {saved ? (
+              <p className="sheet-notice" role="status">
+                {saved.shared ? tx("Saved. Everyone will see the change.") : tx("Saved only in your copy of this menu.")}
+              </p>
+            ) : (
+              restaurantId && !user && <p className="sheet-notice">{tx("Sign in so that everyone sees your correction.")}</p>
+            )}
+            {saved ? (
+              <button type="button" className="primary-button is-wide" onClick={close}>{tx("Close")}</button>
+            ) : (
+              <>
+                <button type="button" className="secondary-button" onClick={onClose} disabled={isSubmitting}>{tx("Cancel")}</button>
+                <button type="submit" className="primary-button" disabled={isSubmitting}>{isSubmitting ? tx("Saving…") : tx("Save correction")}</button>
+              </>
+            )}
+          </div>
         </form>
-        )}
       </div>
     </div>
   );

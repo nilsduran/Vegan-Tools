@@ -6,7 +6,7 @@ import { isCloudAuthEnabled, useAuth } from "../auth";
 import { deleteAccountApi, exportAccountApi } from "../api";
 import { AuthDialog } from "../components/AuthDialog";
 import { LanguageChoice } from "../components/LanguageChoice";
-import { LifestyleChoice } from "../components/LifestyleChoice";
+import { Choice, LIFESTYLES } from "../components/Choice";
 import { tx, useLanguage } from "../i18n";
 import { useLifestyle } from "../lifestyle";
 import { useTheme } from "../theme";
@@ -221,7 +221,7 @@ export function SettingsPage() {
 
       <section>
         <h2 id="settings-lifestyle">{tx("How do you identify?")}</h2>
-        <LifestyleChoice value={lifestyle} onChange={setLifestyle} labelledBy="settings-lifestyle" />
+        <Choice options={LIFESTYLES} value={lifestyle} onChange={setLifestyle} labelledBy="settings-lifestyle" />
       </section>
 
       <section>

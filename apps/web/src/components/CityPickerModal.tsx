@@ -1,15 +1,15 @@
 /**
  * @file CityPickerModal.tsx
- * @description Modal dialog allowing users to switch the active city hub or search any global city.
- * Displays curated city hubs organically, supports searching real cities via open geocoding,
- * and normalizes display names to eliminate country suffixes (e.g., never ", Espanya").
+ * @description To choose the city of the home page: one with featured places, any other by its name,
+ * or where the person is.
  */
 
 import { useState, useEffect, useRef } from "react";
-import { Check, Crosshair, LoaderCircle, MapPin, Search, X } from "lucide-react";
+import { Check, Crosshair, LoaderCircle, Search, X } from "lucide-react";
 import { FEATURED_CITY_HUBS, type FeaturedCityHub } from "@vegan-tools/domain";
 import { tx } from "../i18n";
 import { useDialog } from "../utils/dialog";
+import "./CityPickerModal.css";
 
 export interface SelectedCity {
   name: string;
@@ -33,53 +33,10 @@ interface GeocodedCity {
   longitude: number;
 }
 
-/**
- * Normalizes city display names:
- * - Omits ", Spain" / ", Espanya" entirely.
- * - If in Catalonia / Catalunya, resolves ambiguity with ", Catalunya".
- * - For international cities, uses "City, Country".
- */
-function formatCleanCityName(name: string, state?: string, country?: string): string {
-  const cleanName = name.trim();
-  const stateStr = (state || "").toLowerCase();
-  const countryStr = (country || "").toLowerCase();
-
-  const isCatalunya =
-    stateStr.includes("catalun") ||
-    stateStr.includes("catalon") ||
-    cleanName.toLowerCase() === "barcelona" ||
-    cleanName.toLowerCase() === "girona" ||
-    cleanName.toLowerCase() === "tarragona" ||
-    cleanName.toLowerCase() === "lleida" ||
-    cleanName.toLowerCase() === "vic" ||
-    cleanName.toLowerCase() === "manresa" ||
-    cleanName.toLowerCase().includes("vallès") ||
-    cleanName.toLowerCase().includes("penedès") ||
-    cleanName.toLowerCase().includes("empordà") ||
-    cleanName.toLowerCase().includes("garrotxa") ||
-    cleanName.toLowerCase().includes("maresme") ||
-    cleanName.toLowerCase().includes("solsonès") ||
-    cleanName.toLowerCase().includes("llobregat");
-
-  if (isCatalunya) {
-    // If it's Barcelona or Girona, it's globally unambiguous
-    if (cleanName === "Barcelona" || cleanName === "Girona") {
-      return cleanName;
-    }
-    return `${cleanName}, Catalunya`;
-  }
-
-  // If in Spain but outside Catalunya, don't append "Espanya"
-  if (countryStr === "spain" || countryStr === "españa" || countryStr === "espanya") {
-    return cleanName;
-  }
-
-  // International city with country
-  if (country?.trim()) {
-    return `${cleanName}, ${country.trim()}`;
-  }
-
-  return cleanName;
+/** The country only when it is another one: «Vic», «Marseille, France». */
+function cityLabel(name: string, country = ""): string {
+  const isHere = /^(spain|españa|espanya)$/i.test(country.trim());
+  return country.trim() && !isHere ? `${name.trim()}, ${country.trim()}` : name.trim();
 }
 
 export function CityPickerModal({
@@ -148,11 +105,7 @@ export function CityPickerModal({
           .map((f) => {
             const cityName = f.properties.city || f.properties.name || "";
             const [lng, lat] = f.geometry.coordinates;
-            const displayName = formatCleanCityName(
-              cityName,
-              f.properties.state,
-              f.properties.country,
-            );
+            const displayName = cityLabel(cityName, f.properties.country);
             return {
               name: cityName,
               displayName,
@@ -217,215 +170,77 @@ export function CityPickerModal({
     onClose();
   };
 
+  const isSearching = searchQuery.trim().length >= 2;
+
   return (
-    <div
-      className="auth-dialog-backdrop"
-      onClick={onClose}
-      ref={dialogRef}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="city-picker-title"
-    >
-      <div
-        className="auth-dialog-modal city-picker-modal-card"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          type="button"
-          className="auth-dialog-close-btn"
-          onClick={onClose}
-          aria-label={tx("Close")}
-        >
-          <X size={20} aria-hidden="true" />
-        </button>
-
-        <header className="auth-dialog-header" style={{ marginBottom: "1.2rem" }}>
-          <div className="auth-dialog-leaf-badge" aria-hidden="true">📍</div>
-          <h2 id="city-picker-title" style={{ fontSize: "var(--fs-lg)", margin: "0.4rem 0 0.2rem" }}>
-            {tx("Select city")}
-          </h2>
-          <p className="auth-dialog-subtitle" style={{ fontSize: "var(--fs-sm)", margin: 0 }}>
-            {tx("Explore 100% vegan dining spots in your chosen city")}
-          </p>
-        </header>
-
-        <button
-          type="button"
-          className="secondary-button"
-          onClick={() => {
-            onSelectCity(undefined);
-            onClose();
-          }}
-          style={{ width: "100%", justifyContent: "center", marginBottom: "0.75rem" }}
-        >
-          <Crosshair size={16} aria-hidden="true" />
-          <span>{tx("Use my location")}</span>
-        </button>
-
-        {/* Search input for cities */}
-        <div className="city-picker-search-wrap" style={{ position: "relative", marginBottom: "1rem" }}>
-          <Search
-            size={17}
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              left: "1rem",
-              top: "50%",
-              transform: "translateY(-50%)",
-              color: "var(--muted)",
-              pointerEvents: "none",
-            }}
-          />
-          <input
-            type="search"
-            className="city-picker-search-input"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={tx("Search city")}
-            aria-label={tx("Search city")}
-            autoFocus
-            style={{
-              width: "100%",
-              padding: "0.75rem 2.4rem 0.75rem 2.6rem",
-              borderRadius: "var(--R)",
-              border: "1px solid var(--line)",
-              fontSize: "var(--fs-sm)",
-              outline: "none",
-              background: "var(--bg-subtle)",
-              color: "var(--text-primary)",
-            }}
-          />
-          {searching && (
-            <LoaderCircle
-              size={16}
-              className="spin"
-              style={{
-                position: "absolute",
-                right: "1rem",
-                top: "50%",
-                transform: "translateY(-50%)",
-                color: "var(--green)",
-              }}
-            />
-          )}
+    <div className="sheet-backdrop" onClick={onClose} ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="city-picker-title">
+      <div className="sheet city-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-head">
+          <h2 id="city-picker-title">{tx("Which city?")}</h2>
+          <button type="button" className="sheet-close" onClick={onClose} aria-label={tx("Close")}>
+            <X size={24} aria-hidden="true" />
+          </button>
         </div>
 
-        {/* List of Hubs with Featured Spots */}
-        <div className="city-picker-content" style={{ maxHeight: "340px", overflowY: "auto" }}>
+        <div className="sheet-body">
+          <div className="search-field">
+            <Search size={20} aria-hidden="true" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={tx("Search for a city")}
+              aria-label={tx("Search for a city")}
+            />
+            {searching && <LoaderCircle size={20} className="spin" aria-hidden="true" />}
+          </div>
+          <button
+            type="button"
+            className="secondary-button city-near-me"
+            onClick={() => {
+              onSelectCity(undefined);
+              onClose();
+            }}
+          >
+            <Crosshair size={20} aria-hidden="true" />
+            <span>{tx("Near me")}</span>
+          </button>
+
           {matchingHubs.length > 0 && (
-            <div style={{ marginBottom: "1rem" }}>
-              <span
-                style={{
-                  fontSize: "var(--fs-xs)",
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                  color: "var(--muted)",
-                  display: "block",
-                  marginBottom: "0.5rem",
-                }}
-              >
-                {tx("Cities with featured vegan spots")}
-              </span>
-              <div
-                className="city-picker-hubs-grid"
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))",
-                  gap: "0.5rem",
-                }}
-              >
+            <>
+              <h3>{tx("With featured places")}</h3>
+              <ul className="card-list card-rows">
                 {matchingHubs.map((hub) => {
-                  const isSelected = hub.name.toLowerCase() === normalizedCurrent;
+                  const isCurrent = hub.name.toLowerCase() === normalizedCurrent;
                   return (
-                    <button
-                      key={hub.id}
-                      type="button"
-                      className={`city-hub-chip ${isSelected ? "selected" : ""}`}
-                      onClick={() => handleSelectHub(hub)}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        padding: "0.6rem 0.8rem",
-                        borderRadius: "var(--r)",
-                        border: isSelected ? "2px solid var(--green)" : "1px solid var(--line)",
-                        background: isSelected ? "var(--green-light)" : "var(--bg-card)",
-                        color: isSelected ? "var(--green-dark)" : "var(--text-primary)",
-                        fontWeight: isSelected ? 700 : 500,
-                        fontSize: "var(--fs-sm)",
-                        cursor: "pointer",
-                        transition: "all 0.15s ease",
-                      }}
-                    >
-                      <span>{tx(hub.name)}</span>
-                      {isSelected ? (
-                        <Check size={14} style={{ color: "var(--green)" }} />
-                      ) : (
-                        <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>
-                          {hub.restaurants.length}
-                        </span>
-                      )}
-                    </button>
+                    <li key={hub.id}>
+                      <button type="button" aria-current={isCurrent || undefined} onClick={() => handleSelectHub(hub)}>
+                        <span>{tx(hub.name)}</span>
+                        {isCurrent && <Check size={21} strokeWidth={3} aria-hidden="true" />}
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
-            </div>
+              </ul>
+            </>
           )}
 
-          {/* Remote Geocoded Real City Results */}
-          {searchQuery.trim().length >= 2 && (
-            <div>
-              <span
-                style={{
-                  fontSize: "var(--fs-xs)",
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                  color: "var(--muted)",
-                  display: "block",
-                  marginBottom: "0.5rem",
-                }}
-              >
-                {tx("Other cities")}
-              </span>
-              {remoteCities.length > 0 ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
-                  {remoteCities.map((city) => (
-                    <button
-                      key={`${city.displayName}-${city.latitude}`}
-                      type="button"
-                      className="city-remote-item"
-                      onClick={() => handleSelectGeocoded(city)}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "0.6rem",
-                        padding: "0.65rem 0.85rem",
-                        borderRadius: "var(--r)",
-                        border: "1px solid var(--line)",
-                        background: "var(--bg-card)",
-                        textAlign: "left",
-                        cursor: "pointer",
-                        fontSize: "var(--fs-sm)",
-                        color: "var(--text-primary)",
-                        transition: "background 0.15s ease",
-                      }}
-                    >
-                      <MapPin size={16} style={{ color: "var(--green)", flexShrink: 0 }} />
+          {isSearching && remoteCities.length > 0 && (
+            <>
+              <h3>{tx("Other cities")}</h3>
+              <ul className="card-list card-rows">
+                {remoteCities.map((city) => (
+                  <li key={`${city.displayName}-${city.latitude}`}>
+                    <button type="button" onClick={() => handleSelectGeocoded(city)}>
                       <span>{city.displayName}</span>
                     </button>
-                  ))}
-                </div>
-              ) : (
-                !searching && (
-                  <p style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", margin: "0.5rem 0" }}>
-                    {tx("No cities found")}
-                  </p>
-                )
-              )}
-            </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {isSearching && !searching && remoteCities.length === 0 && matchingHubs.length === 0 && (
+            <p className="city-none" role="status">{tx("No cities found")}</p>
           )}
         </div>
       </div>

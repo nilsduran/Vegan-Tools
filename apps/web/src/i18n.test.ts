@@ -34,7 +34,6 @@ describe("I18n Translation Integrity & Completeness", () => {
       "recipesSummary",
       "uploadTitle",
       "uploadBody",
-      "analyze",
       "reviewing",
       "publish",
       "addDish",
@@ -66,25 +65,22 @@ describe("I18n Translation Integrity & Completeness", () => {
   it("translates critical UI phrases into Catalan without falling back to English", () => {
     setLanguage("ca");
     const criticalPhrases: CatalanPhraseKey[] = [
-      "Dietary verdict",
-      "Practical adaptation",
-      "No adaptation",
-      "Adaptable to vegan",
-      "Adaptable to vegetarian",
-      "Explanation or notes",
+      "What is it?",
+      "Can they adapt it?",
+      "To vegan",
+      "To vegetarian",
+      "Explain it",
       "Cancel",
       "Save correction",
-      "Dish correction",
+      "Correct the dish",
       "Correct dish",
       "Close",
       "Community notes",
       "Community note",
-      "Restaurant warning / note",
       "Save notes",
       "Edit the note for other vegans",
       "Add a note for other vegans",
       "Edit notes",
-      "Saving & translating…",
       "Restaurant menu",
       "Menu",
       "My location",
@@ -110,9 +106,9 @@ describe("I18n Translation Integrity & Completeness", () => {
 
   it("returns English when the language is set to English", () => {
     setLanguage("en");
-    expect(tx("Dietary verdict")).toBe("Dietary verdict");
-    expect(tx("Practical adaptation")).toBe("Practical adaptation");
-    expect(tx("Dish correction")).toBe("Dish correction");
+    expect(tx("What is it?")).toBe("What is it?");
+    expect(tx("Can they adapt it?")).toBe("Can they adapt it?");
+    expect(tx("Correct the dish")).toBe("Correct the dish");
     expect(t("vegan")).toBe("Vegan");
   });
 });

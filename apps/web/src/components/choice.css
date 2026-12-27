@@ -1,10 +1,13 @@
-/* One of a few cards: how the person identifies, and the language in the welcome. */
+/* One of a few cards. */
 .choice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .choice button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; min-height: 104px; padding: 12px 4px 11px; border: 0; border-radius: var(--R); color: var(--text-primary); background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--line); }
 .choice [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--green); }
 .choice i { display: grid; flex: none; place-items: center; width: 50px; height: 50px; border-radius: 50%; color: var(--on-green); background: var(--green-fill); }
-.lifestyle-vegetarian i { color: var(--on-veg); background: var(--diet-vegetarian); }
-.lifestyle-non-veg i { color: var(--on-veg); background: var(--diet-mixed); }
+.tone-vegetarian i { color: var(--on-veg); background: var(--diet-vegetarian); }
+.tone-mixed i, .tone-unknown i { color: var(--on-veg); background: var(--diet-mixed); }
+.tone-no i { background: var(--red-fill); }
+/* Four: two and two. */
+.choice:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .choice b { font-weight: 600; }
 .choice-check { position: absolute; top: 8px; right: 8px; padding: 4px; border-radius: 50%; color: var(--bg-card); background: var(--green); }
 
