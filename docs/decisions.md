@@ -20,6 +20,11 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **La dieta d'OpenStreetMap es perdia en buscar un local pel seu identificador** (Nominatim i Geoapify): un local 100 % vegà hi sortia sense dir-ho. **(vist al codi)**
 
 ---
+## 2026-12-27 — El disseny nou a les pàgines per llegir
+
+- **«Sobre», privacitat i condicions fan servir la mateixa plantilla** (`ReadingPage`), també la còpia de la política sense JavaScript. El text legal no canvia. **(maqueta aprovada per en Nils)**
+- **«Sobre» queda en quatre idees curtes** i els enllaços al codi, la privacitat i les condicions. Ja no diu que la ubicació «es queda al dispositiu», perquè la cerca l'envia al servidor. **(maqueta aprovada per en Nils; el segon és comprovat amb la política de privacitat)**
+- **Recursos conserva tot el contingut**, encara que la maqueta només n'ensenyi una part. Vídeos, documentals i llibres es trien amb el selector de sempre, i les donacions ja no van dins d'un requadre verd. **(deduït)**
 
 ## 2026-12-27 — Franquícies: una carta per marca
 
@@ -41,6 +46,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **En corregir un plat hi ha quatre respostes, sense «probablement»**: això ho diu una lectura, no una persona. Si el plat era «probablement», no n'hi ha cap de marcada i es queda igual fins que se'n tria una. **(maqueta aprovada per en Nils; el segon és deduït)**
 - **L'enllaç de la carta surt buit**, no amb el web del local: aquell web ja l'ha provat l'app abans de demanar res. **(deduït)**
 - **Una llista ja no es pot marcar com a pública**: només és al dispositiu i no la veia ningú més. **(deduït)**
+
 ## 2026-12-27 — Lector de cartes: subpàgines, cartes en imatge i motius clars
 
 - **Encàrrec** ([issue 53](https://github.com/nilsduran/Vegan-Tools/issues/53)): repetir la mesura i arreglar el que falli. **(Nils)** També s'ha provat, sense Gemini, amb 169 webs: 97 de Barcelona i 72 del catàleg.

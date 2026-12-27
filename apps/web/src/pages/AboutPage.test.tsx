@@ -16,15 +16,14 @@ describe("AboutPage", () => {
       </MemoryRouter>
     );
 
-    // Header & Principles
-    expect(screen.getByText(/About Vegan Tools|Sobre Vegan Tools/i)).toBeDefined();
-    expect(screen.getByText(/Animal Liberation|Alliberament Animal/i)).toBeDefined();
-    expect(screen.getByText(/Safe Space|Espai Segur/i)).toBeDefined();
-    expect(screen.getByText(/Zero-Tracking|Sense rastreig/i)).toBeDefined();
-    expect(screen.getByText(/Rigor and honesty with ingredients|Rigor i honestedat amb els ingredients|Ingredient Rigor/i)).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1, name: "About Vegan Tools" })).toBeDefined();
+    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      "Animals are not things", "A safe space", "No tracking", "When in doubt, we say so",
+    ]);
 
-    // GitHub repository link
-    const githubLink = screen.getByRole("link", { name: /View on GitHub|Veure el codi a GitHub/i });
+    // The final slash is the one Render finds.
+    expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy/");
+    const githubLink = screen.getByRole("link", { name: "Open source on GitHub" });
     expect(githubLink.getAttribute("href")).toBe("https://github.com/nilsduran/Vegan-Tools");
   });
 });

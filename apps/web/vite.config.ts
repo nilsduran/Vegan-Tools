@@ -52,10 +52,13 @@ function privacyHtml(): Plugin {
       const root = '<div id="root"></div>';
       const page = String(index.source);
       if (!page.includes(root)) return this.error("index.html has no empty root");
+      const styles = Object.keys(bundle).find((file) => /ReadingPage-[^/]+\.css$/.test(file));
+      if (!styles || !page.includes("</head>")) return this.error("the styles of the pages to read are not in the build");
       for (const [path, language] of [["privacy", "en"], ["privacitat", "ca"]] as const) {
         const source = page
           .replace('<html lang="en">', `<html lang="${language}">`)
           .replace("<title>Vegan Tools</title>", `<title>${PRIVACY[language].title} · Vegan Tools</title>`)
+          .replace("</head>", `<link rel="stylesheet" href="/${styles}"></head>`)
           .replace(root, () => `<div id="root">${legalHtml(PRIVACY[language])}</div>`);
         this.emitFile({ type: "asset", fileName: `${path}/index.html`, source });
       }
