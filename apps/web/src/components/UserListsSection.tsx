@@ -20,7 +20,7 @@ import { CuisineGlyph } from "./CuisineGlyph";
 const nameOf = (list: UserRestaurantList) =>
   list.id === "liked" ? tx("Liked") : list.id === "want_to_go" ? tx("Want to go") : list.title;
 
-function ListSheet({ list, onClose }: { list: UserRestaurantList; onClose: () => void }) {
+function ListSheet({ list, nameOfPlace, onClose }: { list: UserRestaurantList; nameOfPlace: (id: string) => string; onClose: () => void }) {
   const dialogRef = useDialog(true, onClose);
 
   const remove = () => {
@@ -50,14 +50,14 @@ function ListSheet({ list, onClose }: { list: UserRestaurantList; onClose: () =>
                     <Link to={`/restaurant/${encodeURIComponent(id)}`}>
                       {place ? <CuisineGlyph emoji={getCuisineIcon(place)} size={26} /> : <CuisineGlyph name="fork" size={26} />}
                       <span>
-                        <b>{place?.name ?? tx("Restaurant")}</b>
+                        <b>{nameOfPlace(id)}</b>
                         {place?.address && <small>{shortAddress(place.address)}</small>}
                       </span>
                     </Link>
                     <button
                       type="button"
                       className="icon-button"
-                      aria-label={`${tx("Remove from list")}: ${place?.name ?? tx("Restaurant")}`}
+                      aria-label={`${tx("Remove from list")}: ${nameOfPlace(id)}`}
                       onClick={() => removeRestaurantFromList(list.id, id)}
                     >
                       <X size={20} aria-hidden="true" />
@@ -75,7 +75,7 @@ function ListSheet({ list, onClose }: { list: UserRestaurantList; onClose: () =>
   );
 }
 
-export function UserListsSection() {
+export function UserListsSection({ nameOfPlace }: { nameOfPlace: (id: string) => string }) {
   const [lists, setLists] = useState<UserRestaurantList[]>(loadUserLists);
   const [openId, setOpenId] = useState<string>();
   const [isCreating, setIsCreating] = useState(false);
@@ -129,7 +129,7 @@ export function UserListsSection() {
         })}
       </ul>
 
-      {openList && <ListSheet list={openList} onClose={() => { setOpenId(undefined); setLists(loadUserLists()); }} />}
+      {openList && <ListSheet list={openList} nameOfPlace={nameOfPlace} onClose={() => { setOpenId(undefined); setLists(loadUserLists()); }} />}
     </section>
   );
 }

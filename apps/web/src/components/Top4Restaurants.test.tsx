@@ -101,4 +101,13 @@ describe("Top4Restaurants component with universal restaurant discovery", () => 
     expect(getRestaurantDiet(saved)).toBeUndefined();
     expect(vi.mocked(apiModule.saveUserTop4Api).mock.lastCall?.[1][0]).not.toHaveProperty("isVegan");
   });
+
+  it("never leaves out of the account a favourite that this device no longer knows", () => {
+    diaryModule.setUserTop4(["node-gone", "asante-bcn", "vrutal-bcn"], mockUser.id);
+    render(<Top4Restaurants />, { wrapper: MemoryRouter });
+    fireEvent.click(screen.getByRole("button", { name: "Edit favourites" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove: Vrutal" }));
+    const sent = vi.mocked(apiModule.saveUserTop4Api).mock.lastCall?.[1].map((place) => place.id);
+    expect(sent).toEqual(["node-gone", "asante-bcn"]);
+  });
 });

@@ -52,19 +52,30 @@ function OwnProfile({ user, token }: { user: AuthUser; token: string | null }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("diary");
   const tabsRef = useRef<HTMLDivElement>(null);
 
-  const fetchReviews = async () => {
-    if (!token) return setReviewsStatus("ready");
-    try {
-      setReviews(await getUserReviews(token));
-      setReviewsStatus("ready");
-    } catch {
-      setReviewsStatus("failed");
-    }
-  };
+  const [attempt, setAttempt] = useState(0);
+  // A visit publishes its review when it reaches the account: then there is something new to read.
+  const unpublishedCount = logs.filter((log) => log.unpublishedReview).length;
 
   useEffect(() => {
-    void fetchReviews();
-  }, [token]);
+    if (!token) return setReviewsStatus("ready");
+    let isCurrent = true;
+    getUserReviews(token)
+      .then((loaded) => {
+        if (!isCurrent) return;
+        setReviews(loaded);
+        setReviewsStatus("ready");
+      })
+      .catch(() => {
+        // What was already loaded stays.
+        if (isCurrent) setReviewsStatus((status) => (status === "ready" ? status : "failed"));
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [token, unpublishedCount, attempt]);
+
+  // What was deleted had the focus.
+  const focusTab = () => tabsRef.current?.querySelector<HTMLElement>("[aria-selected=true]")?.focus();
 
   const deleteReview = async (review: RestaurantReview) => {
     if (!token || !confirm(tx("Are you sure you want to delete your review?"))) return;
@@ -72,6 +83,7 @@ function OwnProfile({ user, token }: { user: AuthUser; token: string | null }) {
     try {
       await deleteRestaurantReview(review.restaurantId, token);
       setReviews((current) => current.filter((item) => item.id !== review.id));
+      focusTab();
     } catch {
       alert(tx("Failed to delete review"));
     } finally {
@@ -90,8 +102,22 @@ function OwnProfile({ user, token }: { user: AuthUser; token: string | null }) {
     logs.find((log) => log.restaurantId === restaurantId)?.restaurantName ?? findKnownPlace(restaurantId)?.name ?? tx("Restaurant");
 
   const average = logs.reduce((sum, log) => sum + log.rating, 0) / logs.length;
+  // An account that has not answered yet is not an empty one.
+  const isUnknown = logs.length === 0 && reviewsStatus !== "ready";
   const isNew = logs.length === 0 && reviews.length === 0 && reviewsStatus === "ready";
   const tag = LIFESTYLE_TAGS[lifestyle];
+
+  const waiting =
+    reviewsStatus === "loading" ? (
+      <p className="profile-note" role="status">
+        <LoaderCircle size={20} className="spin" aria-hidden="true" /> {tx("Loading…")}
+      </p>
+    ) : (
+      <div className="profile-note">
+        <p>{tx("Your profile could not be loaded. Check the connection and try again.")}</p>
+        <button type="button" className="secondary-button" onClick={() => { setReviewsStatus("loading"); setAttempt(attempt + 1); }}>{tx("Retry")}</button>
+      </div>
+    );
 
   return (
     <>
@@ -101,7 +127,7 @@ function OwnProfile({ user, token }: { user: AuthUser; token: string | null }) {
           <h1>{user.username || user.name}</h1>
         </div>
         <ul className="profile-numbers">
-          <li><b>{logs.length}</b>{logs.length === 1 ? tx("visit") : tx("visits")}</li>
+          <li><b>{isUnknown ? "–" : logs.length}</b>{logs.length === 1 ? tx("visit") : tx("visits")}</li>
           <li><b>{reviewsStatus === "ready" ? reviews.length : "–"}</b>{reviewsStatus === "ready" && reviews.length === 1 ? tx("review") : tx("reviews")}</li>
           <li><b>{logs.length > 0 ? <Rating value={average} /> : "–"}</b>{tx("on average")}</li>
         </ul>
@@ -114,7 +140,7 @@ function OwnProfile({ user, token }: { user: AuthUser; token: string | null }) {
 
       <div className="profile-columns">
         <aside>
-          <UserListsSection />
+          <UserListsSection nameOfPlace={nameOf} />
           {logs.length > 0 && <RatingHistogram logs={logs} />}
         </aside>
 
@@ -143,7 +169,7 @@ function OwnProfile({ user, token }: { user: AuthUser; token: string | null }) {
                   type="button"
                   role="tab"
                   aria-selected={tab === name}
-                  aria-controls="profile-tab"
+                  aria-controls={`panel-${name}`}
                   tabIndex={tab === name ? 0 : -1}
                   onClick={() => setTab(name)}
                 >
@@ -151,19 +177,19 @@ function OwnProfile({ user, token }: { user: AuthUser; token: string | null }) {
                 </button>
               ))}
             </div>
-            <div id="profile-tab" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-              {tab === "diary" ? (
-                logs.length > 0 ? (
-                  <VisitDiary logs={logs} onSaved={() => void fetchReviews()} />
-                ) : (
-                  <p className="profile-note">{tx("There are no visits yet")}</p>
-                )
-              ) : reviewsStatus === "loading" ? (
-                <p className="profile-note" role="status">
-                  <LoaderCircle size={20} className="spin" aria-hidden="true" /> {tx("Loading reviews…")}
-                </p>
-              ) : reviewsStatus === "failed" ? (
-                <p className="profile-note">{tx("Your reviews could not be loaded. Check the connection and try again.")}</p>
+            {/* Hidden and not removed: the diary keeps its search and its filters. */}
+            <div id="panel-diary" role="tabpanel" aria-labelledby="tab-diary" hidden={tab !== "diary"}>
+              {logs.length > 0 ? (
+                <VisitDiary logs={logs} reviews={reviewsStatus === "ready" ? reviews : undefined} onDeleted={focusTab} />
+              ) : isUnknown ? (
+                waiting
+              ) : (
+                <p className="profile-note">{tx("There are no visits yet")}</p>
+              )}
+            </div>
+            <div id="panel-reviews" role="tabpanel" aria-labelledby="tab-reviews" hidden={tab !== "reviews"}>
+              {reviewsStatus !== "ready" ? (
+                waiting
               ) : reviews.length === 0 ? (
                 <p className="profile-note">{tx("You have not reviewed any restaurants yet.")}</p>
               ) : (

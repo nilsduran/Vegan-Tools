@@ -200,8 +200,25 @@ describe("ProfilePage", () => {
     vi.mocked(api.getUserReviews).mockRejectedValueOnce(new Error("offline"));
     open();
     fireEvent.click(screen.getByRole("tab", { name: "Reviews" }));
-    expect(await screen.findByText(/could not be loaded/)).toBeDefined();
+    const reviewsTab = within(screen.getByRole("tabpanel", { name: "Reviews" }));
+    expect(await reviewsTab.findByText(/could not be loaded/)).toBeDefined();
     expect(screen.queryByText(/not reviewed any/)).toBeNull();
+    fireEvent.click(reviewsTab.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("link", { name: "Find a restaurant" })).toBeDefined();
+  });
+
+  it("keeps the text of the review when the visit that is edited has no notes", async () => {
+    signIn();
+    vi.mocked(api.getUserReviews).mockResolvedValueOnce([
+      { id: "r1", restaurantId: "a", userId: "user-123", userName: "vegi_chef", userLifestyle: "vegan", leavesScore: 4, comment: "Great soup", createdAt: "2025-12-01T10:00:00Z", updatedAt: "2025-12-01T10:00:00Z" },
+    ] as never);
+    saveVisitLog({ ...visit, visitDate: "2025-11-01" });
+    open();
+    await screen.findByText("Great soup");
+    const diary = within(screen.getByRole("tabpanel", { name: "Diary" }));
+    fireEvent.click(diary.getByRole("button", { name: "Options: Asante" }));
+    fireEvent.click(diary.getByRole("button", { name: "Edit" }));
+    expect(within(screen.getByRole("dialog")).getByDisplayValue("Great soup")).toBeDefined();
   });
 
   it("invites a new account to find a place, without empty tabs", async () => {

@@ -1,6 +1,6 @@
 /** The four places the person would send anyone to. */
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { LoaderCircle, Plus, Search, X } from "lucide-react";
 import { FEATURED_RESTAURANTS, shortAddress, type RestaurantCandidate } from "@vegan-tools/domain";
@@ -25,6 +25,9 @@ export function Top4Restaurants() {
   const [searchQuery, setSearchQuery] = useState("");
   const [remoteCandidates, setRemoteCandidates] = useState<RestaurantCandidate[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const doneRef = useRef<HTMLButtonElement>(null);
+  const seenRef = useRef(new Map<string, RestaurantCandidate>());
   const [brokenPhotos, setBrokenPhotos] = useState<string[]>([]);
 
   // Gather all known restaurants (cached + curated + any logged in diary for this user)
@@ -54,8 +57,16 @@ export function Top4Restaurants() {
 
   // Find candidate by id
   const getPlace = (id: string): RestaurantCandidate | undefined => {
-    return getCachedRestaurant(id) || allCandidates.find((c) => c.id === id);
+    return getCachedRestaurant(id) || seenRef.current.get(id) || allCandidates.find((c) => c.id === id);
   };
+  // Each search fills the cache and can push a favourite out of it.
+  for (const id of top4) {
+    const place = getPlace(id);
+    if (place) seenRef.current.set(id, place);
+  }
+  // What is sent replaces the list of the account: a place left out would be lost there.
+  const getPlaceToSend = (id: string): RestaurantCandidate =>
+    getPlace(id) ?? { id, name: id, address: "", latitude: 0, longitude: 0, mapUrl: UNKNOWN_PLACE_MAP_URL, provider: "curated" };
 
   // Debounced dynamic search calling universal restaurant search API
   useEffect(() => {
@@ -90,19 +101,17 @@ export function Top4Restaurants() {
 
   const handleRemove = (idToRemove: string) => {
     const nextIds = top4.filter((id) => id !== idToRemove);
-    updateTop4(nextIds, nextIds.map(getPlace).filter(Boolean) as RestaurantCandidate[]);
+    updateTop4(nextIds, nextIds.map(getPlaceToSend));
+    doneRef.current?.focus();
   };
 
   const handleAdd = (cand: RestaurantCandidate) => {
     if (top4.includes(cand.id) || top4.length >= 4) return;
     saveCachedRestaurant(cand);
     const nextIds = [...top4, cand.id];
-    const nextCandidates = nextIds
-      .map((id) => (id === cand.id ? cand : getPlace(id)))
-      .filter(Boolean) as RestaurantCandidate[];
-    saveCachedRestaurants(nextCandidates);
-    updateTop4(nextIds, nextCandidates);
+    updateTop4(nextIds, nextIds.map((id) => (id === cand.id ? cand : getPlaceToSend(id))));
     setSearchQuery("");
+    (nextIds.length < 4 ? searchRef : doneRef).current?.focus();
   };
 
   // Combine remote search results with matching local candidates
@@ -137,7 +146,7 @@ export function Top4Restaurants() {
       <div className="profile-heading">
         <h2>{tx("My favourites")}</h2>
         {(isEditing || places.length > 0) && (
-          <button type="button" className="text-button" aria-label={isEditing ? tx("Done") : tx("Edit favourites")} onClick={() => setIsEditing(!isEditing)}>
+          <button ref={doneRef} type="button" className="text-button" aria-label={isEditing ? tx("Done") : tx("Edit favourites")} onClick={() => setIsEditing(!isEditing)}>
             {isEditing ? tx("Done") : tx("Edit")}
           </button>
         )}
@@ -165,7 +174,7 @@ export function Top4Restaurants() {
         ))}
         {Array.from({ length: 4 - places.length }, (_, index) => (
           <li key={`empty-${index}`}>
-            <button type="button" className="favourite-add" onClick={() => setIsEditing(true)}>
+            <button type="button" className="favourite-add" onClick={() => { setIsEditing(true); searchRef.current?.focus(); }}>
               <Plus size={26} aria-hidden="true" />
               {tx("Add one")}
             </button>
@@ -178,6 +187,7 @@ export function Top4Restaurants() {
           <label className="search-field">
             <Search size={20} aria-hidden="true" />
             <input
+              ref={searchRef}
               type="search"
               placeholder={tx("Search restaurant name…")}
               aria-label={tx("Search restaurant name…")}

@@ -1,5 +1,6 @@
 /** The visits of the person, to search and to filter. */
 import { useMemo, useState } from "react";
+import type { RestaurantReview } from "@vegan-tools/domain";
 import { Filter, Search } from "lucide-react";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
@@ -12,7 +13,15 @@ import { RatingLeafMark } from "./Rating";
 const cuisinesOf = (log: RestaurantVisitLog) =>
   getCuisineTags({ name: log.restaurantName, cuisine: log.cuisine }).map((tag) => tag.label);
 
-export function VisitDiary({ logs, onSaved }: { logs: RestaurantVisitLog[]; onSaved: () => void }) {
+interface VisitDiaryProps {
+  /** The last one first. */
+  logs: RestaurantVisitLog[];
+  /** Undefined until they are known. */
+  reviews?: RestaurantReview[];
+  onDeleted: () => void;
+}
+
+export function VisitDiary({ logs, reviews, onDeleted }: VisitDiaryProps) {
   const language = useLanguage();
   const { user, token } = useAuth();
   const [search, setSearch] = useState("");
@@ -49,8 +58,18 @@ export function VisitDiary({ logs, onSaved }: { logs: RestaurantVisitLog[]; onSa
   };
 
   const remove = (log: RestaurantVisitLog) => {
-    if (user && confirm(tx("Are you sure you want to delete this visit?"))) deleteVisitLog(log.id, user.id, token || undefined);
+    if (!user || !confirm(tx("Are you sure you want to delete this visit?"))) return;
+    deleteVisitLog(log.id, user.id, token || undefined);
+    onDeleted();
   };
+
+  // Saving the last visit to a place replaces its review, which can say something the visit does not.
+  const isLast = (log: RestaurantVisitLog) => logs.find((other) => other.restaurantId === log.restaurantId)?.id === log.id;
+  const reviewTextOf = (log: RestaurantVisitLog) =>
+    isLast(log)
+      ? (logs.find((other) => other.restaurantId === log.restaurantId && other.unpublishedReview)?.unpublishedReview ??
+          reviews?.find((review) => review.restaurantId === log.restaurantId))?.comment
+      : undefined;
 
   return (
     <>
@@ -135,7 +154,7 @@ export function VisitDiary({ logs, onSaved }: { logs: RestaurantVisitLog[]; onSa
               </>
             ),
             actions: [
-              { label: tx("Edit"), onClick: () => setEdited(log) },
+              { label: tx("Edit"), onClick: () => setEdited(log), isDisabled: !reviews && !log.notes && isLast(log) },
               { label: tx("Delete visit"), onClick: () => remove(log) },
             ],
           }))}
@@ -153,8 +172,8 @@ export function VisitDiary({ logs, onSaved }: { logs: RestaurantVisitLog[]; onSa
             cuisine: edited.cuisine,
           }}
           initialLog={edited}
+          initialNotes={reviewTextOf(edited)}
           onClose={() => setEdited(undefined)}
-          onSaved={onSaved}
         />
       )}
     </>

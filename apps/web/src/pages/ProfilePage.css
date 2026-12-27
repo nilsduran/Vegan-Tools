@@ -27,6 +27,9 @@
 .profile-heading h2 { font-size: var(--fs-xl); }
 .profile-heading .text-button { margin-right: -8px; }
 
+/* These fill a block that cuts what goes out of it: their focus ring goes inside. */
+.profile-rows :is(a, li > button):focus-visible, .favourite a:focus-visible, .list-place a:focus-visible { outline: 3px solid var(--green); outline-offset: -3px; }
+
 .favourites { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .favourite { position: relative; overflow: hidden; border-radius: var(--R); background: var(--bg-card); }
 .favourite a { display: block; color: inherit; text-decoration: none; }
@@ -72,6 +75,7 @@
 .profile-tabs [aria-selected="true"] { border-color: var(--green); color: var(--green); }
 .profile-note { padding: 18px 0; color: var(--text-secondary); }
 .profile-note svg { vertical-align: -4px; }
+.profile-note button { margin-top: 12px; }
 
 .diary-find { display: flex; gap: 8px; margin-top: 14px; }
 .diary-find .search-field { flex: 1; min-width: 0; }
