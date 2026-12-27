@@ -11,7 +11,6 @@ import { CalendarDays, Check, ChevronDown, Plus, Trash2, X } from "lucide-react"
 import { deleteVisitLog, getLogsForRestaurant, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
-import { useLifestyle } from "../lifestyle";
 import { useDialog } from "../utils/dialog";
 import { LeafRating } from "./LeafRating";
 import { CATEGORY_FILTERS } from "./FilterPills";
@@ -61,7 +60,6 @@ export function LogVisitModal({
   menuDishes,
 }: LogVisitModalProps) {
   const { user, token } = useAuth();
-  const { lifestyle } = useLifestyle();
   const language = useLanguage();
   const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -186,7 +184,6 @@ export function LogVisitModal({
             ? {
                 leavesScore: rating,
                 comment,
-                userLifestyle: lifestyle,
                 tags: selectedTags.slice(0, MAX_REVIEW_TAGS),
               }
             : undefined,

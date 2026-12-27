@@ -58,7 +58,7 @@ export async function accountRoutes(app: FastifyInstance, options: AccountRoutes
       ]);
       return {
         exportedAt: new Date().toISOString(),
-        user: { id: user.id, name: user.name, lifestyle: user.lifestyle },
+        user: { id: user.id, name: user.name },
         reviews,
         visits,
         top4,

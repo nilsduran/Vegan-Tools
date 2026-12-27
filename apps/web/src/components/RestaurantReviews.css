@@ -22,11 +22,9 @@
 .review strong { display: block; overflow: hidden; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 .review small { display: block; color: var(--text-secondary); font-size: var(--fs-xs); }
 .review-initial { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--text-primary); background: var(--bg-subtle); font: 800 var(--fs-lg)/1 var(--font-head); }
-.review-initial.vegan { color: var(--on-green); background: var(--diet-vegan); }
-.review-initial.vegetarian { color: var(--on-veg); background: var(--diet-vegetarian); }
-.review-initial.non-veg, .review-initial.non_veg { color: var(--on-veg); background: var(--diet-mixed); }
 .review > p { margin-top: 8px; overflow-wrap: anywhere; }
 .review > .review-tags { color: var(--text-secondary); font-size: var(--fs-sm); }
+.review-report { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-secondary); text-decoration: underline; font-size: var(--fs-xs); }
 
 /* The person's own visits, in a .sheet. */
 .visit { padding: 14px 14px 4px; }

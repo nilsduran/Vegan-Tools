@@ -205,7 +205,7 @@ export function App() {
                 {tx("About")}
               </NavLink>
               <span className="site-footer-dot" aria-hidden="true">•</span>
-              <NavLink to="/privacy" className="site-footer-link">
+              <NavLink to="/privacy/" className="site-footer-link">
                 {tx("Privacy")}
               </NavLink>
               <span className="site-footer-dot" aria-hidden="true">•</span>

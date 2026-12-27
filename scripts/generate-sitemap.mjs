@@ -18,7 +18,7 @@ const staticRoutes = [
   { path: "/scanner", priority: "0.8", changefreq: "weekly" },
   { path: "/resources", priority: "0.8", changefreq: "weekly" },
   { path: "/about", priority: "0.6", changefreq: "monthly" },
-  { path: "/privacy", priority: "0.5", changefreq: "monthly" },
+  { path: "/privacy/", priority: "0.5", changefreq: "monthly" },
   { path: "/terms", priority: "0.5", changefreq: "monthly" },
   { path: "/profile", priority: "0.5", changefreq: "monthly" },
 ];
