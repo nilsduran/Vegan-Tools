@@ -24,9 +24,9 @@ Les regles de git, tests i documentació són a `AGENTS.md` §4. Això és l'ord
 | Interfície | El seu test i mirar-ho en mòbil i escriptori |
 | Prompt, model o classificador | Skill `eval-ia` |
 | Locals curats | Skill `local-curat` |
-| Dependències | `npm ci`, `npm audit` i la suite sencera |
+| Dependències | `npm ci`, `npm audit` i `npm run typecheck` |
 
-En acabar, `npm run check` sencer si s'ha tocat res més que documentació. Si alguna cosa falla o no s'ha pogut provar, es diu tal com és.
+La suite sencera la passa la CI a la PR (`AGENTS.md` §4.2): no la repeteixis en local. Si alguna cosa falla o no s'ha pogut provar, es diu tal com és.
 
 ## 3. Documentació
 

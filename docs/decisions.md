@@ -10,6 +10,10 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-27 — La suite sencera, a la CI i no a l'ordinador
+
+- **En local, només els tipus, els tests del que s'ha tocat i mirar la pantalla; la resta la passa la CI.** **(Nils)** Són les mateixes comprovacions, la CI hi triga uns 2 minuts i l'ordinador va just de memòria: només les proves de navegador hi trigaven 5 minuts. `main` ja no accepta res que no hagi passat la CI. **(comprovat)**
+
 ## 2026-12-27 — El disseny nou a configuració, inici de sessió i benvinguda
 
 - **Iniciar sessió, crear un compte i recuperar la contrasenya són el mateix diàleg, amb un enllaç per passar de l'un a l'altre**, en lloc de tres pestanyes. **(maqueta aprovada per en Nils)**

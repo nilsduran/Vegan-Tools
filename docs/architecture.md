@@ -260,7 +260,7 @@ Ingredient lists (barcode products and photographed labels) are classified deter
 
 ## ✅ 8. Quality & Speed Standard
 
-What "good enough to ship" means, and which check enforces each part. `npm run check` runs all of it locally; CI runs the same gates.
+What "good enough to ship" means, and which check enforces each part. CI runs all of it on every pull request; `npm run check` runs the same gates locally.
 
 ### Test layers
 
