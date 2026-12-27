@@ -5,8 +5,9 @@
  * The verdict is given by classifyLabel (packages/domain), together with the rules.
  */
 
-import { Type } from "@google/genai";
+import { FinishReason, Type } from "@google/genai";
 import type { LabelReading } from "@vegan-tools/domain";
+import type { GenerateResult } from "./gemini.js";
 
 export const LABEL_READING_RULES = `Read the ingredient list for people who are vegan. It can be in any language and the photo can be hard to read: judge what each word most probably is.
 - "slaughter": ingredients that come from a killed animal (meat, fish, shellfish, their fat, stock, extracts, gelatine, carmine, shellac).
@@ -27,3 +28,15 @@ export function parseLabelReading(text: string, raw: Partial<Record<(typeof LABE
     (raw[key] as unknown[]).filter((word): word is string => typeof word === "string" && word.trim() !== "").map((word) => word.trim());
   return { text, slaughter: list("slaughter"), secretion: list("secretion"), unsure: list("unsure"), unknown: list("unknown") };
 }
+
+/**
+ * Gemini refuses to copy the labels of some well-known products, with both Flash-Lite models. Asking for one
+ * ingredient per element often works, but then it leaves some out, even tuna; the animal words
+ * alone it does give (docs/decisions.md).
+ */
+export function refusedToCopy(response: GenerateResult): boolean {
+  return !response.text?.trim() && response.candidates?.[0]?.finishReason === FinishReason.RECITATION;
+}
+
+export const LABEL_WORDS_PROMPT = `Look at the ingredient list on this product label. Do not copy the list. ${LABEL_READING_RULES}`;
+export const LABEL_WORDS_SCHEMA = { type: Type.OBJECT, properties: LABEL_READING_FIELDS, required: [...LABEL_READING_KEYS] };

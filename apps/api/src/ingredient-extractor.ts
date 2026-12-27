@@ -8,7 +8,7 @@ import { GoogleGenAI, Type, type Part } from "@google/genai";
 import type { LabelReading } from "@vegan-tools/domain";
 import { generateWithFallback } from "./gemini.js";
 import { SCAN_MODELS } from "./gemini-models.js";
-import { LABEL_READING_FIELDS, LABEL_READING_KEYS, LABEL_READING_RULES, parseLabelReading } from "./label-reading.js";
+import { LABEL_READING_FIELDS, LABEL_READING_KEYS, LABEL_READING_RULES, parseLabelReading, refusedToCopy } from "./label-reading.js";
 import { parseJsonObject } from "./universal-analyzer.js";
 
 export interface IngredientImage {
@@ -74,6 +74,8 @@ export class GeminiIngredientExtractor implements IngredientExtractor {
       },
     );
 
+    // This reads the photo of a product already found by its barcode.
+    if (refusedToCopy(response)) throw new Error("This label could not be read in full. Type the ingredients.");
     const answer = parseJsonObject(response.text);
     const text = typeof answer?.ingredientsText === "string" ? answer.ingredientsText.trim() : "";
     if (!answer || !text) throw new Error("No readable ingredient list was found in the photo.");

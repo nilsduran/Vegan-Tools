@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const getBrandEthics = vi.fn<(brand: string, language: string) => Promise<BrandEthics>>();
 vi.mock("../api", () => ({ getBrandEthics: (brand: string, language: string) => getBrandEthics(brand, language) }));
 
+import { setLanguage } from "../i18n";
 import { UniversalResult } from "./UniversalResult";
 
 const cleanser: UniversalScanResult = {
@@ -88,5 +89,22 @@ describe("UniversalResult for cosmetics", () => {
     });
     renderResult({ ...cleanser, verdict: "probably_vegan", reason: "No animal ingredient found.", concerns: [] });
     expect(await screen.findByText("No animal ingredient found.")).toBeTruthy();
+  });
+});
+
+describe("UniversalResult for a label that could not be copied", () => {
+  it("says in Catalan what to do, and does not claim the list was checked", () => {
+    setLanguage("ca");
+    renderResult({
+      ...cleanser,
+      subject: "ingredient_label",
+      title: "",
+      brand: undefined,
+      concerns: [],
+      reason: "This label could not be read in full. Scan the barcode or type the ingredients.",
+    });
+    expect(screen.getByText("No s'ha pogut llegir tota l'etiqueta. Escaneja el codi de barres o escriu els ingredients.")).toBeDefined();
+    expect(screen.getByText(/Reconeixement automàtic/)).toBeDefined();
+    setLanguage("en");
   });
 });
