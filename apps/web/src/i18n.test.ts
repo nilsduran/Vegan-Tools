@@ -1,6 +1,20 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { setLanguage, t, tx, type CatalanPhraseKey, type TranslationKey } from "./i18n.js";
+import { languageForBrowser, setLanguage, t, tx, type CatalanPhraseKey, type TranslationKey } from "./i18n.js";
+
+describe("language of a first visit", () => {
+  it.each<[string[], "ca" | "en"]>([
+    [["ca"], "ca"],
+    [["ca-ES", "es"], "ca"],
+    [["en-GB", "en", "ca"], "ca"],
+    [["es-ES", "es", "en"], "ca"],
+    [["en-US", "es"], "en"],
+    [["fr-FR", "fr"], "en"],
+    [[""], "en"],
+  ])("%j -> %s", (browser, expected) => {
+    expect(languageForBrowser(browser)).toBe(expected);
+  });
+});
 
 describe("I18n Translation Integrity & Completeness", () => {
   it("provides non-empty Catalan translations for all base dictionary keys", () => {
