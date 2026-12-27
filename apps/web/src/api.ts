@@ -345,16 +345,18 @@ export async function createCustomRestaurant(data: AddRestaurantRequest): Promis
   return restaurantCandidateSchema.parse(await response.json());
 }
 
+/** `restaurant` is whose menu it is, when that is known: without it, the API goes by the link alone. */
 export async function discoverMenuByUrl(
   websiteUrl: string,
-  restaurantName?: string,
+  restaurant?: Pick<RestaurantCandidate, "id" | "name">,
 ): Promise<MenuDraft> {
   const response = await checkedFetch("/v1/menus/discover", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       websiteUrl,
-      restaurantName: restaurantName || "",
+      restaurantId: restaurant?.id,
+      restaurantName: restaurant?.name || "",
     }),
   });
   return menuDraftSchema.parse(await response.json());

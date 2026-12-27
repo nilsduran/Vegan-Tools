@@ -57,8 +57,9 @@ export function findCuratedVenue(
 export function curatedVenueOf(
   restaurant: Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude">,
 ): RestaurantCandidate | undefined {
-  const id = restaurant.id?.replace(/^featured-/, "");
-  return CURATED_RESTAURANTS.find((venue) => venue.id === id) ?? findCuratedVenue(restaurant.name, restaurant);
+  const withoutPrefix = (id: string | undefined) => id?.replace(/^featured-/, "");
+  const id = withoutPrefix(restaurant.id);
+  return CURATED_RESTAURANTS.find((venue) => withoutPrefix(venue.id) === id) ?? findCuratedVenue(restaurant.name, restaurant);
 }
 
 /**

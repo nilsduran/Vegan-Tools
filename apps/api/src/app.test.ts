@@ -722,12 +722,16 @@ describe("API", () => {
       { websiteUrl: "https://example.com/" },
       { websiteUrl: "https://www.madmadvegan.com", restaurant: steakhouse },
       { websiteUrl: curated.websiteUrl, restaurant: curated },
+      // Read again from its page: the app says whose menu it is, and only the id is believed.
+      { websiteUrl: "https://www.madmadvegan.com", restaurantName: "Mad Mad Vegan" },
+      { websiteUrl: "https://www.madmadvegan.com", restaurantName: "Mad Mad Vegan", restaurantId: "geoapify-madrid" },
+      { websiteUrl: curated.websiteUrl, restaurantName: curated.name, restaurantId: curated.id },
     ]) {
       const created = await app.inject({ method: "POST", url: "/v1/menus/discover", payload });
       expect(created.statusCode).toBe(202);
       await new Promise((resolve) => setImmediate(resolve));
     }
-    expect(contexts).toEqual([true, undefined, undefined, true]);
+    expect(contexts).toEqual([true, undefined, undefined, true, undefined, undefined, true]);
     await app.close();
   });
 
@@ -749,10 +753,14 @@ describe("API", () => {
     const get = vi.spyOn(KnownRestaurants.prototype, "get").mockReturnValue(madrid);
     const finder: RestaurantWebsiteFinder = { find: async () => "https://www.madmadvegan.com/" };
     const app = await buildApp(new MemoryRepository(), analyzer, undefined, discoverer, finder);
-    const created = await app.inject({ method: "POST", url: "/v1/menus/discover", payload: { restaurant: madrid } });
-    expect(created.statusCode).toBe(202);
-    await new Promise((resolve) => setImmediate(resolve));
-    expect(contexts).toEqual([undefined]);
+    const { latitude, longitude, name } = CURATED_RESTAURANTS[0]!;
+    // The second one says that it is where a curated venue is, but the server knows that place.
+    for (const restaurant of [madrid, { ...madrid, name, latitude, longitude }]) {
+      const created = await app.inject({ method: "POST", url: "/v1/menus/discover", payload: { restaurant } });
+      expect(created.statusCode).toBe(202);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    expect(contexts).toEqual([undefined, undefined]);
     get.mockRestore();
     await app.close();
   });

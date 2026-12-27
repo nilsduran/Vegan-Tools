@@ -57,6 +57,9 @@ describe("trustedRestaurantDiet: a client cannot claim a 100 % vegan context", (
 
   it("keeps the vegan context for a curated venue, by id or by name and place", () => {
     expect(trustedRestaurantDiet({ id: "osm-N-2", name: "Blu Bar", ...BLU_BAR }).isVegan).toBe(true);
+    for (const id of ["blubar-bcn", "featured-blubar-bcn", "featured-tgn-el-vergel", "tgn-el-vergel"]) {
+      expect(trustedRestaurantDiet({ id, name: "Un altre nom", ...FAR_AWAY }).isVegan, id).toBe(true);
+    }
   });
 });
 
