@@ -24,7 +24,7 @@
 .review-initial { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--text-primary); background: var(--bg-subtle); font: 800 var(--fs-lg)/1 var(--font-head); }
 .review > p { margin-top: 8px; overflow-wrap: anywhere; }
 .review > .review-tags { color: var(--text-secondary); font-size: var(--fs-sm); }
-.review-report { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-secondary); font-size: var(--fs-xs); }
+.review-report { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-secondary); text-decoration: underline; font-size: var(--fs-xs); }
 
 /* The person's own visits, in a .sheet. */
 .visit { padding: 14px 14px 4px; }

@@ -22,8 +22,8 @@ Per a cadascun cal tenir acceptat el contracte de tractament de dades (DPA) i sa
 
 | Proveïdor | Què hi ha | Què cal tenir |
 | :--- | :--- | :--- |
-| Supabase | Comptes, base de dades, fitxers | DPA i regió del projecte |
-| Render | Web, API i registres | DPA i regió de l'API |
+| Supabase | Comptes, base de dades, fitxers | [DPA](https://supabase.com/legal/dpa), que forma part de les condicions; apuntar la regió |
+| Render | Web, API i registres | [DPA](https://render.com/dpa), que forma part de les condicions; apuntar la regió |
 | Google (Gemini) | Fotos, cartes, cerques | Servei de pagament, que inclou el DPA |
 | Google (inici de sessió) | Nom, correu, foto | — |
 | Porkbun | Reenviament de support@ | — |
