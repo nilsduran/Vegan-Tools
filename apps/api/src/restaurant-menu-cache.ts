@@ -6,9 +6,10 @@ import { findCuratedVenue, isSamePlace, SAME_PLACE_RADIUS_METERS } from "./curat
 
 /**
  * `listedAsVegan` is what the server itself knew when the menu was saved. The rest of the record, `isVegan`
- * too, may be what a browser sent; this field is not in the schema of a request, so it never comes from one.
+ * too, may be what a browser sent; these fields are not in the schema of a request, so they never come from one.
+ * `brandKey` is there when the menu was read from the website the server knows for the place (brand-menu.ts).
  */
-export type SavedRestaurant = RestaurantCandidate & { listedAsVegan?: boolean };
+export type SavedRestaurant = RestaurantCandidate & { listedAsVegan?: boolean; brandKey?: string };
 
 export interface CachedRestaurantMenu {
   restaurant: SavedRestaurant;
@@ -18,6 +19,8 @@ export interface CachedRestaurantMenu {
 
 export interface RestaurantMenuCache {
   get(restaurant: RestaurantCandidate): Promise<CachedRestaurantMenu | undefined>;
+  /** The last menu read for any place of a brand. */
+  getBrand(brandKey: string): Promise<CachedRestaurantMenu | undefined>;
   list(limit?: number): Promise<CachedRestaurantMenu[]>;
   save(restaurant: SavedRestaurant, menu: MenuDraft): Promise<void>;
 }
@@ -76,6 +79,10 @@ export class MemoryRestaurantMenuCache implements RestaurantMenuCache {
     return [...this.menus.values()].find(
       (entry) => isServable(entry) && hasPosition(entry.restaurant) && isSamePlace(entry.restaurant, restaurant),
     );
+  }
+
+  async getBrand(brandKey: string) {
+    return [...this.menus.values()].reverse().find((entry) => isServable(entry) && entry.restaurant.brandKey === brandKey);
   }
 
   async list(limit = 12) {
@@ -155,6 +162,14 @@ export class SupabaseRestaurantMenuCache implements RestaurantMenuCache {
       ["restaurant->longitude", `lte.${longitude + longitudeMargin}`],
     ], 100);
     return nearby.find((entry) => isServable(entry) && isSamePlace(entry.restaurant, restaurant));
+  }
+
+  async getBrand(brandKey: string) {
+    const entries = await this.read([
+      ["restaurant->>brandKey", `eq.${brandKey}`],
+      ["updated_at", `gte.${VERIFIED_SINCE}`],
+    ], 5);
+    return entries.find(isServable);
   }
 
   async list(limit = 12) {
