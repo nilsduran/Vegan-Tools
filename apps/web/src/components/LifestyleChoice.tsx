@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { tx } from "../i18n";
 import type { LifestyleIdentity } from "../lifestyle";
 import { RestaurantBadgeIcon, VeganBadgeIcon, VegetarianBadgeIcon } from "./DietIcons";
-import "./LifestyleChoice.css";
+import "./choice.css";
 
 const OPTIONS: Array<{ id: LifestyleIdentity; label: string; detail: string; Icon: typeof VeganBadgeIcon }> = [
   { id: "vegan", label: "Vegan", detail: "100% plant-based", Icon: VeganBadgeIcon },
@@ -22,7 +22,7 @@ interface LifestyleChoiceProps {
 
 export function LifestyleChoice({ value, onChange, labelledBy, isLarge = false }: LifestyleChoiceProps) {
   return (
-    <div className={isLarge ? "lifestyle is-large" : "lifestyle"} role="group" aria-labelledby={labelledBy}>
+    <div className={isLarge ? "choice is-large" : "choice"} role="group" aria-labelledby={labelledBy}>
       {OPTIONS.map(({ id, label, detail, Icon }) => (
         <button key={id} type="button" className={`lifestyle-${id}`} aria-pressed={value === id} onClick={() => onChange(id)}>
           <i><Icon size={26} /></i>
@@ -30,7 +30,7 @@ export function LifestyleChoice({ value, onChange, labelledBy, isLarge = false }
             <b>{tx(label)}</b>
             {isLarge && <small>{tx(detail)}</small>}
           </span>
-          {value === id && <Check className="lifestyle-check" size={22} strokeWidth={3} aria-hidden="true" />}
+          {value === id && <Check className="choice-check" size={22} strokeWidth={3} aria-hidden="true" />}
         </button>
       ))}
     </div>

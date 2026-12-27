@@ -86,11 +86,16 @@ export function OnboardingModal({ user, isOpen = true, onClose, onComplete, init
         : tx("It stays on this device. You can change it whenever you want.");
 
   return (
-    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop" onClick={handleSkip} role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop welcome-backdrop" onClick={handleSkip} role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
       <div className="sheet" onClick={(event) => event.stopPropagation()}>
         <div className="sheet-scroll">
           <header className="sheet-poster">
             <div>
+              {step > 1 && (
+                <button type="button" className="welcome-back" aria-label={tx("Back")} disabled={saving} onClick={() => setStep(step === 3 ? 2 : 1)}>
+                  <ArrowLeft size={24} aria-hidden="true" />
+                </button>
+              )}
               <span className="welcome-steps" role="img" aria-label={`${step} / 3`}>
                 {[1, 2, 3].map((number) => <i key={number} className={number <= step ? "is-done" : undefined} />)}
               </span>
@@ -101,41 +106,37 @@ export function OnboardingModal({ user, isOpen = true, onClose, onComplete, init
           </header>
 
           <form className="welcome" onSubmit={handleSubmit}>
-            {errorMsg && <p className="sheet-alert" role="alert">{errorMsg}</p>}
+            <div className="welcome-answer">
+              {errorMsg && <p className="sheet-alert" role="alert">{errorMsg}</p>}
 
-            {step === 1 && <LanguageChoice labelledBy="onboarding-title" />}
+              {step === 1 && <LanguageChoice labelledBy="onboarding-title" isLarge />}
 
-            {step === 2 && (
-              <div className="field">
-                <input
-                  type="text"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  aria-labelledby="onboarding-title"
-                  aria-describedby="onboarding-username-hint"
-                  required
-                  autoFocus
-                  value={chosenUsername}
-                  onChange={(event) => setChosenUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, ""))}
-                  placeholder={tx("username (e.g. carla_vegan)")}
-                  minLength={3}
-                  maxLength={25}
-                />
-                <p id="onboarding-username-hint">{tx("Letters, numbers, underscores and dots. 3 to 25 characters.")}</p>
-              </div>
-            )}
+              {step === 2 && (
+                <div className="field">
+                  <input
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    aria-labelledby="onboarding-title"
+                    aria-describedby="onboarding-username-hint"
+                    required
+                    autoFocus
+                    value={chosenUsername}
+                    onChange={(event) => setChosenUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, ""))}
+                    placeholder={tx("username (e.g. carla_vegan)")}
+                    minLength={3}
+                    maxLength={25}
+                  />
+                  <p id="onboarding-username-hint">{tx("Letters, numbers, underscores and dots. 3 to 25 characters.")}</p>
+                </div>
+              )}
 
-            {step === 3 && <LifestyleChoice value={selectedLifestyle} onChange={setSelectedLifestyle} labelledBy="onboarding-title" isLarge />}
+              {step === 3 && <LifestyleChoice value={selectedLifestyle} onChange={setSelectedLifestyle} labelledBy="onboarding-title" isLarge />}
+            </div>
 
             <button type="submit" className="primary-button" disabled={saving || (step === 2 && chosenUsername.trim().length < 3)}>
               {step < 3 ? tx("Continue") : saving ? tx("Saving…") : tx("Done")}
             </button>
-            {step > 1 && (
-              <button type="button" className="text-button" disabled={saving} onClick={() => setStep(step === 3 ? 2 : 1)}>
-                <ArrowLeft size={20} aria-hidden="true" />
-                {tx("Back")}
-              </button>
-            )}
           </form>
         </div>
       </div>

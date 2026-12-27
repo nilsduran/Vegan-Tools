@@ -18,6 +18,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 - **Iniciar sessió, crear un compte i recuperar la contrasenya són el mateix diàleg, amb un enllaç per passar de l'un a l'altre**, en lloc de tres pestanyes. **(maqueta aprovada per en Nils)**
 - **Al mòbil surten de baix, com els altres diàlegs**, i no a pantalla completa com a la maqueta: així es veu d'on vens. **(deduït)**
+- **La benvinguda va centrada i amb més espai, també al mòbil.** **(Nils)** Els tres passos fan la mateixa mida i «Enrere» és una fletxa a dalt, perquè el botó de continuar no es mogui. **(deduït)**
 - **El títol diu per a què s'inicia la sessió** quan és per a una cosa concreta («Inicia sessió per valorar»); si no, «Hola de nou». **(deduït)**
 - **«Com t'identifiques?» només es pregunta a la benvinguda** i es canvia a Configuració. En crear un compte es desava sense preguntar-ho. **(deduït)** La benvinguda es donava per feta quan el compte tenia més de vint segons, i qui confirmava el correu o entrava amb Google no la veia mai: quedava com a «Vegà» sense haver-ho triat. **(comprovat al codi)** Diu «Es queda en aquest dispositiu», perquè la dieta ja no surt a les ressenyes.
 ## 2026-12-27 — En un local vegà fora del catàleg, un plat que sembla de carn és «Desconegut»
