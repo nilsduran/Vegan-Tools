@@ -15,7 +15,7 @@
  *   npx tsx scripts/preanalyze-menus.ts --check-sites       # also drop dead websites
  *   API_URL=http://localhost:3002 npx tsx scripts/preanalyze-menus.ts --run --limit 20
  *
- * Flags: --limit N (default 100) · --new N (stop after reading N menus that were not saved yet) · --run · --check-sites · --out file.json
+ * Flags: --limit N (default 100) · --new N (stop after reading N menus that were not saved yet) · --at-once N (default 1) · --run · --check-sites · --out file.json
  *        · --osm-cache file.json (save/reuse the OpenStreetMap answer)
  *        · --check-open [--open-cache file.json] (Gemini + Google Search: drop places with a sourced
  *          "closed"; spends one grounded search per place, so cache it)
@@ -141,7 +141,12 @@ async function post(path: string, body: unknown) {
 /** "cached", "analysed:<dishes>" or "failed:<reason>". Discovery caches the menu itself when it succeeds. */
 async function analyse(place: OsmPlace): Promise<string> {
   // The server shares a menu only for the restaurants it knows, and it knows them once it has looked them up.
-  const lookup = await fetch(`${API}/v1/restaurants/${place.id}`);
+  let lookup = await fetch(`${API}/v1/restaurants/${place.id}`);
+  if (!lookup.ok) {
+    // OpenStreetMap's server is often busy for a moment.
+    await new Promise((done) => setTimeout(done, 8_000));
+    lookup = await fetch(`${API}/v1/restaurants/${place.id}`);
+  }
   if (!lookup.ok) return `failed:${lookup.status} not known to the server`;
   const created = await post("/v1/menus/discover", { restaurant: toCandidate(place) });
   if (!created.ok) return `failed:${created.status} ${created.data.message ?? ""}`;
@@ -262,12 +267,12 @@ if (!flag("run")) {
 
 console.log(`\nAnalitzant ${batch.length} cartes amb ${API} (una cada 5 s: el límit és de 15 peticions per minut)…\n`);
 const tally = { cached: 0, analysed: 0, failed: 0 };
-for (const [index, item] of batch.entries()) {
-  if (tally.analysed >= NEW) break;
+await inParallel([...batch.entries()], Number(option("at-once") ?? 1), async ([index, item]) => {
+  if (tally.analysed >= NEW) return;
   const started = Date.now();
   const outcome = await analyse(item.place).catch((error: Error) => `failed:${error.message}`);
   tally[outcome.startsWith("cached") ? "cached" : outcome.startsWith("analysed") ? "analysed" : "failed"] += 1;
   console.log(`${String(index + 1).padStart(3)}/${batch.length} ${outcome.slice(0, 60).padEnd(60)} ${String(Math.round((Date.now() - started) / 1000)).padStart(4)}s  ${item.place.name}`);
   await new Promise((done) => setTimeout(done, 5000));
-}
+});
 console.log(`\nJa a la memòria cau: ${tally.cached} · analitzades: ${tally.analysed} · fallides: ${tally.failed}.`);

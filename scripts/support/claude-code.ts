@@ -11,6 +11,7 @@ import { toOpenRouter, withoutNulls, type GeminiRequest } from "./openrouter.js"
 
 interface ClaudeResult {
   type: string; subtype?: string; is_error?: boolean; result?: string; structured_output?: unknown; total_cost_usd?: number;
+  rate_limit_info?: { unifiedWindows?: { five_hour?: { utilization?: number } } };
   usage?: { input_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; output_tokens?: number };
 }
 type Run = (args: string[], input: string) => Promise<string>;
@@ -43,7 +44,12 @@ const runClaude: Run = (args, input) => new Promise((done, fail) => {
   child.stdin.end(input);
 });
 
-export interface ClaudeAnswer { response: Response; costUsd: number }
+export interface ClaudeAnswer {
+  response: Response;
+  costUsd: number;
+  /** Part of the plan's five-hour limit already used, from 0 to 1. */
+  planUsed?: number;
+}
 const inProgress = new Map<string, Promise<ClaudeAnswer>>();
 
 /** The app asks a second time when an answer is slow, as Claude Code's are: whoever repeats a question waits for the first one. */
@@ -51,8 +57,8 @@ export async function answerWithClaude(model: string, request: GeminiRequest, ef
   const key = JSON.stringify([model, effort, request]);
   const asked = inProgress.get(key) ?? ask(model, request, effort, run).finally(() => inProgress.delete(key));
   inProgress.set(key, asked);
-  const { response, costUsd } = await asked;
-  return { response: response.clone(), costUsd };
+  const answer = await asked;
+  return { ...answer, response: answer.response.clone() };
 }
 
 async function ask(model: string, request: GeminiRequest, effort: string, run: Run): Promise<ClaudeAnswer> {
@@ -63,9 +69,11 @@ async function ask(model: string, request: GeminiRequest, effort: string, run: R
     "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
     ...(schema ? ["--json-schema", JSON.stringify(schema)] : []),
   ], `${JSON.stringify({ type: "user", message: { role: "user", content } })}\n`);
-  const answer = output.split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line) as ClaudeResult).find((line) => line.type === "result");
+  const lines = output.split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line) as ClaudeResult);
+  const answer = lines.find((line) => line.type === "result");
+  const planUsed = lines.findLast((line) => line.type === "rate_limit_event")?.rate_limit_info?.unifiedWindows?.five_hour?.utilization;
   if (!answer || answer.is_error || (schema && !answer.structured_output)) {
-    return { response: new Response(`${answer?.subtype ?? "no answer"}: ${answer?.result ?? output.slice(-300)}`, { status: 400 }), costUsd: answer?.total_cost_usd ?? 0 };
+    return { response: new Response(`${answer?.subtype ?? "no answer"}: ${answer?.result ?? output.slice(-300)}`, { status: 400 }), costUsd: answer?.total_cost_usd ?? 0, planUsed };
   }
   const data = withoutNulls(answer.structured_output) as { list?: unknown };
   const text = schema ? JSON.stringify(isList ? data.list : data) : answer.result ?? "";
@@ -75,5 +83,5 @@ async function ask(model: string, request: GeminiRequest, effort: string, run: R
     candidatesTokenCount: usage.output_tokens,
   };
   const body = { candidates: [{ content: { role: "model", parts: [{ text }] }, finishReason: "STOP" }], usageMetadata };
-  return { response: Response.json(body), costUsd: answer.total_cost_usd ?? 0 };
+  return { response: Response.json(body), costUsd: answer.total_cost_usd ?? 0, planUsed };
 }

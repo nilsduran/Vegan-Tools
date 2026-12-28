@@ -13,11 +13,12 @@ describe("a Gemini request answered through Claude Code", () => {
   });
 
   it("gives the answer back in Gemini's shape", async () => {
-    const run = vi.fn(async () => `{"type":"system"}\n{"type":"result","structured_output":{"list":[{"id":"1","risk":null}]},"total_cost_usd":0.01,"usage":{"output_tokens":7}}\n`);
-    const { response, costUsd } = await answerWithClaude("claude-x", request, "medium", run);
+    const run = vi.fn(async () => `{"type":"system"}\n{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":{"five_hour":{"utilization":0.4}}}}\n{"type":"result","structured_output":{"list":[{"id":"1","risk":null}]},"total_cost_usd":0.01,"usage":{"output_tokens":7}}\n`);
+    const { response, costUsd, planUsed } = await answerWithClaude("claude-x", request, "medium", run);
     const body = (await response.json()) as { candidates: Array<{ content: { parts: Array<{ text: string }> } }> };
     expect(body.candidates[0]!.content.parts[0]!.text).toBe('[{"id":"1"}]');
     expect(costUsd).toBe(0.01);
+    expect(planUsed).toBe(0.4);
   });
 
   it("does not take a failed answer for a menu", async () => {

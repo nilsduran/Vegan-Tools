@@ -6,6 +6,8 @@
  *   npm run read:menus -- --new 5            # reads 5 menus that nobody has read yet; publishes nothing
  *   npm run read:menus -- --save             # publishes the ones left in the folder, for everyone
  *
+ * It stops at 80 % of the plan's five-hour limit (--until=0.8). Run it again later: what is read stays.
+ *
  * It is the API itself, running here with the reader changed, so each menu goes through the same
  * steps as when a visitor asks for it. Websites that OpenStreetMap does not have are looked for with
  * Gemini and Google Search. The other flags are those of preanalyze-menus.ts, which chooses the places.
@@ -28,6 +30,7 @@ config({ path: resolve(execSync("git rev-parse --path-format=absolute --git-comm
 const args = process.argv.slice(2);
 const option = (name: string) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const MODEL = option("model") ?? "claude-sonnet-5-6";
+const UNTIL = Number(option("until") ?? 0.8);
 const PUBLIC_API = "https://vegan-tools-api.onrender.com";
 const folder = resolve(root, "eval/results/menu-batch");
 const page = join(folder, "revisio.md");
@@ -51,15 +54,21 @@ if (args.includes("--save")) {
 Object.assign(process.env, { SUPABASE_URL: "", SUPABASE_SECRET_KEY: "", GEMINI_DAILY_BUDGET_USD: "" });
 process.env.GEMINI_API_KEY ||= "unused";
 
-const spent = { calls: 0, failed: 0, costUsd: 0 };
+const spent = { calls: 0, failed: 0, costUsd: 0, planAtStart: 0, planUsed: 0 };
+let stop = () => {};
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const address = input instanceof Request ? input.url : String(input);
   const isSearch = /"googleSearch"/.test(String(init?.body));
   if (!address.includes(":generateContent") || isSearch) return realFetch(input, init);
-  const { response, costUsd } = await answerWithClaude(MODEL, JSON.parse(String(init?.body)), option("effort"));
+  const { response, costUsd, planUsed } = await answerWithClaude(MODEL, JSON.parse(String(init?.body)), option("effort"));
   spent.calls += 1;
   spent.costUsd += costUsd;
+  if (planUsed !== undefined) {
+    spent.planAtStart ||= planUsed;
+    spent.planUsed = planUsed;
+    if (planUsed >= UNTIL) stop();
+  }
   if (!response.ok) {
     spent.failed += 1;
     console.log(`  Claude: ${(await response.clone().text()).slice(0, 200)}`);
@@ -97,11 +106,17 @@ const chooser = spawn(process.execPath, ["--import", "tsx", "scripts/preanalyze-
   stdio: "inherit",
   env: { ...process.env, API_URL: address },
 });
+stop = () => {
+  console.log(`  Aturat al ${Math.round(spent.planUsed * 100)} % del límit de 5 hores del pla.`);
+  stop = () => {};
+  chooser.kill();
+};
 await new Promise((done) => chooser.on("close", done));
 await app.close();
 
 const menus = readBatch(folder);
 writeFileSync(page, reviewPage(menus));
 console.log(`\n${MODEL}: ${spent.calls} preguntes, ${spent.failed} fallides, equivalent a ${spent.costUsd.toFixed(2)} $ d'API (inclòs al pla).`);
+console.log(`Límit de 5 hores del pla: del ${Math.round(spent.planAtStart * 100)} % al ${Math.round(spent.planUsed * 100)} %.`);
 console.log(`Per revisar: ${page}\nQuan estigui bé, publica-les amb: npm run read:menus -- --save`);
 process.exit(0);
