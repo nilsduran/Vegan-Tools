@@ -127,7 +127,7 @@ Photos, links, product and brand searches, labels and menus share one fallback p
 
 ## ⚙️ 4. Environment Variables Reference
 
-The Gemini models are not configured here: they are chosen in `apps/api/src/gemini-models.ts`. Compare a candidate with `npm run eval:models -- <model>`.
+The Gemini models are not configured here: they are chosen in `apps/api/src/gemini-models.ts`. Compare a candidate with `npm run eval:models -- <model>`. The models that review dishes are compared with `npm run eval:reviewers`. The `triar-model` skill says what a new model must pass.
 
 | Variable | Purpose | Example |
 | :--- | :--- | :--- |
