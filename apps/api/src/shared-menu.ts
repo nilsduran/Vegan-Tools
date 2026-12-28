@@ -9,7 +9,7 @@ import { brandMenuKey } from "./brand-menu.js";
 import type { EditedPlace, EditSnapshot } from "./community-edits.js";
 import { CURATED_MENUS } from "./curated-menus.js";
 import { CURATED_RESTAURANTS, curatedVenueOf, trustedRestaurantDiet } from "./curated-restaurants.js";
-import { applyDishRules, doubtAnimalDishes } from "./menu-verification.js";
+import { applyDishRules, doubtAnimalDishes, doubtVagueDishes } from "./menu-verification.js";
 import type { CachedRestaurantMenu, RestaurantMenuCache } from "./restaurant-menu-cache.js";
 
 /** Whether the place is 100% vegan, so that "calamars" there are too. As when the menu was read (routes/menus.ts). */
@@ -30,9 +30,8 @@ export function isListedAsVegan(place: RestaurantCandidate, listed: boolean | un
 function withTodaysRules(entry: CachedRestaurantMenu, edits: EditSnapshot, known?: RestaurantCandidate): MenuDraft {
   if (isVeganVenue(entry, edits)) return entry.menu;
   const menu = applyDishRules(entry.menu);
-  return isListedAsVegan(entry.restaurant, entry.restaurant.listedAsVegan || known?.isVegan, edits)
-    ? { ...menu, sections: doubtAnimalDishes(menu.sections) }
-    : menu;
+  const isListed = isListedAsVegan(entry.restaurant, entry.restaurant.listedAsVegan || known?.isVegan, edits);
+  return { ...menu, sections: isListed ? doubtAnimalDishes(menu.sections) : doubtVagueDishes(menu.sections) };
 }
 
 /**

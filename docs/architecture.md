@@ -224,7 +224,7 @@ The best possible answer is `PROBABLY_VEGAN`, never `VEGAN`, and only in these c
 - **A brand that is all vegan**: a page of its own website says, without exceptions, that all its products are. The API downloads the page and checks it; a "100% vegan" on its own is not enough.
 - **An object with nothing plausibly animal** (a video game, a light bulb): the AI has no concern about it. With any concern (glue, animal skin, beeswax) the answer is `UNKNOWN`, also in photos and links. Clothes, food and cosmetics are never judged by their name.
 
-A dish that only says "Paella" or "Brou" is `UNKNOWN`, unless the menu marks it as vegan or the place is a 100 % vegan one (`menu-verification.ts`).
+A dish that only says "Paella" or "Brou" is `UNKNOWN`, and one that usually has dairy, egg or stock ("croquetes de bolets") is at most `PROBABLY_VEGAN`, unless the menu says that it is vegan. Not in places that are 100 % vegan or listed as such (`doubtVagueDishes`).
 
 ### Ingredient Classification Rules (`@vegan-tools/domain`)
 - **Slaughter & Meat Derivatives**: Any ingredient derived from slaughtered animals (e.g. gelatin, carmine/E120, shellac/E904, rennet, animal lard) immediately yields `NOT_VEGAN` and `NON_VEGETARIAN`.

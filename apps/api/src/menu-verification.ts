@@ -6,13 +6,13 @@
  *
  * 1. Rules (free, deterministic): the dish name and description go through the
  *    ingredient classifier; "amb formatge" or "pernil" in a "vegan" dish lowers it.
- *    A dish that only says "Paella" or "Brou" says too little to be called vegan.
  * 2. AI review of only those dishes: animal ingredients that this kind of dish
  *    usually hides (meat stock in risotto, butter in pastry, egg in fresh pasta,
  *    fish sauce in pad thai). "Possible" keeps the dish as probably vegan with
  *    something to ask; "likely" takes it out of the vegan group.
  *
- * Skipped for 100% vegan venues, where the venue itself is the evidence.
+ * Skipped for 100% vegan venues, where the venue itself is the evidence. The doubts that depend on
+ * what is known about the place are added each time a menu is shown (doubtVagueDishes, doubtAnimalDishes).
  */
 
 import { classifyIngredients, type DietVerdict, type MenuDraft, type MenuItem, type MenuSection } from "@vegan-tools/domain";
@@ -55,10 +55,19 @@ function plain(text: string): string {
 
 const wordsOf = (text: string): string[] => plain(text).match(/\p{L}+/gu) ?? [];
 
-/** Whether the menu itself says that the dish is vegan: with a mark next to it, or in the title of its section. */
+/** "Vegan", "vegà", "vegana"... said of the dish itself, not of a version that has to be asked for. */
+function saysVegan(text: string): boolean {
+  const words = plain(text).replace(/\b(?:not|no|non) vega\w*|\bvega\w* (?:option|version|opcio|opcion)\w*|\b(?:opcio|opcion|versio|version)\w* vega\w*/g, " ");
+  return /\bvega(?:n|ns|na|nas|no|nos|nes)?\b|\bplant.based\b/.test(words);
+}
+
+/** The AI's own words for a mark on the menu. "No animal ingredient is listed" is not one. */
+const SAYS_THERE_IS_A_MARK = /\bmarked\b|\blabell?ed\b|\bvegan (?:symbol|icon|mark|label|section|menu)\b|\b(?:listed|identified|indicated|described) (?:as|under|among) (?:a |the )?(?:100% )?(?:vegan|plant.based)|\bexplicitly (?:\w+ ){0,4}vegan\b|\bmenu (?:says|states|names|calls|identifies|indicates|lists) (?:\S+ ){0,6}(?:vegan|plant.based)/;
+
+/** Whether the menu itself says that the dish is vegan: in its text, with a mark next to it, or in the title of its section. */
 function isMarkedVegan(item: MenuItem, section: MenuSection): boolean {
-  return /\bvega(?:n|\b)|plant.based/.test(plain(`${section.name} ${section.nameCa ?? ""}`))
-    || /\b(marked|marks|labell?ed|symbol|legend|icon|indicat|explicit)/.test(plain(item.reason));
+  return [item.originalName, item.name, item.description, section.name, section.nameCa ?? ""].some(saysVegan)
+    || SAYS_THERE_IS_A_MARK.test(plain(item.reason));
 }
 
 function saysTooLittle(item: MenuItem, section: MenuSection): boolean {
@@ -68,9 +77,10 @@ function saysTooLittle(item: MenuItem, section: MenuSection): boolean {
     && !isMarkedVegan(item, section);
 }
 
-function lowerByRules(item: MenuItem, section: MenuSection): MenuItem {
-  const text = [item.originalName, item.name, item.description].filter(Boolean).join(". ");
-  const analysis = classifyIngredients(text, { assurance: "unverified" });
+const dishText = (item: MenuItem) => [item.originalName, item.name, item.description].filter(Boolean).join(". ");
+
+function lowerByRules(item: MenuItem): MenuItem {
+  const analysis = classifyIngredients(dishText(item), { assurance: "unverified" });
   const slaughter = analysis.findings.filter((finding) => finding.status === "non_vegetarian");
   const secretion = analysis.findings.filter((finding) => finding.status === "vegetarian");
   if (slaughter.length > 0) {
@@ -91,14 +101,6 @@ function lowerByRules(item: MenuItem, section: MenuSection): MenuItem {
       reasonCa: `La descripció del plat esmenta ${names}.`,
     };
   }
-  if (saysTooLittle(item, section)) {
-    return {
-      ...item,
-      verdict: "unknown",
-      reason: "This dish is often made with meat, fish or their stock, and the menu does not say what it has: ask the staff.",
-      reasonCa: "Aquest plat sovint porta carn, peix o el seu brou, i la carta no diu què té: pregunta-ho al personal.",
-    };
-  }
   return item;
 }
 
@@ -108,9 +110,42 @@ export function applyDishRules(menu: MenuDraft): MenuDraft {
     ...menu,
     sections: menu.sections.map((section) => ({
       ...section,
-      items: section.items.map((item) => (VEGAN_GROUP.includes(item.verdict) ? lowerByRules(item, section) : item)),
+      items: section.items.map((item) => (VEGAN_GROUP.includes(item.verdict) ? lowerByRules(item) : item)),
     })),
   };
+}
+
+function doubtVagueDish(item: MenuItem, section: MenuSection): MenuItem {
+  if (saysTooLittle(item, section)) {
+    return {
+      ...item,
+      verdict: "unknown",
+      reason: "This dish is often made with meat, fish or their stock, and the menu does not say what it has: ask the staff.",
+      reasonCa: "Aquest plat sovint porta carn, peix o el seu brou, i la carta no diu què té: pregunta-ho al personal.",
+    };
+  }
+  if (item.verdict !== "vegan" || isMarkedVegan(item, section)) return item;
+  if (classifyIngredients(dishText(item), { assurance: "unverified" }).findings.some((finding) => finding.status === "ambiguous")) {
+    return {
+      ...item,
+      verdict: "probably_vegan",
+      reason: "This kind of dish often has something of animal origin, and the menu does not say that this one is vegan: ask the staff.",
+      reasonCa: "Aquesta mena de plat sovint porta algun ingredient d'origen animal, i la carta no diu que aquest sigui vegà: pregunta-ho al personal.",
+    };
+  }
+  return item;
+}
+
+/**
+ * The dishes called vegan whose name says too little ("Paella"), or that usually have dairy, egg or stock
+ * (croquettes, risotto), when the menu does not say that they are vegan. For places that are not 100% vegan,
+ * nor listed as such: there, a brownie is vegan. So it is applied when the menu is shown, not when it is read.
+ */
+export function doubtVagueDishes(sections: MenuSection[]): MenuSection[] {
+  return sections.map((section) => ({
+    ...section,
+    items: section.items.map((item) => (VEGAN_GROUP.includes(item.verdict) ? doubtVagueDish(item, section) : item)),
+  }));
 }
 
 const HAS_ANIMAL: DietVerdict[] = ["non_vegetarian", "vegetarian", "probably_vegetarian"];

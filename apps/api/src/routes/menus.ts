@@ -34,7 +34,7 @@ import { trustedRestaurantDiet } from "../curated-restaurants.js";
 import { type CommunityEdits, createCommunityEdits, DAILY_EDIT_LIMIT, dishKey, sectionOf, type EditSnapshot } from "../community-edits.js";
 import { brandMenuKey } from "../brand-menu.js";
 import { asShared, findBrandMenu, findSharedMenu, isListedAsVegan } from "../shared-menu.js";
-import { doubtAnimalDishes } from "../menu-verification.js";
+import { doubtAnimalDishes, doubtVagueDishes } from "../menu-verification.js";
 import { curatedWebsiteDiet, KnownRestaurants } from "../known-restaurants.js";
 
 async function withTimeout<T>(
@@ -130,8 +130,8 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
    */
   function dishesAsShown(edits: EditSnapshot, restaurant: RestaurantCandidate | undefined, assumed: ReturnType<typeof assumedDiet>) {
     const known = knownRestaurants.get(restaurant?.id);
-    const doubt = !assumed.isVegan && known && isListedAsVegan(known, known.isVegan, edits);
-    return <T extends { sections: MenuSection[] }>(menu: T): T => (doubt ? { ...menu, sections: doubtAnimalDishes(menu.sections) } : menu);
+    const doubt = known && isListedAsVegan(known, known.isVegan, edits) ? doubtAnimalDishes : doubtVagueDishes;
+    return <T extends { sections: MenuSection[] }>(menu: T): T => (assumed.isVegan ? menu : { ...menu, sections: doubt(menu.sections) });
   }
 
   /** What is saved for everyone: with what the server knows about the place, and not only what the browser sent. */
