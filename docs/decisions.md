@@ -10,6 +10,20 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-28 — Quins models llegeixen i revisen les cartes
+
+Encàrrec: llegir una carta per menys d'un centau, millor una dècima, i veure si convé un sol model o una barreja. **(Nils)** Encara no s'ha canviat res a l'app.
+
+- **Proposta: Gemini 3.1 Flash-Lite llegeix i Gemini Decision 2 revisa.** Uns 0,3 centaus per carta amb un format curt (una línia per plat), contra uns 2,4 del format actual. Pendent que en Nils ho aprovi. **(deduït de les proves)**
+- **Mesura amb 10 cartes que no s'havien fet servir per ajustar el format**, una passada de Gemini i dues de DeepSeek. Amb Decision 2 al darrere, Gemini 3.1 no va deixar cap fals «vegà» clar. DeepSeek V4.1 Flash 1214 costa uns 0,1 centaus, però en va deixar un a La Fuga («V» hi vol dir vegetarià) i fins a quatre en una foto de poca qualitat. Dues van fer canviar la lectura de fotos i una, la de la marca «V», i per tant ja no són del tot noves. **(mesurat)**
+- **Revisors, amb 95 plats etiquetats** (`npm run eval:reviewers`), falsos «vegà» i vegans perduts: Gemini Decision 2, 0 i 0; Decider 1.3 gratuït, 0 i 1; GPT-6 Luna Decisions, 0 i 4; jev 1.16, 1 o 2 segons la passada i 1; Decider 1.2, 2 i 0. Amb més falsos: Microsoft Decision 1.1, Decider Flash 1.3, LingDT, Solar Decide, Nemotron 3.5 Decision i Celeris 1.1. Una passada, i dues de jev; les etiquetes les ha posat l'agent llegint les cartes. **(mesurat)**
+- **Altres lectors, amb el format curt**: Gemini 3.5 Flash-Lite, Haiku 5.5, GPT-6 Luna i Gemma 4 31B també passen els 38 plats inventats, però són més cars que el que aporten, perden plats o fallen amb les icones. Fora per falsos «vegà»: Gemma 4 26B i Nemotron 3.5 Lightning i 3 Nano Omni. GLM 5.3 Flash només es va provar amb una versió anterior del format. **(mesurat)**
+- **Gemini 3.1 ja no s'atura a mitja carta** amb el format curt: Alive i El Vergel, senceres 5 de 5 i 3 de 3 vegades. Amb el format de l'app sí que ho feia (vegeu l'entrada del 22-12). **(mesurat)**
+- **En un local 100 % vegà no cal classificar els plats**, només llegir-los: així una «pizza quatre formatges» no es confon. **(Nils)** Decision 2 reconeix els locals que ho diuen, però va donar 0,89 a un de vegetarià: serveix per proposar-ho, no per donar-ho per comprovat. **(mesurat; la conseqüència, deduïda)**
+- **Per a models nous**, la skill `triar-model` diu què s'ha de comprovar. **(Nils)**
+
+---
+
 ## 2026-12-28 — La web oficial d'un local, la que diu el model
 
 - **S'agafa l'adreça que respon el model, no la primera pàgina que ha consultat.** Les fonts de Google solen ser directoris (mapcarta, restaurantguru, la guia de la ciutat) i passaven davant de la resposta bona. Una font només es fa servir si el model no dona cap adreça i el domini porta el nom sencer del local. **(comprovat)**
