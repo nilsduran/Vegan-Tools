@@ -6,7 +6,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, MediaResolution, Type } from "@google/genai";
 import {
   informativeMenuReason,
   menuDisplayText,
@@ -22,7 +22,7 @@ import { dishKey } from "./community-edits.js";
 import { generateWithFallback } from "./gemini.js";
 import { MENU_MODELS, MENU_REVIEW_MODELS } from "./gemini-models.js";
 import { wholeDishes } from "./partial-menu.js";
-import { reviewInBatches, verifyVeganDishes, type DishReview, type DishToReview } from "./menu-verification.js";
+import { mayHaveMarks, reviewInBatches, verifyVeganDishes, type DishReview, type DishToReview, type MenuMarks } from "./menu-verification.js";
 
 interface Upload {
   filename: string;
@@ -234,10 +234,13 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
     report("checking", result.sections);
     // Second look at the dishes called vegan (menu-verification.ts): rules, then a
     // focused AI review. It can only lower a verdict.
+    const files = parts.slice(0, uploads.length);
+    const hasMarks = uploads.some((upload) => !upload.mimetype.startsWith("text/") || mayHaveMarks(upload.buffer.toString("utf8")));
     const verify = async (sections: MenuSection[]) =>
       (await verifyVeganDishes({ ...result, sections }, {
         isVegan: options?.isVegan,
         review: (dishes) => reviewInBatches(dishes, (batch) => reviewVeganDishes(ai, batch)),
+        readMarks: hasMarks ? (dishes) => readDishMarks(ai, files, dishes) : undefined,
       })).sections;
 
     // Gemini sometimes stops halfway through a menu and says that it has finished. Meanwhile, it is
@@ -260,6 +263,8 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
     };
 
     const verifying = [verify(result.sections)];
+    // It is waited for below: until then, a failure must not count as unhandled, which stops the server.
+    verifying[0]!.catch(() => undefined);
     let known = result.sections;
     try {
       for (let round = 1; round <= MAX_MISSING_ROUNDS; round += 1) {
@@ -267,7 +272,9 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
         if (missing.length === 0) break;
         known = joinSections(known, missing);
         report("checking", known);
-        verifying.push(verify(missing));
+        const more = verify(missing);
+        more.catch(() => undefined);
+        verifying.push(more);
       }
     } catch {
       // What was read is still good.
@@ -568,6 +575,61 @@ function demoMenu(
         ],
       },
     ],
+  };
+}
+
+/**
+ * What the menu prints next to the dishes called vegan. It is a question of its own because the
+ * reading, which has everything else to do, overlooks the icons (a real menu had milk on 7 "vegan" dishes).
+ */
+async function readDishMarks(ai: GoogleGenAI, files: object[], dishes: DishToReview[]): Promise<MenuMarks> {
+  const prompt = `These files are a restaurant menu. Many menus print small marks next to each dish: allergen icons (often coloured circles with a drawing), numbers or letters that a legend explains, or letters such as V, VG, VE, VEG.
+First, in "legend", say in one or two sentences which marks this menu uses and what each one means. Use the printed legend. Without a legend, work out each icon from its drawing and from the dishes that have it: the one next to cheese, yoghurt and butter dishes is milk. When there are two different marks for vegetarian and vegan, the usual meaning is V = vegetarian and VG or VE = vegan, unless the legend says otherwise.
+"tellsVeganFromVegetarian": true only when the menu has one mark for vegan dishes and a different one for vegetarian dishes.
+Then, for each dish of the list below, find it in the files and return its "id"; in "printed", every icon or letter that you see on its line, between its name and its price, from left to right (for example "orange circle with wheat, purple circle with bottle"), or "none"; and in "marks" which of these are printed next to that very dish: milk, egg, fish, crustaceans, molluscs, vegetarian, vegan. Look closely at its own line: do not take the marks of the dish above or below. Report only marks that are printed, never ingredients that you suppose. Leave out other marks (gluten, nuts, soy, sesame, spicy). A dish without any of them has an empty list.
+Dishes (JSON): ${JSON.stringify(dishes)}`;
+  const response = await generateWithFallback(ai, {
+    contents: [{ parts: [...files, { text: prompt }] }],
+    config: {
+      responseMimeType: "application/json",
+      temperature: 0,
+      // At the usual resolution the icons of some dishes are not seen, even when asked for.
+      mediaResolution: MediaResolution.MEDIA_RESOLUTION_HIGH,
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          legend: { type: Type.STRING },
+          tellsVeganFromVegetarian: { type: Type.BOOLEAN },
+          dishes: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                id: { type: Type.STRING },
+                printed: { type: Type.STRING },
+                marks: { type: Type.ARRAY, items: { type: Type.STRING, enum: ["milk", "egg", "fish", "crustaceans", "molluscs", "vegetarian", "vegan"] } },
+              },
+              required: ["id", "printed", "marks"],
+              propertyOrdering: ["id", "printed", "marks"],
+            },
+          },
+        },
+        required: ["legend", "tellsVeganFromVegetarian", "dishes"],
+        propertyOrdering: ["legend", "tellsVeganFromVegetarian", "dishes"],
+      },
+    },
+  }, {
+    feature: "menu_marks",
+    models: MENU_MODELS,
+    budgetMs: 45_000,
+    attemptTimeoutMs: 30_000,
+    hedgeAfterMs: 15_000,
+    tryNextOnAnyError: true,
+  });
+  const parsed = JSON.parse(response.text ?? "{}") as Partial<MenuMarks>;
+  return {
+    tellsVeganFromVegetarian: parsed.tellsVeganFromVegetarian === true,
+    dishes: Array.isArray(parsed.dishes) ? parsed.dishes.filter((dish) => Array.isArray(dish?.marks)) : [],
   };
 }
 

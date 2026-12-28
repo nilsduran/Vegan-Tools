@@ -90,7 +90,7 @@ const SEARCH_MS = 6_000;
 const FRONT_PAGE_PATH = /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?|home|index|inici|inicio|accueil)?(?:\.\w+)?\/?$/i;
 const MENU_PATH = /\b(?:menu\w*|carta|cartes?|speisekarte|plats|platos)\b/i;
 /**
- * A menu for a day, a group or children, or only of drinks: it is not what the place serves every day.
+ * A menu for a day, a group or children, the set lunch, or only of drinks: it is not what the place serves every day.
  * "Especialitats" are the dishes of the house, and "food and drinks" has them too.
  */
 const SPECIAL_MENU = new RegExp(`(?<![\\p{L}\\p{N}])(?:${[
@@ -100,6 +100,9 @@ const SPECIAL_MENU = new RegExp(`(?<![\\p{L}\\p{N}])(?:${[
   "bodas?", "casaments?", "weddings?", "celebraci\\p{L}*", "catering", "empresas", "empreses",
   "kids?", "children", "infantil\\p{L}*", "ni[ñn]os", "nens", "gift", "regal(?:s|a|os?)?", "degustaci[oó]n?", "tasting",
 ].join("|")})(?![\\p{L}\\p{N}])`, "iu");
+/** The set lunch, but not a menu of lunch and dinner. */
+const SET_LUNCH = /(?<![\p{L}\p{N}])(?:migdia|mediod[ií]a|del d[ií]a|diari|diario|lunch)(?![\p{L}\p{N}])/iu;
+const OTHER_MEALS = /(?<![\p{L}\p{N}])(?:nit|sopars?|noche|cenas?|dinner|evening|supper|brunch|breakfast|desayunos?|esmorzars?|all day)(?![\p{L}\p{N}])/iu;
 const ONLY_DRINKS = /(?<![a-z])(?:vins?|vinos?|wines?|wine ?list|drinks?|bebidas?|begud[ae]s?|cocktails?|c[oò]cteles?|c[oò]ctels?)(?![a-z])/i;
 const FOOD = /(?<![a-z])(?:foods?|comidas?|menjars?|plats|platos|eat|dishes)(?![a-z])/i;
 
@@ -116,7 +119,7 @@ function isSpecialMenu(url: URL, label = ""): boolean {
     // An address that is not well written is read as it is.
   }
   const words = `${path} ${isPdfPath(url) ? label : ""}`.replace(/[-_+./]+/g, " ");
-  return SPECIAL_MENU.test(words) || (ONLY_DRINKS.test(words) && !FOOD.test(words));
+  return SPECIAL_MENU.test(words) || (SET_LUNCH.test(words) && !OTHER_MEALS.test(words)) || (ONLY_DRINKS.test(words) && !FOOD.test(words));
 }
 
 /** What a picture of a menu adds to a page without prices. A page with prices is still preferred. */

@@ -10,6 +10,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-28 — Les marques impreses al costat d'un plat
+
+- **Els plats del grup vegà es tornen a buscar a la carta per mirar-ne només les marques**: icones, números i lletres. Amb lactis o ou passen a vegetarians; amb peix, crustacis o mol·luscs, a no vegetarians. Si la carta també en diu «vegà», queda en dubte. A Indian Herbs, 7 plats amb la icona de lactis sortien com a «vegà» o «probablement vegà». **(Nils; el dubte, deduït)**
+- **«V» només vol dir vegetarià si la carta té una altra marca per a vegà**, com «VG». **(Nils)**
+- **És una pregunta a part**, perquè tocar les instruccions de la primera lectura feia perdre plats (22-12-2026). Necessita resolució alta i que el model descrigui les icones abans de decidir: així troba els 7 plats en 3 passades de 3 i no n'afegeix cap a El Pórtico; sense, n'hi falten 1 o 2. **(mesurat)**
+- **Si aquesta comprovació falla, falla la lectura.** Desar la carta sense haver-la mirat deixaria falsos «vegà» per a tothom. **(deduït)**
+- **El menú de migdia no passa davant de la carta**, com els de festes. A Beirut ara es llegeix la carta sencera. **(Nils)**
+- **Límit**: en un web, les icones que són imatges no arriben al text i no es comproven. **(vist al codi)**
+
+---
+
 ## 2026-12-28 — La web oficial d'un local, la que diu el model
 
 - **S'agafa l'adreça que respon el model, no la primera pàgina que ha consultat.** Les fonts de Google solen ser directoris (mapcarta, restaurantguru, la guia de la ciutat) i passaven davant de la resposta bona. Una font només es fa servir si el model no dona cap adreça i el domini porta el nom sencer del local. **(comprovat)**

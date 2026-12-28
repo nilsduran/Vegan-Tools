@@ -10,6 +10,8 @@
  *    usually hides (meat stock in risotto, butter in pastry, egg in fresh pasta,
  *    fish sauce in pad thai). "Possible" keeps the dish as probably vegan with
  *    something to ask; "likely" takes it out of the vegan group.
+ * 3. What the menu prints next to those dishes: an icon of milk, egg or fish, or a "V" for
+ *    vegetarian on a menu that has another mark for vegan. The first reading often misses them.
  *
  * Skipped for 100% vegan venues, where the venue itself is the evidence. The doubts that depend on
  * what is known about the place are added each time a menu is shown (doubtVagueDishes, doubtAnimalDishes).
@@ -33,6 +35,23 @@ export interface DishReview {
   reason?: string;
   reasonCa?: string;
 }
+
+/** What is printed next to a dish. `vegetarian` only counts when the menu has a different mark for vegan. */
+export type DishMark = "milk" | "egg" | "fish" | "crustaceans" | "molluscs" | "vegetarian" | "vegan";
+export interface MenuMarks {
+  /** Whether the menu marks vegan dishes and vegetarian ones differently, like "VG" and "V". */
+  tellsVeganFromVegetarian: boolean;
+  dishes: Array<{ id: string; marks: DishMark[] }>;
+}
+export type MarkReader = (dishes: DishToReview[]) => Promise<MenuMarks>;
+
+const MARK_NAMES: Partial<Record<DishMark, { en: string; ca: string; verdict: DietVerdict }>> = {
+  fish: { en: "fish", ca: "peix", verdict: "non_vegetarian" },
+  crustaceans: { en: "crustaceans", ca: "crustacis", verdict: "non_vegetarian" },
+  molluscs: { en: "molluscs", ca: "mol·luscs", verdict: "non_vegetarian" },
+  milk: { en: "dairy", ca: "lactis", verdict: "vegetarian" },
+  egg: { en: "egg", ca: "ou", verdict: "vegetarian" },
+};
 
 export type DishReviewer = (dishes: DishToReview[]) => Promise<DishReview[]>;
 
@@ -186,6 +205,42 @@ function lowerByReview(item: MenuItem, review: DishReview | undefined): MenuItem
   };
 }
 
+/** Text without these cannot have marks to read. A photo or a PDF always can. */
+export function mayHaveMarks(text: string): boolean {
+  return /[([]\s*(?:v|vg|ve|veg|vgn|vo)\b/i.test(text) || /al[·.\s]?l?[eè]rg|allerg/i.test(text);
+}
+
+function lowerByMarks(item: MenuItem, marks: DishMark[], tellsVeganFromVegetarian: boolean): MenuItem {
+  const animal = marks.flatMap((mark) => MARK_NAMES[mark] ?? []);
+  if (animal.length > 0) {
+    const en = animal.map((mark) => mark.en).join(", ");
+    const ca = animal.map((mark) => mark.ca).join(", ");
+    if (marks.includes("vegan") || saysVegan(`${item.originalName} ${item.name}`)) {
+      return {
+        ...item,
+        verdict: "unknown",
+        reason: `The menu calls it vegan, but also marks it with ${en}: ask the staff.`,
+        reasonCa: `La carta diu que és vegà, però també hi marca ${ca}: pregunta-ho al personal.`,
+      };
+    }
+    return {
+      ...item,
+      verdict: animal.some((mark) => mark.verdict === "non_vegetarian") ? "non_vegetarian" : "vegetarian",
+      reason: `The menu marks it with ${en}.`,
+      reasonCa: `La carta hi marca ${ca}.`,
+    };
+  }
+  if (tellsVeganFromVegetarian && marks.includes("vegetarian") && !marks.includes("vegan")) {
+    return {
+      ...item,
+      verdict: "vegetarian",
+      reason: "The menu marks it as vegetarian, not as vegan.",
+      reasonCa: "La carta el marca com a vegetarià, no com a vegà.",
+    };
+  }
+  return item;
+}
+
 /** Dishes in one question. With more, the answer can stop halfway. */
 const REVIEW_BATCH = 80;
 
@@ -199,7 +254,7 @@ export async function reviewInBatches(dishes: DishToReview[], review: DishReview
 
 export async function verifyVeganDishes(
   menu: MenuDraft,
-  options: { isVegan?: boolean; review?: DishReviewer } = {},
+  options: { isVegan?: boolean; review?: DishReviewer; readMarks?: MarkReader } = {},
 ): Promise<MenuDraft> {
   if (options.isVegan) return menu;
 
@@ -210,17 +265,27 @@ export async function verifyVeganDishes(
     .filter((item) => VEGAN_GROUP.includes(item.verdict))
     .map((item) => ({ id: item.id, name: item.originalName || item.name, description: item.description }));
 
-  if (toReview.length > 0 && options.review) {
-    try {
-      const reviews = await options.review(toReview);
-      const byId = new Map(reviews.map((review) => [review.id, review]));
-      sections = sections.map((section) => ({
-        ...section,
-        items: section.items.map((item) => (VEGAN_GROUP.includes(item.verdict) ? lowerByReview(item, byId.get(item.id)) : item)),
-      }));
-    } catch {
-      // The review is a safety net: without it the rule check above still applies.
-    }
+  if (toReview.length === 0) return { ...menu, sections };
+  const lower = (change: (item: MenuItem) => MenuItem) => {
+    sections = sections.map((section) => ({
+      ...section,
+      items: section.items.map((item) => (VEGAN_GROUP.includes(item.verdict) ? change(item) : item)),
+    }));
+  };
+  // The review is a safety net: without it the rule check above still applies. The marks are what the
+  // menu says: without them, dishes with a milk icon would be saved as vegan for everyone, so the reading fails.
+  const [marks, reviews] = await Promise.all([
+    options.readMarks?.(toReview),
+    options.review?.(toReview).catch(() => undefined),
+  ]);
+  if (marks) {
+    const { dishes, tellsVeganFromVegetarian } = marks;
+    const byId = new Map(dishes.map((dish) => [dish.id, dish.marks]));
+    lower((item) => lowerByMarks(item, byId.get(item.id) ?? [], tellsVeganFromVegetarian));
+  }
+  if (reviews) {
+    const byId = new Map(reviews.map((review) => [review.id, review]));
+    lower((item) => lowerByReview(item, byId.get(item.id)));
   }
   return { ...menu, sections };
 }

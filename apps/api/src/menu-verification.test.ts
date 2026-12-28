@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MenuDraft, MenuItem } from "@vegan-tools/domain";
-import { doubtVagueDishes, reviewInBatches, verifyVeganDishes } from "./menu-verification.js";
+import { doubtVagueDishes, mayHaveMarks, reviewInBatches, verifyVeganDishes } from "./menu-verification.js";
 
 function dish(id: string, name: string, verdict: MenuItem["verdict"], description = ""): MenuItem {
   return { id, originalName: name, name, description, price: "", verdict, reason: "", modifications: [] };
@@ -67,6 +67,43 @@ describe("verifyVeganDishes", () => {
     const result = await verifyVeganDishes(menuWith([dish("a", "Formatge de la casa", "vegan")]), { isVegan: true, review });
     expect(verdicts(result)).toEqual({ a: "vegan" });
     expect(review).not.toHaveBeenCalled();
+  });
+});
+
+describe("the marks printed next to a dish", () => {
+  const read = (tellsVeganFromVegetarian: boolean, marks: Record<string, Array<"milk" | "egg" | "fish" | "vegetarian" | "vegan">>) =>
+    async () => ({ tellsVeganFromVegetarian, dishes: Object.entries(marks).map(([id, list]) => ({ id, marks: list })) });
+
+  it("take a dish with milk, egg or fish out of the vegan group (a real menu)", async () => {
+    const menu = menuWith([dish("pulao", "Pulao", "probably_vegan"), dish("tempura", "Tempura de verdures", "vegan"), dish("arros", "Arròs", "vegan"), dish("papad", "Papad", "vegan"), dish("raita", "Raita", "vegetarian")]);
+    const result = await verifyVeganDishes(menu, { readMarks: read(false, { pulao: ["milk"], tempura: ["egg"], arros: ["fish", "milk"], papad: [], raita: ["fish"] }) });
+    expect(verdicts(result)).toEqual({ pulao: "vegetarian", tempura: "vegetarian", arros: "non_vegetarian", papad: "vegan", raita: "vegetarian" });
+    expect(result.sections[0]!.items[0]!.reasonCa).toBe("La carta hi marca lactis.");
+  });
+
+  it("leave in doubt a dish that is called vegan and has milk", async () => {
+    const result = await verifyVeganDishes(menuWith([dish("a", "Cheela (Vegano)", "vegan"), dish("b", "Pa pla", "vegan")]), { readMarks: read(true, { a: ["milk"], b: ["vegan", "milk"] }) });
+    expect(verdicts(result)).toEqual({ a: "unknown", b: "unknown" });
+  });
+
+  it("tell V from VG only on a menu that has both", async () => {
+    const menu = menuWith([dish("avena", "Avena", "probably_vegan"), dish("caponata", "Caponata", "vegan")]);
+    const marks = { avena: ["vegetarian" as const], caponata: ["vegan" as const] };
+    expect(verdicts(await verifyVeganDishes(menu, { readMarks: read(true, marks) }))).toEqual({ avena: "vegetarian", caponata: "vegan" });
+    expect(verdicts(await verifyVeganDishes(menu, { readMarks: read(false, marks) }))).toEqual({ avena: "probably_vegan", caponata: "vegan" });
+  });
+
+  it("make the reading fail when they cannot be read, and count even if the other review fails", async () => {
+    const menu = menuWith([dish("a", "Pulao", "vegan")]);
+    const failing = async () => { throw new Error("busy"); };
+    await expect(verifyVeganDishes(menu, { readMarks: failing, review: async () => [{ id: "a", risk: "possible" }] })).rejects.toThrow("busy");
+    expect(verdicts(await verifyVeganDishes(menu, { readMarks: read(false, { a: ["milk"] }), review: failing }))).toEqual({ a: "vegetarian" });
+  });
+
+  it("are only looked for in a text that can have them", () => {
+    expect(mayHaveMarks("AVENA (GF)(V) 2,30€")).toBe(true);
+    expect(mayHaveMarks("Consulteu els al·lèrgens")).toBe(true);
+    expect(mayHaveMarks("Espinacs a la catalana 9,50€ (2 persones)")).toBe(false);
   });
 });
 
