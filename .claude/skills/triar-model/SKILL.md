@@ -72,4 +72,6 @@ Mira també el conjunt: **un sol model o una barreja?** Una barreja ha de guanya
 - **Els models gratuïts** tallen per límit i molts exigeixen poder entrenar amb les dades.
 - **Raonar no sempre ajuda**: DeepSeek 1214, raonant, no parava de pensar i tallava la resposta.
 - **Les icones i les marques** fallen més que el text: «fulla» on hi ha una ampolla de llet, o una opció vegana llegida com a plat vegà.
-- **Els revisors no recuperen el que el lector s'ha deixat**, ni saben el que no se'ls dona: passa'ls la descripció, les marques i la llegenda.
+- **Els revisors no recuperen el que el lector s'ha deixat**, ni saben el que no se'ls dona: passa'ls la carta original, no només el que ha copiat el lector.
+- **Una foto petita fa quedar malament un bon model.** Amplia-la abans de descartar-lo.
+- **Els plats solts no ho diuen tot**: quatre maneres de preguntar van treure la mateixa nota amb els 95 plats i resultats molt diferents amb cartes senceres.

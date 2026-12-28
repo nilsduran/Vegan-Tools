@@ -10,6 +10,22 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-28 — Com es llegeix una carta: el lector copia i Decision 2 jutja amb la carta davant
+
+Substitueix la proposta de l'entrada següent. Encara no s'ha canviat res a l'app; pendent que en Nils ho aprovi.
+
+- **Tres processos comparats** amb 7 cartes noves (4 webs, 2 en foto i un PDF), sense provar totes les combinacions. **(Nils: tres com a molt; la tria, deduïda)**
+  1. *Un sol model ho fa tot*: dona falsos «vegà» amb els dos lectors, com un «Veg. Korma» marcat «opció vegana».
+  2. *El lector jutja i Decision 2 revisa el text copiat*: cap de clar, però troba menys plats vegans, i si el lector s'equivoca de secció el revisor també.
+  3. *El lector només copia nom, preu i text, i Decision 2 jutja tots els plats veient la foto o el text original*: cap fals «vegà» clar i més plats vegans. **És el proposat. (mesurat)**
+- **Lectors empatats en el tercer procés**: 60 plats vegans o probables cadascun. DeepSeek V4.1 Flash 1214 surt a uns 0,2 centaus per carta amb la revisió inclosa i Gemini 3.1 Flash-Lite a uns 0,4. DeepSeek va copiar més plats en dues cartes (54 i 74, contra 51 i 54). Dues passades de DeepSeek i una de Gemini. **(mesurat)**
+- **Les fotos petites s'amplien abans de llegir-les.** El que dèiem que DeepSeek inventava en una foto borrosa venia d'enviar-la a 490 píxels d'ample; al doble, la llegeix bé. **(mesurat)**
+- **«Probablement vegà» és una opció de la pregunta, no una certesa baixa.** Sense aquesta opció, el revisor contestava «no ho sé» a l'hummus, el falafel i les patates fregides. Les probabilitats només fan de llindar. «Vegà si ho demanes» també és una opció pròpia. **(mesurat)**
+- **Drex Max v2** és més barat que Decision 2, però en tres de quatre maneres de preguntar va donar per probablement vegà un pad thai amb «nam pla», i només admet 16 preguntes per petició. **(mesurat)**
+- **Què queda per resoldre**: les taules d'al·lèrgens es llegeixen malament, i un plat amb salsa ponzu va sortir «probablement vegà» quan sol portar peix. Les etiquetes les ha posat l'agent. **(mesurat)**
+
+---
+
 ## 2026-12-28 — Quins models llegeixen i revisen les cartes
 
 Encàrrec: llegir una carta per menys d'un centau, millor una dècima, i veure si convé un sol model o una barreja. **(Nils)** Encara no s'ha canviat res a l'app.
