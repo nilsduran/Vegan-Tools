@@ -197,6 +197,16 @@ const exactGeneratedCa: Record<string, string> = {
     "Sol portar algun ingredient d'origen animal, tot i que n'hi ha versions vegetals.",
   "No trustworthy product evidence was found. Scan the current ingredient label.":
     "No s'ha trobat cap informació fiable del producte. Escaneja l'etiqueta d'ingredients actual.",
+  "The brand says that all its products are vegan, but the ingredient list of this one could not be checked.":
+    "La marca diu que tots els seus productes són vegans, però no s'ha pogut comprovar la llista d'ingredients d'aquest.",
+  "The manufacturer describes the product as vegan, but its ingredient list could not be checked.":
+    "El fabricant diu que el producte és vegà, però no se n'ha pogut comprovar la llista d'ingredients.",
+  "The ingredient list found on the web has no clearly animal-derived ingredient, and the manufacturer describes the product as vegan.":
+    "La llista d'ingredients trobada a la web no té cap ingredient clarament d'origen animal, i el fabricant diu que el producte és vegà.",
+  "This is not a food or cosmetic product, and its materials are not analysed yet. Check the label for leather, wool, silk, down, fur or animal-based glues.":
+    "No és un aliment ni un cosmètic, i encara no n'analitzem els materials. Mira a l'etiqueta si porta cuir, llana, seda, plomes, pell o coles d'origen animal.",
+  "This kind of product does not usually have anything of animal origin, but its materials could not be checked.":
+    "Aquesta mena de producte no sol portar res d'origen animal, però no se n'han pogut comprovar els materials.",
   "This is an unprocessed fruit or vegetable.":
     "És una fruita o verdura sense processar.",
   "Apple pastries commonly contain dairy or egg and may occasionally use other animal fats.":

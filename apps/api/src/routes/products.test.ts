@@ -49,6 +49,21 @@ describe("GET /v1/products/:gtin across the Open Facts databases", () => {
     await app.close();
   });
 
+  it("judges an object by its name when the web search fails, and a food never", async () => {
+    const judged = { subject: "other", title: "", verdict: "probably_vegan", reason: "", concerns: [], alternatives: [], findings: [], traces: [], sources: [], assurance: "unverified" };
+    const analyzeText = vi.fn().mockResolvedValue(judged);
+    const analyzer = { analyzeImage: vi.fn(), analyzeText, findBrandEthics: vi.fn(), researchProduct: vi.fn().mockRejectedValue(new Error("quota")), researchLink: vi.fn() };
+    const app = await buildApp({ repo: new MemoryRepository(), universalAnalyzer: analyzer });
+    stubDatabases({ products: { product_name: "Zelda", brands: "Nintendo" } });
+    expect((await app.inject({ method: "GET", url: `/v1/products/${GTIN}` })).json()).toMatchObject({ verdict: "probably_vegan", definitive: false });
+    expect(analyzeText).toHaveBeenCalledWith({ text: "Zelda. Nintendo" }, "en");
+    analyzeText.mockClear();
+    stubDatabases({ food: { product_name: "Biscuits" } });
+    expect((await app.inject({ method: "GET", url: `/v1/products/${GTIN}` })).json()).toMatchObject({ verdict: "unknown" });
+    expect(analyzeText).not.toHaveBeenCalled();
+    await app.close();
+  });
+
   it("does not cache a product when the web search fails, so it is retried", async () => {
     stubDatabases({ food: { product_name: "Face fluid" } });
     const repo = new MemoryRepository();

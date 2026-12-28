@@ -54,6 +54,36 @@ describe("verifyVeganDishes", () => {
     ]);
   });
 
+  it("does not call vegan a dish that only says paella or broth", async () => {
+    const result = await verifyVeganDishes(menuWith([
+      dish("a", "Paella", "vegan"),
+      dish("b", "Brou de la casa", "probably_vegan"),
+      dish("c", "Paella (mín. 2 persones)", "probably_vegan", "Price per person"),
+      dish("d", "Caldo casero", "vegan"),
+      // Something says what it is made with: the review of the AI decides, as before.
+      dish("e", "Paella de verdures", "vegan"),
+      dish("f", "Paella", "probably_vegan", "Rice, artichokes, beans and vegetable stock"),
+      dish("g", "Paella vegana", "vegan"),
+      // It never raises a verdict.
+      dish("h", "Paella", "non_vegetarian"),
+    ]));
+    expect(verdicts(result)).toEqual({
+      a: "unknown", b: "unknown", c: "unknown", d: "unknown", e: "vegan", f: "probably_vegan", g: "vegan", h: "non_vegetarian",
+    });
+    expect(result.sections[0]!.items[0]!.reasonCa).toMatch(/pregunta-ho al personal/);
+  });
+
+  it("trusts the menu when it marks a paella as vegan, or lists it among the vegan dishes", async () => {
+    const marked = menuWith([{ ...dish("a", "Paella", "vegan"), reason: "Marked as vegan on the menu." }]);
+    expect(verdicts(await verifyVeganDishes(marked))).toEqual({ a: "vegan" });
+    const listed = menuWith([dish("a", "Paella", "vegan")]);
+    listed.sections[0]!.name = "Plats vegans";
+    expect(verdicts(await verifyVeganDishes(listed))).toEqual({ a: "vegan" });
+    listed.sections[0]!.name = "100% vegà";
+    expect(verdicts(await verifyVeganDishes(listed))).toEqual({ a: "vegan" });
+    expect(verdicts(await verifyVeganDishes(menuWith([dish("a", "Paella", "vegan")]), { isVegan: true }))).toEqual({ a: "vegan" });
+  });
+
   it("keeps the rule check when the AI review fails", async () => {
     const result = await verifyVeganDishes(
       menuWith([dish("a", "Croissant", "vegan", "fet amb mantega")]),

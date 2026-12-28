@@ -19,7 +19,7 @@ import { lookupOpenFoodFacts } from "../open-food-facts.js";
 import { lookupOpenBeautyFacts } from "../open-beauty-facts.js";
 import { lookupOpenProductsFacts } from "../open-products-facts.js";
 import type { UniversalAnalyzer } from "../universal-analyzer.js";
-import { applyResearch, firstRecords, needsResearch, pickPrimaryRecord } from "../product-resolver.js";
+import { applyNothingAnimal, applyResearch, firstRecords, isUnjudgedObject, needsResearch, pickPrimaryRecord } from "../product-resolver.js";
 import type { IngredientExtractor } from "../ingredient-extractor.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 
@@ -100,6 +100,19 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
       } catch (error) {
         cacheable = false;
         request.log.warn({ error: error instanceof Error ? error.message : error }, "Product web search failed");
+      }
+      if (isUnjudgedObject(product)) {
+        try {
+          const judged = await withTimeout(
+            options.universalAnalyzer.analyzeText({ text: [product.productName, product.brand].filter(Boolean).join(". ") }, "en"),
+            15_000,
+            "Judging the product by its name took too long.",
+          );
+          product = applyNothingAnimal(product, judged);
+        } catch (error) {
+          cacheable = false;
+          request.log.warn({ error: error instanceof Error ? error.message : error }, "Product could not be judged by its name");
+        }
       }
     }
 

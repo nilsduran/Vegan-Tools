@@ -10,6 +10,19 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-28 — Què diem quan falta informació
+
+Tres casos de la [issue 44](https://github.com/nilsduran/Vegan-Tools/issues/44). **(proposat per l'agent, acceptat per en Nils)**
+
+- **Producte sense ingredients d'una marca 100 % vegana: «Probablement vegà», mai «Vegà».** La marca ho ha de dir al seu web, sense excepcions, i l'API baixa la pàgina i ho comprova. No val la paraula de la IA ni un «100% vegan» solt, que pot ser d'un sol producte. **(la comprovació, deduïda)** Sense mesurar amb la cerca real: el 28-12-2026 el pla gratuït de Gemini responia 429.
+- **Producte sense res d'origen animal plausible (un videojoc): «Probablement vegà».** Amb un codi de barres i només el nom, ho diu la IA si no hi veu cap dubte. **(deduït)**
+- **Si la IA apunta un possible origen animal, «Desconegut»**, també a les fotos i als enllaços. D'un tambor deia «probablement vegà» i, a la mateixa resposta, que hi pot haver pell. Amb un codi de barres, la roba no es jutja mai pel nom: unes malles sense composició també sortien bé. **(deduït de la mesura)**
+- **Plat que només diu «paella» o «brou»: «Desconegut», i que es pregunti al local.** Si diu amb què està fet, continua decidint la segona revisió de la IA. No s'aplica als locals 100 % vegans ni quan la carta el marca com a vegà. **(l'excepció de la marca, deduïda)** Només aquestes dues paraules i les equivalents: «sopa del dia» i similars queden com estaven.
+- **Si una base de dades diu que un producte no és vegà**, el que en digui la web en general ja no ho canvia. **(deduït)**
+- **Pendent**: els plats que les regles troben dubtosos («croquetes de bolets») i la IA dona per vegans.
+
+---
+
 ## 2026-12-28 — Què es recorda en anar a Google a iniciar sessió
 
 - **«Hi he estat», «M'agrada» i «Vull anar-hi» continuen on eren en tornar de Google.** L'app surt de la pàgina, i abans la visita no s'obria. Es desa només a la pestanya (`sessionStorage`), serveix un sol cop i únicament si es torna amb la sessió iniciada, al mateix local i en menys de 15 minuts: un diàleg que s'obre sol més tard seria una sorpresa. **(Nils va demanar el comportament; els 15 minuts, deduït)**

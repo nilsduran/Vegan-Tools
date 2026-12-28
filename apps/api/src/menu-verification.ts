@@ -6,6 +6,7 @@
  *
  * 1. Rules (free, deterministic): the dish name and description go through the
  *    ingredient classifier; "amb formatge" or "pernil" in a "vegan" dish lowers it.
+ *    A dish that only says "Paella" or "Brou" says too little to be called vegan.
  * 2. AI review of only those dishes: animal ingredients that this kind of dish
  *    usually hides (meat stock in risotto, butter in pastry, egg in fresh pasta,
  *    fish sauce in pad thai). "Possible" keeps the dish as probably vegan with
@@ -37,7 +38,37 @@ export type DishReviewer = (dishes: DishToReview[]) => Promise<DishReview[]>;
 
 const VEGAN_GROUP: DietVerdict[] = ["vegan", "probably_vegan"];
 
-function lowerByRules(item: MenuItem): MenuItem {
+/** Usually made with meat, fish or their stock. Alone they do not say which; the lexicon cannot list them, because "paella" is also a pan. */
+const NEEDS_MORE_THAN_ITS_NAME = new Set(["paella", "paelles", "paellas", "brou", "caldo", "broth", "stock", "bouillon", "brodo"]);
+/** Words that can come with them without saying what they are made with. */
+const SAYS_NOTHING = new Set(
+  `a al amb con de del dels di dia day el en for i la las les los of our per para the y
+  casa casolà casolana casero casera house homemade home made nostre nostra nuestro nuestra traditional tradicional
+  calent caliente hot tassa taza cup bol bowl ració ración portion serving served
+  mínim mínimo minimum min persona persones personas person persons people pers pax preu precio price`
+    .split(/\s+/).map(plain),
+);
+
+function plain(text: string): string {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}
+
+const wordsOf = (text: string): string[] => plain(text).match(/\p{L}+/gu) ?? [];
+
+/** Whether the menu itself says that the dish is vegan: with a mark next to it, or in the title of its section. */
+function isMarkedVegan(item: MenuItem, section: MenuSection): boolean {
+  return /\bvega(?:n|\b)|plant.based/.test(plain(`${section.name} ${section.nameCa ?? ""}`))
+    || /\b(marked|marks|labell?ed|symbol|legend|icon|indicat|explicit)/.test(plain(item.reason));
+}
+
+function saysTooLittle(item: MenuItem, section: MenuSection): boolean {
+  const name = wordsOf(item.originalName || item.name);
+  return name.some((word) => NEEDS_MORE_THAN_ITS_NAME.has(word))
+    && [...name, ...wordsOf(item.description)].every((word) => NEEDS_MORE_THAN_ITS_NAME.has(word) || SAYS_NOTHING.has(word))
+    && !isMarkedVegan(item, section);
+}
+
+function lowerByRules(item: MenuItem, section: MenuSection): MenuItem {
   const text = [item.originalName, item.name, item.description].filter(Boolean).join(". ");
   const analysis = classifyIngredients(text, { assurance: "unverified" });
   const slaughter = analysis.findings.filter((finding) => finding.status === "non_vegetarian");
@@ -60,6 +91,14 @@ function lowerByRules(item: MenuItem): MenuItem {
       reasonCa: `La descripció del plat esmenta ${names}.`,
     };
   }
+  if (saysTooLittle(item, section)) {
+    return {
+      ...item,
+      verdict: "unknown",
+      reason: "This dish is often made with meat, fish or their stock, and the menu does not say what it has: ask the staff.",
+      reasonCa: "Aquest plat sovint porta carn, peix o el seu brou, i la carta no diu què té: pregunta-ho al personal.",
+    };
+  }
   return item;
 }
 
@@ -69,7 +108,7 @@ export function applyDishRules(menu: MenuDraft): MenuDraft {
     ...menu,
     sections: menu.sections.map((section) => ({
       ...section,
-      items: section.items.map((item) => (VEGAN_GROUP.includes(item.verdict) ? lowerByRules(item) : item)),
+      items: section.items.map((item) => (VEGAN_GROUP.includes(item.verdict) ? lowerByRules(item, section) : item)),
     })),
   };
 }
