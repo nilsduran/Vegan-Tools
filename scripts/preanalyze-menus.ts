@@ -19,6 +19,8 @@
  * or not, those with vegan options first. --failed-cache file.json remembers what could not be read, to go on
  * with others next time.
  *
+ * --only ids.json takes only those places.
+ *
  * Flags: --limit N (default 100) · --new N (stop after reading N menus that were not saved yet) · --at-once N (default 1) · --run · --check-sites · --out file.json
  *        · --osm-cache file.json (save/reuse the OpenStreetMap answer)
  *        · --check-open [--open-cache file.json] (Gemini + Google Search: drop places with a sourced
@@ -201,6 +203,11 @@ if (osmCache && existsSync(osmCache)) {
 const failedCache = option("failed-cache");
 const failed: Record<string, string> = failedCache && existsSync(failedCache) ? JSON.parse(readFileSync(failedCache, "utf8")) : {};
 places = places.filter((place) => !failed[place.id] && !(CITY && looksClosed(place)));
+const only = option("only");
+if (only) {
+  const ids = new Set(JSON.parse(readFileSync(only, "utf8")) as string[]);
+  places = places.filter((place) => ids.has(place.id));
+}
 // A big city has thousands: comparing each with all the others would take too long.
 const ranked = rankPlaces(places, priorities).slice(0, 2_500);
 

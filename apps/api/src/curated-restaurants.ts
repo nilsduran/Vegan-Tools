@@ -4,6 +4,7 @@
  * Provides instant zero-latency map markers, saves external API quota, and guarantees 100% vegan compliance.
  */
 import { FEATURED_RESTAURANTS, type RestaurantCandidate } from "@vegan-tools/domain";
+import { isConfirmedVegan } from "./confirmed-vegan.js";
 export const CURATED_RESTAURANTS: RestaurantCandidate[] = FEATURED_RESTAURANTS;
 
 export function normalizeVenueName(name: string): string {
@@ -67,17 +68,25 @@ export function curatedVenueOf(
   return CURATED_RESTAURANTS.find((venue) => withoutPrefix(venue.id) === id) ?? findCuratedVenue(restaurant.name, restaurant);
 }
 
+/** A place that is not in the catalog, but whose own website says that it is 100% vegan. */
+export function confirmedVenueOf(restaurant: Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude">): RestaurantCandidate | undefined {
+  return isConfirmedVegan(restaurant.id)
+    ? { address: "", mapUrl: "", provider: "openstreetmap", ...restaurant, isVegan: true }
+    : undefined;
+}
+
 /**
  * The diet a menu analysis may assume for a restaurant. A 100 % vegan or vegetarian context makes
  * the analyzer mark every dish as such and skips the dish review, and the result is cached for
- * everyone, so it comes only from the curated catalog, never from what a client sends. `asShown`
- * applies people's corrections: they can say that a curated place is no longer vegan.
+ * everyone, so it comes only from the curated catalog and the places confirmed one by one, never from
+ * what a client sends. `asShown` applies people's corrections: they can say that a place is no longer vegan.
  */
 export function trustedRestaurantDiet(
   restaurant: Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude"> | undefined,
   asShown: (venue: RestaurantCandidate) => RestaurantCandidate = (venue) => venue,
 ): { isVegan?: boolean; isVegetarian?: boolean } {
-  const curated = restaurant && curatedVenueOf(restaurant);
+  if (!restaurant) return {};
+  const curated = curatedVenueOf(restaurant) ?? confirmedVenueOf(restaurant);
   if (!curated) return {};
   const { isVegan, isVegetarian } = asShown(curated);
   return { isVegan: isVegan || undefined, isVegetarian: isVegetarian || undefined };

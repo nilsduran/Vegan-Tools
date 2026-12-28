@@ -37,9 +37,9 @@ describe("a batch of menus waiting for review", () => {
     expect(reviewPage([{ restaurant, menu: { ...(menu as object), sections: [{ name: "Groups", nameCa: "Menús de grup", items: [] }] } as never }])).toContain("pot ser un menú especial");
   });
 
-  it("shows for review only the dishes called vegan", () => {
+  it("shows every dish for review", () => {
     const page = reviewPage([{ restaurant, menu }]);
     expect(page).toContain("Hummus");
-    expect(page).not.toContain("Truita");
+    expect(page).toContain("Truita");
   });
 });

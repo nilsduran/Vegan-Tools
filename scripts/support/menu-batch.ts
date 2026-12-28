@@ -10,7 +10,8 @@ import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
 import { isSpecialMenu } from "../../apps/api/src/menu-discovery.js";
 import { MemoryRestaurantMenuCache, type CachedRestaurantMenu, type SavedRestaurant } from "../../apps/api/src/restaurant-menu-cache.js";
 
-export type BatchMenu = Pick<CachedRestaurantMenu, "restaurant" | "menu">;
+/** `looked` when its dishes have had the second look (second-look.ts). */
+export type BatchMenu = Pick<CachedRestaurantMenu, "restaurant" | "menu"> & { looked?: boolean };
 
 const address = (menu: MenuDraft) => new URL(menu.sourceUrl ?? "https://unknown.invalid");
 /** The menu of Christmas, of New Year's Eve or for groups: not what is served any other day. */
@@ -58,19 +59,24 @@ export class BatchMenuCache extends MemoryRestaurantMenuCache {
 
 const cell = (text: string | undefined) => (text ?? "").replace(/\s+/g, " ").replaceAll("|", "/").trim();
 
-/** Every dish that would be shown as vegan, with what the menu says of it. */
+/** Every dish, by sections, as it would be shown. The name in brackets is the one printed on the menu. */
 export function reviewPage(menus: BatchMenu[]): string {
   const parts = menus.map(({ restaurant, menu }) => {
     const dishes = menu.sections.flatMap((section) => section.items);
     const vegan = dishes.filter((dish) => dish.verdict === "vegan" || dish.verdict === "probably_vegan");
     const special = specialSections(menu);
+    const label = { vegan: "**Vegà**", probably_vegan: "Probablement vegà", vegetarian: "Vegetarià", probably_vegetarian: "Probablement vegetarià", non_vegetarian: "No vegà", unknown: "Desconegut" };
     const diet = restaurant.isVegan ? "local 100 % vegà" : restaurant.isVegetarian ? "local vegetarià" : "local amb carn o peix";
     return [
       `## ${restaurant.name}`,
       `${diet} · ${dishes.length} plats, ${vegan.length} com a vegans · [carta original](${menu.sourceUrl})`,
       ...(special.length > 0 ? [`**Compte, pot ser un menú especial:** ${special.map(cell).join(", ")}`] : []),
-      "| Plat | Descripció | Resultat | Motiu |\n| --- | --- | --- | --- |\n" +
-        vegan.map((dish) => `| ${cell(dish.originalName)} | ${cell(dish.descriptionCa || dish.description)} | ${dish.verdict === "vegan" ? "Vegà" : "Probablement"} | ${cell(dish.reasonCa || dish.reason)} |`).join("\n"),
+      ...menu.sections.map((section) => [
+        `### ${section.nameCa || section.name}`,
+        ...(section.note ? [`*${section.noteCa || section.note}*`] : []),
+        "| Plat | Descripció | Resultat | Motiu | Adaptable |\n| --- | --- | --- | --- | --- |\n" +
+          section.items.map((dish) => `| ${cell(dish.nameCa || dish.name)}${dish.nameCa === dish.originalName ? "" : ` (${cell(dish.originalName)})`} | ${cell(dish.descriptionCa || dish.description)} | ${label[dish.verdict]} | ${cell(dish.reasonCa || dish.reason)} | ${cell(dish.modificationNoteCa || dish.modificationNote)} |`).join("\n"),
+      ].join("\n\n")),
     ].join("\n\n");
   });
   return `# Cartes per revisar\n\n${menus.length} cartes llegides i encara no publicades. Per descartar-ne una, esborra'n el fitxer.\n\n${parts.join("\n\n")}\n`;

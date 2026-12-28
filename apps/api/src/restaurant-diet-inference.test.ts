@@ -68,6 +68,12 @@ describe("trustedRestaurantDiet: a client cannot claim a 100 % vegan context", (
       expect(trustedRestaurantDiet({ id, name: "Un altre nom", ...FAR_AWAY }).isVegan, id).toBe(true);
     }
   });
+
+  it("trusts a place confirmed one by one, until someone says that it is not vegan", () => {
+    const mildreds = { id: "node-1290648033", name: "Mildreds", latitude: 51.49, longitude: -0.14 };
+    expect(trustedRestaurantDiet(mildreds)).toEqual({ isVegan: true });
+    expect(trustedRestaurantDiet(mildreds, (venue) => ({ ...venue, isVegan: false })).isVegan).toBeUndefined();
+  });
 });
 
 describe("curatedWebsiteDiet: whose website a pasted link is", () => {

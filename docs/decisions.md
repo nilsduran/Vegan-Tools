@@ -23,7 +23,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 | Opus 5.6 | 36 | 0 | 239 | 2,22 $ |
 
 - **Cap model perd plats.** La diferència és a Alive: el menú del dia surt com un plat o com uns quants.
-- **Sonnet, el més adequat per als lots**: jutja gairebé igual que Opus, amb un català més bo que Haiku i Gemini. Haiku diu «desconegut» més sovint i tradueix pitjor. **(deduït, pendent d'en Nils)**
+- **Sonnet, el més adequat per als lots**: jutja gairebé igual que Opus, amb un català més bo que Haiku i Gemini. Haiku diu «desconegut» més sovint i tradueix pitjor. **(deduït; en Nils ha triat Sonnet)**
 - **Gemini afirma més**: diu «vegà» d'un seità arrebossat sense saber de què és l'arrebossat; els tres de Claude ho deixen en dubte.
 - **Només des de l'ordinador d'en Nils.** Les condicions no permeten servir altres persones amb un pla. La web pública i la cerca continuen amb Gemini.
 - `npm run eval:models -- claude-sonnet-5-6 --menus --web` ho repeteix. Els textos de les cartes són a `eval/results/web-menus`, fora de git.

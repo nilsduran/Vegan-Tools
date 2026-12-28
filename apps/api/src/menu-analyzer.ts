@@ -37,6 +37,11 @@ export interface MenuAnalysisOptions {
   isVegetarian?: boolean;
   restaurantName?: string;
   /**
+   * Also reads what is printed under the titles of the sections. Only for the batches read with Claude: a
+   * change in what Gemini is asked needs a dish-by-dish comparison first.
+   */
+  sectionNotes?: boolean;
+  /**
    * Gets the dishes read so far, each time there are more, and all of them when the second
    * review starts. No dish is called vegan here before that review (`checking`).
    */
@@ -113,7 +118,7 @@ When one menu line contains selectable variants with different dietary implicati
 Allowed verdicts: vegan, probably_vegan, vegetarian, probably_vegetarian, non_vegetarian, unknown.
 For dishes that are vegetarian, probably_vegetarian, or non_vegetarian: ONLY if the printed menu explicitly states that the dish can be adapted to vegan (for example: "opció vegana disponible", "vegan option available", "ask without cheese", "demanar sense formatge", "canvi de llet per civada o soja", "tofu option"), set "modifiableTo" to "vegan" and put the explicit printed instruction in "modificationNote" (in English) and "modificationNoteCa" (in Catalan).
 NEVER guess or invent cooking modifications if the printed menu does not explicitly mention that the dish can be adapted or customized.
-For PDFs, include the 1-based PDF page number where each dish appears as sourcePage.
+${options?.sectionNotes ? `When something is printed under the title of a section, for all its dishes (what they come with, what can be chosen, "all of them can be made vegan"), put it in the section's "note" (in English) and "noteCa" (in Catalan). When it changes the diet of its dishes or says that they can be adapted, apply it to each of them too.\n` : ""}For PDFs, include the 1-based PDF page number where each dish appears as sourcePage.
 For multiple uploaded images, use the 1-based image position as sourcePage.
 Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract with maximum thoroughness. Perform a meticulous, comprehensive scan of all columns, sections, footers, and small print." : ""}`,
       },
@@ -139,6 +144,7 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
                 properties: {
                   name: { type: Type.STRING },
                   nameCa: { type: Type.STRING },
+                  ...(options?.sectionNotes && { note: { type: Type.STRING }, noteCa: { type: Type.STRING } }),
                   items: {
                     type: Type.ARRAY,
                     items: {
@@ -335,6 +341,10 @@ function readSections(
     id: idOf(`${sectionIndex}`),
     name: typeof section.name === "string" && section.name.trim() ? section.name.trim() : "Menu",
     nameCa: typeof section.nameCa === "string" && section.nameCa.trim() ? section.nameCa.trim() : (typeof section.name === "string" ? section.name : "Carta"),
+    ...(typeof section.note === "string" && section.note.trim() && {
+      note: section.note.trim(),
+      noteCa: typeof section.noteCa === "string" && section.noteCa.trim() ? section.noteCa.trim() : section.note.trim(),
+    }),
     items: ((section.items as Array<Record<string, unknown>>) ?? []).map((item, itemIndex) => {
       const rawVerdict = String(item.verdict ?? "").toLowerCase().trim();
       const verdict =

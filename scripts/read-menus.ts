@@ -21,6 +21,7 @@ import { config } from "dotenv";
 import type { MenuDraft } from "@vegan-tools/domain";
 import { answerWithClaude } from "./support/claude-code.js";
 import { BatchMenuCache, readBatch, reviewPage } from "./support/menu-batch.js";
+import { applySecondLook, secondLookRequest, type LookedDish } from "./support/second-look.js";
 
 const root = resolve(import.meta.dirname, "..");
 config({ path: resolve(root, ".env"), quiet: true });
@@ -57,11 +58,8 @@ process.env.GEMINI_API_KEY ||= "unused";
 const spent = { calls: 0, failed: 0, costUsd: 0, planAtStart: 0, planUsed: 0 };
 let stop = () => {};
 const realFetch = globalThis.fetch;
-globalThis.fetch = async (input, init) => {
-  const address = input instanceof Request ? input.url : String(input);
-  const isSearch = /"googleSearch"/.test(String(init?.body));
-  if (!address.includes(":generateContent") || isSearch) return realFetch(input, init);
-  const { response, costUsd, planUsed } = await answerWithClaude(MODEL, JSON.parse(String(init?.body)), option("effort"));
+async function ask(request: Parameters<typeof answerWithClaude>[1]) {
+  const { response, costUsd, planUsed } = await answerWithClaude(MODEL, request, option("effort"));
   spent.calls += 1;
   spent.costUsd += costUsd;
   if (planUsed !== undefined) {
@@ -74,6 +72,20 @@ globalThis.fetch = async (input, init) => {
     console.log(`  Claude: ${(await response.clone().text()).slice(0, 200)}`);
   }
   return response;
+}
+
+async function askClaude(request: Parameters<typeof answerWithClaude>[1]): Promise<LookedDish[] | undefined> {
+  const response = await ask(request);
+  if (!response.ok) return undefined;
+  const answer = (await response.json()) as { candidates: Array<{ content: { parts: Array<{ text: string }> } }> };
+  return (JSON.parse(answer.candidates[0]!.content.parts[0]!.text) as { dishes: LookedDish[] }).dishes;
+}
+
+globalThis.fetch = async (input, init) => {
+  const address = input instanceof Request ? input.url : String(input);
+  const isSearch = /"googleSearch"/.test(String(init?.body));
+  if (!address.includes(":generateContent") || isSearch) return realFetch(input, init);
+  return ask(JSON.parse(String(init?.body)));
 };
 
 const { buildApp } = await import("../apps/api/src/app.js");
@@ -91,7 +103,7 @@ const app = await buildApp({
     async analyze(menu, uploads, options) {
       const failedBefore = spent.failed;
       // Without progress, because Claude Code gives the answer whole.
-      const read = await reader.analyze(menu, uploads, { ...options, onProgress: undefined });
+      const read = await reader.analyze(menu, uploads, { ...options, sectionNotes: true, onProgress: undefined });
       // The app goes on when the second look at the vegan dishes fails. Nobody is waiting here: better to leave the menu out.
       if (spent.failed > failedBefore) throw new Error("A question to Claude failed.");
       return read;
@@ -113,6 +125,18 @@ stop = () => {
 };
 await new Promise((done) => chooser.on("close", done));
 await app.close();
+
+// After the reading, because the API gives up a menu that takes more than three minutes.
+const waiting = readBatch(folder).filter(({ looked }) => !looked);
+async function look() {
+  for (let next = waiting.shift(); next; next = waiting.shift()) {
+    const { file, restaurant, menu } = next;
+    const question = secondLookRequest(menu.sections);
+    const looked = question ? await askClaude(question) : [];
+    if (looked) writeFileSync(file, JSON.stringify({ restaurant, menu: { ...menu, sections: applySecondLook(menu.sections, looked) }, looked: true }, null, 1));
+  }
+}
+await Promise.all([look(), look(), look(), look()]);
 
 const menus = readBatch(folder);
 writeFileSync(page, reviewPage(menus));

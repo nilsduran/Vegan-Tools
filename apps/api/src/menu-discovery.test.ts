@@ -46,6 +46,24 @@ describe("website menu discovery", () => {
     expect(result.upload.mimetype).toBe("application/pdf");
   });
 
+  it("prefers the menu in Catalan when the website has it", async () => {
+    const dishes = (word: string) => `<p>${word}: hummus 6,00 € · pizza 12,00 € · curry 11,00 € · tofu 9,00 €</p>`;
+    const pages: Record<string, string> = {
+      "/": '<a href="/es/carta">Carta</a>',
+      "/es/carta": `<link rel="alternate" hreflang="ca" href="/ca/carta">${dishes("La carta en castellano")}`,
+      "/ca/carta": dishes("La carta en català"),
+      "/es/platos": `<a href="/ca/">CAT</a>${dishes("La carta en castellano")}`,
+      "/ca/": "<p>Benvinguts</p>",
+    };
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+      const page = pages[new URL(String(input)).pathname];
+      return page ? new Response(page, { headers: { "Content-Type": "text/html" } }) : new Response("", { status: 404 });
+    }));
+    expect((await new WebsiteMenuDiscoverer().discover("https://prova.example/")).sourceUrl).toBe("https://prova.example/ca/carta");
+    // The front page in Catalan is not the menu.
+    expect((await new WebsiteMenuDiscoverer().discover("https://prova.example/es/platos")).sourceUrl).toBe("https://prova.example/es/platos");
+  });
+
   it("extracts menu dishes embedded in JSON/script templates (e.g. SPAs or Handlebars)", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = new URL(String(input));
