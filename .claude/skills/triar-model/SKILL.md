@@ -38,8 +38,9 @@ Deu cartes que **no s'hagin fet servir mai** per ajustar les instruccions. Amb l
 - webs llargs (60 plats o més), on alguns models s'aturen a mitja carta sense avisar;
 - una foto de poca qualitat i un PDF amb icones d'al·lèrgens;
 - una carta on «V» vulgui dir vegetarià i una on vulgui dir vegà;
-- un local 100 % vegà amb noms com «pizza quatre formatges»;
 - cuina asiàtica (salsa de peix, brou) i plats que només tenen nom.
+
+Els locals 100 % vegans no hi compten: els seus plats no es classifiquen.
 
 Compara'ls **amb el model actual, el mateix dia, amb les mateixes instruccions i el mateix format**. Canviar de format pot pesar més que canviar de model.
 
