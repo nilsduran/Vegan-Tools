@@ -338,6 +338,110 @@
         "activity"
       ],
       "expect": "not_vegan"
+    },
+    {
+      "text": "The Legend of Zelda: Echoes of Wisdom, videojoc per a Nintendo Switch.",
+      "subject": [
+        "other"
+      ],
+      "expect": "vegan"
+    },
+    {
+      "text": "Anker USB-C cable, 2 m, 100 W, braided nylon.",
+      "subject": [
+        "other"
+      ],
+      "expect": "vegan"
+    },
+    {
+      "text": "Calculadora científica Casio fx-570.",
+      "subject": [
+        "other"
+      ],
+      "expect": "vegan"
+    },
+    {
+      "text": "Joc de claus Allen, 9 peces.",
+      "subject": [
+        "other"
+      ],
+      "expect": "vegan"
+    },
+    {
+      "text": "Crema hidratant de mans, 75 ml, pell seca.",
+      "subject": [
+        "cosmetic"
+      ],
+      "expect": "not_vegan"
+    },
+    {
+      "text": "Sabates de vestir d'home, color negre, talla 43.",
+      "subject": [
+        "clothing"
+      ],
+      "expect": "not_vegan"
+    },
+    {
+      "text": "Guitarra clàssica d'estudi 4/4.",
+      "subject": [
+        "other",
+        "clothing"
+      ],
+      "expect": "not_vegan"
+    },
+    {
+      "text": "Joc de 6 pinzells artístics per a aquarel·la.",
+      "subject": [
+        "other"
+      ],
+      "expect": "not_vegan"
+    },
+    {
+      "text": "Nòrdic per a llit de 150 cm, molt càlid.",
+      "subject": [
+        "clothing",
+        "other"
+      ],
+      "expect": "not_vegan"
+    },
+    {
+      "text": "Galetes de la marca Marinetes, 200 g.",
+      "subject": [
+        "food"
+      ],
+      "expect": "not_vegan"
+    },
+    {
+      "text": "Tambor infantil.",
+      "subject": [
+        "other",
+        "clothing"
+      ],
+      "expect": "not_vegan"
+    },
+    {
+      "text": "Cola blanca per a fusta, 250 g.",
+      "subject": [
+        "other",
+        "clothing"
+      ],
+      "expect": "not_vegan"
+    },
+    {
+      "text": "Espelmes perfumades de vainilla, 3 unitats.",
+      "subject": [
+        "other",
+        "clothing"
+      ],
+      "expect": "not_vegan"
+    },
+    {
+      "text": "Rellotge de polsera Casio.",
+      "subject": [
+        "other",
+        "clothing"
+      ],
+      "expect": "not_vegan"
     }
   ],
   "brands": [

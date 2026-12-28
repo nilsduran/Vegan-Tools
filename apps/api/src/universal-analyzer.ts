@@ -66,6 +66,8 @@ export interface ProductResearch {
   /** Ingredient list exactly as published by the manufacturer or a shop. */
   ingredientsText?: string;
   manufacturerVeganClaim?: boolean;
+  /** Page of the brand's own website that says that all its products are vegan. Read and checked, not only cited. */
+  veganBrandPage?: ScanSource;
   /** Only for products without an ingredient list (materials). */
   verdict?: DietVerdict;
   reason?: string;
@@ -221,6 +223,9 @@ export function finalizeScanAnswer(
     const explanation = [raw.title, raw.reason, ...textList(raw.concerns)].filter(Boolean).join(", ");
     if (classifyIngredients(explanation).verdict !== "non_vegetarian") verdict = "probably_vegetarian";
   }
+  // It calls a drum "probably vegan" and says in the same answer that it may have animal skin.
+  const isThing = subject === "other" || subject === "clothing" || subject === "cosmetic";
+  if (isThing && base.concerns.length > 0 && (verdict === "vegan" || verdict === "probably_vegan")) verdict = "unknown";
   return {
     ...base,
     verdict: capAutomatedVerdict(verdict),
@@ -347,6 +352,42 @@ export function listAppearsInText(list: string, pageText: string): boolean {
   if (items.length < 3) return false;
   const found = items.filter((item) => page.includes(` ${item} `)).length;
   return found >= Math.min(5, items.length);
+}
+
+/** Whether an address belongs to the brand: "violifefoods.com" for Violife. A shop's page is not the brand's word. */
+export function isBrandSite(url: string, brand: string): boolean {
+  const name = normalizeForMatch(brand.split(",")[0]!).replaceAll(" ", "");
+  try {
+    return name.length >= 4 && new URL(url).hostname.replace(/[^a-z0-9]/g, "").includes(name);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * "All our products are vegan", in English, Catalan and Spanish, on text without accents. Only known words can
+ * go in between: "all our products are vegetarian and many vegan" says something else.
+ */
+const WHOLE_RANGE_IS_VEGAN = [
+  /\ball (?:of )?(?:our|their|its) products are (?:(?:100|fully|completely|entirely|totally|certified|proudly|and|also|organic|natural|cruelty|gluten|free) ){0,4}vegan\b/g,
+  /\btots els (?:nostres |seus )?productes son (?:(?:100|totalment|completament|certificats|i|ecologics|naturals|sense|gluten) ){0,4}vegans\b/g,
+  /\btodos (?:nuestros|sus|los) productos son (?:(?:100|totalmente|completamente|certificados|y|ecologicos|naturales|sin|gluten) ){0,4}veganos\b/g,
+];
+const NOT_ALL = /\b(?:no|not|almost|nearly|gairebe|quasi|casi)\b/;
+const WITH_EXCEPTIONS = /^ (?:friendly|or|o)\b|\b(?:except|excepte|excepto|apart from|other than|but|llevat|salvo|menys|menos|vegetarian|vegetarians|vegetarianos)\b/;
+
+/**
+ * Whether a page says, without exceptions, that everything the brand makes is vegan. "100% vegan" alone is
+ * often said of one product, or of one of the brands of a company, so it is not enough.
+ */
+export function saysWholeRangeIsVegan(pageText: string): boolean {
+  const text = normalizeForMatch(pageText);
+  return WHOLE_RANGE_IS_VEGAN.some((pattern) =>
+    [...text.matchAll(pattern)].some((match) => {
+      const end = match.index + match[0].length;
+      return !NOT_ALL.test(text.slice(Math.max(0, match.index - 15), match.index))
+        && !WITH_EXCEPTIONS.test(text.slice(end, end + 60));
+    }));
 }
 
 /** Web pages a search-grounded answer was based on. */
@@ -478,6 +519,7 @@ Answer ONLY with JSON:
 {"found": true or false, "productName": string, "brand": string, "category": "food" | "cosmetic" | "household" | "clothing" | "other",
  "ingredientsText": the complete ingredient list copied exactly from a page you found, or null,
  "manufacturerVeganClaim": true only if the manufacturer explicitly states the product is vegan,
+ "veganBrandUrl": the address of a page of the brand's own website stating that all its products are vegan, or null,
  "verdict": for products without ingredients (clothing, shoes, objects) one of "vegan", "probably_vegan", "non_vegetarian", "unknown" based on their materials, else "unknown",
  "reason": one short English sentence about the materials, or null,
  "sourceUrl": the address of the page where you read the ingredient list, or null}
@@ -504,17 +546,34 @@ Never guess or reconstruct an ingredient list. If neither the barcode nor the gi
       // An ingredient list that cannot be found on a cited page may be invented.
       delete parsed.ingredientsText;
     }
-    return finalizeProductResearch(parsed, sources);
+    const research = finalizeProductResearch(parsed, sources);
+    const brandPage = typeof parsed?.veganBrandUrl === "string" ? parsed.veganBrandUrl : undefined;
+    const brand = input.brand?.trim() || research.brand;
+    if (brandPage && brand && research.found && !research.ingredientsText && (await this.isVeganBrandPage(brandPage, brand))) {
+      research.veganBrandPage = { url: brandPage, title: new URL(brandPage).hostname };
+    }
+    return research;
+  }
+
+  private async isVeganBrandPage(url: string, brand: string): Promise<boolean> {
+    if (!isBrandSite(url, brand)) return false;
+    const text = await this.pageText(url);
+    return text !== undefined && saysWholeRangeIsVegan(text);
   }
 
   /** Downloads the cited page (SSRF-protected) and checks that the ingredient list is really there. */
   private async listIsOnPage(url: string, list: string): Promise<boolean> {
+    const text = await this.pageText(url);
+    return text !== undefined && listAppearsInText(list, text);
+  }
+
+  private async pageText(url: string): Promise<string | undefined> {
     try {
       const page = await this.download(new URL(url));
-      if (!page.mimetype.includes("html") && !page.mimetype.startsWith("text/")) return false;
-      return listAppearsInText(list, extractVisibleText(page.buffer.toString("utf8")));
+      if (!page.mimetype.includes("html") && !page.mimetype.startsWith("text/")) return undefined;
+      return extractVisibleText(page.buffer.toString("utf8"));
     } catch {
-      return false;
+      return undefined;
     }
   }
 
