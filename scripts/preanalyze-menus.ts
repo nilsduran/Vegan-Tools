@@ -15,6 +15,10 @@
  *   npx tsx scripts/preanalyze-menus.ts --check-sites       # also drop dead websites
  *   API_URL=http://localhost:3002 npx tsx scripts/preanalyze-menus.ts --run --limit 20
  *
+ * --city Chicago takes the restaurants and cafés of any city that have a website in OpenStreetMap, vegan
+ * or not, those with vegan options first. --failed-cache file.json remembers what could not be read, to go on
+ * with others next time.
+ *
  * Flags: --limit N (default 100) · --new N (stop after reading N menus that were not saved yet) · --at-once N (default 1) · --run · --check-sites · --out file.json
  *        · --osm-cache file.json (save/reuse the OpenStreetMap answer)
  *        · --check-open [--open-cache file.json] (Gemini + Google Search: drop places with a sourced
@@ -27,7 +31,7 @@ import { resolve } from "node:path";
 import { config } from "dotenv";
 import { SEARCH_MODELS } from "../apps/api/src/gemini-models.ts";
 import { createOpenChecker, QuotaExhaustedError, type OpenCheck } from "./support/open-check.ts";
-import { dropDuplicates, onePerBrand, rankPlaces, websiteOf, type OsmPlace, type Priorities, type Ranked } from "./support/menu-priority.ts";
+import { dropDuplicates, looksClosed, onePerBrand, rankPlaces, websiteOf, type OsmPlace, type Priorities, type Ranked } from "./support/menu-priority.ts";
 
 // .env of this checkout or, in a worktree, of the main one (the same way probe-gemini.ts does).
 const root = resolve(import.meta.dirname, "..");
@@ -52,10 +56,22 @@ function nameRegex(name: string): string {
   return name.replace(/[^\x20-\x7e]/g, ".").replace(/[.*+?^${}()|[\]\\]/g, (char) => (char === "." ? "." : `\\${char}`));
 }
 
+const CITY = option("city");
+/** London is a region in OpenStreetMap, and a small city in the middle of it has nearly the same name. */
+const CITY_AREAS: Record<string, string> = { London: '["name"="Greater London"]["admin_level"="5"]' };
+
+function cityQuery(city: string): string {
+  const area = CITY_AREAS[city] ?? `["name"="${city.replace(/["\\]/g, "")}"]["admin_level"~"^[678]$"]`;
+  return `[out:json][timeout:120];area["boundary"="administrative"]${area}->.city;(
+nwr["amenity"~"^(restaurant|cafe|fast_food)$"]["name"]["website"](area.city);
+nwr["amenity"~"^(restaurant|cafe|fast_food)$"]["name"]["contact:website"](area.city);
+);out center tags;`;
+}
+
 async function fetchOsmPlaces(): Promise<OsmPlace[]> {
   const foodAmenity = "restaurant|cafe|fast_food|bar|pub|ice_cream|food_court|bistro";
   const named = [...new Set([...Object.values(priorities.lists).flat(), ...priorities.manual])].map(nameRegex).join("|");
-  const query = `[out:json][timeout:120];area["name"="Barcelona"]["boundary"="administrative"]["admin_level"="8"]->.bcn;(
+  const query = CITY ? cityQuery(CITY) : `[out:json][timeout:120];area["name"="Barcelona"]["boundary"="administrative"]["admin_level"="8"]->.bcn;(
 nwr["amenity"~"^(${foodAmenity})$"]["diet:vegan"~"^(only|yes)$"](area.bcn);
 nwr["amenity"~"^(${foodAmenity})$"]["diet:vegetarian"="only"](area.bcn);
 nwr["shop"~"^(bakery|pastry)$"]["diet:vegan"~"^(only|yes)$"](area.bcn);
@@ -96,7 +112,7 @@ nwr["amenity"~"^(${foodAmenity})$"]["name"~"^(${named})$",i](area.bcn);
  */
 function toCandidate(place: OsmPlace) {
   const { tags } = place;
-  const address = [[tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(" "), tags["addr:city"] ?? "Barcelona", tags["addr:postcode"]]
+  const address = [[tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(" "), tags["addr:city"] ?? CITY ?? "Barcelona", tags["addr:postcode"]]
     .filter(Boolean)
     .join(", ");
   const isVegan = tags["diet:vegan"] === "only" || (tags.cuisine ?? "").includes("vegan");
@@ -178,11 +194,15 @@ if (osmCache && existsSync(osmCache)) {
   }));
   console.log(`OpenStreetMap: ${places.length} llocs de ${osmCache}`);
 } else {
-  console.log(`Consultant OpenStreetMap (Barcelona)…`);
+  console.log(`Consultant OpenStreetMap (${CITY ?? "Barcelona"})…`);
   places = await fetchOsmPlaces();
   if (osmCache) writeFileSync(osmCache, JSON.stringify(places));
 }
-const ranked = rankPlaces(places, priorities);
+const failedCache = option("failed-cache");
+const failed: Record<string, string> = failedCache && existsSync(failedCache) ? JSON.parse(readFileSync(failedCache, "utf8")) : {};
+places = places.filter((place) => !failed[place.id] && !(CITY && looksClosed(place)));
+// A big city has thousands: comparing each with all the others would take too long.
+const ranked = rankPlaces(places, priorities).slice(0, 2_500);
 
 const unique = dropDuplicates(ranked);
 
@@ -271,6 +291,11 @@ await inParallel([...batch.entries()], Number(option("at-once") ?? 1), async ([i
   if (tally.analysed >= NEW) return;
   const started = Date.now();
   const outcome = await analyse(item.place).catch((error: Error) => `failed:${error.message}`);
+  // Only what is wrong with the website: a busy server or a spent plan is worth another try.
+  if (failedCache && /not a restaurant menu|no readable menu|no dishes|no longer exists|valid website|does not let us|social profile|not be reached|not be opened/i.test(outcome)) {
+    failed[item.place.id] = `${item.place.name}: ${outcome}`;
+    writeFileSync(failedCache, JSON.stringify(failed, null, 1));
+  }
   tally[outcome.startsWith("cached") ? "cached" : outcome.startsWith("analysed") ? "analysed" : "failed"] += 1;
   console.log(`${String(index + 1).padStart(3)}/${batch.length} ${outcome.slice(0, 60).padEnd(60)} ${String(Math.round((Date.now() - started) / 1000)).padStart(4)}s  ${item.place.name}`);
   await new Promise((done) => setTimeout(done, 5000));
