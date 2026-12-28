@@ -219,6 +219,13 @@ When evaluating product packages, barcode registries, and restaurant menus, sour
 > [!IMPORTANT]
 > Lower layers may suggest candidates and highlight potential contradictions, but they can **never** silently promote themselves above higher assurance tiers.
 
+### When the information is missing
+The best possible answer is `PROBABLY_VEGAN`, never `VEGAN`, and only in these cases (`product-resolver.ts`):
+- **A brand that is all vegan**: a page of its own website says, without exceptions, that all its products are. The API downloads the page and checks it; a "100% vegan" on its own is not enough.
+- **An object with nothing plausibly animal** (a video game, a light bulb): the AI has no concern about it. With any concern (glue, animal skin, beeswax) the answer is `UNKNOWN`, also in photos and links. Clothes, food and cosmetics are never judged by their name.
+
+A dish that only says "Paella" or "Brou" is `UNKNOWN`, unless the menu marks it as vegan or the place is a 100 % vegan one (`menu-verification.ts`).
+
 ### Ingredient Classification Rules (`@vegan-tools/domain`)
 - **Slaughter & Meat Derivatives**: Any ingredient derived from slaughtered animals (e.g. gelatin, carmine/E120, shellac/E904, rennet, animal lard) immediately yields `NOT_VEGAN` and `NON_VEGETARIAN`.
 - **Dairy, Eggs & Bee Products**: Ingredients such as whey, casein, albumen, lysozyme, beeswax and honey yield `VEGETARIAN` and `NOT_VEGAN`.
