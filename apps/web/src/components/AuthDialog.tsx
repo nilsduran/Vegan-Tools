@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Leaf, LoaderCircle, X } from "lucide-react";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
+import { rememberAfterSignIn } from "../utils/afterSignIn";
 import { useAnnouncement } from "../utils/announce";
 import { useDialog } from "../utils/dialog";
 import { PasswordField } from "./PasswordField";
@@ -46,9 +47,11 @@ interface AuthDialogProps {
   /** Why the person has to sign in, when it is for something in particular. */
   title?: string;
   subtitle?: string;
+  /** What to go on with when coming back from Google, which leaves the page: `onSuccess` is not called then. */
+  afterReturn?: Parameters<typeof rememberAfterSignIn>[0];
 }
 
-export function AuthDialog({ isOpen, onClose, onSuccess, title, subtitle }: AuthDialogProps) {
+export function AuthDialog({ isOpen, onClose, onSuccess, title, subtitle, afterReturn }: AuthDialogProps) {
   useLanguage();
   const { signInWithGoogle, signInWithPassword, signUpWithPassword, requestPasswordReset, loginWithUsername } = useAuth();
 
@@ -94,12 +97,12 @@ export function AuthDialog({ isOpen, onClose, onSuccess, title, subtitle }: Auth
     setSuccessMsg(null);
     setLoading(true);
     try {
+      rememberAfterSignIn(afterReturn);
       const res = await signInWithGoogle();
+      // Without an error the page is leaving, and nobody has signed in yet: whoever goes back finds this dialog.
       if (res.error) {
+        rememberAfterSignIn();
         setErrorMsg(res.error);
-      } else {
-        onSuccess?.();
-        onClose();
       }
     } finally {
       setLoading(false);

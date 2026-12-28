@@ -11,6 +11,9 @@ import { generateSafeUUID } from "./utils/uuid";
 import { tx } from "./i18n";
 import { setAuthToken } from "./api";
 import { refreshTheme } from "./theme";
+import { markNewAccount } from "./utils/onboarding";
+// Not used here, but it has to read the address before Supabase cleans it.
+import "./utils/afterSignIn";
 
 export interface AuthUser {
   id: string;
@@ -96,6 +99,11 @@ function userFromSupabaseUser(user: User): AuthUser {
     name,
     avatarUrl,
   };
+}
+
+/** Signing up with an email leaves its own mark. With Google, the age of the account says it. */
+function markIfBrandNew(user: User) {
+  if (Math.abs(Date.now() - new Date(user.created_at).getTime()) < 60_000) markNewAccount(user.id);
 }
 
 interface LocalUserRecord {
@@ -199,6 +207,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
         if (cancelled) return;
         if (currentSession?.user) {
+          markIfBrandNew(currentSession.user);
           setSession(currentSession);
           setToken(currentSession.access_token);
           setUser(userFromSupabaseUser(currentSession.user));
@@ -220,13 +229,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setIsRecovering(true);
           }
           if (newSession?.user) {
+            markIfBrandNew(newSession.user);
             setSession(newSession);
             setToken(newSession.access_token);
-            const authUser = userFromSupabaseUser(newSession.user);
-            setUser(authUser);
-            // Signing up with an email leaves this mark. With Google, the age of the account says it.
-            const isBrandNew = Math.abs(Date.now() - new Date(newSession.user.created_at).getTime()) < 60_000;
-            if (isBrandNew) localStorage.setItem(`vegan_tools_new_signup_${authUser.id}`, "true");
+            setUser(userFromSupabaseUser(newSession.user));
           } else {
             setSession(null);
             const local = event === "SIGNED_OUT" ? null : getStoredLocalSession();
@@ -425,7 +431,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         SESSION_STORAGE_KEY,
         JSON.stringify({ user: authenticatedUser, token: generatedToken })
       );
-      localStorage.setItem(`vegan_tools_new_signup_${newUser.id}`, "true");
+      markNewAccount(newUser.id);
       setUser(authenticatedUser);
       setToken(generatedToken);
 
@@ -445,7 +451,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (error) return { error: error.message };
     if (data.user) {
-      localStorage.setItem(`vegan_tools_new_signup_${data.user.id}`, "true");
+      markNewAccount(data.user.id);
     }
     if (!data.session) {
       return { message: tx("We sent an access link to your email."), needsEmail: true };
