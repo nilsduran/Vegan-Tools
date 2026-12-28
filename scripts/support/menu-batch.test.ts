@@ -25,11 +25,16 @@ describe("a batch of menus waiting for review", () => {
     expect(readBatch(folder)).toHaveLength(0);
   });
 
-  it("leaves out the menu of Christmas, and warns of one inside another", async () => {
+  it("leaves out the menu of Christmas, alone or inside another, and warns of the one for groups", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     await new BatchMenuCache(folder, async () => undefined).save(restaurant, { ...(menu as object), sourceUrl: "https://prova.example/menu-nadal.pdf" } as never);
     expect(readBatch(folder)).toHaveLength(0);
-    expect(reviewPage([{ restaurant, menu: { ...(menu as object), sections: [{ name: "Christmas menu", nameCa: "Menú de Nadal", items: [] }] } as never }])).toContain("pot ser un menú especial");
+    const festive = { name: "Christmas menu", nameCa: "Menú de Nadal", items: [dish("Rostit", "non_vegetarian")] };
+    await new BatchMenuCache(folder, async () => undefined).save(restaurant, { ...(menu as object), sections: [festive] } as never);
+    expect(readBatch(folder)).toHaveLength(0);
+    await new BatchMenuCache(folder, async () => undefined).save(restaurant, { ...(menu as object), sections: [festive, { name: "Usual", items: [dish("Hummus", "vegan")] }] } as never);
+    expect(readBatch(folder)[0]!.menu.sections.map(({ name }) => name)).toEqual(["Usual"]);
+    expect(reviewPage([{ restaurant, menu: { ...(menu as object), sections: [{ name: "Groups", nameCa: "Menús de grup", items: [] }] } as never }])).toContain("pot ser un menú especial");
   });
 
   it("shows for review only the dishes called vegan", () => {

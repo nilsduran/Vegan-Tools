@@ -15,9 +15,12 @@ export type BatchMenu = Pick<CachedRestaurantMenu, "restaurant" | "menu">;
 const address = (menu: MenuDraft) => new URL(menu.sourceUrl ?? "https://unknown.invalid");
 /** The menu of Christmas, of New Year's Eve or for groups: not what is served any other day. */
 const isOnlySpecial = (menu: MenuDraft) => isSpecialMenu(address(menu), "");
-/** Its sections, which can be part of the usual menu or be all there is: a person decides. */
-const FESTIVE = /nadal|navid|christmas|xmas|sant esteve|cap d.any|nochevieja|nochebuena|new year|\breis\b|\breyes\b|sant valent|san valent|valentine|\bgrups?\b|\bgrupos?\b/i;
-const specialSections = (menu: MenuDraft) => menu.sections.map(({ name, nameCa }) => nameCa || name).filter((name) => FESTIVE.test(name));
+/** The same inside a longer menu: those dishes are gone in a few weeks. */
+const FESTIVE = /nadal|navid|christmas|xmas|festive|sant esteve|cap d.any|nochevieja|nochebuena|new year|\breis\b|\breyes\b|sant valent|san valent|valentine/i;
+const withoutFestive = (menu: MenuDraft): MenuDraft => ({ ...menu, sections: menu.sections.filter(({ name, nameCa }) => !FESTIVE.test(`${name} ${nameCa ?? ""}`)) });
+/** Menus for groups can be all there is: a person decides. */
+const GROUPS = /\bgrups?\b|\bgrupos?\b|\bgroups?\b/i;
+const specialSections = (menu: MenuDraft) => menu.sections.map(({ name, nameCa }) => nameCa || name).filter((name) => GROUPS.test(name));
 
 export function readBatch(folder: string): Array<BatchMenu & { file: string }> {
   if (!existsSync(folder)) return [];
@@ -41,12 +44,13 @@ export class BatchMenuCache extends MemoryRestaurantMenuCache {
   }
 
   override async save(restaurant: SavedRestaurant, menu: MenuDraft) {
-    if (isOnlySpecial(menu)) {
+    const usual = withoutFestive(menu);
+    if (isOnlySpecial(menu) || (usual.sections.length === 0 && menu.sections.length > 0)) {
       console.log(`  Fora: ${restaurant.name} només ensenya un menú especial (${menu.sourceUrl})`);
       return;
     }
     // The original stays on the restaurant's website: the copy kept by this process ends with it.
-    const saved = { ...menu, sourceFiles: [] };
+    const saved = { ...usual, sourceFiles: [] };
     await super.save(restaurant, saved);
     writeFileSync(join(this.folder, `${restaurant.id.replace(/[^\w-]/g, "_")}.json`), JSON.stringify({ restaurant, menu: saved }, null, 1));
   }
