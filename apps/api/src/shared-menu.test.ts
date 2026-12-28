@@ -65,6 +65,19 @@ describe("a saved menu goes through today's rules", () => {
   });
 });
 
+describe("a dish that usually has dairy, egg or stock, or that says too little", () => {
+  const dishes = { Brownie: "vegan", "Croquetes de bolets": "vegan", Paella: "vegan", Hummus: "vegan" } as const;
+
+  it("is in doubt in any place", async () => {
+    expect(await shown(bar, saved(dishes))).toEqual({ Brownie: "probably_vegan", "Croquetes de bolets": "probably_vegan", Paella: "unknown", Hummus: "vegan" });
+  });
+
+  it("is vegan in a 100% vegan place, also when only the map says that it is one", async () => {
+    expect(await shown(madmad, saved(dishes))).toEqual(dishes);
+    expect(await shown({ ...bar, listedAsVegan: true } as RestaurantCandidate, saved(dishes))).toEqual(dishes);
+  });
+});
+
 describe("a place listed as 100% vegan that is not curated", () => {
   const dishes = { Calamars: "non_vegetarian", "Pasta amb formatge": "vegetarian", "Croquetes de pernil": "vegan", Hummus: "vegan", "Plat del dia": "unknown" } as const;
   const unsure = { Calamars: "unknown", "Pasta amb formatge": "unknown", "Croquetes de pernil": "unknown", Hummus: "vegan", "Plat del dia": "unknown" };

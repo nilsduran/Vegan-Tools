@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MenuDraft, MenuItem } from "@vegan-tools/domain";
-import { reviewInBatches, verifyVeganDishes } from "./menu-verification.js";
+import { doubtVagueDishes, reviewInBatches, verifyVeganDishes } from "./menu-verification.js";
 
 function dish(id: string, name: string, verdict: MenuItem["verdict"], description = ""): MenuItem {
   return { id, originalName: name, name, description, price: "", verdict, reason: "", modifications: [] };
@@ -54,8 +54,27 @@ describe("verifyVeganDishes", () => {
     ]);
   });
 
-  it("does not call vegan a dish that only says paella or broth", async () => {
-    const result = await verifyVeganDishes(menuWith([
+  it("keeps the rule check when the AI review fails", async () => {
+    const result = await verifyVeganDishes(
+      menuWith([dish("a", "Croissant", "vegan", "fet amb mantega")]),
+      { review: vi.fn().mockRejectedValue(new Error("quota")) },
+    );
+    expect(verdicts(result)).toEqual({ a: "vegetarian" });
+  });
+
+  it("trusts 100% vegan venues", async () => {
+    const review = vi.fn();
+    const result = await verifyVeganDishes(menuWith([dish("a", "Formatge de la casa", "vegan")]), { isVegan: true, review });
+    expect(verdicts(result)).toEqual({ a: "vegan" });
+    expect(review).not.toHaveBeenCalled();
+  });
+});
+
+describe("doubtVagueDishes", () => {
+  const doubted = (menu: MenuDraft): MenuDraft => ({ ...menu, sections: doubtVagueDishes(menu.sections) });
+
+  it("does not call vegan a dish that only says paella or broth", () => {
+    const result = doubted(menuWith([
       dish("a", "Paella", "vegan"),
       dish("b", "Brou de la casa", "probably_vegan"),
       dish("c", "Paella (mín. 2 persones)", "probably_vegan", "Price per person"),
@@ -73,30 +92,42 @@ describe("verifyVeganDishes", () => {
     expect(result.sections[0]!.items[0]!.reasonCa).toMatch(/pregunta-ho al personal/);
   });
 
-  it("trusts the menu when it marks a paella as vegan, or lists it among the vegan dishes", async () => {
+  it("calls at most probably vegan a dish that usually has dairy, egg or stock", () => {
+    const result = doubted(menuWith([
+      dish("a", "Croquetes de bolets", "vegan"),
+      dish("b", "Risotto de verdures", "vegan"),
+      dish("c", "Brownie", "vegan"),
+      dish("d", "Hummus amb verdures", "vegan"),
+      { ...dish("e", "Lasanya de verdures", "probably_vegan"), reason: "It may have egg." },
+      dish("f", "Pancakes", "vegan", "Vegan option available"),
+      { ...dish("g", "Brownie de nous", "vegan"), reason: "No animal ingredient is listed." },
+    ]));
+    expect(verdicts(result)).toEqual({ a: "probably_vegan", b: "probably_vegan", c: "probably_vegan", d: "vegan", e: "probably_vegan", f: "probably_vegan", g: "probably_vegan" });
+    expect(result.sections[0]!.items[0]!.reasonCa).toMatch(/pregunta-ho al personal/);
+    // What the AI said of a dish that was already in doubt is more precise.
+    expect(result.sections[0]!.items[4]!.reason).toBe("It may have egg.");
+  });
+
+  it("keeps vegan the doubtful dishes that the menu says are vegan (real menus)", () => {
+    const said = (name: string, reason: string, description = "") => ({ ...dish(name, name, "vegan" as const, description), reason });
+    const result = doubted(menuWith([
+      said("L'Amanida Russa s'ha fet Vegana", "It uses vegan mayonnaise."),
+      said("Mango maki", "Mango roll; marked vegan on the menu."),
+      said("Pancake Bowl!", "Tofu and vegetables.", "Vegan pancake and hollandaise"),
+      said("Vegan Country Fried Portobella", "Listed as vegan, with gravy."),
+      said("The Beyond Burger", "The menu states it is a 100% plant-based vegan burger."),
+    ]));
+    expect(new Set(Object.values(verdicts(result)))).toEqual(new Set(["vegan"]));
+  });
+
+  it("trusts the menu when it marks a paella as vegan, or lists it among the vegan dishes", () => {
     const marked = menuWith([{ ...dish("a", "Paella", "vegan"), reason: "Marked as vegan on the menu." }]);
-    expect(verdicts(await verifyVeganDishes(marked))).toEqual({ a: "vegan" });
+    expect(verdicts(doubted(marked))).toEqual({ a: "vegan" });
     const listed = menuWith([dish("a", "Paella", "vegan")]);
     listed.sections[0]!.name = "Plats vegans";
-    expect(verdicts(await verifyVeganDishes(listed))).toEqual({ a: "vegan" });
+    expect(verdicts(doubted(listed))).toEqual({ a: "vegan" });
     listed.sections[0]!.name = "100% vegà";
-    expect(verdicts(await verifyVeganDishes(listed))).toEqual({ a: "vegan" });
-    expect(verdicts(await verifyVeganDishes(menuWith([dish("a", "Paella", "vegan")]), { isVegan: true }))).toEqual({ a: "vegan" });
-  });
-
-  it("keeps the rule check when the AI review fails", async () => {
-    const result = await verifyVeganDishes(
-      menuWith([dish("a", "Croissant", "vegan", "fet amb mantega")]),
-      { review: vi.fn().mockRejectedValue(new Error("quota")) },
-    );
-    expect(verdicts(result)).toEqual({ a: "vegetarian" });
-  });
-
-  it("trusts 100% vegan venues", async () => {
-    const review = vi.fn();
-    const result = await verifyVeganDishes(menuWith([dish("a", "Formatge de la casa", "vegan")]), { isVegan: true, review });
-    expect(verdicts(result)).toEqual({ a: "vegan" });
-    expect(review).not.toHaveBeenCalled();
+    expect(verdicts(doubted(listed))).toEqual({ a: "vegan" });
   });
 });
 
