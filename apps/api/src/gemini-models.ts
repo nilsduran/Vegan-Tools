@@ -23,6 +23,11 @@ export const SCAN_MODELS = [CHEAPEST, SUCCESSOR, LAST_RESORT];
 export const MENU_MODELS = [SUCCESSOR, CHEAPEST];
 /** Second look at the dishes called vegan: short, and the cheapest missed none. */
 export const MENU_REVIEW_MODELS = [CHEAPEST, SUCCESSOR];
-/** Google Search (websites, products, brands) and tidying up comments. */
+/**
+ * A restaurant's website, with Google Search. Both find the same ones; the successor makes less than
+ * half the searches and takes less than half the time (50 places, 28 December 2026).
+ */
+export const WEBSITE_MODELS = [SUCCESSOR, CHEAPEST];
+/** Google Search for products and brands, and tidying up comments. */
 export const SEARCH_MODELS = [CHEAPEST, SUCCESSOR];
 export const TEXT_MODELS = [CHEAPEST, SUCCESSOR];
