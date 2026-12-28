@@ -22,6 +22,9 @@ Substitueix la proposta de l'entrada següent. Encara no s'ha canviat res a l'ap
 - **Les fotos petites s'amplien abans de llegir-les.** El que dèiem que DeepSeek inventava en una foto borrosa venia d'enviar-la a 490 píxels d'ample; al doble, la llegeix bé. **(mesurat)**
 - **«Probablement vegà» és una opció de la pregunta, no una certesa baixa.** Sense aquesta opció, el revisor contestava «no ho sé» a l'hummus, el falafel i les patates fregides. Les probabilitats només fan de llindar. «Vegà si ho demanes» també és una opció pròpia. **(mesurat)**
 - **Drex Max v2** és més barat que Decision 2, però en tres de quatre maneres de preguntar va donar per probablement vegà un pad thai amb «nam pla», i només admet 16 preguntes per petició. **(mesurat)**
+- **Primera versió proposada: tot amb Gemini** (3.1 Flash-Lite copia i tradueix, Decision 2 jutja). Llegeix PDF sencers (dos provats, sense cap fals «vegà» clar), mentre que per a DeepSeek l'API hauria de convertir-los en imatges i ampliar fotos, i avui no té cap eina per fer-ho. **(comprovat; la proposta, deduïda)**
+- **Traduir és un pas a part, i costa tant com llegir**: de 0,3 a 0,5 centaus per a 40 o 60 plats amb Gemini 3.1, que ho fa bé. DeepSeek costa entre tres i nou vegades menys, però en dues de tres proves no va respectar el format. Una passada. **(mesurat)**
+- **Els originals es continuen desant.** 61 cartes ocupen 19 MB, i són fitxers a part de la base de dades. Amb 1 GB gratuït n'hi caben unes 3.000. Falta esborrar l'original antic quan una carta es torna a llegir. **(mesurat; esborrar l'antic, deduït)**
 - **Què queda per resoldre**: les taules d'al·lèrgens es llegeixen malament, i un plat amb salsa ponzu va sortir «probablement vegà» quan sol portar peix. Les etiquetes les ha posat l'agent. **(mesurat)**
 
 ---
