@@ -10,6 +10,16 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-28 — La web oficial d'un local, la que diu el model
+
+- **S'agafa l'adreça que respon el model, no la primera pàgina que ha consultat.** Les fonts de Google solen ser directoris (mapcarta, restaurantguru, la guia de la ciutat) i passaven davant de la resposta bona. Una font només es fa servir si el model no dona cap adreça i el domini porta el nom sencer del local. **(comprovat)**
+- **Si la pàgina s'obre i no parla del local, es descarta**: el domini d'un local vegà ara és una web d'apostes. Si no s'obre, es conserva, perquè molts webs rebutgen els servidors, tret que la pàgina o el domini no existeixin. **(deduït)**
+- **La cerca de webs comença amb `gemini-3.5-flash-lite`.** Els dos models encerten igual (14 de 20 webs conegudes), però 3.5 fa 39 cerques en lloc de 95 i triga 1,3 s en lloc de 3,1. Una passada. Els productes i les marques continuen amb 3.1, perquè no s'ha mesurat. **(Nils; que només siguin les webs, deduït)**
+- **Mesura** amb els mateixos 50 locals: l'app passa de 9 a 15 webs encertades de 20, i de 26 directoris a cap. **(mesurat)**
+- **Locals de Barcelona amb opcions veganes i sense web a OpenStreetMap**: 107, i s'ha trobat web per a 42; algunes no s'obren. **(mesurat)**
+
+---
+
 ## 2026-12-28 — Què diem quan falta informació
 
 Tres casos de la [issue 44](https://github.com/nilsduran/Vegan-Tools/issues/44). **(proposat per l'agent, acceptat per en Nils)**

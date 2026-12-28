@@ -81,7 +81,7 @@ flowchart TD
 1. **Cache Verification (`RestaurantMenuCache`)**: Checks if the restaurant menu was already analyzed by any user, before any website search. If found, returns immediately. Menus analysed before 23 November 2026 (no second review of vegan dishes) are read again. A place without a menu of its own gets the one read for another place of its brand, with a notice that it may vary: same name and same website page (`brand-menu.ts`).
 2. **Website Validation**: If a valid official website URL is already attached, it proceeds to crawling.
 3. **AI Grounding (`GoogleSearchRestaurantWebsiteFinder`)**:
-   - If the website is missing or comes from an aggregator (e.g. TripAdvisor, TheFork, Glovo, Instagram), the backend invokes **Gemini Flash-Lite with real-time Google Search Grounding** (`tools: [{ googleSearch: {} }]`).
+   - If the website is missing or comes from an aggregator (e.g. TripAdvisor, TheFork, Glovo, Instagram), the backend invokes **Gemini Flash-Lite with real-time Google Search Grounding** (`tools: [{ googleSearch: {} }]`). It keeps the address the model answers, never a directory it consulted, and drops it if the page opens and does not mention the place.
    - Filters out third-party directories and extracts only the restaurant's own official domain or direct menu page.
 
 #### Stage 3: Deterministic Crawling (`WebsiteMenuDiscoverer`)
