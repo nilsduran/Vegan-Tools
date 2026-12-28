@@ -10,6 +10,12 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-28 — Què es recorda en anar a Google a iniciar sessió
+
+- **«Hi he estat», «M'agrada» i «Vull anar-hi» continuen on eren en tornar de Google.** L'app surt de la pàgina, i abans la visita no s'obria. Es desa només a la pestanya (`sessionStorage`), serveix un sol cop i únicament si es torna amb la sessió iniciada, al mateix local i en menys de 15 minuts: un diàleg que s'obre sol més tard seria una sorpresa. **(Nils va demanar el comportament; els 15 minuts, deduït)**
+- **Un compte nou veu primer la benvinguda**, i després el formulari de la visita. **(deduït)**
+- **«M'agrada» no es desa fins que s'ha iniciat sessió.** Abans quedava a la llista encara que es deixés Google a mitges. **(deduït)**
+
 ## 2026-12-27 — Els menús especials no passen davant de la carta
 
 - **Un menú de festes, de grup, infantil, de degustació o només de begudes es deixa per al final**, i només es llegeix si al web no hi ha res més o si és la pàgina que s'ha demanat. A Blu Bar s'havia desat el menú de Nadal com si fos la carta. **(Nils; que inclogui les begudes, deduït)**

@@ -18,6 +18,7 @@ import { PageErrorBoundary } from "./components/PageErrorBoundary";
 import { RECIPES_ENABLED } from "./features";
 import { Announcer, useAnnouncement } from "./utils/announce";
 import { lazyPage } from "./utils/lazyPage";
+import { finishOnboarding, isOnboardingPending } from "./utils/onboarding";
 
 const HomePage = lazyPage(() => import("./pages/HomePage").then((m) => m.HomePage));
 const MenuReaderPage = lazyPage(() => import("./pages/MenuReaderPage").then((m) => m.MenuReaderPage));
@@ -60,24 +61,13 @@ function OnboardingGate() {
   const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
-    if (!user) {
-      setShowModal(false);
-      return;
-    }
-    const isDone = localStorage.getItem(`vegan_tools_onboarding_done_${user.id}`);
-    const isNew = localStorage.getItem(`vegan_tools_new_signup_${user.id}`);
-    if (isNew && !isDone) {
-      setShowModal(true);
-    } else {
-      setShowModal(false);
-    }
+    setShowModal(Boolean(user) && isOnboardingPending(user!.id));
   }, [user]);
 
   if (!user || !showModal) return null;
 
   const handleDismiss = () => {
-    localStorage.setItem(`vegan_tools_onboarding_done_${user.id}`, "true");
-    localStorage.removeItem(`vegan_tools_new_signup_${user.id}`);
+    finishOnboarding(user.id);
     setShowModal(false);
   };
 
