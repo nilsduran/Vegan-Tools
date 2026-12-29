@@ -1216,11 +1216,11 @@ export async function restaurantRoutes(
         placesByNameUrl.searchParams.set("bias", `proximity:${longitude},${latitude}`);
         placesByNameUrl.searchParams.set("limit", request.query.autocomplete === "true" ? "8" : "20");
         placesByNameUrl.searchParams.set("apiKey", geoapifyKey);
-        // The second request often takes as long as its time limit. A place that the bundled list
-        // already has under that name does not need it.
+        // The second request often takes as long as its time limit. When the bundled list already has a
+        // place under that name, it gets less time. It is still asked: a place may be called "Sushi".
         const listedByName = listedMatches.some((r) => compactCoreName(r.name) === compactCoreName(geoapifyQuery));
         const requests = [url];
-        if (!isSpatialSearch && hasLocation && !hasExplicitCity && !listedByName) requests.push(placesByNameUrl);
+        if (!isSpatialSearch && hasLocation && !hasExplicitCity) requests.push(placesByNameUrl);
 
         try {
           type GeoapifyPayload = {
@@ -1276,7 +1276,7 @@ export async function restaurantRoutes(
                 headers: {
                   Accept: "application/json",
                 },
-                signal: AbortSignal.timeout(3_500),
+                signal: AbortSignal.timeout(listedByName && requestUrl === placesByNameUrl ? 1_500 : 3_500),
               });
               if (response.status === 429 || response.status === 401 || response.status === 403) {
                 geoapifyDisabledUntil = Date.now() + 60 * 60_000;
