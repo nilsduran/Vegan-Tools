@@ -21,6 +21,8 @@ export interface Judgement {
   animalAllergen?: boolean;
   /** The menu marks its vegan dishes, and this one does not have the mark (pdf-marks.ts). */
   unmarked?: boolean;
+  /** Its vegan mark has been found in the PDF itself (pdf-marks.ts). */
+  confirmed?: boolean;
 }
 
 type Question = { type: "choice"; instructions: string; criteria: Record<string, string> };
