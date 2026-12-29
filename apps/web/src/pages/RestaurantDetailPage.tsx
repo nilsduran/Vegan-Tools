@@ -152,7 +152,7 @@ export function RestaurantDetailPage() {
     // The menu of this very place, for the dishes to eat and those of the visit.
     setMenu(undefined);
     void getRestaurantMenu(id).then((current) => {
-      if (!cancelled && current && current.sections.length > 0) setMenu(current);
+      if (!cancelled) setMenu(current && current.sections.length > 0 ? current : null);
     });
     return () => {
       cancelled = true;

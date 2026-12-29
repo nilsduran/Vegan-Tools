@@ -57,6 +57,18 @@ describe("RestaurantDetailPage", () => {
     expect(await screen.findByText(/Tue: 10:00–11:00/)).toBeDefined();
   });
 
+  it("says that the menu of a curated place has not been read when the server has none", async () => {
+    vi.spyOn(apiModule, "getRestaurantMenu").mockResolvedValue(null);
+    render(
+      <MemoryRouter initialEntries={["/restaurant/asante-bcn"]}>
+        <Routes>
+          <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Its menu has not been read yet.")).toBeDefined();
+  });
+
   it("resolves and renders non-curated / OpenStreetMap restaurant via getRestaurantById", async () => {
     vi.spyOn(apiModule, "getRestaurantById").mockResolvedValue({
       id: "node-99999",
