@@ -10,6 +10,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Segona poda d'issues, abans de la beta
+
+- **Sis issues tancades.** El tema fosc (#48) i el mapa accessible (#50) s'ajunten a la #49. Els escenaris exploratoris (#55) es fan quan es toca la zona. Els locals desats al mapa (#61), el glossari (#64) i el resultat sense repeticions (#73) passen a «Idees sense issue». **(proposat per l'agent, acceptat per en Nils)**
+- **Quatre de noves**: un fals «vegà» per revisar (#145), avisar d'un plat mal classificat (#146), cartes que caduquen (#147) i comptar les cartes consultades (#148). **(proposat per l'agent, acceptat per en Nils)**
+- **A `ara`**: #42, #145, #117, #142 i #146. **(proposat per l'agent, acceptat per en Nils)**
+
+---
+
 ## 2026-12-29 — Les icones d'al·lèrgens, amb el lector nou
 
 - **Es pregunta a part si un plat del grup vegà té al costat la marca de llet, ou, peix o marisc.** Si la té, passa a «no ho sabem», encara que la carta en digui «vegà». A Indian Herbs, Decision 2 ja treia del grup vegà 6 dels 7 plats amb la icona de lactis; el que quedava és «Cheela (Vegano)». **(la regla, Nils; el dubte, deduït)**
