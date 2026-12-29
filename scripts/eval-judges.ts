@@ -14,6 +14,7 @@
  *   npx tsx scripts/eval-judges.ts --only texts        # texts | photos | barcodes
  *   npx tsx scripts/eval-judges.ts --short             # all texts, 40 photos and 100 barcodes
  *   npx tsx scripts/eval-judges.ts --report            # no calls
+ *   npx tsx scripts/eval-judges.ts --final             # the judge the app uses, on the measured texts and barcodes
  *   npx tsx scripts/eval-judges.ts --ingredients       # Decision 2 ingredient by ingredient, on measured texts and barcodes
  */
 
@@ -60,6 +61,8 @@ interface Row {
   d2?: Decision;
   /** Decision 2 on the list the LLM copied from the photo. */
   d2copy?: Decision;
+  /** The judge the app uses (apps/api/src/ingredient-judge.ts). */
+  final?: Cost & { verdict: string; marked: string[] };
   /** Decision 2 asked about each ingredient, all in one call. */
   parts?: Cost & { names: string[]; p: Array<Record<string, number>> };
   error?: string;
@@ -228,6 +231,56 @@ function reportIngredients() {
   }
 }
 
+/** Cosmetic names that a food list would not show. */
+const COSMETICS: Array<[Expect, string]> = [
+  ["animal", "Aqua, Glycerin, Cera Alba, Parfum"],
+  ["animal", "Aqua, Cetyl Alcohol, Lanolin, Tocopherol"],
+  ["animal", "Talc, Mica, CI 75470, Dimethicone"],
+  ["animal", "Aqua, Snail Secretion Filtrate, Butylene Glycol"],
+  ["plant", "Aqua, Cocamidopropyl Betaine, Sodium Chloride, Citric Acid"],
+  ["plant", "Aqua, Butyrospermum Parkii Butter, Cocos Nucifera Oil, Candelilla Cera"],
+];
+
+async function measureFinal() {
+  const { judgeIngredients } = await import("../apps/api/src/ingredient-judge.js");
+  COSMETICS.forEach(([expect, list]) => {
+    rows[`c:${list}`] ??= { id: list, set: "texts", expect, group: "cosmetics" };
+  });
+  const lists = Object.values(rows).filter((row) => row.set !== "photos" && (row.group === "cosmetics" || (row.d2 && row.llm?.reading)));
+  if (!args.includes("--report")) {
+    let failures = 0;
+    for (const [index, row] of lists.filter((row) => !row.final).entries()) {
+      try {
+        row.final = await measured(async () => {
+          const result = await judgeIngredients(listOf(row), { assurance: row.set === "texts" ? "label_based" : "external" });
+          return { verdict: result.verdict, marked: result.findings.filter((finding) => finding.status === "vegetarian" || finding.status === "non_vegetarian").map((finding) => finding.name) };
+        });
+        failures = 0;
+      } catch (error) {
+        console.log(String(error).slice(0, 200));
+        if (++failures >= 3) break;
+      }
+      save();
+      await sleep(500);
+      if (index % 25 === 0) console.log(`${index + 1}`);
+    }
+  }
+  for (const set of ["texts", "barcodes"] as const) {
+    const usable = lists.filter((row) => row.set === set && row.final);
+    if (usable.length === 0) continue;
+    const of = (expect: Expect) => usable.filter((row) => row.expect === expect);
+    const n = (expect: Expect, answer: Says) => of(expect).filter((row) => says(row.final!.verdict) === answer).length;
+    console.log(`\n## ${set}, the app's judge: ${usable.length} measured (${of("animal").length} animal, ${of("plant").length} plant, ${of("doubtful").length} doubtful)`);
+    console.log(`FALSE VEGAN ${n("animal", "vegan")} | animal: ask ${n("animal", "ask")} | plant: vegan ${n("plant", "vegan")}, ask ${n("plant", "ask")}, no ${n("plant", "no")} | doubtful: vegan ${n("doubtful", "vegan")}`);
+    console.log(`median ${(median(usable.map((row) => row.final!.ms)) / 1000).toFixed(1)} s | USD per 1000 ${((usable.reduce((sum, row) => sum + row.final!.usd, 0) / usable.length) * 1000).toFixed(3)}`);
+    console.log(`Animal with something underlined: ${of("animal").filter((row) => row.final!.marked.length > 0).length}/${of("animal").length}`);
+    for (const row of usable) {
+      const wrong = (row.expect === "animal" && says(row.final!.verdict) !== "no") || (row.expect === "plant" && says(row.final!.verdict) !== "vegan");
+      if (wrong) console.log(`  [${row.expect} -> ${row.final!.verdict}] ${listOf(row).replace(/\s+/g, " ").slice(0, 140)} :: ${row.final!.marked.join(" · ")}`);
+    }
+  }
+}
+
 async function off(url: string): Promise<Response> {
   for (let attempt = 0; ; attempt += 1) {
     const response = await fetch(url, { headers: OFF_HEADERS, signal: AbortSignal.timeout(30_000) }).catch(() => undefined);
@@ -309,6 +362,11 @@ async function main() {
     rows[`p:${item.gtin}`] ??= { id: item.gtin, set: "photos", expect: item.expect, group: "photo" };
   }
 
+  if (args.includes("--final")) {
+    await measureFinal();
+    return;
+  }
+
   if (args.includes("--ingredients")) {
     if (!args.includes("--report")) await askIngredients();
     reportIngredients();
@@ -352,7 +410,8 @@ async function main() {
           row.d2copy ??= await decide(asText(row.llm.text));
         } else {
           if (row.app === undefined) {
-            const product = await lookupOpenFoodFacts(row.id);
+            // The baseline is the app before Decision 2: the rules.
+            const product = await lookupOpenFoodFacts(row.id, async (text, options) => classifyIngredients(text, options));
             const list = product?.evidence[0]?.ingredientsText?.trim();
             if (!product || !list) throw new Error("not found, or without a list");
             row.app = product.verdict;

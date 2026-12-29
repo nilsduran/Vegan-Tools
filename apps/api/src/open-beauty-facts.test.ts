@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { lookupOpenBeautyFacts } from "./open-beauty-facts.js";
+import { rulesJudge } from "./rules-judge.test-helper.js";
 
 describe("Open Beauty Facts classification", () => {
   afterEach(() => {
@@ -30,7 +31,7 @@ describe("Open Beauty Facts classification", () => {
       )
     );
 
-    const product = await lookupOpenBeautyFacts("8901138509231");
+    const product = await lookupOpenBeautyFacts("8901138509231", rulesJudge);
     expect(product).toBeDefined();
     expect(product?.isBeautyProduct).toBe(true);
     expect(product?.crueltyFree).toBe(true);
@@ -60,7 +61,7 @@ describe("Open Beauty Facts classification", () => {
       )
     );
 
-    const product = await lookupOpenBeautyFacts("1234567890123");
+    const product = await lookupOpenBeautyFacts("1234567890123", rulesJudge);
     expect(product).toBeDefined();
     expect(product?.isBeautyProduct).toBe(true);
     expect(product?.crueltyFree).toBe(true);
@@ -83,7 +84,7 @@ describe("Open Beauty Facts classification", () => {
       )
     );
 
-    const product = await lookupOpenBeautyFacts("0000000000000");
+    const product = await lookupOpenBeautyFacts("0000000000000", rulesJudge);
     expect(product).toBeUndefined();
   });
 });

@@ -1,5 +1,7 @@
+import { classifyDecision, uncheckedList } from "@vegan-tools/domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { looksLikeCosmetic, lookupOpenFoodFacts } from "./open-food-facts.js";
+import { rulesJudge } from "./rules-judge.test-helper.js";
 
 describe("Open Food Facts classification", () => {
   afterEach(() => {
@@ -21,7 +23,7 @@ describe("Open Food Facts classification", () => {
       headers: { "Content-Type": "application/json" },
     })));
 
-    const product = await lookupOpenFoodFacts("3017620422003");
+    const product = await lookupOpenFoodFacts("3017620422003", rulesJudge);
     expect(product?.verdict).toBe("vegan");
     expect(product?.definitive).toBe(false);
     expect(product?.reason).toContain("marks this product as vegan");
@@ -35,7 +37,7 @@ describe("Open Food Facts classification", () => {
       },
     }), { status: 200 })));
 
-    const product = await lookupOpenFoodFacts("3017620422003");
+    const product = await lookupOpenFoodFacts("3017620422003", rulesJudge);
     expect(product?.verdict).toBe("vegetarian");
   });
 
@@ -53,7 +55,7 @@ describe("Open Food Facts classification", () => {
       },
     }), { status: 200 })));
 
-    const product = await lookupOpenFoodFacts("3017620422003");
+    const product = await lookupOpenFoodFacts("3017620422003", rulesJudge);
     expect(product?.verdict).toBe("vegetarian");
     expect(product?.matchedIngredients).toEqual(expect.arrayContaining(["Milk", "Whey"]));
     expect(product?.reason).toContain("Milk");
@@ -66,7 +68,7 @@ describe("Open Food Facts classification", () => {
       },
     }), { status: 200 })));
 
-    const product = await lookupOpenFoodFacts("3017620422003");
+    const product = await lookupOpenFoodFacts("3017620422003", rulesJudge);
     expect(product?.verdict).toBe("probably_vegetarian");
   });
 
@@ -79,7 +81,7 @@ describe("Open Food Facts classification", () => {
       },
     }), { status: 200 })));
 
-    const product = await lookupOpenFoodFacts("3017620422003");
+    const product = await lookupOpenFoodFacts("3017620422003", rulesJudge);
     expect(product?.verdict).toBe("probably_vegan");
     expect(product?.ingredientsImageUrl).toContain("images.openfoodfacts.org");
   });
@@ -100,7 +102,7 @@ describe("Open Food Facts classification", () => {
       },
     }), { status: 200 })));
 
-    const product = await lookupOpenFoodFacts("3017620422003");
+    const product = await lookupOpenFoodFacts("3017620422003", rulesJudge);
     expect(product?.verdict).toBe(expectedVerdict);
   });
 
@@ -116,7 +118,7 @@ describe("Open Food Facts classification", () => {
       },
     }), { status: 200 })));
 
-    const product = await lookupOpenFoodFacts("3017620422003");
+    const product = await lookupOpenFoodFacts("3017620422003", rulesJudge);
     expect(product?.verdict).toBe("vegetarian");
   });
 
@@ -125,7 +127,7 @@ describe("Open Food Facts classification", () => {
       product: { ingredients_text: "sugar, cocoa butter", allergens_tags: ["en:milk"] },
     }), { status: 200 })));
 
-    const product = await lookupOpenFoodFacts("3017620422003");
+    const product = await lookupOpenFoodFacts("3017620422003", rulesJudge);
     expect(product?.verdict).toBe("probably_vegetarian");
   });
 
@@ -136,7 +138,7 @@ describe("Open Food Facts classification", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ product: { ingredients_text: "gelatina, azúcar" } }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const product = await lookupOpenFoodFacts("3103220044544");
+    const product = await lookupOpenFoodFacts("3103220044544", rulesJudge);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(product?.verdict).toBe("non_vegetarian");
   });
@@ -154,5 +156,24 @@ describe("cosmetics filed in Open Food Facts", () => {
     // Food stays food.
     expect(looksLikeCosmetic({ product_name: "Sunflower oil", categories_tags: ["en:plant-based-foods", "en:sunflower-oils"] })).toBe(false);
     expect(looksLikeCosmetic({ product_name: "Soap nuts cookies", categories_tags: ["en:biscuits"] })).toBe(false);
+  });
+});
+
+describe("Open Food Facts when nobody can judge the list", () => {
+  it("does not let a vegan label answer on its own", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ product: { product_name: "Biscuits", ingredients_text: "wheat, sugar, miód", labels_tags: ["en:vegan"] } }))));
+    const product = await lookupOpenFoodFacts("3017620422003", async (text) => uncheckedList(text));
+    expect(product?.verdict).toBe("unknown");
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("Open Food Facts when the list is animal with nothing singled out", () => {
+  it("keeps the vegan label from overriding it", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ product: { product_name: "Stew", ingredients_text: "beans, onion, suet", labels_tags: ["en:vegan"] } }))));
+    const product = await lookupOpenFoodFacts("3017620422003", async (text) =>
+      classifyDecision(text, { whole: { slaughter: 0.9 }, parts: [] }, { assurance: "external" }));
+    expect(product?.verdict).toBe("non_vegetarian");
+    vi.unstubAllGlobals();
   });
 });

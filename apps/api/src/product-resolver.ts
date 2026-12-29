@@ -7,31 +7,20 @@
  *    wrong database, e.g. a sunscreen in Open Food Facts with no ingredients).
  * 2. When no record has ingredients, or no database knows the barcode, a web search
  *    identifies the product and looks for its published ingredient list.
- * 3. An ingredient list, wherever it comes from, is judged by the rule engine. A list
+ * 3. An ingredient list, wherever it comes from, is judged by Gemini Decision 2. A list
  *    found on the web without any source is discarded. Web results are never
  *    definitive and are marked as automatic.
  */
 
 import {
   capAutomatedVerdict,
-  classifyIngredients,
   CLASSIFIER_VERSION,
+  type Classification,
   type Evidence,
   type ProductResult,
   type UniversalScanResult,
 } from "@vegan-tools/domain";
 import type { ProductResearch } from "./universal-analyzer.js";
-
-/** Cosmetic INCI names that the food-oriented dictionary would not recognise. */
-export function normalizeCosmeticIngredients(text: string): string {
-  return text
-    .replace(/\bcera\s+alba\b/gi, "beeswax")
-    .replace(/\bmel\b/gi, "honey")
-    .replace(/\bci\s*75470\b/gi, "carmine")
-    .replace(/\blanolin\s+cera\b/gi, "lanolin")
-    .replace(/\bshellac\s+cera\b/gi, "shellac")
-    .replace(/\bsnail\s+secretion\s+filtrate\b/gi, "snail mucin");
-}
 
 /** Name to show for a web source; search redirect links do not say which site they lead to. */
 function sourceLabel(source: { url: string; title?: string }): string {
@@ -119,8 +108,19 @@ function categoryOf(research: ProductResearch): ProductResult["category"] {
   return "other";
 }
 
+/** The list found on the web, to be judged: one without any source is discarded. */
+export function researchedList(research: ProductResearch): string | undefined {
+  return research.sources.length > 0 ? research.ingredientsText?.trim() || undefined : undefined;
+}
+
 /** Combines what the databases knew with what the web search found. */
-export function applyResearch(gtin: string, base: ProductResult | undefined, research: ProductResearch): ProductResult | undefined {
+export function applyResearch(
+  gtin: string,
+  base: ProductResult | undefined,
+  research: ProductResearch,
+  /** What the judge says of the list found on the web (`researchedList`). */
+  analysis?: Classification,
+): ProductResult | undefined {
   if (!research.found && !base) return undefined;
   if (base && hasIngredientData(base)) return completeKnownProduct(base, research);
 
@@ -151,13 +151,9 @@ export function applyResearch(gtin: string, base: ProductResult | undefined, res
     labels: base?.labels,
   };
 
-  const listFound = Boolean(research.ingredientsText?.trim()) && research.sources.length > 0;
-  if (listFound && webSource) {
-    const text = research.ingredientsText!.trim();
-    const analysis = classifyIngredients(category === "beauty" ? normalizeCosmeticIngredients(text) : text, {
-      assurance: "unverified",
-      verifiedVeganClaim: false,
-    });
+  const list = researchedList(research);
+  if (list && webSource && analysis) {
+    const text = list;
     evidence.push({
       id: `web-${gtin}`,
       sourceType: "automated_extraction",
