@@ -75,6 +75,23 @@ describe("StepMenuAnalyzer", () => {
     expect(menu.sections[0]!.items[1]!.reasonCa).toBe("La carta marca els plats vegans i aquest no porta la marca: pregunta-ho al personal.");
   });
 
+  it("does not take only the judge's word that a dish that often has something animal is marked as vegan", async () => {
+    const somTam = dish("Som Tam", "Papaya verde, hortalizas frescas, cacahuetes y zumo de lima");
+    const dishes = [somTam, dish("Hummus"), dish("Croquetes veganes"), dish("Croquetes"), dish("Pad thai", "amb ou")];
+    const marked = is("vegan", { marked: true });
+    const judged = { "Som Tam": marked, Hummus: marked, "Croquetes veganes": marked, Croquetes: marked, "Pad thai": marked };
+    const PDF = { filename: "menu.pdf", mimetype: "application/pdf", buffer: Buffer.from("pdf") };
+    const verdicts = async (upload: typeof PDF) =>
+      (await setup([copyOf(dishes)], judged).analyzer.analyze(DRAFT, [upload])).sections[0]!.items.map(({ verdict }) => verdict);
+
+    // The text of this PDF is drawn, so its icons cannot be looked for: the mock answers undefined.
+    expect(await verdicts(PDF)).toEqual(["unknown", "vegan", "vegan", "unknown", "vegetarian"]);
+    expect(await verdicts(PHOTO)).toEqual(["unknown", "vegan", "vegan", "unknown", "vegetarian"]);
+    expect(await verdicts(TEXT)).toEqual(["vegan", "vegan", "vegan", "vegan", "vegetarian"]);
+    vi.mocked(veganMarksInPdf).mockResolvedValueOnce([false, true, true, true, undefined]);
+    expect(await verdicts(PDF)).toEqual(["unknown", "vegan", "vegan", "vegan", "vegetarian"]);
+  });
+
   it("shows the dishes without a verdict until they are judged, with the same ids", async () => {
     const { analyzer } = setup([copyOf([dish("Amanida")])], { Amanida: is("vegan") });
     const onProgress = vi.fn();
