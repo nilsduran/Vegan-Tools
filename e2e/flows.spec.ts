@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { expect, mockJson, test } from "./support/app";
 
 /**
@@ -280,6 +281,36 @@ test("a restaurant tapped in the search results shows itself, not the list", asy
   await mockJson(page, new RegExp(`/v1/restaurants/${restaurant.id}$`), restaurant);
   await page.goto(`/map?q=${encodeURIComponent(restaurant.name)}`);
   await page.locator(".restaurant-results li", { hasText: restaurant.name }).first().click();
+  await expect(page.locator(".restaurant-detail-pane").getByRole("heading", { name: restaurant.name })).toBeInViewport();
+});
+
+test("open a restaurant of the results, and the form to add one, with the keyboard alone", async ({ page }) => {
+  await mockJson(page, /\/v1\/restaurants\/search\?/, [restaurant]);
+  await mockJson(page, new RegExp(`/v1/restaurants/${restaurant.id}$`), restaurant);
+  await page.goto("/map");
+  const search = page.getByRole("searchbox").or(page.getByPlaceholder(/Search for a restaurant/i)).first();
+  await search.fill("Green Bowl");
+  await search.press("Enter");
+  const result = page.getByRole("button", { name: restaurant.name, exact: true });
+  await expect(result).toBeVisible({ timeout: 15_000 });
+
+  const tabTo = async (target: Locator, key = "Tab") => {
+    for (let i = 0; i < 40 && !(await target.evaluate((element) => element === document.activeElement)); i += 1) await page.keyboard.press(key);
+    await expect(target).toBeFocused();
+  };
+  const add = page.getByRole("button", { name: /Add restaurant manually/ });
+  await tabTo(add);
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(add).toBeFocused();
+
+  await tabTo(result, "Shift+Tab");
+  await page.keyboard.press("Enter");
   await expect(page.locator(".restaurant-detail-pane").getByRole("heading", { name: restaurant.name })).toBeInViewport();
 });
 

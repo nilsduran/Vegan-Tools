@@ -957,6 +957,9 @@ export function MenuReaderPage() {
                       const isCity = restaurant.placeType === "city";
                       const diet = isCity ? undefined : getRestaurantDiet(restaurant);
 
+                      // For the keyboard and screen readers. It has no action of its own: its click reaches the row.
+                      const name = <strong><button type="button" className="result-open">{restaurant.name}</button></strong>;
+
                       return (
                         <li
                           key={restaurant.id}
@@ -969,7 +972,7 @@ export function MenuReaderPage() {
                             <div className="city-navigation-item">
                               <MapPin size={20} aria-hidden="true" />
                               <div>
-                                <strong>{restaurant.name}</strong>
+                                {name}
                                 <span className="result-details">{restaurant.address && restaurant.address !== restaurant.name ? restaurant.address.replace(`${restaurant.name}, `, "") : tx("Explore area")}</span>
                               </div>
                             </div>
@@ -982,7 +985,7 @@ export function MenuReaderPage() {
                               )}
                               <div className="result-text">
                                 <div className="result-name">
-                                  <strong>{restaurant.name}</strong>
+                                  {name}
                                   {restaurant.rating ? <Rating value={restaurant.rating} /> : null}
                                 </div>
                                 <span className="result-details">
@@ -1015,12 +1018,11 @@ export function MenuReaderPage() {
                         </li>
                       );
                     })}
-                    <li
-                      className="clickable add-restaurant-prompt-item"
-                      onClick={() => setIsAddRestaurantOpen(true)}
-                    >
-                      <PlusCircle size={16} aria-hidden="true" />
-                      <span>{tx("Don't see what you're looking for? Add restaurant manually")}</span>
+                    <li className="add-restaurant-prompt-item">
+                      <button type="button" onClick={() => setIsAddRestaurantOpen(true)}>
+                        <PlusCircle size={16} aria-hidden="true" />
+                        <span>{tx("Don't see what you're looking for? Add restaurant manually")}</span>
+                      </button>
                     </li>
                   </ul>
                 ) : null}

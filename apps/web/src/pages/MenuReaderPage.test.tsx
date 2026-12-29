@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { MenuReaderPage } from "./MenuReaderPage.js";
@@ -363,7 +363,8 @@ describe("MenuReaderPage Form UI", () => {
     const filtersBtn = screen.getByRole("button", { name: /filtres|filters/i });
     fireEvent.click(filtersBtn);
 
-    const italianPill = screen.getByRole("button", { name: /italià|italian/i });
+    const pills = within(screen.getByRole("group", { name: "Filter by cuisine or feature" }));
+    const italianPill = pills.getByRole("button", { name: /italià|italian/i });
     fireEvent.click(italianPill);
 
     // Now matches Vegan AND Italian -> only Vegan Italian Pasta
@@ -371,7 +372,7 @@ describe("MenuReaderPage Form UI", () => {
     expect(resultsList.textContent).not.toContain("Vegan Ramen Bar");
 
     // 3. Also select Asian (Category OR: matches Vegan AND (Italian OR Asian))
-    const asianPill = screen.getByRole("button", { name: /asiàtic|asian/i });
+    const asianPill = pills.getByRole("button", { name: /asiàtic|asian/i });
     fireEvent.click(asianPill);
 
     // Both vegan italian and vegan asian match!
