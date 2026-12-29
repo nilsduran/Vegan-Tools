@@ -10,7 +10,7 @@ Proves **amb una persona al circuit**: un navegador visible i lent que et guia p
 | lectura de cartes | `npm run explore -- --area menus` |
 | qualsevol cosa gran, abans d'una beta | `npm run explore` (tots, escriptori i mòbil) |
 
-Escenaris existents: **A. Descobrir i decidir** (`discover-and-decide`: cerca, mapa, filtres, fitxa i carta). Previstos: carta pròpia i publicar-la, escàner, sortir a menjar i apuntar-ho, aportar un restaurant, primera visita i compte, teclat i lector de pantalla.
+Escenaris existents: **A. Descobrir i decidir** (`discover-and-decide`: cerca, mapa, filtres, fitxa i carta). L'A s'ha de repetir per confirmar els arranjaments del 21-12-2026. Previstos: carta pròpia i publicar-la, escàner, sortir a menjar i apuntar-ho, aportar un restaurant, primera visita i compte, teclat i lector de pantalla.
 
 ## Com s'executen
 
