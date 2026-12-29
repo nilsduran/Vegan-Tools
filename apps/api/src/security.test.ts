@@ -102,11 +102,10 @@ describe("security", () => {
     };
     const { app, cache } = await testApp({ menuDiscoverer: discoverer });
     const { FEATURED_RESTAURANTS } = await import("@vegan-tools/domain");
-    const { CURATED_MENUS } = await import("./curated-menus.js");
     const { isPlausibleOfficialWebsite } = await import("./restaurant-website-finder.js");
     // One whose menu is not already curated, so it has to be read from its website.
     const curated = FEATURED_RESTAURANTS.find(
-      (r) => r.websiteUrl && !CURATED_MENUS[r.id] && isPlausibleOfficialWebsite(r.websiteUrl),
+      (r) => r.websiteUrl && isPlausibleOfficialWebsite(r.websiteUrl),
     )!;
     const discover = async (websiteUrl: string) => {
       const answer = await app.inject({ method: "POST", url: "/v1/menus/discover", payload: { restaurant: curated, websiteUrl } });

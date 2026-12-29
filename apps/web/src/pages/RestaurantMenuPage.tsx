@@ -14,7 +14,6 @@ import {
   MapPin,
 } from "lucide-react";
 import {
-  findCuratedMenu,
   type MenuDraft,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
@@ -65,10 +64,8 @@ export function RestaurantMenuPage() {
   });
   const [loadingRestaurant, setLoadingRestaurant] = useState(!restaurant);
 
-  const [menuDraft, setMenuDraft] = useState<MenuDraft | null>(() => {
-    return id ? findCuratedMenu(id) ?? null : null;
-  });
-  const [loadingMenu, setLoadingMenu] = useState(!menuDraft);
+  const [menuDraft, setMenuDraft] = useState<MenuDraft | null>(null);
+  const [loadingMenu, setLoadingMenu] = useState(true);
   const [menuError, setMenuError] = useState<string | null>(null);
 
   /** The dishes found so far, while the rest of the menu is read. */
@@ -94,36 +91,17 @@ export function RestaurantMenuPage() {
     }
   }, [id, restaurant]);
 
-  // 2. Load menu (curated, API, or automated discovery via website)
+  // 2. Load menu (API, or automated discovery via website)
   useEffect(() => {
     if (!id) return;
 
     let isCancelled = false;
 
     async function loadMenuFlow() {
-      // 1. Check curated menu first (instant 0ms, offline-first)
-      const curated = findCuratedMenu(id);
-      if (curated) {
-        if (!isCancelled) {
-          setMenuDraft(curated);
-          setLoadingMenu(false);
-        }
-        // The one in the app does not have people's corrections.
-        let withdrawn = false;
-        const current = await getRestaurantMenu(id, () => {
-          withdrawn = true;
-        });
-        if (isCancelled) return;
-        if (current) setMenuDraft((open) => (open === curated ? current : open));
-        if (!withdrawn) return;
-        // Someone has said that the place is no longer vegan, and this menu says that every dish is.
-        setMenuDraft(null);
-      }
-
       setLoadingMenu(true);
       setMenuError(null);
 
-      // 2. Check backend API for menu
+      // 1. Check backend API for menu
       try {
         const savedDraft = await getRestaurantMenu(id);
         if (isCancelled) return;
@@ -136,7 +114,7 @@ export function RestaurantMenuPage() {
         // Proceed to auto-discovery
       }
 
-      // 3. Ensure we have candidate data
+      // 2. Ensure we have candidate data
       let candidate = restaurant;
       if (!candidate) {
         try {
@@ -157,7 +135,7 @@ export function RestaurantMenuPage() {
         return;
       }
 
-      // 4. Resolve website URL if missing or if it's currently a social link
+      // 3. Resolve website URL if missing or if it's currently a social link
       let candidateWithWebsite = candidate;
       if (!candidateWithWebsite.websiteUrl || isSocialMediaUrl(candidateWithWebsite.websiteUrl)) {
         try {
@@ -174,7 +152,7 @@ export function RestaurantMenuPage() {
 
       if (isCancelled) return;
 
-      // 5. Run auto-discovery if website is known and not purely a social media wall
+      // 4. Run auto-discovery if website is known and not purely a social media wall
       if (candidateWithWebsite.websiteUrl && !isSocialMediaUrl(candidateWithWebsite.websiteUrl)) {
         try {
           const discDraft = await discoverRestaurantMenu(

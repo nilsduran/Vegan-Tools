@@ -10,6 +10,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — S'esborren les cartes curades: eren inventades
+
+- **Les 16 cartes escrites al codi s'esborren, amb tot el que les servia.** Els plats d'un local destacat surten, com els de qualsevol altre, de la carta que s'ha llegit d'ell i que és a la memòria compartida; si no n'hi ha, es llegeix del seu web en obrir-la. **(deduït; la PR espera el sí d'en Nils)** Substitueix les dues entrades sobre cartes curades (la data i «només del local que té el seu `id`»).
+- **No es corresponien amb les cartes reals.** Mad Mad Vegan té uns 50 plats i se n'ensenyaven 7, alguns que no hi són (Döner, Dirty Fries, Carrot Cake); a Desoriente, 12 dels 13 no existeixen; d'Alive se n'ensenyaven 7 d'unes desenes. **(comprovat als webs i PDF el 29-12-2026)** Vrutal i Blu Bar no s'han pogut obrir des del núvol.
+- **El lector troba la carta de Mad Mad (PDF), Desoriente i Alive** a partir del web desat. No s'ha llegit cap carta amb la IA. **(comprovat)**
+- **Els locals que només tenen Instagram, o cap web, es queden sense carta** fins que algú en pugi fotos o un PDF. **(deduït)**
+- **L'enllaç de Gallo Santo passa a la pàgina de Gràcia**, que és on hi ha els plats; la portada no en té. **(comprovat)**
+
 ## 2026-12-29 — Les cartes curades no diuen quan es van llegir
 
 - **Totes deien «1 de març de 2026», i és fals.** **(Nils)** Es treu la data i no se'n posa cap altra: `sourceCapturedAt` queda buit mentre ningú no n'hagi llegit la carta. **(deduït)**

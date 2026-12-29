@@ -346,8 +346,7 @@ describe("correcting a dish for everyone", () => {
 
   it("does not read or serve a menu as all vegan once someone says that the place is not", async () => {
     const { app, cache, get, post } = await testApp();
-    const { CURATED_MENUS } = await import("./curated-menus.js");
-    const venue = CURATED_RESTAURANTS.find((r) => r.isVegan && !CURATED_MENUS[r.id] && !CURATED_MENUS[r.id.replace(/^featured-/, "")])!;
+    const venue = CURATED_RESTAURANTS.find((r) => r.isVegan)!;
     await cache.save(venue, menu);
     const url = `/v1/restaurants/${venue.id}/menu`;
     expect((await get(url)).id).toBe("menu-1");

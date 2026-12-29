@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Filter, RotateCcw } from "lucide-react";
 import { tx, useLanguage, type CatalanPhraseKey } from "../i18n";
-import { findCuratedMenu, getRestaurantDiet, type RestaurantCandidate } from "@vegan-tools/domain";
+import { getRestaurantDiet, type RestaurantCandidate } from "@vegan-tools/domain";
 import { glyphForEmoji } from "../utils/cuisine-glyph";
 import { CuisineGlyph } from "./CuisineGlyph";
 import { RatingLeafMark } from "./Rating";
@@ -456,12 +456,7 @@ export const CATEGORY_FILTERS: FilterDefinition[] = [
     icon: null,
     match: (c) => {
       const text = `${c.name} ${c.cuisine || ""} ${(c.tags || []).join(" ")}`.toLowerCase();
-      const curated = findCuratedMenu(c.id);
-      const isCuratedCa =
-        curated?.originalLanguage === "ca" ||
-        (curated?.sections ?? []).some((s) => s.nameCa || s.items.some((i) => i.nameCa));
       return (
-        isCuratedCa ||
         text.includes("catalan") ||
         text.includes("català") ||
         (c.tags ?? []).includes("menu_ca") ||

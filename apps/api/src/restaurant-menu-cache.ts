@@ -1,7 +1,6 @@
 import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
 import { databaseFetch } from "./database-fetch.js";
 import { supabaseCredentialsFromEnvironment } from "./environment.js";
-import { CURATED_MENUS } from "./curated-menus.js";
 import { findCuratedVenue, isSamePlace, SAME_PLACE_RADIUS_METERS } from "./curated-restaurants.js";
 
 /**
@@ -65,15 +64,6 @@ export class MemoryRestaurantMenuCache implements RestaurantMenuCache {
     const key = restaurantKey(restaurant);
     const direct = this.menus.get(key);
     if (direct) return direct;
-
-    const curated = CURATED_MENUS[restaurant.id] || CURATED_MENUS[key];
-    if (curated) {
-      return {
-        restaurant,
-        menu: cachedMenu(curated),
-        savedAt: curated.createdAt,
-      };
-    }
 
     if (!hasPosition(restaurant)) return undefined;
     return [...this.menus.values()].find(
