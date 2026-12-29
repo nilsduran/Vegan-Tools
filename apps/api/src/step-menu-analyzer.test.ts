@@ -131,6 +131,10 @@ describe("the copy of a menu", () => {
     expect(parseCopy("NOT A MENU").isMenu).toBe(false);
   });
 
+  it("joins the prices of a dish that comes twice", () => {
+    expect(parseCopy("# Tapes\nBraves|5,90|-\nBraves|7,50|-\nBraves|7,50|picants").dishes.map(({ price }) => price)).toEqual(["5,90 / 7,50", "7,50"]);
+  });
+
   it("knows the size of a photo", () => {
     const png = Buffer.alloc(30);
     png.writeUInt32BE(0x89504e47, 0);

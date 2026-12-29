@@ -90,7 +90,7 @@ flowchart TD
 3. Enforces strict **SSRF protection** against private subnets (`127.0.0.1`, `10.0.0.0/8`, `192.168.0.0/16`, AWS metadata `169.254.169.254`).
 
 #### Stage 4: Semantic Analysis & Collaborative Caching (`MenuAnalyzer`)
-1. The clean text, PDF or image is read in three steps (`step-menu-analyzer.ts`): **DeepSeek**, through OpenRouter, copies the dishes as printed; **Gemini Decision 2** judges each one with the original in front of it; DeepSeek translates them. Gemini Flash-Lite copies PDFs, small photos and what DeepSeek cannot. Without `OPENROUTER_API_KEY`, or if a step fails, Gemini Flash-Lite does everything in one call (`menu-analyzer.ts`).
+1. The clean text, PDF or image is read in three steps (`step-menu-analyzer.ts`): **DeepSeek**, through OpenRouter, copies the dishes as printed; **Gemini Decision 2** judges each one with the original in front of it; DeepSeek translates them. Gemini Flash-Lite copies PDFs, small photos and what DeepSeek cannot. The pages of a PDF that repeat the menu in another language are taken out first, without AI (`pdf-pages.ts`). Without `OPENROUTER_API_KEY`, or if a step fails, Gemini Flash-Lite does everything in one call (`menu-analyzer.ts`).
 2. Dishes are categorized into `VEGAN`, `VEGETARIAN`, `NOT_VEGAN`, or `ADAPTABLE` (suggested plant-based modifications to request from restaurant staff, not a commercial guarantee).
 3. Results are saved to **Supabase** / shared cache so subsequent users receive instant results. A saved menu goes through the current dish rules again each time it is served (`shared-menu.ts`), which can only lower a dish.
 

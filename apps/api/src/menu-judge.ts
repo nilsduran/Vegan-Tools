@@ -61,7 +61,8 @@ export function dietOf(probabilities: Probabilities): Pick<Judgement, "verdict" 
   return { verdict: "unknown", onRequest };
 }
 
-const QUESTIONS_PER_REQUEST = 100;
+/** The whole menu is sent, and paid, again with each request. */
+const QUESTIONS_PER_REQUEST = 200;
 const TIMEOUT_MS = 30_000;
 
 /** The original menu, as the decisions API takes it. */

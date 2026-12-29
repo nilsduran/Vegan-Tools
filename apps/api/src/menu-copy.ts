@@ -28,7 +28,10 @@ export interface MenuCopy {
   dishes: CopiedDish[];
 }
 
-/** One line per dish costs a sixth of the JSON that the app asked for before. */
+/**
+ * One line per dish costs a sixth of the JSON that the app asked for before. Each change needs a
+ * comparison with real menus: a rule against tables of allergens refused a menu that had one.
+ */
 const instructions = (kind: "text" | "image" | "pdf") => `${
   { text: "Below is the text of a restaurant menu.", image: "This image is a page of a restaurant menu.", pdf: "This PDF is a restaurant menu." }[kind]
 } If it is something else (an article, a recipe, reviews, a guide to several restaurants), answer only "NOT A MENU".
@@ -61,7 +64,14 @@ export function parseCopy(answer: string): MenuCopy {
     } else {
       const [name, price, ...text] = line.split("|").map((field) => field.trim());
       if (!name || name === "-" || name === "name" || text.length === 0) continue;
-      copy.dishes.push({ section, name, price: orNothing(price), text: orNothing(text.join(" ")), page });
+      const dish = { section, name, price: orNothing(price), text: orNothing(text.join(" ")), page };
+      const last = copy.dishes.at(-1);
+      // A dish with two prices (half and whole) can come as two lines.
+      if (last && last.section === section && last.name === name && last.text === dish.text) {
+        if (dish.price && dish.price !== last.price) last.price = [last.price, dish.price].filter(Boolean).join(" / ");
+      } else {
+        copy.dishes.push(dish);
+      }
     }
   }
   return copy;

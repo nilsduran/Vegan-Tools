@@ -16,6 +16,7 @@ import { copyMenu, type CopiedDish, type MenuCopy } from "./menu-copy.js";
 import { judgeDishes, type Judgement } from "./menu-judge.js";
 import { translateDishes, type Translation } from "./menu-translate.js";
 import { applyDishRules } from "./menu-verification.js";
+import { withoutRepeatedPages } from "./pdf-pages.js";
 
 /** The route gives up after 180 s. */
 const TOTAL_BUDGET_MS = 170_000;
@@ -45,11 +46,21 @@ export class StepMenuAnalyzer implements MenuAnalyzer {
     private readonly steps = { copy: copyMenu, judge: judgeDishes, translate: translateDishes },
   ) {}
 
-  async analyze(menu: MenuDraft, uploads: Upload[], options: MenuAnalysisOptions = {}): Promise<MenuDraft> {
+  async analyze(menu: MenuDraft, originals: Upload[], options: MenuAnalysisOptions = {}): Promise<MenuDraft> {
     if (!process.env.OPENROUTER_API_KEY || !process.env.GEMINI_API_KEY || options.includeDrinks) {
-      return this.before.analyze(menu, uploads, options);
+      return this.before.analyze(menu, originals, options);
     }
     const deadline = Date.now() + TOTAL_BUDGET_MS;
+    const smaller = await Promise.all(originals.map(({ mimetype, buffer }) =>
+      mimetype === "application/pdf" ? withoutRepeatedPages(buffer) : undefined));
+    const uploads = originals.map((upload, file) => ({ ...upload, buffer: smaller[file]?.buffer ?? upload.buffer }));
+    // With several files, the page of a dish is the position of its file.
+    const pages = originals.length === 1 ? smaller[0]?.pages : undefined;
+    const read = await this.readOrAsBefore(menu, uploads, options, deadline);
+    return pages ? withOriginalPages(read, pages) : read;
+  }
+
+  private async readOrAsBefore(menu: MenuDraft, uploads: Upload[], options: MenuAnalysisOptions, deadline: number): Promise<MenuDraft> {
     try {
       return await this.read(menu, uploads, options);
     } catch (error) {
@@ -125,6 +136,15 @@ export class StepMenuAnalyzer implements MenuAnalyzer {
     return judgements;
   }
 }
+
+/** The person opens the original, which has all its pages. */
+const withOriginalPages = (menu: MenuDraft, pages: number[]): MenuDraft => ({
+  ...menu,
+  sections: menu.sections.map((section) => ({
+    ...section,
+    items: section.items.map((item) => ({ ...item, sourcePage: item.sourcePage && pages[item.sourcePage - 1] })),
+  })),
+});
 
 /** A website can give the same dish in its text and in a picture. */
 function withoutRepeated(dishes: ReadDish[]): ReadDish[] {
