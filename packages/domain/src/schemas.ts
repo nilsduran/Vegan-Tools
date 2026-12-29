@@ -278,6 +278,10 @@ export const menuDraftSchema = z.object({
   sourceUrl: z.string().url().optional(),
   sourceFiles: z.array(menuSourceFileSchema).default([]),
   sourceCapturedAt: z.string(),
+  /** The last time the website was seen to still give the menu that was read. */
+  sourceCheckedAt: z.string().optional(),
+  /** Of the files that were read, to know whether the website still gives them when they are no longer kept. */
+  sourceHash: z.string().optional(),
   service: z.string().optional(),
   validOn: z.string().optional(),
   originalLanguage: z.string().default("unknown"),

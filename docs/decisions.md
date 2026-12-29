@@ -17,6 +17,11 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **El lector troba la carta de Mad Mad (PDF), Desoriente i Alive** a partir del web desat. No s'ha llegit cap carta amb la IA. **(comprovat)**
 - **Els locals que només tenen Instagram, o cap web, es queden sense carta** fins que algú en pugi fotos o un PDF. **(deduït)**
 - **L'enllaç de Gallo Santo passa a la pàgina de Gràcia**, que és on hi ha els plats; la portada no en té. **(comprovat)**
+## 2026-12-29 — La carta es torna a mirar al web només quan algú toca el botó
+
+- **Només amb el botó «Actualitza la carta».** **(Nils)** Es descarta llegir-les soles en obrir-les (era la recomanació de l'agent) i un repàs programat de totes.
+- **Si el web dona els mateixos fitxers, no es paga cap IA** i només s'apunta la data de la comprovació. **(deduït)**
+- **Una carta nova no substitueix la desada** si la desada es va revisar a mà o la va pujar una persona (les dels lots no tenen l'original desat), si hi falta un plat que algú havia corregit, si és molt més curta o si està a mitges. Qui l'ha demanada la veu igualment. **(deduït)** Les 62 de Barcelona, doncs, no es canvien soles: per canviar-les cal tornar-les a passar pels lots.
 
 ## 2026-12-29 — Les cartes curades no diuen quan es van llegir
 

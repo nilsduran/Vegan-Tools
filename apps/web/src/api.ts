@@ -293,14 +293,26 @@ export async function getRestaurantById(id: string, onClosed?: () => void): Prom
   }
 }
 
-export async function getRestaurantMenu(id: string): Promise<MenuDraft | null> {
+export async function getRestaurantMenu(id: string, justChanged = false): Promise<MenuDraft | null> {
   if (!id) return null;
   try {
-    const response = await checkedFetch(`/v1/restaurants/${encodeURIComponent(id)}/menu`);
+    // Without the browser's copy, right after the menu may have changed.
+    const response = await checkedFetch(`/v1/restaurants/${encodeURIComponent(id)}/menu`, justChanged ? { cache: "reload" } : undefined);
     return menuDraftSchema.parse(await response.json());
   } catch {
     return null;
   }
+}
+
+/** `reading`: the website has something else, and the draft is what is being read from it now. */
+export type MenuRefresh = { outcome: "unchanged" } | { outcome: "recent" } | { outcome: "reading"; draft: MenuDraft };
+
+export async function refreshRestaurantMenu(id: string): Promise<MenuRefresh> {
+  const response = await checkedFetch(`/v1/restaurants/${encodeURIComponent(id)}/menu/refresh`, { method: "POST" });
+  const answer = (await response.json()) as { outcome: "unchanged" | "recent" | "reading"; draft?: unknown };
+  return answer.outcome === "reading"
+    ? { outcome: "reading", draft: menuDraftSchema.parse(answer.draft) }
+    : ({ outcome: answer.outcome } as MenuRefresh);
 }
 
 export async function resolveRestaurant(

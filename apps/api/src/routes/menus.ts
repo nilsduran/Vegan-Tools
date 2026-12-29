@@ -35,6 +35,7 @@ import { trustedRestaurantDiet } from "../curated-restaurants.js";
 import { type CommunityEdits, createCommunityEdits, DAILY_EDIT_LIMIT, dishKey, sectionOf, type EditSnapshot } from "../community-edits.js";
 import { createDishReportStore, type DishReportStore } from "../dish-reports.js";
 import { brandMenuKey } from "../brand-menu.js";
+import { fingerprint, isReplaceable, isSameSource, mayReplace, RECHECK_AFTER_MS, wasCheckedRecently } from "../menu-refresh.js";
 import { asShared, findBrandMenu, findSharedMenu, isListedAsVegan } from "../shared-menu.js";
 import { doubtAnimalDishes, doubtVagueDishes } from "../menu-verification.js";
 import { curatedWebsiteDiet, KnownRestaurants } from "../known-restaurants.js";
@@ -399,6 +400,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
           return {
             ...result,
             sourceFiles: await saving,
+            sourceHash: fingerprint(files),
             restaurantName,
             sourceUrl: discovered.sourceUrl,
             sourceLabel: "Restaurant website",
@@ -443,6 +445,103 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
       });
     readings.track(draft.id, work);
     return reply.code(202).send({ ...draft, ...found });
+  });
+
+  /** When each saved menu was last asked for again, so that the same website is not read over and over. */
+  const refreshed = new Map<string, number>();
+  /** A reading that failed may be tried again after this long. */
+  const RETRY_FAILED_AFTER_MS = 10 * 60 * 1000;
+
+  /**
+   * Reads a saved menu again from its own website, the one in the saved record and never one that a browser
+   * sends. When the website gives the same files, nothing is paid for and only the date of the check changes.
+   */
+  app.post<{ Params: { id: string } }>("/v1/restaurants/:id/menu/refresh", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (request, reply) => {
+    const known = knownRestaurants.get(request.params.id);
+    const signedIn = await authenticateRequest(request, verifyToken);
+    const edits = await currentEdits(request);
+    const entry = await restaurantMenuCache.get(known ?? {
+      id: request.params.id.replace(/^(?:featured-|curated-)/, ""),
+      name: "",
+      address: "",
+      latitude: 0,
+      longitude: 0,
+      mapUrl: "",
+      provider: "curated",
+    });
+    const sourceUrl = entry?.menu.sourceUrl;
+    if (!entry || !sourceUrl || !asShared(entry, edits, known)) {
+      return reply.code(404).send({ code: "MENU_NOT_FOUND", message: "No menu available for this restaurant yet." });
+    }
+    const { restaurant: place, menu: saved } = entry;
+    const last = refreshed.get(place.id) ?? 0;
+    if (wasCheckedRecently(saved) || Date.now() - last < RECHECK_AFTER_MS) return { outcome: "recent" };
+    refreshed.set(place.id, Date.now());
+
+    let discovered: Awaited<ReturnType<MenuDiscoverer["discover"]>>;
+    try {
+      discovered = await withTimeout(menuDiscoverer.discover(sourceUrl), 25_000, SEARCH_TOO_LONG);
+    } catch (error) {
+      refreshed.delete(place.id);
+      request.log.warn({ err: error }, "Menu refresh could not open the website");
+      return reply.code(502).send({ code: "SOURCE_NOT_OPENED", message: friendlyMenuError(error) });
+    }
+    const files = [...(discovered.images ?? []), discovered.upload];
+    /** Someone may have uploaded the menu, or said that the place is not vegan, while the website was read. */
+    const isStillSaved = async (latest: EditSnapshot) => {
+      const current = await restaurantMenuCache.get(place);
+      return Boolean(current && current.menu.id === saved.id && current.savedAt === entry.savedAt && asShared(current, latest, known));
+    };
+    const originals = await loadSourcesFromStore(menuSourceStore, saved.id, saved.sourceFiles).catch(() => []);
+    if (!discovered.incomplete && isSameSource(saved, originals, files)) {
+      const latest = await currentEdits(request);
+      // Saving renews the date of the record, which would undo a later "not vegan".
+      if (latest.complete && (await isStillSaved(latest))) {
+        await restaurantMenuCache.save(place, { ...saved, sourceCheckedAt: new Date().toISOString(), sourceHash: fingerprint(files) });
+      }
+      return { outcome: "unchanged" };
+    }
+
+    const assumed = assumedDiet(edits, place);
+    const asShown = dishesAsShown(edits, place, assumed);
+    const draft = await repo.createMenu();
+    const about = { restaurantName: saved.restaurantName || place.name, sourceUrl: discovered.sourceUrl, sourceLabel: "Restaurant website" };
+    readings.start(draft.id, { ...about, stage: "reading" });
+    const work = (async () => {
+      const sourceFiles = await menuSourceStore.save(draft.id, files).catch((sourceError: unknown) => {
+        request.log.warn({ sourceError }, "Discovered menu source could not be saved");
+        return [];
+      });
+      const result = await withTimeout(
+        menuAnalyzer.analyze(draft, files, {
+          ...assumed,
+          restaurantName: about.restaurantName,
+          onProgress: (progress) => readings.update(draft.id, asShown(progress)),
+        }),
+        180_000,
+        "Menu analysis took too long. Please try again.",
+      );
+      if (!result.sections.some((section) => section.items.length > 0)) throw new MenuDiscoveryError(NO_DISHES);
+      const { communityNotes, communityNotesCa } = saved;
+      const read = { ...result, ...about, sourceFiles, sourceHash: fingerprint(files), communityNotes, communityNotesCa };
+      // As when it is read the first time: an account vouches for it, or it is the restaurant's own website.
+      const vouched = Boolean(signedIn) || knownRestaurants.isOwnWebsite(place.id, discovered.sourceUrl);
+      const latest = await currentEdits(request);
+      if (vouched && !discovered.incomplete && isReplaceable(saved) && mayReplace(place, saved, read, latest) && (await stillHolds(request, assumed, place)) && (await isStillSaved(latest))) {
+        await restaurantMenuCache.save(place, read).catch((cacheError: unknown) => {
+          request.log.warn({ cacheError }, "Shared menu cache write failed");
+        });
+      }
+      // Ready only now, so that whoever follows it finds the shared menu already changed. With people's
+      // corrections, because this reading may be shown without replacing the saved one.
+      await repo.setMenu(latest.menu(place, asShown(read)));
+    })().catch(async (error: unknown) => {
+      request.log.warn({ err: error }, "Menu refresh failed");
+      refreshed.set(place.id, Date.now() - RECHECK_AFTER_MS + RETRY_FAILED_AFTER_MS);
+      await repo.setMenu({ ...draft, ...about, sections: [], status: "failed", error: friendlyMenuError(error) });
+    });
+    readings.track(draft.id, work);
+    return reply.code(202).send({ outcome: "reading", draft: { ...draft, ...about, stage: "reading" } });
   });
 
   app.post("/v1/menus/analyses", { config: { rateLimit: { max: 15, timeWindow: "1 minute" } } }, async (request, reply) => {

@@ -23,6 +23,8 @@ import {
   discoverRestaurantMenu,
   getRestaurantById,
   getRestaurantMenu,
+  refreshRestaurantMenu,
+  type MenuRefresh,
   resolveRestaurant,
 } from "../api";
 import { MenuUpload } from "../components/MenuUpload";
@@ -197,22 +199,48 @@ export function RestaurantMenuPage() {
   };
 
   const [isRefreshingMenu, setIsRefreshingMenu] = useState(false);
+  const [refreshNotice, setRefreshNotice] = useState<string>();
+  /** A new reading that fails, or is cut short, does not replace the menu on screen. */
+  const showNewReading = (read: MenuDraft) => {
+    if (read.status === "failed" || read.sections.length === 0) {
+      throw new Error(read.error ?? "Finding menu on website failed.");
+    }
+    setMenuDraft(read);
+  };
   const handleRefreshFromSource = async () => {
     const url = menuDraft?.sourceUrl;
     if (!url) return;
     setIsRefreshingMenu(true);
-    setMenuError(null);
+    setRefreshNotice(undefined);
     try {
-      const res = await discoverMenuByUrl(url, restaurant ?? { id, name: "" });
-      const finalDraft = await followMenuDraft(res, () => false);
-      // A reading cut short does not replace the whole menu on screen.
-      if (finalDraft.status !== "failed" && finalDraft.sections.length > 0) {
-        setMenuDraft(finalDraft);
-      } else {
-        setMenuError(finalDraft.error ? tx(finalDraft.error) : tx("Finding menu on website failed."));
+      let answer: MenuRefresh;
+      try {
+        answer = await refreshRestaurantMenu(id);
+      } catch (error) {
+        if ((error as { code?: string }).code !== "MENU_NOT_FOUND") throw error;
+        // Nobody has saved this menu: it is only read again.
+        showNewReading(await followMenuDraft(await discoverMenuByUrl(url, restaurant ?? { id, name: "" }), () => false));
+        return;
       }
-    } catch (err) {
-      setMenuError(err instanceof Error ? err.message : tx("Finding menu on website failed."));
+      if (answer.outcome === "recent") {
+        setRefreshNotice(tx("This menu was already checked in the last day."));
+      } else if (answer.outcome === "unchanged") {
+        setRefreshNotice(tx("The website still has the same menu."));
+        const current = await getRestaurantMenu(id, true);
+        if (current) setMenuDraft(current);
+      } else {
+        const read = await followMenuDraft(answer.draft, () => false);
+        showNewReading(read);
+        const saved = await getRestaurantMenu(id, true);
+        if (saved?.id === read.id) setMenuDraft(saved);
+        setRefreshNotice(
+          saved?.id === read.id
+            ? tx("The menu has been updated.")
+            : tx("This new reading is only for you: everyone else still sees the saved menu."),
+        );
+      }
+    } catch (error) {
+      setRefreshNotice(tx(error instanceof Error ? error.message : "Finding menu on website failed."));
     } finally {
       setIsRefreshingMenu(false);
     }
@@ -249,8 +277,10 @@ export function RestaurantMenuPage() {
           restaurantId={id}
           onUpdateMenu={(updated) => setMenuDraft(updated)}
           onEditSources={menuDraft.status === "failed" ? () => setMenuDraft(null) : undefined}
-          onRefreshFromSource={menuDraft.sourceUrl ? () => void handleRefreshFromSource() : undefined}
+          // The menu of a brand was read for another place: it is not this one's to read again.
+          onRefreshFromSource={menuDraft.sourceUrl && !menuDraft.brandMenu ? () => void handleRefreshFromSource() : undefined}
           isRefreshing={isRefreshingMenu}
+          refreshNotice={refreshNotice}
         />
       )}
 
