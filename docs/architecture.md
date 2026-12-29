@@ -179,7 +179,7 @@ The Gemini models are not configured here: they are chosen in `apps/api/src/gemi
 
 ### Products & Ingredients
 - `GET /v1/products/:gtin` — Product and verdict by barcode: Open Food, Beauty and Products Facts asked at once, answering with the first that has it (each barcode is in only one); without ingredients, a web search for the published list (accepted only if the cited page contains it), judged by the rule engine (`product-resolver.ts`).
-- `POST /v1/products/:gtin/evidence` — Submit user-verified product evidence.
+- `POST /v1/products/:gtin/correction` — Correct the verdict and the reason of a barcode for everyone (account needed).
 - `POST /v1/ingredients/classify` — Deterministically classify raw ingredient text.
 - `POST /v1/ingredients/extract` — OCR ingredient text from a photographed product label.
 - `POST /v1/recipes/veganize` — Substitute non-vegan ingredients with plant-based alternatives.
@@ -243,10 +243,10 @@ A dish that only says "Paella" or "Brou" is `UNKNOWN`, and one that usually has 
 ---
 
 ### Security rules
-- **Changing what others see needs an account**: corrections and notes on a published menu, uploaded menus that enter the shared cache, product evidence, corrections to restaurants and dishes, closures and added restaurants. Anonymous visitors work on their own draft.
+- **Changing what others see needs an account**: corrections and notes on a published menu, uploaded menus that enter the shared cache, corrections to restaurants, dishes and scanned products, closures and added restaurants. Anonymous visitors work on their own draft.
 - **Anonymous menu reading is shared only from the server's own data**: the website crawled must be the one the API already knows for that restaurant (`known-restaurants.ts`), never just what the request says.
 - **Corrections are rows, never overwrites** (`community-edits.ts`): any account can make them alone, up to 20 a day, and one change or all of an account's can be undone ([`backup.md`](./backup.md)). They are laid over the provider's data when the API answers. A website given by a person is never "known", and a place that people call vegan does not make the menu analyser treat every dish as vegan.
-- **One account cannot make a product verdict more permissive.**
+- **A product keeps what its sources said**: a correction goes on top of the answer (`correctProduct`), so it survives a new classifier version and can be undone. One account can also raise a product to vegan, as with dishes.
 - **The database only answers the API.** Supabase's public key is in the web app, so anyone has it: it signs people in and reads the four tables of the keep-alive workflow, nothing else. `real-schema.test.ts` fails if a migration opens more.
 - **A review is signed with the account's handle** (`accountUsername`), never with a name from the request. Reserved names are checked there again, because people can edit their own account data. Two accounts can still have the same handle.
 - **Text from outside is never HTML**: restaurant names come from OpenStreetMap. The production web build also carries a Content Security Policy (`vite.config.ts`).

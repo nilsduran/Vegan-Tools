@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Camera,
@@ -41,8 +41,11 @@ import {
   localizeIngredientName,
   localizeIngredientReason,
 } from "../generated-i18n";
-import { classifyScannedCode, type IngredientFinding, type LabelReading, type ProductResult } from "@vegan-tools/domain";
+import { classifyScannedCode, correctProduct, type IngredientFinding, type LabelReading, type ProductResult } from "@vegan-tools/domain";
 import { EvidenceNote } from "../components/EvidenceNote";
+import { AuthDialog } from "../components/AuthDialog";
+import { ProductCorrectionDialog } from "../components/ProductCorrectionDialog";
+import { useAuth } from "../auth";
 
 
 function productCategory(product: ProductResult): "food" | "beauty" | "other" {
@@ -177,6 +180,16 @@ export function ProductScannerPage() {
     queryFn: () => getProduct(routeGtin ?? "", language),
     enabled: Boolean(routeGtin),
   });
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [correcting, setCorrecting] = useState<"signin" | "form">();
+  useEffect(() => setCorrecting(undefined), [routeGtin]);
+  const correction = lookup.data?.correction;
+  const productReason = !lookup.data
+    ? ""
+    : language === "ca" && correction?.reasonCa
+      ? reasonUnderBand(correction.reasonCa, "en") // already in Catalan: nothing to translate
+      : reasonUnderBand(lookup.data.reason, language);
   // Cosmetics: the verdict waits for the brand check, so it is given once.
   const cosmeticBrand = lookup.data && productCategory(lookup.data) === "beauty" ? lookup.data.brand : undefined;
   const productVerdict = useCosmeticVerdict(lookup.data?.verdict ?? "unknown", lookup.data?.reason ?? "", cosmeticBrand);
@@ -213,7 +226,7 @@ export function ProductScannerPage() {
     announcement = [
       lookup.data.productName,
       verdictAnnouncement(productVerdict.verdict, productContext),
-      productVerdict.testsOnAnimals ? productVerdict.reason : reasonUnderBand(lookup.data.reason, language),
+      productVerdict.testsOnAnimals ? productVerdict.reason : productReason,
     ].filter(Boolean).join(". ");
   } else if (photoScan.isPending) {
     announcement = tx("Recognising the photo…");
@@ -552,6 +565,25 @@ export function ProductScannerPage() {
           </div>
         )}
 
+        <AuthDialog
+          isOpen={correcting === "signin"}
+          title={tx("Sign in to correct this product")}
+          subtitle={tx("Your corrections help the whole community.")}
+          onClose={() => setCorrecting(undefined)}
+          onSuccess={() => setCorrecting("form")}
+        />
+        {lookup.data && correcting === "form" && (
+          <ProductCorrectionDialog
+            product={lookup.data}
+            reason={productReason}
+            context={productContext}
+            onClose={() => setCorrecting(undefined)}
+            onSaved={(saved) =>
+              queryClient.setQueryData<ProductResult>(["product", routeGtin], (current) => current && correctProduct(current, saved))
+            }
+          />
+        )}
+
         {lookup.data && (
           <article className="product-result">
             {!productVerdict.waiting && (
@@ -598,7 +630,7 @@ export function ProductScannerPage() {
                 <BrandVerdictPending />
               ) : (
                 <VerdictReason verdict={productVerdict.verdict} context={productContext}>
-                  {productVerdict.testsOnAnimals ? productVerdict.reason : reasonUnderBand(lookup.data.reason, language)}
+                  {productVerdict.testsOnAnimals ? productVerdict.reason : productReason}
                 </VerdictReason>
               )}
               <FlaggedIngredientChips findings={lookup.data.findings} language={language} />
@@ -611,7 +643,11 @@ export function ProductScannerPage() {
                 assurance={lookup.data.assurance}
                 evidence={lookup.data.evidence}
                 automatic={lookup.data.evidence.some((item) => item.sourceType === "automated_extraction")}
+                corrected={Boolean(correction)}
               />
+              <button type="button" className="text-button" onClick={() => setCorrecting(user ? "form" : "signin")}>
+                {tx("Is it wrong? Correct it")}
+              </button>
               {lookup.data.traces.length > 0 && (
                 <p className="trace-note">
                   {tx("Allergen trace warning")}: {lookup.data.traces.join(", ")}

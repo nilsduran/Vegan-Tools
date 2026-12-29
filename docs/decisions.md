@@ -10,6 +10,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Un producte escanejat es corregeix per a tothom, com un plat
+
+- **Qualsevol compte pot corregir el veredicte i el motiu d'un codi de barres**, cap amunt o cap avall, també a «Vegà». Guanya l'últim canvi. **(Nils)** Substitueix la regla que una aportació no podia fer un producte més permissiu. **S'accepta** que un sol compte pugui crear un fals «vegà» fins que es desfaci, com amb els restaurants (24-12-2026). Es va descartar aturar-ho a «Probablement vegà», que era la proposta de l'agent.
+- **Les fotos i els enllaços no es corregeixen, de moment.** **(Nils)** Una foto no té cap codi que la identifiqui quan una altra persona en fa una, i aquests resultats no es desen. **(deduït)**
+- **La correcció es posa a sobre en respondre**, i el que es desa del producte continua sent el que diuen les fonts. `POST /v1/products/:gtin/evidence`, que la web no feia servir, escrivia sobre el producte i el canvi es perdia amb cada versió del classificador: s'ha substituït per `/correction`. **(deduït)**
+- **En corregir, desapareixen els ingredients assenyalats que contradiuen el veredicte nou**, i l'origen diu «Corregit per una persona». **(deduït)**
+- **Una marca de cosmètica que experimenta amb animals continua sortint com a «No vegà»**, encara que algú corregeixi el producte: és una comprovació de la marca, i no de la composició. **(deduït)**
 ## 2026-12-29 — Els horaris, en un sol format quan entren
 
 - **Tot horari que es desa des del formulari o des del web d'un restaurant es converteix al format d'OpenStreetMap**, vingui en català, castellà o anglès. Si no s'entén sencer, el formulari ho diu i el del web no es desa. **(proposat per l'agent, acceptat per en Nils)**

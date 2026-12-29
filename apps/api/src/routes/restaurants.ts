@@ -33,7 +33,7 @@ import {
   DAILY_EDIT_LIMIT,
   type EditChanges,
   type EditSnapshot,
-  type NewCommunityEdit,
+  type NewPlaceEdit,
   type PlaceDiet,
 } from "../community-edits.js";
 import { findSharedMenu } from "../shared-menu.js";
@@ -659,7 +659,7 @@ export async function restaurantRoutes(
   });
 
   /** Saves a change, or says why it could not. It does not send the answer: awaiting a Fastify reply gives undefined. */
-  async function saveEdit(request: FastifyRequest, edit: NewCommunityEdit) {
+  async function saveEdit(request: FastifyRequest, edit: NewPlaceEdit) {
     try {
       if (await communityEdits.add(edit)) return undefined;
     } catch (error) {

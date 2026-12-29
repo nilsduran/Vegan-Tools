@@ -49,13 +49,13 @@ describe("verified authentication", () => {
     });
     expect(visit.statusCode).toBe(401);
 
-    const evidence = await app.inject({
+    const correction = await app.inject({
       method: "POST",
-      url: "/v1/products/4006381333931/evidence",
+      url: "/v1/products/4006381333931/correction",
       headers: { authorization },
-      payload: { ingredientsText: "water, sugar" },
+      payload: { verdict: "vegan" },
     });
-    expect(evidence.statusCode).toBe(401);
+    expect(correction.statusCode).toBe(401);
 
     await app.close();
   });

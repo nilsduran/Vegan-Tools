@@ -8,6 +8,7 @@
 import {
   ingredientAnalysisSchema,
   menuDraftSchema,
+  productCorrectionSchema,
   productResultSchema,
   recipeAnalysisSchema,
   restaurantCandidateSchema,
@@ -19,6 +20,7 @@ import {
   type IngredientAnalysis,
   type MenuDraft,
   type MenuPatch,
+  type ProductCorrection,
   type ProductResult,
   type RecipeAnalysis,
   type AddRestaurantRequest,
@@ -121,6 +123,16 @@ export async function getProduct(gtin: string, language?: "ca" | "en"): Promise<
   const query = language ? `?language=${language}` : "";
   const response = await checkedFetch(`/v1/products/${encodeURIComponent(gtin)}${query}`);
   return productResultSchema.parse(await response.json());
+}
+
+/** Corrects what everyone sees when they scan this barcode. */
+export async function correctProductVerdict(gtin: string, correction: { verdict: string; rawNote: string }): Promise<ProductCorrection> {
+  const response = await checkedFetch(`/v1/products/${encodeURIComponent(gtin)}/correction`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(correction),
+  });
+  return productCorrectionSchema.parse((await response.json()).correction);
 }
 
 export async function classifyIngredientList({ text, reading }: {

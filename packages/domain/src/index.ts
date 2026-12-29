@@ -7,6 +7,7 @@
 
 export * from "./schemas.js";
 export * from "./gtin.js";
+export * from "./product-correction.js";
 export * from "./ingredient-dictionary.js";
 export * from "./classifier.js";
 export { scanAnimalTerms } from "./animal-lexicon.js";

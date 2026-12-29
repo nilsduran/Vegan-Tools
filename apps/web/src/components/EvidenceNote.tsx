@@ -6,7 +6,7 @@
  */
 
 import type { Assurance, Evidence } from "@vegan-tools/domain";
-import { BadgeCheck, Database, Factory, ScanText, ShieldQuestion } from "lucide-react";
+import { BadgeCheck, Database, Factory, ScanText, ShieldQuestion, UserPen } from "lucide-react";
 import { tx } from "../i18n";
 
 const LEVELS: Record<Assurance, { label: string; detail: string; Icon: typeof BadgeCheck }> = {
@@ -43,18 +43,27 @@ const AUTOMATIC: { label: string; detail: string; Icon?: typeof BadgeCheck } = {
   detail: "Found automatically (photo, web page or web search). It is not a verification: check the label or ask when it matters.",
 };
 
+const CORRECTED: typeof AUTOMATIC = {
+  label: "Corrected by a person",
+  detail: "Someone with an account corrected this result. Check the label when it matters.",
+  Icon: UserPen,
+};
+
 export function EvidenceNote({
   assurance,
   evidence = [],
   automatic = false,
+  corrected = false,
 }: {
   assurance: Assurance;
   evidence?: Evidence[];
   /** Answer produced by AI recognition rather than by a source or the rule engine. */
   automatic?: boolean;
+  /** A person has corrected the verdict: where it came from no longer explains it. */
+  corrected?: boolean;
 }) {
-  const { label, detail, Icon } = automatic ? AUTOMATIC : (LEVELS[assurance] as typeof AUTOMATIC);
-  const source = assurance === "external" ? evidence[0]?.sourceName : undefined;
+  const { label, detail, Icon } = corrected ? CORRECTED : automatic ? AUTOMATIC : (LEVELS[assurance] as typeof AUTOMATIC);
+  const source = !corrected && assurance === "external" ? evidence[0]?.sourceName : undefined;
   return (
     <p className={`evidence-note evidence-note--${assurance}`}>
       {Icon && <Icon aria-hidden="true" />}

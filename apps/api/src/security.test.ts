@@ -135,18 +135,6 @@ describe("security", () => {
     await app.close();
   });
 
-  it("never lets one account's evidence make a product more permissive", async () => {
-    const { app, repo } = await testApp();
-    const send = (ingredientsText: string) =>
-      app.inject({ method: "POST", url: "/v1/products/4006381333931/evidence", headers: ana, payload: { ingredientsText, verifiedVeganClaim: true } });
-    await repo.saveProduct({
-      gtin: "4006381333931", verdict: "non_vegetarian", assurance: "label_based", definitive: true, reason: "gelatine",
-      matchedIngredients: ["gelatine"], findings: [], classifierVersion: "x", traces: [], revision: 1, evidence: [],
-    });
-    expect((await send("water, sugar")).json()).toMatchObject({ verdict: "non_vegetarian", revision: 2 });
-    await app.close();
-  });
-
   it("parses hostile HTML in linear time and stops oversized downloads", async () => {
     const started = Date.now();
     for (const hostile of ["<script>", "<a href=\"", "<title", "<", "<meta ", '"\\']) {
