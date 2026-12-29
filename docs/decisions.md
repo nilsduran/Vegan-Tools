@@ -10,6 +10,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — La marca de vegà, buscada en el dibuix del PDF
+
+- **El jutge s'inventa marques.** De 81 plats «vegans» de vuit cartes en PDF, 5 no porten la marca: el *Som tam* de Thai Barcelona, les *Braves de moniato* (vegetarianes i amb ou) i el *Poke de falàfel* d'A Vocados, i les *Trufas* i l'*Ensalada* d'Aruku. Canviar-li la pregunta no ho arregla. **(mesurat)**
+- **La icona es busca en el PDF mateix, sense IA** (`pdf-marks.ts`): la que la llegenda té al costat de «vegà», per la forma i, si la de vegetarià és el mateix dibuix, pel color. També val per a asteriscos. **(proposat per l'agent, acceptat per en Nils)**
+- **Només treu un «vegà», mai no en posa.** Si la carta marca els plats vegans i aquest no porta la marca, passa a «Desconegut», tret que el nom o la secció diguin que és vegà. **(la comprovació, Nils; l'excepció, deduïda)**
+- **Mesura**: respon en 4 de 29 PDF, i a les parts que s'han mirat a mà encerta els 174 plats comparats. Atrapa 4 dels 5 errors. S'ha fet mirant aquestes mateixes cartes: no n'hi havia cap altra amb icones que es poguessin llegir. **(mesurat)**
+- **Límits**: no pot dir res d'una foto, d'un PDF amb el text dibuixat (Thai Barcelona) ni d'una llegenda amb una icona diferent de la dels plats (Boa-Bao). Per això la #142 continua oberta.
+- **Descartat de moment: un segon model que miri les icones.** Gemini 3.1 Flash-Lite atrapa 3 dels 5 errors, no els d'A Vocados, i no és estable. **(mesurat; les repeticions van quedar a mitges)**
+
+---
+
 ## 2026-12-29 — Plats vegans que les regles rebaixaven
 
 - **La descripció pot explicar el nom**: «Nutter Butter» amb «almond butter», o «Pollo BBQ Veggie» amb «vegan chicken», ja no baixen. No val si la descripció porta res d'animal, ni si parla d'una opció, un extra o una alternativa: «Vegan chicken option» no fa vegà el plat. **(deduït)**

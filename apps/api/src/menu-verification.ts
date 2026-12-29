@@ -56,7 +56,7 @@ function plain(text: string): string {
 const wordsOf = (text: string): string[] => plain(text).match(/\p{L}+/gu) ?? [];
 
 /** "Vegan", "vegà", "vegana"... said of the dish itself, not of a version that has to be asked for. */
-function saysVegan(text: string): boolean {
+export function saysVegan(text: string): boolean {
   const words = plain(text).replace(/\b(?:not|no|non) vega\w*|\bvega\w* (?:option|version|opcio|opcion)\w*|\b(?:opcio|opcion|versio|version)\w* vega\w*/g, " ");
   return /\bvega(?:n|ns|na|nas|no|nos|nes)?\b|\bplant.based\b/.test(words);
 }
