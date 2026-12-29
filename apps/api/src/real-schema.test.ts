@@ -288,9 +288,13 @@ describe("Supabase stores on the real schema", () => {
       expect(await open().store.list()).toMatchObject([{ dish: "croquetes", changes: { dish } }]);
     });
 
-    it("has room for corrections to products, which are not about a place", async () => {
-      await db.exec(`insert into community_edits (product_code, changes) values ('4006381333931', '{"verdict": "vegan"}')`);
-      expect(await open().store.list()).toEqual([]);
+    it("keeps a correction to a product, which is not about a place, and undoes it", async () => {
+      const changes = { verdict: "vegetarian" as const, reason: "It has milk.", reasonCa: "Porta llet." };
+      expect(await open().add({ productCode: "4006381333931", userId: ana, changes, note: "Porta llet" })).toBe(true);
+      expect((await open().current()).product("4006381333931")).toMatchObject(changes);
+      expect(await open().store.listByUser(ana)).toMatchObject([{ productCode: "4006381333931", note: "Porta llet" }]);
+      await db.exec("update community_edits set undone_at = now()");
+      expect((await open().current()).product("4006381333931")).toBeUndefined();
       await expect(db.exec("insert into community_edits (changes) values ('{}')")).rejects.toThrow(/about_check/);
     });
 

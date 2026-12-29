@@ -1,22 +1,14 @@
 import { useEffect, useState } from "react";
 import type { DietVerdict, MenuItem } from "@vegan-tools/domain";
-import { CircleHelp, CircleX, X } from "lucide-react";
+import { X } from "lucide-react";
 import { tx, useLanguage } from "../i18n";
 import { localizeGeneratedText } from "../generated-i18n";
 import { submitDishFeedback } from "../api";
 import { useAuth } from "../auth";
 import { useDialog } from "../utils/dialog";
 import { saveErrorText } from "../utils/saveError";
-import { Choice, type ChoiceOption } from "./Choice";
-import { VeganBadgeIcon, VegetarianBadgeIcon } from "./DietIcons";
+import { Choice, VERDICTS } from "./Choice";
 import "./DishCorrectionDialog.css";
-
-const VERDICTS: ChoiceOption<DietVerdict>[] = [
-  { id: "vegan", label: "Vegan", Icon: VeganBadgeIcon, tone: "vegan" },
-  { id: "vegetarian", label: "Vegetarian", Icon: VegetarianBadgeIcon, tone: "vegetarian" },
-  { id: "non_vegetarian", label: "Not vegan", Icon: CircleX, tone: "no" },
-  { id: "unknown", label: "Unknown", Icon: CircleHelp, tone: "unknown" },
-];
 
 type Adaptation = "none" | "vegan" | "vegetarian";
 const ADAPTATIONS: Record<Adaptation, string> = { none: "No", vegan: "To vegan", vegetarian: "To vegetarian" };

@@ -32,6 +32,9 @@ export function verdictAnnouncement(verdict: DietVerdict, context: "diet" | "gen
  */
 export function reasonUnderBand(reason: string, language: Language): string {
   const text = localizeGeneratedText(reason, language);
+  // The API's words for a correction without an explanation: "Vegetarian (no meat or fish)".
+  const inBrackets = text.match(/^(?:Vegetarian|Vegetarià) \(([^)]+)\)$/)?.[1];
+  if (inBrackets) return `${inBrackets[0]!.toUpperCase()}${inBrackets.slice(1)}.`;
   const match = text.match(/^(?:Vegetarian but not vegan: |Vegetarià però no vegà: )?(contains|conté) ([^.]+\.)$/i);
   if (!match) return text;
   const [, verb, names] = match;

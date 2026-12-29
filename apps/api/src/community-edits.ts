@@ -1,6 +1,6 @@
 /**
  * @file community-edits.ts
- * @description What people correct about restaurants and dishes, and the restaurants they add.
+ * @description What people correct about restaurants, dishes and scanned products, and the restaurants they add.
  *
  * Every change is a row that is never rewritten, and the record everyone sees is computed from the
  * rows on top of the provider's data: the last change to each field wins, whoever made it, and any
@@ -11,6 +11,7 @@ import {
   getRestaurantDiet,
   type MenuDraft,
   type MenuItem,
+  type ProductCorrection,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -53,7 +54,7 @@ export interface EditChanges {
 /** The place as its provider describes it. */
 export type EditedPlace = Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude">;
 
-export interface NewCommunityEdit {
+export interface NewPlaceEdit {
   place: EditedPlace;
   dish?: string;
   userId: string;
@@ -61,12 +62,27 @@ export interface NewCommunityEdit {
   note?: string;
 }
 
-export interface CommunityEdit extends Omit<NewCommunityEdit, "userId"> {
+export interface NewProductEdit {
+  /** The barcode, as it was scanned. */
+  productCode: string;
+  userId: string;
+  /** Always the whole answer, so the last change to a product is the one that counts. */
+  changes: Omit<ProductCorrection, "correctedAt">;
+  note?: string;
+}
+
+export type NewCommunityEdit = NewPlaceEdit | NewProductEdit;
+
+interface SavedEdit {
   id: number;
   /** Empty when the account was deleted. */
   userId?: string;
   createdAt: string;
 }
+
+export type PlaceEdit = Omit<NewPlaceEdit, "userId"> & SavedEdit;
+export type ProductEdit = Omit<NewProductEdit, "userId"> & SavedEdit;
+export type CommunityEdit = PlaceEdit | ProductEdit;
 
 export interface CommunityEditStore {
   /** The changes that are not undone, oldest first. */
@@ -103,30 +119,27 @@ export class MemoryCommunityEditStore implements CommunityEditStore {
   }
 }
 
-interface EditRow {
+type EditRow = {
   id: number;
-  place_id: string;
-  place_name: string;
-  latitude: number;
-  longitude: number;
   dish: string | null;
   user_id: string | null;
-  changes: EditChanges;
   note: string | null;
   created_at: string;
-}
+} & (
+  | { product_code: null; place_id: string; place_name: string; latitude: number; longitude: number; changes: EditChanges }
+  | { product_code: string; changes: ProductEdit["changes"] }
+);
 
-const COLUMNS = "id,place_id,place_name,latitude,longitude,dish,user_id,changes,note,created_at";
+const COLUMNS = "id,product_code,place_id,place_name,latitude,longitude,dish,user_id,changes,note,created_at";
 
 function fromRow(row: EditRow): CommunityEdit {
+  const saved = { id: row.id, userId: row.user_id ?? undefined, note: row.note ?? undefined, createdAt: row.created_at };
+  if (row.product_code !== null) return { ...saved, productCode: row.product_code, changes: row.changes };
   return {
-    id: row.id,
+    ...saved,
     place: { id: row.place_id, name: row.place_name, latitude: row.latitude, longitude: row.longitude },
     dish: row.dish ?? undefined,
-    userId: row.user_id ?? undefined,
     changes: row.changes,
-    note: row.note ?? undefined,
-    createdAt: row.created_at,
   };
 }
 
@@ -141,7 +154,6 @@ export class SupabaseCommunityEditStore implements CommunityEditStore {
         .from("community_edits")
         .select(COLUMNS)
         .is("undone_at", null)
-        .not("place_id", "is", null)
         .gt("id", edits.at(-1)?.id ?? 0)
         .order("id")
         .limit(PAGE_SIZE)
@@ -152,17 +164,18 @@ export class SupabaseCommunityEditStore implements CommunityEditStore {
     }
   }
 
-  async add({ place, dish, userId, changes, note }: NewCommunityEdit) {
+  async add(edit: NewCommunityEdit) {
+    const about = "productCode" in edit ? { productCode: edit.productCode } : { place: edit.place, dish: edit.dish };
     const { data, error } = await this.client.rpc("add_community_edit", {
-      p_place_id: place.id,
-      p_place_name: place.name,
-      p_latitude: place.latitude,
-      p_longitude: place.longitude,
-      p_dish: dish ?? null,
-      p_product_code: null,
-      p_user_id: userId,
-      p_changes: changes,
-      p_note: note ?? null,
+      p_place_id: about.place?.id ?? null,
+      p_place_name: about.place?.name ?? null,
+      p_latitude: about.place?.latitude ?? null,
+      p_longitude: about.place?.longitude ?? null,
+      p_dish: about.dish ?? null,
+      p_product_code: about.productCode ?? null,
+      p_user_id: edit.userId,
+      p_changes: edit.changes,
+      p_note: edit.note ?? null,
       p_daily_limit: DAILY_EDIT_LIMIT,
     });
     if (error) throw new Error(`Community edit could not be saved: ${error.message}`);
@@ -170,7 +183,7 @@ export class SupabaseCommunityEditStore implements CommunityEditStore {
   }
 
   async listByUser(userId: string) {
-    const { data, error } = await this.client.from("community_edits").select(COLUMNS).eq("user_id", userId).not("place_id", "is", null).order("id");
+    const { data, error } = await this.client.from("community_edits").select(COLUMNS).eq("user_id", userId).order("id");
     if (error) throw new Error(`Community edits could not be read: ${error.message}`);
     return (data as EditRow[]).map(fromRow);
   }
@@ -183,6 +196,9 @@ export class SupabaseCommunityEditStore implements CommunityEditStore {
 
 /** "Canelons d'espinacs" and "canelons d espinacs" are the same dish. */
 export const dishKey = (name: string) => normalizeVenueName(name) || name.trim();
+
+/** A 12-digit UPC and the same code read as a 13-digit EAN, with a zero in front, are one product. */
+const productKey = (code: string) => code.replace(/^0+/, "");
 
 const sectionKey = (section: MenuDraft["sections"][number]) => dishKey(section.name);
 
@@ -206,32 +222,43 @@ export interface ShownPlace {
 
 /** The changes at one moment, ready to put on top of what the providers say. */
 export class EditSnapshot {
-  private readonly byId = new Map<string, CommunityEdit[]>();
-  private readonly byName = new Map<string, CommunityEdit[]>();
+  private readonly byId = new Map<string, PlaceEdit[]>();
+  private readonly byName = new Map<string, PlaceEdit[]>();
+  private readonly byProduct = new Map<string, ProductEdit>();
 
   /** `complete` is false when the changes could not be read: then nothing can be taken for granted. */
   constructor(
     readonly edits: CommunityEdit[],
     readonly complete = true,
   ) {
-    const push = (map: Map<string, CommunityEdit[]>, key: string, edit: CommunityEdit) => {
+    const push = (map: Map<string, PlaceEdit[]>, key: string, edit: PlaceEdit) => {
       const list = map.get(key);
       if (list) list.push(edit);
       else map.set(key, [edit]);
     };
     for (const edit of edits) {
+      if ("productCode" in edit) {
+        this.byProduct.set(productKey(edit.productCode), edit);
+        continue;
+      }
       push(this.byId, edit.place.id, edit);
       push(this.byName, normalizeVenueName(edit.place.name), edit);
     }
   }
 
   /** The same venue has another id in each provider: it is also found by name and position. */
-  private editsOf(place: EditedPlace): CommunityEdit[] {
+  private editsOf(place: EditedPlace): PlaceEdit[] {
     const own = this.byId.get(place.id) ?? [];
     const namesakes = (this.byName.get(normalizeVenueName(place.name)) ?? []).filter(
       (edit) => edit.place.id !== place.id && isSamePlace(edit.place, place),
     );
     return namesakes.length > 0 ? [...own, ...namesakes].sort((a, b) => a.id - b.id) : own;
+  }
+
+  /** What the last person to correct a product said. */
+  product(code: string): ProductCorrection | undefined {
+    const edit = this.byProduct.get(productKey(code));
+    return edit && { ...edit.changes, correctedAt: edit.createdAt };
   }
 
   hasEdits(place: EditedPlace): boolean {
@@ -293,7 +320,7 @@ export class EditSnapshot {
 
   /** The restaurants people have added, as they were added. */
   added(): RestaurantCandidate[] {
-    return this.edits.filter(({ changes }) => changes.added).map(({ place, changes }) => ({
+    return this.edits.flatMap((edit) => ("place" in edit && edit.changes.added ? [edit] : [])).map(({ place, changes }) => ({
       ...place,
       address: changes.address ?? "",
       websiteUrl: changes.websiteUrl || undefined,

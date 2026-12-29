@@ -1,5 +1,5 @@
-import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
-import { getRestaurantDiet } from "@vegan-tools/domain";
+import type { MenuDraft, ProductResult, RestaurantCandidate } from "@vegan-tools/domain";
+import { CLASSIFIER_VERSION, getRestaurantDiet } from "@vegan-tools/domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "./app.js";
 import type { TokenVerifier } from "./auth.js";
@@ -15,6 +15,7 @@ import {
 import { CURATED_RESTAURANTS } from "./curated-restaurants.js";
 import type { MenuAnalyzer } from "./menu-analyzer.js";
 import { MemoryRestaurantMenuCache } from "./restaurant-menu-cache.js";
+import { MemoryRepository } from "./store.js";
 
 const bar: RestaurantCandidate = {
   id: "node-1", name: "Bar Manolo", address: "Carrer Inventat, 1, Barcelona", latitude: 41.4, longitude: 2.1,
@@ -125,11 +126,12 @@ const analyzer = { analyze: vi.fn<MenuAnalyzer["analyze"]>(async (draft) => ({ .
 async function testApp() {
   const store = new MemoryCommunityEditStore();
   const cache = new MemoryRestaurantMenuCache();
-  const app = await buildApp({ verifyToken, communityEdits: new CommunityEdits(store), restaurantMenuCache: cache, menuAnalyzer: analyzer });
+  const repo = new MemoryRepository();
+  const app = await buildApp({ repo, verifyToken, communityEdits: new CommunityEdits(store), restaurantMenuCache: cache, menuAnalyzer: analyzer });
   const get = async (url: string) => (await app.inject({ url })).json();
   const post = (user: string | undefined, url: string, payload: object) =>
     app.inject({ method: "POST", url, headers: user ? as(user) : {}, payload });
-  return { app, store, cache, get, post };
+  return { app, repo, store, cache, get, post };
 }
 
 const curated = CURATED_RESTAURANTS.find((venue) => venue.isFeatured && venue.websiteUrl)!;
@@ -347,6 +349,68 @@ describe("correcting a dish for everyone", () => {
       payload: `${part('name="restaurant"', "", JSON.stringify(venue))}${part('name="files"; filename="m"', "Content-Type: image/jpeg\r\n", "x")}--b--\r\n`,
     });
     expect(analyzer.analyze.mock.lastCall?.[2]?.isVegan).toBeUndefined();
+    await app.close();
+  });
+});
+
+describe("correcting a scanned product for everyone", () => {
+  const gtin = "4006381333931";
+  const url = `/v1/products/${gtin}`;
+  const milk = { id: "milk", name: "Milk", matchedAlias: "milk", status: "vegetarian" as const, reason: "Milk.", substitutions: [] };
+  const product: ProductResult = {
+    gtin, productName: "Galetes", verdict: "vegetarian", assurance: "external", definitive: false, reason: "Contains Milk.",
+    matchedIngredients: ["milk"], findings: [milk], classifierVersion: CLASSIFIER_VERSION, traces: [], revision: 1, evidence: [],
+  };
+
+  it("shows the last correction to everybody, in both directions, and keeps what the sources said", async () => {
+    const { app, repo, get, post } = await testApp();
+    await repo.saveProduct(product);
+    expect((await post(undefined, `${url}/correction`, { verdict: "vegan" })).statusCode).toBe(401);
+    const response = await post("ana", `${url}/correction`, { verdict: "vegan", rawNote: "La recepta nova no porta llet" });
+    expect(response.statusCode).toBe(201);
+    // No milk left pointed out under "vegan".
+    expect(await get(url)).toMatchObject({ verdict: "vegan", reason: "La recepta nova no porta llet", findings: [], productName: "Galetes" });
+    await post("biel", `${url}/correction`, { verdict: "non_vegetarian", rawNote: "Porta gelatina" });
+    expect(await get(url)).toMatchObject({ verdict: "non_vegetarian", reason: "Porta gelatina", findings: [milk] });
+    expect(await repo.getProduct(gtin)).toEqual(product);
+    await app.close();
+  });
+
+  it("goes back to what the sources said when it is undone", async () => {
+    const { app, repo, store, get, post } = await testApp();
+    await repo.saveProduct(product);
+    await post("ana", `${url}/correction`, { verdict: "vegan" });
+    vi.useFakeTimers({ now: Date.now() + 61_000, toFake: ["Date"] });
+    store.edits = [];
+    await get(url);
+    vi.useRealTimers();
+    const shown = await get(url);
+    expect(shown.verdict).toBe("vegetarian");
+    expect(shown.correction).toBeUndefined();
+    await app.close();
+  });
+
+  it("is the same product with 12 or 13 digits", () => {
+    const edits = new EditSnapshot([{ id: 1, productCode: "036000291452", createdAt: "", changes: { verdict: "vegan", reason: "" } }]);
+    expect(edits.product("0036000291452")?.verdict).toBe("vegan");
+  });
+
+  it("never says that a correction is saved when it is not", async () => {
+    const { app, store, post } = await testApp();
+    expect((await post("ana", "/v1/products/4006381333932/correction", { verdict: "vegan" })).statusCode).toBe(400);
+    expect((await post("ana", `${url}/correction`, { verdict: "tasty" })).statusCode).toBe(400);
+    store.add = async () => { throw new Error("down"); };
+    expect((await post("ana", `${url}/correction`, { verdict: "vegan" })).statusCode).toBe(503);
+    await app.close();
+  });
+
+  it("counts towards the same daily limit as restaurants, and is in the account's export", async () => {
+    const { app, post } = await testApp();
+    await post("ana", `${url}/correction`, { verdict: "vegan" });
+    for (let i = 1; i < DAILY_EDIT_LIMIT; i += 1) await post("ana", `/v1/restaurants/${curated.id}/edit`, { name: `Nom ${i}` });
+    expect((await post("ana", `${url}/correction`, { verdict: "vegan" })).json().code).toBe("DAILY_LIMIT");
+    const exported = (await app.inject({ url: "/v1/users/me/export", headers: as("ana") })).json();
+    expect(exported.corrections[0]).toMatchObject({ productCode: gtin, changes: { verdict: "vegan" } });
     await app.close();
   });
 });

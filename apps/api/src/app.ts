@@ -316,7 +316,7 @@ export async function buildApp(
   // Register modular route plugins
   await locationRoutes(app);
   await recipeRoutes(app);
-  await productRoutes(app, { repo, ingredientExtractor, verifyToken, universalAnalyzer });
+  await productRoutes(app, { repo, ingredientExtractor, verifyToken, universalAnalyzer, communityEdits, dishFeedbackPolisher });
   await scanRoutes(app, { analyzer: universalAnalyzer });
   await reviewRoutes(app, { reviewStore, verifyToken });
   await restaurantRoutes(app, { restaurantWebsiteFinder, restaurantMenuCache, verifyToken, knownRestaurants, communityEdits });

@@ -124,12 +124,12 @@ describe("API", () => {
     await app.close();
   });
 
-  it("requires authentication for product evidence", async () => {
+  it("requires authentication to correct a product", async () => {
     const app = await buildApp(new MemoryRepository());
     const response = await app.inject({
       method: "POST",
-      url: "/v1/products/3017620422003/evidence",
-      payload: { ingredientsText: "milk" },
+      url: "/v1/products/3017620422003/correction",
+      payload: { verdict: "vegan" },
     });
     expect(response.statusCode).toBe(401);
     await app.close();
