@@ -31,6 +31,7 @@ export const TABLES = [
   { name: "venue_external_mappings", key: ["provider", "external_id"] },
   { name: "restaurant_reviews", key: ["id"], person: "user_id" },
   { name: "restaurant_visits", key: ["id"], person: "user_id" },
+  { name: "dish_hearts", key: ["visit_id", "dish"], person: "user_id" },
   { name: "user_top4", key: ["user_id"], person: "user_id" },
   { name: "usage_counters", key: ["day", "metric"] },
 ];
