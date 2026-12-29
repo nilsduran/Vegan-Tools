@@ -12,6 +12,7 @@
  *
  *   npx tsx scripts/eval-judges.ts                     # everything
  *   npx tsx scripts/eval-judges.ts --only texts        # texts | photos | barcodes
+ *   npx tsx scripts/eval-judges.ts --short             # all texts, 40 photos and 100 barcodes
  *   npx tsx scripts/eval-judges.ts --report            # no calls
  */
 
@@ -195,6 +196,13 @@ async function chooseBarcodes() {
   }
 }
 
+/** `size` cases of a set, taken evenly along it so that every kind and country is in. */
+function spread(all: Row[], set: Row["set"], size: number): Row[] {
+  const list = all.filter((row) => row.set === set);
+  if (list.length <= size) return list;
+  return Array.from({ length: size }, (_, index) => list[Math.floor((index * list.length) / size)]!);
+}
+
 async function main() {
   const only = value("--only");
   const data = JSON.parse(readFileSync(resolve(root, "eval/label-cases.json"), "utf8")) as {
@@ -218,7 +226,9 @@ async function main() {
     if (!only || only === "barcodes") await chooseBarcodes();
 
     const limit = Number(value("--limit") ?? Infinity);
-    const todo = Object.values(rows).filter((row) => (!only || row.set === only)).slice(0, limit);
+    const all = Object.values(rows);
+    const chosen = args.includes("--short") ? [...all.filter((row) => row.set === "texts"), ...spread(all, "photos", 40), ...spread(all, "barcodes", 100)] : all;
+    const todo = chosen.filter((row) => (!only || row.set === only)).slice(0, limit);
     let failures = 0;
     for (const [index, row] of todo.entries()) {
       try {
