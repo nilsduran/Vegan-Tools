@@ -108,3 +108,24 @@ describe("UniversalResult for a label that could not be copied", () => {
     setLanguage("en");
   });
 });
+
+describe("UniversalResult for a food or cosmetic read from a photo or a link", () => {
+  const list = "Farina, llet, sucre";
+  const own = "Vegetarian but not vegan: contains Milk.";
+
+  it.each(["food", "cosmetic"] as const)("gives our reason in Catalan when the list judged a %s", (subject) => {
+    setLanguage("ca");
+    renderResult({ ...cleanser, subject, brand: undefined, concerns: [], verdict: "probably_vegetarian", reason: own, ingredientsText: list });
+    expect(screen.getByText(/Conté llet\./)).toBeDefined();
+    expect(screen.queryByText(/contains/)).toBeNull();
+    setLanguage("en");
+  });
+
+  it("leaves the model's reason as it is", () => {
+    setLanguage("ca");
+    const reason = "Conté Llet, segons la fitxa. Made with milk.";
+    renderResult({ ...cleanser, subject: "food", brand: undefined, concerns: [], reason, ingredientsText: undefined });
+    expect(screen.getByText(reason)).toBeDefined();
+    setLanguage("en");
+  });
+});
