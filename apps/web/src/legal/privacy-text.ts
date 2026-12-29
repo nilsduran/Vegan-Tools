@@ -16,7 +16,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
   en: {
     title: "Privacy Policy",
     lead: "Vegan Tools (vegantools.org) helps you find vegan food: restaurants on a map, menus read dish by dish and a product scanner. You can use it without an account. We do not track you, show ads or sell data.",
-    updated: "Last updated: 27 December 2026",
+    updated: "Last updated: 29 December 2026",
     sections: [
       {
         heading: "1. If you sign in with Google",
@@ -39,7 +39,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
         heading: "3. Photos, menus and products",
         items: [
           "The photo of a product or a label is sent to Google Gemini to be read. We do not keep it.",
-          "The photo, PDF or link of a menu is also read by Gemini. We keep the file and the result, because the menu is useful to other people. Do not upload images in which people can be seen.",
+          "The photo, PDF or link of a menu is read by Gemini and by DeepSeek, an open model that companies chosen through OpenRouter run for us without keeping what we send. We keep the file and the result, because the menu is useful to other people. Do not upload images in which people can be seen.",
           "Barcodes and product names are looked up in Open Food Facts, Open Beauty Facts and Open Products Facts.",
         ],
       },
@@ -56,6 +56,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
           "Supabase: accounts, database and files.",
           "Render: hosts the website and our server.",
           "Google: sign-in, if you choose it, and Gemini to read photos and menus and to search for information about products and restaurants.",
+          "OpenRouter: gives access to the DeepSeek model, which copies and translates menus.",
           "Geoapify, Photon, Nominatim and Overpass: search for places. OSRM: how long it takes to get there.",
           "CARTO, Geoapify, OpenFreeMap and OpenStreetMap: the map. As with any website, whoever serves the map or an image receives your IP address.",
           "YouTube: only if you press play on a video.",
@@ -91,7 +92,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
   ca: {
     title: "Política de privacitat",
     lead: "Vegan Tools (vegantools.org) t'ajuda a trobar menjar vegà: restaurants en un mapa, cartes llegides plat per plat i un escàner de productes. El pots fer servir sense compte. No et rastregem, no hi ha anuncis i no venem dades.",
-    updated: "Darrera actualització: 27 de desembre de 2026",
+    updated: "Darrera actualització: 29 de desembre de 2026",
     sections: [
       {
         heading: "1. Si entres amb Google",
@@ -114,7 +115,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
         heading: "3. Fotos, cartes i productes",
         items: [
           "La foto d'un producte o d'una etiqueta s'envia a Google Gemini perquè la llegeixi. No la desem.",
-          "La foto, el PDF o l'enllaç d'una carta també els llegeix Gemini. Desem el fitxer i el resultat, perquè la carta serveix a altres persones. No hi pugis imatges on es vegi gent.",
+          "La foto, el PDF o l'enllaç d'una carta els llegeixen Gemini i DeepSeek, un model obert que executen per a nosaltres empreses triades a través d'OpenRouter, sense guardar el que els enviem. Desem el fitxer i el resultat, perquè la carta serveix a altres persones. No hi pugis imatges on es vegi gent.",
           "Els codis de barres i els noms de productes es busquen a Open Food Facts, Open Beauty Facts i Open Products Facts.",
         ],
       },
@@ -131,6 +132,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
           "Supabase: comptes, base de dades i fitxers.",
           "Render: allotja el web i el nostre servidor.",
           "Google: l'inici de sessió, si el tries, i Gemini per llegir fotos i cartes i per buscar informació de productes i restaurants.",
+          "OpenRouter: dona accés al model DeepSeek, que copia i tradueix les cartes.",
           "Geoapify, Photon, Nominatim i Overpass: la cerca de llocs. OSRM: quant es triga a arribar-hi.",
           "CARTO, Geoapify, OpenFreeMap i OpenStreetMap: el mapa. Com a qualsevol web, qui serveix el mapa o una imatge rep la teva adreça IP.",
           "YouTube: només si reprodueixes un vídeo.",

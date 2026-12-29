@@ -14,7 +14,7 @@ import etag from "@fastify/etag";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { repository, type Repository } from "./store.js";
-import { GeminiMenuAnalyzer, type MenuAnalyzer } from "./menu-analyzer.js";
+import type { MenuAnalyzer } from "./menu-analyzer.js";
 import {
   GeminiIngredientExtractor,
   type IngredientExtractor,
@@ -63,6 +63,7 @@ import { scanRoutes } from "./routes/scan.js";
 import { KnownRestaurants } from "./known-restaurants.js";
 import { createCommunityEdits, type CommunityEdits } from "./community-edits.js";
 import { GeminiUniversalAnalyzer, type UniversalAnalyzer } from "./universal-analyzer.js";
+import { StepMenuAnalyzer } from "./step-menu-analyzer.js";
 
 // Re-export routes and helpers for external consumers & tests
 export * from "./routes/location.js";
@@ -128,7 +129,7 @@ export async function buildApp(
       };
 
   const repo = deps.repo ?? repository;
-  const menuAnalyzer = deps.menuAnalyzer ?? new GeminiMenuAnalyzer();
+  const menuAnalyzer = deps.menuAnalyzer ?? new StepMenuAnalyzer();
   const ingredientExtractor = deps.ingredientExtractor ?? new GeminiIngredientExtractor();
   const menuDiscoverer = deps.menuDiscoverer ?? new WebsiteMenuDiscoverer();
   const restaurantWebsiteFinder = deps.restaurantWebsiteFinder ?? new GoogleSearchRestaurantWebsiteFinder();
