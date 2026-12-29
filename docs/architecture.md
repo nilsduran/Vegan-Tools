@@ -200,10 +200,11 @@ In safety-critical dietary classification, **a false positive is dangerous**. De
 
 ### How vegan a restaurant is
 - **Curated catalog** (`packages/domain/src/data/featured/`): 100 % vegan by contract (`npm run audit:pins`).
-- **OpenStreetMap**: `diet:vegan=only` (or a cuisine that is just `vegan`) is a 100 % vegan place; `diet:vegan=yes` or `limited` only means vegan options (`vegan_options` tag). Same for `diet:vegetarian`.
+- **Places that say it themselves** (`apps/api/src/confirmed-vegan.ts`): outside the catalog, checked one by one, matched by name and position.
+- **OpenStreetMap**: never makes a place 100 % vegan on its own. `diet:vegan` (`only`, `yes` or `limited`) and a `vegan` cuisine mean vegan options (`vegan_options` tag). `diet:vegetarian=only` is a vegetarian place.
 - **Name of the place**: never makes it 100 % vegan. "Vegan" in a name is at most a hint of vegan options.
 - **Inheriting curated data**: a search result is the curated venue only with the same name (ignoring accents and punctuation) within 300 m (`findCuratedVenue`, `apps/api/src/curated-restaurants.ts`).
-- **Menu analysis**: the "100 % vegan restaurant" context (every dish vegan, no dish review, cached for everyone) applies only to curated venues (`trustedRestaurantDiet`), never to what a client sends. A pasted link or QR code that comes without a restaurant gets it when the address is a curated venue's own domain (`curatedWebsiteDiet`). When the restaurant is known, its website never counts: the search may have found the wrong one.
+- **Menu analysis**: the "100 % vegan restaurant" context (every dish vegan, no dish review, cached for everyone) applies only to curated and confirmed venues (`trustedRestaurantDiet`), never to what a client sends. A pasted link or QR code that comes without a restaurant gets it when the address is a curated venue's own domain (`curatedWebsiteDiet`). When the restaurant is known, its website never counts: the search may have found the wrong one.
 - **Listed as vegan but not curated** (OpenStreetMap, or people's corrections): its menu is read dish by dish like any other, and a dish that sounds like meat or cheese is shown as unknown instead of not vegan (`doubtAnimalDishes`). No dish becomes vegan because of the listing. The shared cache keeps the dishes as they were read, with what the server knew about the place (`listedAsVegan`).
 - **Web**: list label, map panel badge, pin colour and the "Vegan" filter share one reading (`getRestaurantDiet`, `packages/domain/src/restaurant-diet.ts`).
 

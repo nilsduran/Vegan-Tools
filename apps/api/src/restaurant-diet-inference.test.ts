@@ -25,21 +25,12 @@ describe("inferTagsAndVegan: no false 100 % vegan", () => {
     expect(inferTagsAndVegan({ name: "Blu Bar" }).isVegan).toBeFalsy();
   });
 
-  it("reads OpenStreetMap diet:vegan=yes as vegan options, and only diet:vegan=only as 100 % vegan", () => {
-    const options = inferTagsAndVegan({ name: "Bar Pepe", vegan: "yes" });
-    expect(options.isVegan).toBeFalsy();
-    expect(options.tags).toContain("vegan_options");
-
-    const only = inferTagsAndVegan({ name: "Bar Pepe", vegan: "only" });
-    expect(only.isVegan).toBe(true);
-    expect(only.isVegetarian).toBe(true);
-  });
-
-  it("treats a cuisine list as vegan only when vegan is all it says", () => {
-    expect(inferTagsAndVegan({ name: "X", cuisine: "vegan" }).isVegan).toBe(true);
-    const mixed = inferTagsAndVegan({ name: "X", cuisine: "pizza;vegan" });
-    expect(mixed.isVegan).toBeFalsy();
-    expect(mixed.tags).toContain("vegan_options");
+  it("reads OpenStreetMap's vegan claims as vegan options, never as 100 % vegan", () => {
+    for (const claim of [{ vegan: "yes" }, { vegan: "only" }, { cuisine: "vegan" }, { cuisine: "pizza;vegan" }]) {
+      const result = inferTagsAndVegan({ name: "Bar Pepe", ...claim });
+      expect(result.isVegan).toBeFalsy();
+      expect(result.tags).toContain("vegan_options");
+    }
   });
 
   it("does not make a place vegetarian from diet:vegetarian=yes (it only has vegetarian options)", () => {

@@ -22,10 +22,15 @@ describe("getRestaurantDiet", () => {
     expect(getRestaurantDiet(place({ name }))).toBe("vegetarian");
   });
 
-  it("says all vegan when the data does, whatever the name", () => {
-    for (const proof of [{ isVegan: true, isVegetarian: true }, { tags: ["vegan"] }, { tags: ["diet:vegan=only"] }, { cuisine: "vegan" }]) {
-      expect(getRestaurantDiet(place(proof))).toBe("all_vegan");
-      expect(getRestaurantDiet(place({ ...proof, name: "Restaurante Vegetariano y Vegano" }))).toBe("all_vegan");
+  it("says all vegan when the API does, whatever the name", () => {
+    for (const name of ["Bar Manolo", "Restaurante Vegetariano y Vegano"]) {
+      expect(getRestaurantDiet(place({ name, isVegan: true, isVegetarian: true }))).toBe("all_vegan");
+    }
+  });
+
+  it("never says all vegan from OpenStreetMap's tags alone", () => {
+    for (const claim of [{ tags: ["vegan"] }, { tags: ["diet:vegan=only"] }, { cuisine: "vegan" }]) {
+      expect(getRestaurantDiet(place(claim))).toBe("vegan_options");
     }
   });
 
