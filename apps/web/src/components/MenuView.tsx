@@ -144,6 +144,7 @@ export function MenuView({
   onEditSources,
   onRefreshFromSource,
   isRefreshing = false,
+  refreshNotice,
   showTitle = true,
 }: {
   menu: MenuDraft;
@@ -152,14 +153,18 @@ export function MenuView({
   restaurantId?: string;
   onUpdateMenu?: (updated: MenuDraft) => void;
   onEditSources?: () => void;
-  /** Fetches and analyses the restaurant's current menu again (offered when the analysis is old). */
+  /** Looks at the restaurant's website again, to see whether the menu has changed. */
   onRefreshFromSource?: () => void;
   isRefreshing?: boolean;
+  /** What came of the last look. */
+  refreshNotice?: string;
   /** Off when the page already shows the restaurant's name above the menu. */
   showTitle?: boolean;
 }) {
   const language = useLanguage();
-  const freshness = menuFreshness(menu.sourceCapturedAt, language);
+  const shownDate = menu.sourceCheckedAt || menu.sourceCapturedAt;
+  const freshness = menuFreshness(shownDate, language);
+  const dateLabel = menu.sourceCheckedAt ? tx("Menu checked on") : tx("Menu read on");
   const { lifestyle } = useLifestyle();
   const [selectedDiets, setSelectedDiets] = useState<Set<DietFilter>>(() => {
     if (lifestyle === "vegetarian") {
@@ -304,8 +309,8 @@ export function MenuView({
         )}
         {freshness && !freshness.stale && (
           <p className="menu-freshness">
-            <time dateTime={menu.sourceCapturedAt}>
-              {tx("Menu read on")} {freshness.absolute} ({freshness.relative})
+            <time dateTime={shownDate}>
+              {dateLabel} {freshness.absolute} ({freshness.relative})
             </time>
           </p>
         )}
@@ -339,22 +344,11 @@ export function MenuView({
         {freshness?.stale && (
           <div className="menu-stale-banner" role="note">
             <p>
-              <time dateTime={menu.sourceCapturedAt}>
-                <strong>{tx("Menu read on")} {freshness.absolute} ({freshness.relative}).</strong>
+              <time dateTime={shownDate}>
+                <strong>{dateLabel} {freshness.absolute} ({freshness.relative}).</strong>
               </time>{" "}
               {tx("It may be out of date: check with the staff before ordering.")}
             </p>
-            {onRefreshFromSource && (
-              <button
-                type="button"
-                className="menu-sub-action-button"
-                onClick={onRefreshFromSource}
-                disabled={isRefreshing}
-              >
-                {isRefreshing ? <LoaderCircle className="spin" /> : <RefreshCw />}
-                <span>{isRefreshing ? tx("Updating menu...") : tx("Update menu")}</span>
-              </button>
-            )}
           </div>
         )}
         <div className="menu-secondary-actions-bar">
@@ -401,6 +395,17 @@ export function MenuView({
               <span>{isReanalyzing ? tx("Reading the menu…") : tx("Read the menu again")}</span>
             </button>
           )}
+          {onRefreshFromSource && !unfinished && (
+            <button
+              type="button"
+              className="menu-sub-action-button"
+              onClick={onRefreshFromSource}
+              disabled={isRefreshing}
+            >
+              {isRefreshing ? <LoaderCircle className="spin" /> : <RefreshCw />}
+              <span>{isRefreshing ? tx("Updating menu...") : tx("Update menu")}</span>
+            </button>
+          )}
           {onEditSources && (
             <button
               type="button"
@@ -412,6 +417,12 @@ export function MenuView({
             </button>
           )}
         </div>
+
+        {refreshNotice && (
+          <p className="menu-evidence" role="status">
+            {refreshNotice}
+          </p>
+        )}
 
         {reanalyzeError && (
           <div className="error-banner" role="alert">
