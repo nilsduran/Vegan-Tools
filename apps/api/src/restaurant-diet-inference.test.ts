@@ -20,6 +20,13 @@ describe("inferTagsAndVegan: no false 100 % vegan", () => {
     expect(findCuratedVenue("Blu-Bar", { latitude: 41.3996, longitude: 2.2043 })?.name).toBe("Blu Bar");
   });
 
+  it("knows a curated venue when the record adds the city to its name, and nothing else", () => {
+    const here = { latitude: 41.3887124, longitude: 2.1587 };
+    expect(findCuratedVenue("Mad Mad Vegan - Barcelona", here)?.id).toBe("madmadvegan-bcn");
+    expect(findCuratedVenue("Mad Mad Vegan - Grill", here)).toBeUndefined();
+    expect(findCuratedVenue("Mad Mad Vegan - Barcelona", FAR_AWAY)).toBeUndefined();
+  });
+
   it("does not inherit a curated venue with the same name in another town, or without coordinates", () => {
     expect(inferTagsAndVegan({ name: "Blu Bar", ...FAR_AWAY }).isVegan).toBeFalsy();
     expect(inferTagsAndVegan({ name: "Blu Bar" }).isVegan).toBeFalsy();
@@ -51,6 +58,12 @@ describe("trustedRestaurantDiet: a client cannot claim a 100 % vegan context", (
     for (const id of ["blubar-bcn", "featured-blubar-bcn", "featured-tgn-el-vergel", "tgn-el-vergel"]) {
       expect(trustedRestaurantDiet({ id, name: "Un altre nom", ...FAR_AWAY }).isVegan, id).toBe(true);
     }
+  });
+
+  it("trusts a place confirmed one by one, until someone says that it is not vegan", () => {
+    const mildreds = { id: "node-1290648033", name: "Mildreds", latitude: 51.4941067, longitude: -0.1422977 };
+    expect(trustedRestaurantDiet(mildreds)).toEqual({ isVegan: true, isVegetarian: true });
+    expect(trustedRestaurantDiet(mildreds, (venue) => ({ ...venue, isVegan: false })).isVegan).toBeUndefined();
   });
 });
 
