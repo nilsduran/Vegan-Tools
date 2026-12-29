@@ -10,6 +10,32 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-28 — Com es llegeix una carta: el lector copia i Decision 2 jutja amb la carta davant
+
+Substitueix la proposta de l'entrada següent. Encara no s'ha canviat res a l'app; pendent que en Nils ho aprovi.
+
+- **Tres processos comparats** amb 7 cartes noves (4 webs, 2 en foto i un PDF), sense provar totes les combinacions. **(Nils: tres com a molt; la tria, deduïda)**
+  1. *Un sol model ho fa tot*: dona falsos «vegà» amb els dos lectors, com un «Veg. Korma» marcat «opció vegana».
+  2. *El lector jutja i Decision 2 revisa el text copiat*: cap de clar, però troba menys plats vegans, i si el lector s'equivoca de secció el revisor també.
+  3. *El lector només copia nom, preu i text, i Decision 2 jutja tots els plats veient la foto o el text original*: cap fals «vegà» clar i més plats vegans. **És el proposat. (mesurat)**
+- **Lectors empatats en el tercer procés**: 60 plats vegans o probables cadascun. DeepSeek V4.1 Flash 1214 surt a uns 0,2 centaus per carta amb la revisió inclosa i Gemini 3.1 Flash-Lite a uns 0,4. DeepSeek va copiar més plats en dues cartes (54 i 74, contra 51 i 54). Dues passades de DeepSeek i una de Gemini. **(mesurat)**
+- **Les fotos petites s'amplien abans de llegir-les.** El que dèiem que DeepSeek inventava en una foto borrosa venia d'enviar-la a 490 píxels d'ample; al doble, la llegeix bé. **(mesurat)**
+- **«Probablement vegà» és una opció de la pregunta, no una certesa baixa.** Sense aquesta opció, el revisor contestava «no ho sé» a l'hummus, el falafel i les patates fregides. Les probabilitats només fan de llindar. «Vegà si ho demanes» també és una opció pròpia. **(mesurat)**
+- **Drex Max v2** és més barat que Decision 2, però en tres de quatre maneres de preguntar va donar per probablement vegà un pad thai amb «nam pla», i només admet 16 preguntes per petició. **(mesurat)**
+- **Primera versió proposada: tot amb Gemini** (3.1 Flash-Lite copia i tradueix, Decision 2 jutja). Llegeix PDF sencers (dos provats, sense cap fals «vegà» clar), mentre que per a DeepSeek l'API hauria de convertir-los en imatges i ampliar fotos, i avui no té cap eina per fer-ho. **(comprovat; la proposta, deduïda)**
+- **Decision 2 es queda per jutjar.** Comparat amb 12 models de decisió més d'OpenRouter en aquest mateix procés (7 cartes, 57 lectures de plats vegans): Decision 2 en troba 53 i cap fals «vegà», dues vegades, per 0,13 centaus la carta. Guardian 1 Decider costa cinc vegades menys, però en tres passades va dir «vegà» d'un cheesecake cada cop i en va trobar entre 47 i 52. Drex Max v2 no n'erra cap, però en troba 49 i costa igual. Els altres erren, perden més plats o no accepten bé les fotos. En quatre cartes més, Guardian i Drex coincideixen gairebé del tot amb Decision 2. Escurçar el text de les opcions estalvia un 20 % i perd quatre plats. **(mesurat; les etiquetes les ha posat l'agent)**
+- **Traduir és un pas a part, i costa tant com llegir**: de 0,3 a 0,5 centaus per a 40 o 60 plats amb Gemini 3.1, que ho fa bé. DeepSeek costa unes quatre vegades menys i també tradueix bé, amb algun castellanisme. Fallava pel format que se li demanava: quan un plat no tenia descripció, escrivia un sol guió en lloc de dos. En JSON, tots els plats són complets en 6 de 6 lectures. **(mesurat; la qualitat, mirada en una mostra)**
+- **Els originals es continuen desant.** 61 cartes ocupen 19 MB, i són fitxers a part de la base de dades. Amb 1 GB gratuït n'hi caben unes 3.000. Falta esborrar l'original antic quan una carta es torna a llegir. **(mesurat; esborrar l'antic, deduït)**
+- **On es perden més cartes és abans de llegir-les.** De 107 locals de Barcelona sense web a OpenStreetMap, se n'ha trobat web per a 42 i carta aprofitable per a unes 22. De les altres 20: 4 webs rebutgen els servidors, 3 no s'obren, 3 no tenen carta i 10 només en donen una part o cap plat. Sis dels deu webs que «no s'obrien» es van obrir en un altre intent, i l'app no ho torna a provar. No se saltarà cap bloqueig. **(mesurat; no saltar-los, deduït)**
+- **Primer, els passos on es perd més**, no l'últim 1 % dels que ja van bé. **(Nils)** Èxit de cada pas amb aquests 107 locals: trobar el web 39 %, obrir-lo 69 % (83 % si es torna a provar), treure'n una carta aprofitable 63 %, copiar-la 94–100 %, trobar-hi els plats vegans 93 %. En total, un 21 % dels locals. **(mesurat)**
+- **Overture Maps no serveix per trobar més webs.** Dels 65 locals sense web, en proposa per a 21, i només 1 és del local i té la carta. 10 locals tenen un domini que ja no existeix, 3 webs són buits o en venda, 2 dominis ara són pàgines de joc, 4 són d'un altre lloc i 1 ens rebutja. Gemini troba gairebé tots els webs vius; dels altres locals, alguns poden haver tancat. Foursquare demana un compte i no s'ha provat. **(mesurat)**
+- **Un domini antic pot haver canviat d'amo**: que un directori digui que és el web d'un local no vol dir que encara ho sigui. **(comprovat)**
+- **Dels 13 webs oberts sense carta aprofitable, 5 sí que la tenen.** Una ja es llegia bé (els preus no porten «€»). Les altres 4 es troben ara amb regles generals: se segueix la pàgina de comandes en línia, es llegeixen els productes que van dins les dades de la pàgina, i una sèrie d'imatges numerades en una pàgina de carta en són les pàgines. A més, un horari «11.00 - 03.00» ja no compta com a preus, i un web que falla es torna a provar una vegada; un que ens rebutja, no. 3 més només es veuen amb un navegador, 1 la té en una altra plataforma i 4 no la publiquen. **(comprovat)**
+- **La cerca de Google és el pas més car quan s'acaba la quota gratuïta** de 5.000 al mes: 14 dòlars per 1.000, uns 1,1 centaus per local. Cal recordar els locals on no s'ha trobat res per no tornar-los a buscar cada vegada. **(mesurat; recordar-ho, deduït)**
+- **Què queda per resoldre**: les taules d'al·lèrgens es llegeixen malament, i un plat amb salsa ponzu va sortir «probablement vegà» quan sol portar peix. Les etiquetes les ha posat l'agent. **(mesurat)**
+
+---
+
 ## 2026-12-28 — Quins models llegeixen i revisen les cartes
 
 Encàrrec: llegir una carta per menys d'un centau, millor una dècima, i veure si convé un sol model o una barreja. **(Nils)** Encara no s'ha canviat res a l'app.
