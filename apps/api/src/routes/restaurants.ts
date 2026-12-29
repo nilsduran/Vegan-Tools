@@ -1216,8 +1216,11 @@ export async function restaurantRoutes(
         placesByNameUrl.searchParams.set("bias", `proximity:${longitude},${latitude}`);
         placesByNameUrl.searchParams.set("limit", request.query.autocomplete === "true" ? "8" : "20");
         placesByNameUrl.searchParams.set("apiKey", geoapifyKey);
+        // The second request often takes as long as its time limit. A place that the bundled list
+        // already has under that name does not need it.
+        const listedByName = listedMatches.some((r) => compactCoreName(r.name) === compactCoreName(geoapifyQuery));
         const requests = [url];
-        if (!isSpatialSearch && hasLocation && !hasExplicitCity) requests.push(placesByNameUrl);
+        if (!isSpatialSearch && hasLocation && !hasExplicitCity && !listedByName) requests.push(placesByNameUrl);
 
         try {
           type GeoapifyPayload = {
@@ -1450,7 +1453,7 @@ export async function restaurantRoutes(
                 );
               if (!answersSearch) nearbyTowns = [...nearbyTowns, ...candidates];
 
-              if (candidates.length > 0 && answersSearch) {
+              if ((candidates.length > 0 && answersSearch) || (listedByName && !isSpatialSearch)) {
                 let overpassExtras: RestaurantCandidate[] = [];
                 if (isSpatialSearch && parsedBbox) {
                   try {
