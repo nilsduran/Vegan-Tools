@@ -5,7 +5,7 @@
  * Cosmetics also show whether the brand tests on animals.
  */
 
-import type { ScanSubject, UniversalScanResult } from "@vegan-tools/domain";
+import { isJudgedByList, type ScanSubject, type UniversalScanResult } from "@vegan-tools/domain";
 import { tx, useLanguage } from "../i18n";
 import { BrandCrueltyFree, BrandVerdictPending, useCosmeticVerdict } from "./BrandCrueltyFree";
 import { EvidenceNote } from "./EvidenceNote";
@@ -36,8 +36,8 @@ export function UniversalResult({ result }: { result: UniversalScanResult }) {
   const cosmeticBrand = result.subject === "cosmetic" ? result.brand : undefined;
   const combined = useCosmeticVerdict(result.verdict, result.reason, cosmeticBrand);
   const context = isDietarySubject(result.subject) ? "diet" : "general";
-  // The reason of a label is one of ours, in English; the others are written by the model.
-  const ownReason = fromRules || result.subject === "ingredient_label";
+  // The reason of a label or a list is one of ours, in English; the others are written by the model.
+  const ownReason = fromRules || result.subject === "ingredient_label" || isJudgedByList(result.subject, result.ingredientsText);
   const reason = ownReason && !combined.testsOnAnimals ? reasonUnderBand(combined.reason, language) : combined.reason;
   useAnnouncement(
     combined.waiting

@@ -10,13 +10,21 @@
  *
  * A name with a slash is a model of any maker, through OpenRouter (needs OPENROUTER_API_KEY):
  *   npm run eval:models -- openai/gpt-6-luna [--menus] [--effort=none]
+ *
+ * A Claude model goes through Claude Code, with the plan signed in on this computer (`claude auth login`):
+ *   npm run eval:models -- claude-haiku-5-5 --menus [--effort=medium]
+ *
+ * --web also reads the long menus saved as text in eval/results/web-menus, and leaves the dishes of
+ * each one in eval/results/<model>, to compare them one by one. --web=alive,biocenter reads only
+ * those, and --only-web leaves out the rest.
  */
 
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { config } from "dotenv";
 import { costMicroUsd } from "../apps/api/src/gemini-budget.js";
+import { answerWithClaude } from "./support/claude-code.js";
 import { answerWithOpenRouter } from "./support/openrouter.js";
 
 const root = resolve(import.meta.dirname, "..");
@@ -32,7 +40,12 @@ const model = args.find((arg) => !arg.startsWith("--"));
 if (!model) throw new Error("Which model? npm run eval:models -- <model> [--menus]");
 const menusOnly = args.includes("--menus");
 const effort = args.find((arg) => arg.startsWith("--effort="))?.slice("--effort=".length);
+const web = args.find((arg) => /^--web(=|$)/.test(arg));
+const isClaude = model.startsWith("claude-");
 if (model.includes("/") && !process.env.OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY is not set in .env");
+
+const now = () => performance.now();
+if (isClaude) process.env.GEMINI_API_KEY ||= "unused";
 
 const spent = { calls: 0, failed: 0, microUsd: 0 };
 const realFetch = globalThis.fetch;
@@ -41,14 +54,18 @@ globalThis.fetch = async (input, init) => {
   if (!address.includes(":generateContent")) return realFetch(input, init);
   spent.calls += 1;
   let response: Response;
-  if (model.includes("/")) {
+  if (isClaude) {
+    const answer = await answerWithClaude(model, JSON.parse(String(init?.body)), effort);
+    response = answer.response;
+    spent.microUsd += answer.costUsd * 1_000_000;
+  } else if (model.includes("/")) {
     const answer = await answerWithOpenRouter(model, JSON.parse(String(init?.body)), process.env.OPENROUTER_API_KEY!, realFetch, effort);
     response = answer.response;
     spent.microUsd += answer.costUsd * 1_000_000;
   } else {
     response = await realFetch(address.replace(/models\/[^:/]+:generateContent/, `models/${model}:generateContent`), init);
   }
-  if (response.ok && !model.includes("/")) {
+  if (response.ok && !isClaude && !model.includes("/")) {
     const body = (await response.clone().json()) as { usageMetadata?: object };
     spent.microUsd += costMicroUsd(model, body.usageMetadata ?? {});
   } else if (!response.ok) {
@@ -123,12 +140,12 @@ const plain = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/g
 const lines: string[] = [];
 const times: number[] = [];
 
-async function readMenu(files: Array<{ buffer: Buffer; mimetype: string }>) {
+async function readMenu(files: Array<{ buffer: Buffer; mimetype: string }>, diet = {}) {
   const repo = new MemoryRepository();
   const menu = await repo.createMenu("Prova", ["carta"]);
-  const started = Date.now();
-  const read = await new GeminiMenuAnalyzer().analyze(menu, files.map((file) => ({ filename: "carta", ...file })) as never);
-  times.push(Date.now() - started);
+  const started = now();
+  const read = await new GeminiMenuAnalyzer().analyze(menu, files.map((file) => ({ filename: "carta", ...file })) as never, diet);
+  times.push(now() - started);
   return read.sections.flatMap((section) => section.items);
 }
 
@@ -156,6 +173,23 @@ async function realMenu() {
   lines.push(`Casa Carmen photos: ${items.length} dishes of 73; vegan: ${vegan.map((item) => item.originalName).join(", ") || "none"}`);
 }
 
+/** Places whose diet the app knows and tells the model. */
+const DIETS: Record<string, object> = { alive: { isVegan: true } };
+
+async function webMenu(name: string) {
+  const buffer = readFileSync(resolve(root, `eval/results/web-menus/${name}.txt`));
+  const items = await readMenu([{ buffer, mimetype: "text/plain" }], DIETS[name]);
+  const tally: Record<string, number> = {};
+  for (const item of items) tally[item.verdict] = (tally[item.verdict] ?? 0) + 1;
+  lines.push(`${name}: ${items.length} dishes ${JSON.stringify(tally)}`);
+  const folder = resolve(root, "eval/results", model!.replace("/", "-"));
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(resolve(folder, `${name}.json`), JSON.stringify(items, null, 1));
+}
+const webMenus = !web ? [] : web.includes("=")
+  ? web.slice("--web=".length).split(",")
+  : readdirSync(resolve(root, "eval/results/web-menus")).map((file) => file.replace(/\.txt$/, ""));
+
 async function descriptions() {
   const { descriptions: cases } = JSON.parse(readFileSync(resolve(root, "eval/scan-cases.json"), "utf8")) as {
     descriptions: Array<{ text: string; expect: Expect }>;
@@ -178,16 +212,19 @@ async function descriptions() {
   lines.push(`descriptions (${cases.length}): ${JSON.stringify(tally)}`);
 }
 
-const started = Date.now();
-const jobs = [() => knownMenu("plain menu", DISHES), () => knownMenu("traps menu", TRAPS), realMenu, ...(menusOnly ? [] : [descriptions])];
+const started = now();
+const known = [() => knownMenu("plain menu", DISHES), () => knownMenu("traps menu", TRAPS), realMenu, ...(menusOnly ? [] : [descriptions])];
+const jobs = [...(args.includes("--only-web") ? [] : known), ...webMenus.map((name) => () => webMenu(name))];
 const attempt = (job: () => Promise<void>) => job().catch((error) => void lines.push(`  failed: ${String(error).slice(0, 200)}`));
-// OpenRouter refuses simultaneous requests when the balance is low.
-if (model.includes("/")) for (const job of jobs) await attempt(job);
-else await Promise.all(jobs.map(attempt));
+// OpenRouter refuses simultaneous requests when the balance is low, and each question to Claude Code is a program of its own.
+const atOnce = model.includes("/") ? 1 : isClaude ? 3 : jobs.length;
+await Promise.all(Array.from({ length: atOnce }, async () => {
+  for (let job = jobs.shift(); job; job = jobs.shift()) await attempt(job);
+}));
 console.log(`== ${model}${effort ? ` (${effort})` : ""}`);
 console.log(lines.join("\n"));
 console.log(
   `menus: ${times.map((time) => `${(time / 1000).toFixed(1)}s`).join(" ")}; ${spent.calls} calls, ${spent.failed} refused, ` +
-    `$${(spent.microUsd / 1_000_000).toFixed(4)}, ${((Date.now() - started) / 1000).toFixed(0)}s in all`,
+    `$${(spent.microUsd / 1_000_000).toFixed(4)}, ${((now() - started) / 1000).toFixed(0)}s in all`,
 );
 process.exit(0);

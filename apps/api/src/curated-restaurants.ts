@@ -39,6 +39,9 @@ export function isSamePlace(a: Place, b: Place): boolean {
   return name !== "" && name === normalizeVenueName(b.name) && metersBetween(a, b) <= SAME_PLACE_RADIUS_METERS;
 }
 
+/** "Barcelona" in "Carrer d'Aribau, 65, 08011 Barcelona": some records add it to the name ("Mad Mad Vegan - Barcelona"). */
+const cityOf = ({ address }: RestaurantCandidate) => address.split(",").at(-1)!.replace(/\d+/g, "").trim();
+
 /**
  * A place inherits a curated venue's data (and its 100 % vegan status) only when it is the same
  * place: the same name, once accents and punctuation are ignored, and within a few hundred metres.
@@ -51,7 +54,9 @@ export function findCuratedVenue(
   if (!coordinates || !Number.isFinite(coordinates.latitude) || !Number.isFinite(coordinates.longitude)) {
     return undefined;
   }
-  return CURATED_RESTAURANTS.find((venue) => isSamePlace(venue, { name, ...coordinates }));
+  const place = { name, ...coordinates };
+  return CURATED_RESTAURANTS.find((venue) =>
+    isSamePlace(venue, place) || isSamePlace({ ...venue, name: `${venue.name} ${cityOf(venue)}` }, place));
 }
 
 /** A place that is not in the catalog, but says itself that it is 100% vegan. */

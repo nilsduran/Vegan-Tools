@@ -95,6 +95,17 @@ Posa en pràctica l'entrada següent. **(Nils)** Només s'activa amb `OPENROUTER
 
 ---
 
+## 2026-12-28 — Els lots de Claude: locals vegans confirmats, català i plats adaptables
+
+- **En un local 100 % vegà, tots els plats són vegans.** **(Nils)** Fora del catàleg, només si el local mateix se'n declara (`confirmed-vegan.ts`, amb la font de cada un): l'etiqueta d'OpenStreetMap també la té Miquetes Màgiques, i la seva web només parla d'«opcions veganes». **(comprovat; la condició, deduïda)**
+- **La carta s'agafa en català quan la web la té**, si ensenya tant de la carta com l'altra. De 46 locals de Barcelona llegits en castellà, uns 23 la tenen. **(Nils; mesurat)**
+- **Els menús de festes tampoc no compten dins d'una carta normal**: se'n treuen les seccions. **(Nils)** Cinc cartes en portaven.
+- **Als lots, també es diu quan un plat seria vegà traient un sol ingredient fàcil**, amb un avís que la carta no ho diu. **(Nils)** A l'app no: allà les instruccions només accepten el que diu la carta.
+- **Una «V» sense llegenda no vol dir vegà.** Can Capablanca la posa en una coca amb beixamel. Aquestes cartes s'han apartat. **(deduït)**
+- **Les 116 cartes d'aquests lots no s'han de publicar sense tornar-ne a mirar les icones d'al·lèrgens**: es van llegir abans de la regla del 29-12-2026. **(deduït)**
+
+---
+
 ## 2026-12-28 — Com es llegeix una carta: el lector copia i Decision 2 jutja amb la carta davant
 
 Substitueix la proposta de l'entrada següent. Encara no s'ha canviat res a l'app; pendent que en Nils ho aprovi.
@@ -164,6 +175,26 @@ Tres casos de la [issue 44](https://github.com/nilsduran/Vegan-Tools/issues/44).
 - **«Hi he estat», «M'agrada» i «Vull anar-hi» continuen on eren en tornar de Google.** L'app surt de la pàgina, i abans la visita no s'obria. Es desa només a la pestanya (`sessionStorage`), serveix un sol cop i únicament si es torna amb la sessió iniciada, al mateix local i en menys de 15 minuts: un diàleg que s'obre sol més tard seria una sorpresa. **(Nils va demanar el comportament; els 15 minuts, deduït)**
 - **Un compte nou veu primer la benvinguda**, i després el formulari de la visita. **(deduït)**
 - **«M'agrada» no es desa fins que s'ha iniciat sessió.** Abans quedava a la llista encara que es deixés Google a mitges. **(deduït)**
+
+## 2026-12-27 — Models de Claude per llegir cartes en lots
+
+- **Encàrrec.** Fer els lots amb el pla de Claude, i comparar Haiku 5.5, Sonnet 5.6 i Opus 5.6 en mode medium. **(Nils)**
+- **Mesurat**, una passada per model amb les instruccions de l'app: 38 plats de resposta coneguda, les fotos de Casa Carmen i quatre cartes web llargues (Alive, Barnabier, Biocenter, Barbas). **(comprovat)**
+
+| | Encerts de 38 | Falsos «vegà» | Plats de les 4 cartes | Preu equivalent per API, tot |
+|---|---|---|---|---|
+| Gemini 3.5 Flash-Lite (ara) | 35 | 0 | 240 | 0,13 $, sense les fotos |
+| Haiku 5.5 | 35 | 0 | 238 | 0,12 $ |
+| Sonnet 5.6 | 36 | 0 | 239 | 1,17 $ |
+| Opus 5.6 | 36 | 0 | 239 | 2,22 $ |
+
+- **Cap model perd plats.** La diferència és a Alive: el menú del dia surt com un plat o com uns quants.
+- **Sonnet, el més adequat per als lots**: jutja gairebé igual que Opus, amb un català més bo que Haiku i Gemini. Haiku diu «desconegut» més sovint i tradueix pitjor. **(deduït; en Nils ha triat Sonnet)**
+- **Gemini afirma més**: diu «vegà» d'un seità arrebossat sense saber de què és l'arrebossat; els tres de Claude ho deixen en dubte.
+- **Només des de l'ordinador d'en Nils.** Les condicions no permeten servir altres persones amb un pla. La web pública i la cerca continuen amb Gemini.
+- `npm run eval:models -- claude-sonnet-5-6 --menus --web` ho repeteix. Els textos de les cartes són a `eval/results/web-menus`, fora de git.
+
+---
 
 ## 2026-12-27 — Els menús especials no passen davant de la carta
 
