@@ -50,8 +50,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 
 ## Fals «vegà» i classificació
 
-- **Productes: les regles sumen poc al LLM, i Decision 2 sola dubta més.** Text: falsos «vegà» 0 amb Decision 2 sola i amb LLM + regles; l'app encara ho fa amb regles i LLM. Decision 2 costa set vegades menys. **(mesurat, 29-12, `scripts/eval-judges.ts`)** La proposta de preguntar a Decision 2 en un codi de barres que l'app no dona per «no» és **(pendent)** d'en Nils. Historial: 29-12 «Qui jutja un producte».
-- **Decision 2 per ingredients serveix per subratllar, no per al veredicte.** En una crida, subratlla alguna cosa en 89 de 91 textos amb animals i 76 de 76 codis de barres; jutjant només per ingredients, en codis de barres només 2 dels 21 vegetals surten «vegà» (la llista sencera, 18). Costa 0,06 $ per 1.000 textos i 0,17 per 1.000 codis de barres. **(mesurat, 29-12)** Treure les regles de l'escàner és **(pendent)** d'en Nils, que no les vol fer servir per estalviar. **(Nils, 29-12)**
+- **El text escrit i els codis de barres els jutja Decision 2, no les regles** (29-12): una crida pregunta per tota la llista (el veredicte) i per cada ingredient (el que se subratlla). Les fotos (IA i regles), les cartes i les receptes no canvien. Si Decision 2 no respon, no surt cap «vegà» i no es desa. **(Nils)** Les regles endevinen i confonen idiomes. Per ingredients sol, en codis de barres només 2 de 21 vegetals sortien «vegà». **(mesurat)**
 
 - **Un sol compte no pot pujar un local a vegà o vegetarià**, només baixar-lo. **(deduït, 23-12)** Pujar a 100 % vegà o tancar-lo demana dues persones. **(deduït, 22-12 i 23-12)**
 - **Els productes escanejats es corregeixen per a tothom, cap amunt o cap avall**, també a «Vegà». Guanya l'últim canvi. **(Nils, 29-12)** S'accepta que un sol compte pugui crear un fals «vegà» fins que es desfaci.
@@ -60,7 +59,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 - **«Fals seitons» i «mock duck» són «Probablement vegà», mai «Vegà».** **(deduït, 29-12)**
 - **La descripció pot explicar el nom** del plat (p. ex. «almond butter»), però no si parla d'una opció o alternativa. **(deduït, 29-12)**
 - **Una marca de cosmètica que experimenta amb animals continua «No vegà»** encara que algú corregeixi el producte. **(deduït, 29-12)**
-- **Les correccions de la gent tenen l'última paraula** sobre les regles, en plats i en productes. **(deduït)**
+- **Les correccions de la gent tenen l'última paraula** sobre les regles i els models, en plats i en productes. **(deduït)**
 
 ## Escàner i productes
 
