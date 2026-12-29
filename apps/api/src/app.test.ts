@@ -10,6 +10,7 @@ import { MemoryRestaurantMenuCache } from "./restaurant-menu-cache.js";
 import { usageCounters } from "./usage-counters.js";
 import { CURATED_RESTAURANTS } from "./curated-restaurants.js";
 import { KnownRestaurants } from "./known-restaurants.js";
+import { rulesJudge } from "./rules-judge.test-helper.js";
 
 describe("API", () => {
   afterEach(() => {
@@ -481,7 +482,7 @@ describe("API", () => {
   });
 
   it("classifies a pasted ingredient list without authentication", async () => {
-    const app = await buildApp(new MemoryRepository());
+    const app = await buildApp({ repo: new MemoryRepository(), ingredientJudge: rulesJudge });
     const response = await app.inject({
       method: "POST",
       url: "/v1/ingredients/classify",
@@ -490,6 +491,14 @@ describe("API", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().verdict).toBe("vegetarian");
     expect(response.json().findings[0].id).toBe("milk");
+    await app.close();
+  });
+
+  it("says that a list could not be checked when nobody can judge it", async () => {
+    const app = await buildApp({ repo: new MemoryRepository(), ingredientJudge: () => Promise.reject(new Error("Google is down")) });
+    const response = await app.inject({ method: "POST", url: "/v1/ingredients/classify", payload: { ingredientsText: "Sugar, salt" } });
+    expect(response.statusCode).toBe(503);
+    expect(response.json().code).toBe("CHECK_UNAVAILABLE");
     await app.close();
   });
 

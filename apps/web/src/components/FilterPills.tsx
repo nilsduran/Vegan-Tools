@@ -16,7 +16,7 @@ export interface FilterDefinition {
 }
 
 export const DIET_FILTER_IDS = new Set(["vegan", "vegetarian", "vegan_options"]);
-export const FLAG_FILTER_IDS = new Set(["leaves_4plus", "open_now", "menu_catala"]);
+export const FLAG_FILTER_IDS = new Set(["leaves_4plus", "open_now"]);
 export const PRICE_FILTER_IDS = new Set(["price_budget", "price_moderate", "price_gourmet"]);
 
 export const PRIMARY_FILTERS: FilterDefinition[] = [
@@ -450,20 +450,6 @@ export const CATEGORY_FILTERS: FilterDefinition[] = [
       return text.includes("paella") || text.includes("arros") || text.includes("arroz") || text.includes("rice");
     },
   },
-  {
-    id: "menu_catala",
-    labelKey: "Menu in Catalan",
-    icon: null,
-    match: (c) => {
-      const text = `${c.name} ${c.cuisine || ""} ${(c.tags || []).join(" ")}`.toLowerCase();
-      return (
-        text.includes("catalan") ||
-        text.includes("català") ||
-        (c.tags ?? []).includes("menu_ca") ||
-        (c.tags ?? []).includes("carta_catala")
-      );
-    },
-  },
 ];
 
 export const EXTRA_FILTERS = CATEGORY_FILTERS;
@@ -472,7 +458,7 @@ export const ALL_FILTERS = [...PRIMARY_FILTERS, ...CATEGORY_FILTERS];
 /**
  * Filter restaurants according to user-selected filter pills across 4 dimensions:
  * 1. Diet (100% vegan, vegetarian, vegan options): evaluated with OR within the diet group.
- * 2. Quality/Status flags (4+ leaves, open now, menu_catala): evaluated with AND (must satisfy all active flags).
+ * 2. Quality/Status flags (4+ leaves, open now): evaluated with AND (must satisfy all active flags).
  * 3. Price level (€, €€, €€€): evaluated with OR within price filters.
  * 4. Cuisine/Establishment categories (restaurant, cafe, italian, etc.): evaluated with OR within cuisines.
  * Across dimensions, all active dimensions must be satisfied (AND across groups).
@@ -501,7 +487,7 @@ export function filterRestaurants(
       if (!matchesAnyDiet) return false;
     }
 
-    // 2. Flags constraint: All active flags (4+ leaves, open now, menu_catala) must be satisfied (AND)
+    // 2. Flags constraint: All active flags (4+ leaves, open now) must be satisfied (AND)
     if (activeFlags.length > 0) {
       const matchesAllFlags = activeFlags.every((flagDef) => flagDef.match(restaurant));
       if (!matchesAllFlags) return false;
@@ -611,7 +597,7 @@ export function FilterPills({
             <RotateCcw size={14} aria-hidden="true" />
             <span>{tx("Reset filters")}</span>
           </button>
-          {CATEGORY_FILTERS.filter((f) => f.id !== "menu_catala" || language === "ca").map((f) => {
+          {CATEGORY_FILTERS.map((f) => {
             const isActive = activeFilters.includes(f.id);
             return (
               <button

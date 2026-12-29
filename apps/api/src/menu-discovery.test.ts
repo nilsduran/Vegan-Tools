@@ -251,6 +251,14 @@ describe("choosing the menu page", () => {
       expect(await sourceOf("https://example.com/")).toBe("https://example.com/f/2.pdf");
     });
 
+    it("does not take the catering or company menu when a link says so, whatever its address", async () => {
+      siteWithPdfs({
+        "/": `<a href="/menu">Catering i empreses</a><a href="/dinars">Dinars d'empresa</a><a href="/carta">Carta</a>`,
+        "/menu": dishes(30), "/dinars": dishes(30), "/carta": dishes(30),
+      });
+      expect(await sourceOf("https://example.com/")).toBe("https://example.com/carta");
+    });
+
     it("does not take other menus for one of those", async () => {
       for (const usual of ["especialitats-carta", "Grand-menu_foods_drink", "menu-nadalia", "carta-regaliz", "lunch-and-dinner", "carta-migdia-nit"]) {
         siteWithPdfs({ "/": `<a href="/menu/${usual}.pdf">Menu</a><a href="/other/x.pdf">x</a>`, [`/menu/${usual}.pdf`]: isPdf, "/other/x.pdf": isPdf });
