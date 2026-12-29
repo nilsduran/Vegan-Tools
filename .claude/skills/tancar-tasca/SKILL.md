@@ -30,7 +30,7 @@ La suite sencera la passa la CI a la PR (`AGENTS.md` §4.2): no la repeteixis en
 
 ## 3. Documentació
 
-- `docs/decisions.md`: entrada curta a dalt de tot si hi ha una decisió no òbvia, amb l'origen (**Nils** o **deduït**). No marquis com a decisió d'en Nils res que no hagi dit.
+- `docs/decisions.md`: actualitza la regla afectada (només l'estat vigent) si hi ha una decisió no òbvia, amb l'origen (**Nils** o **deduït**). La versió anterior passa a `docs/decisions-historial.md` amb la data. No marquis com a decisió d'en Nils res que no hagi dit.
 - Issues: el que queda pendent va a una issue (regles a `AGENTS.md` §4.1), no només a `decisions.md`. `docs/roadmap.md` no porta estat.
 - Si `docs/architecture.md` o el README ja no descriuen el codi, corregeix-los.
 
