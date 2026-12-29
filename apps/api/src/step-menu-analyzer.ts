@@ -15,15 +15,17 @@ import { GeminiMenuAnalyzer, tidySections, type MenuAnalysisOptions, type MenuAn
 import { copyMenu, type CopiedDish, type MenuCopy } from "./menu-copy.js";
 import { judgeDishes, type Judgement } from "./menu-judge.js";
 import { translateDishes, type Translation } from "./menu-translate.js";
-import { applyDishRules } from "./menu-verification.js";
+import { applyDishRules, saysVegan } from "./menu-verification.js";
+import { veganMarksInPdf } from "./pdf-marks.js";
 import { withoutRepeatedPages } from "./pdf-pages.js";
 
 /** The route gives up after 180 s. */
 const TOTAL_BUDGET_MS = 170_000;
 
 /** menu-verification.ts recognises "marked" as the menu's own word. */
-const REASONS: Record<DietVerdict | "marked" | "animalAllergen", { reason: string; reasonCa: string }> = {
+const REASONS: Record<DietVerdict | "marked" | "unmarked" | "animalAllergen", { reason: string; reasonCa: string }> = {
   marked: { reason: "Marked as vegan on the menu.", reasonCa: "La carta l'indica com a vegà." },
+  unmarked: { reason: "The menu marks its vegan dishes, and this one does not have the mark: ask the staff.", reasonCa: "La carta marca els plats vegans i aquest no porta la marca: pregunta-ho al personal." },
   animalAllergen: { reason: "The menu marks it with milk, egg, fish or shellfish: ask the staff.", reasonCa: "La carta hi marca llet, ou, peix o marisc: pregunta-ho al personal." },
   vegan: { reason: "Nothing of animal origin in what the menu lists.", reasonCa: "Res d'origen animal en el que diu la carta." },
   probably_vegan: { reason: "Normally has nothing of animal origin, but the menu does not confirm it: ask the staff.", reasonCa: "Normalment no porta res d'origen animal, però la carta no ho confirma: pregunta-ho al personal." },
@@ -132,7 +134,16 @@ export class StepMenuAnalyzer implements MenuAnalyzer {
     const legend = copies.map((copy) => copy.legend).filter(Boolean).join(" ");
     await Promise.all(uploads.map(async (upload, file) => {
       const here = dishes.filter((dish) => dish.file === file);
-      (await this.steps.judge(upload, here, legend)).forEach((judgement, index) => judgements.set(here[index]!.id, judgement));
+      const [judged, marks] = await Promise.all([
+        this.steps.judge(upload, here, legend),
+        upload.mimetype === "application/pdf" ? veganMarksInPdf(upload.buffer, here) : [],
+      ]);
+      judged.forEach((judgement, index) => {
+        const dish = here[index]!;
+        // The judge takes other icons for the vegan one. The PDF itself can only take a "vegan" away.
+        const unmarked = marks[index] === false && judgement.verdict === "vegan" && ![dish.name, dish.section].some(saysVegan);
+        judgements.set(dish.id, unmarked ? { verdict: "unknown", onRequest: false, marked: false, unmarked } : judgement);
+      });
     }));
     return judgements;
   }
@@ -204,7 +215,7 @@ function finished(dish: ReadDish, judgement: Judgement | undefined, translation:
   if (options.isVegan) return { ...item, verdict: "vegan", ...VEGAN_PLACE };
   const verdict = judgement?.verdict ?? "unknown";
   if (options.isVegetarian && verdict === "non_vegetarian") return { ...item, verdict: "vegetarian", ...VEGETARIAN_PLACE };
-  const judged = { ...item, verdict, ...REASONS[judgement?.animalAllergen ? "animalAllergen" : judgement?.marked ? "marked" : verdict] };
+  const judged = { ...item, verdict, ...REASONS[judgement?.animalAllergen ? "animalAllergen" : judgement?.unmarked ? "unmarked" : judgement?.marked ? "marked" : verdict] };
   if (!judgement?.onRequest) return judged;
   const modificationNote = "The menu says that it can be made vegan: ask for it.";
   const modificationNoteCa = "La carta diu que es pot fer vegà: demana-ho.";
