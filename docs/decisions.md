@@ -17,6 +17,11 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **No substitueix Geoapify**: de 50 locals de Barcelona que Geoapify té, la llista sola en troba 29. Es barregen. **(mesurat)**
 - **El que fallava a part de les dades:** «Restaurant X» enviava la paraula «restaurant» als proveïdors, i la cerca per nom a Geoapify només es feia si l'autocompletat no tornava res, que gairebé mai passa. Ara es fan les dues alhora, i cada cerca amb ubicació gasta dues peticions de quota. **(comprovat al codi)**
 - **La llista no es fa servir en «cerca en aquesta zona»**, només en cercar per nom. **(deduït)**
+## 2026-12-29 — La carta es torna a mirar al web només quan algú toca el botó
+
+- **Només amb el botó «Actualitza la carta».** **(Nils)** Es descarta llegir-les soles en obrir-les (era la recomanació de l'agent) i un repàs programat de totes.
+- **Si el web dona els mateixos fitxers, no es paga cap IA** i només s'apunta la data de la comprovació. **(deduït)**
+- **Una carta nova no substitueix la desada** si la desada es va revisar a mà o la va pujar una persona (les dels lots no tenen l'original desat), si hi falta un plat que algú havia corregit, si és molt més curta o si està a mitges. Qui l'ha demanada la veu igualment. **(deduït)** Les 62 de Barcelona, doncs, no es canvien soles: per canviar-les cal tornar-les a passar pels lots.
 
 ## 2026-12-29 — Les cartes curades no diuen quan es van llegir
 
