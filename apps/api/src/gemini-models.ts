@@ -21,6 +21,15 @@ export const SCAN_MODELS = [CHEAPEST, SUCCESSOR, LAST_RESORT];
  * web menu gave 27, 15 and 7 dishes). The last resort is left out: one long menu could spend a day's budget.
  */
 export const MENU_MODELS = [SUCCESSOR, CHEAPEST];
+/**
+ * Menus read in steps (step-menu-analyzer.ts). Through OpenRouter, DeepSeek copies and GPT-6 Luna
+ * translates; Gemini copies the PDFs and what DeepSeek cannot; Decision 2 judges every dish. Compared on
+ * 28 and 29 December 2026 with other readers and 13 judges (docs/decisions.md).
+ */
+export const MENU_COPY_MODEL = "deepseek/deepseek-v4.1-flash-1214";
+export const MENU_COPY_RESERVE_MODELS = [CHEAPEST, SUCCESSOR];
+export const MENU_JUDGE_MODEL = "gemini-decision-2";
+export const MENU_TRANSLATE_MODEL = "openai/gpt-6-luna";
 /** Second look at the dishes called vegan: short, and the cheapest missed none. */
 export const MENU_REVIEW_MODELS = [CHEAPEST, SUCCESSOR];
 /**

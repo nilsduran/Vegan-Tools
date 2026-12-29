@@ -24,7 +24,7 @@ import { MENU_MODELS, MENU_REVIEW_MODELS } from "./gemini-models.js";
 import { wholeDishes } from "./partial-menu.js";
 import { reviewInBatches, verifyVeganDishes, type DishReview, type DishToReview } from "./menu-verification.js";
 
-interface Upload {
+export interface Upload {
   filename: string;
   mimetype: string;
   buffer: Buffer;
@@ -36,6 +36,8 @@ export interface MenuAnalysisOptions {
   isVegan?: boolean;
   isVegetarian?: boolean;
   restaurantName?: string;
+  /** Less time than usual, when part of it is already spent. */
+  budgetMs?: number;
   /**
    * Gets the dishes read so far, each time there are more, and all of them when the second
    * review starts. No dish is called vegan here before that review (`checking`).
@@ -69,7 +71,8 @@ export class GeminiMenuAnalyzer implements MenuAnalyzer {
     }
 
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const deadline = Date.now() + READING_BUDGET_MS;
+    const budgetMs = Math.min(options?.budgetMs ?? READING_BUDGET_MS, READING_BUDGET_MS);
+    const deadline = Date.now() + budgetMs;
     const drinksInstruction = options?.includeDrinks
       ? "Extract food items and drinks. For wines, beers and beverages, audit ingredients and clarifiers for animal derivatives (isinglass, gelatin, albumin, carmine E120, honey)."
       : "Extract every food item from these menu files. Ignore drinks to save tokens and focus strictly on dining.";
@@ -207,7 +210,7 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
     const response = await generateWithFallback(ai, request, {
       feature: "menu",
       models: MENU_MODELS,
-      budgetMs: READING_BUDGET_MS,
+      budgetMs,
       attemptTimeoutMs: 120_000,
       hedgeAfterMs: 45_000,
       tryNextOnAnyError: true,
@@ -425,7 +428,7 @@ function readSections(
   }));
 }
 
-function tidySections(sections: MenuSection[]): MenuSection[] {
+export function tidySections(sections: MenuSection[]): MenuSection[] {
   return sections.map((section) => ({
     ...section,
     items: section.items.map((item) => {
