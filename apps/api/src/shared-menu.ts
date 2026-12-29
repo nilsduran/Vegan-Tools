@@ -8,7 +8,7 @@ import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
 import { brandMenuKey } from "./brand-menu.js";
 import type { EditedPlace, EditSnapshot } from "./community-edits.js";
 import { CURATED_MENUS } from "./curated-menus.js";
-import { CURATED_RESTAURANTS, curatedVenueOf, trustedRestaurantDiet } from "./curated-restaurants.js";
+import { CURATED_RESTAURANTS, confirmedVenueOf, curatedVenueOf, trustedRestaurantDiet } from "./curated-restaurants.js";
 import { applyDishRules, doubtAnimalDishes, doubtVagueDishes } from "./menu-verification.js";
 import type { CachedRestaurantMenu, RestaurantMenuCache } from "./restaurant-menu-cache.js";
 
@@ -41,7 +41,7 @@ function withTodaysRules(entry: CachedRestaurantMenu, edits: EditSnapshot, known
  * would still say so. `known` is the server's own record of the place, when it has one.
  */
 export function asShared(entry: CachedRestaurantMenu, edits: EditSnapshot, known?: RestaurantCandidate): CachedRestaurantMenu | undefined {
-  const venue = curatedVenueOf(entry.restaurant);
+  const venue = curatedVenueOf(entry.restaurant) ?? confirmedVenueOf(entry.restaurant);
   const { loweredAt } = venue ? edits.place(venue) : {};
   if (loweredAt && Date.parse(loweredAt) > Date.parse(entry.savedAt)) return undefined;
   return {

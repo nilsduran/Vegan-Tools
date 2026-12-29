@@ -19,7 +19,7 @@ import {
 import { withExternalRating } from "@vegan-tools/domain/external-rating-sources";
 import { getVenueStore } from "../venue-store.js";
 import { KnownRestaurants } from "../known-restaurants.js";
-import { CURATED_RESTAURANTS, findCuratedVenue, isSamePlace, normalizeVenueName } from "../curated-restaurants.js";
+import { CURATED_RESTAURANTS, confirmedVenueOf, findCuratedVenue, isSamePlace, normalizeVenueName } from "../curated-restaurants.js";
 import { evaluateOpeningHours } from "../opening-hours.js";
 import {
   type RestaurantWebsiteFinder,
@@ -214,19 +214,19 @@ export function inferTagsAndVegan(input: {
       ? findCuratedVenue(input.name, { latitude: input.latitude, longitude: input.longitude })
       : undefined;
 
-  // OpenStreetMap: diet:vegan=only is a 100 % vegan place; diet:vegan=yes only means it has
-  // vegan options. A cuisine list is vegan only when "vegan" is all it says ("vegan;pizza" is not
-  // proof that nothing animal is served).
+  // Only the catalog and the places that say it themselves are 100 % vegan. OpenStreetMap's
+  // diet:vegan=only and cuisine=vegan can be wrong, so alone they mean vegan options.
   const cuisineValues = listValues(cuisineLower);
   const isVegan =
     curatedMatch?.isVegan ??
-    (veganLower === "only" || (cuisineValues.length === 1 && cuisineValues[0] === "vegan"));
+    (typeof input.latitude === "number" && typeof input.longitude === "number" &&
+      Boolean(confirmedVenueOf({ id: "", name: input.name, latitude: input.latitude, longitude: input.longitude })));
 
   const isVegetarian =
     curatedMatch?.isVegetarian ??
     (isVegan ||
       vegetarianLower === "only" ||
-      (cuisineValues.length > 0 && cuisineValues.every((value) => value === "vegetarian" || value === "vegan")));
+      (cuisineValues.includes("vegetarian") && cuisineValues.every((value) => value === "vegetarian" || value === "vegan")));
 
   if (curatedMatch?.tags) {
     for (const t of curatedMatch.tags) tags.add(t);
@@ -236,7 +236,7 @@ export function inferTagsAndVegan(input: {
   if (isVegetarian) tags.add("vegetarian");
   if (
     !isVegan &&
-    (veganLower === "yes" || veganLower === "limited" || cuisineValues.includes("vegan"))
+    (["only", "yes", "limited"].includes(veganLower) || cuisineValues.includes("vegan"))
   ) {
     tags.add("vegan_options");
   }
