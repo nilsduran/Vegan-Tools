@@ -1,14 +1,14 @@
 /**
  * @file products.ts
  * @description API routes for product queries, Open Food Facts integration, OCR label extraction, and ingredient classification.
- * Supports barcode verification, people's corrections, and rule-based ingredient classification.
+ * Supports barcode verification, people's corrections, and ingredient lists judged by Gemini Decision 2.
  */
 
 import type { FastifyInstance } from "fastify";
 import {
-  classifyIngredients,
   correctProduct,
   CLASSIFIER_VERSION,
+  uncheckedList,
   isValidGtin,
   normalizeGtin,
   productCorrectionRequestSchema,
@@ -22,8 +22,10 @@ import { lookupOpenFoodFacts } from "../open-food-facts.js";
 import { lookupOpenBeautyFacts } from "../open-beauty-facts.js";
 import { lookupOpenProductsFacts } from "../open-products-facts.js";
 import type { UniversalAnalyzer } from "../universal-analyzer.js";
-import { applyNothingAnimal, applyResearch, firstRecords, isUnjudgedObject, needsResearch, pickPrimaryRecord } from "../product-resolver.js";
+import { applyNothingAnimal, applyResearch, firstRecords, isUnjudgedObject, needsResearch, pickPrimaryRecord, researchedList } from "../product-resolver.js";
 import type { IngredientExtractor } from "../ingredient-extractor.js";
+import { DailyLimitError } from "../gemini-budget.js";
+import { judgeIngredients, type IngredientJudge } from "../ingredient-judge.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 
 const MAX_INGREDIENTS = 20_000;
@@ -52,6 +54,7 @@ export interface ProductRoutesOptions {
   universalAnalyzer?: UniversalAnalyzer;
   communityEdits?: CommunityEdits;
   dishFeedbackPolisher?: DishFeedbackPolisher;
+  ingredientJudge?: IngredientJudge;
 }
 
 export async function productRoutes(app: FastifyInstance, options: ProductRoutesOptions) {
@@ -59,6 +62,7 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
   const verifyToken = options.verifyToken ?? createTokenVerifier();
   const communityEdits = options.communityEdits ?? createCommunityEdits();
   const dishFeedbackPolisher = options.dishFeedbackPolisher ?? new GeminiDishFeedbackPolisher();
+  const ingredientJudge = options.ingredientJudge ?? judgeIngredients;
 
   // An unknown barcode costs a web search with Gemini.
   app.get<{ Params: { gtin: string }; Querystring: { language?: string } }>("/v1/products/:gtin", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request, reply) => {
@@ -77,15 +81,25 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
     const cached = await repo.getProduct(gtin);
     if (cached?.classifierVersion === CLASSIFIER_VERSION) return answer(cached);
 
+    // Cache only answers worth keeping: a failed judge or web search must be retried next time.
+    let cacheable = true;
+    const judge: IngredientJudge = async (text, judgeOptions) => {
+      try {
+        return await ingredientJudge(text, judgeOptions);
+      } catch (error) {
+        cacheable = false;
+        request.log.warn({ error: error instanceof Error ? error.message : error }, "Ingredients could not be judged");
+        return uncheckedList(text, judgeOptions?.assurance);
+      }
+    };
+
     // Every database is asked at once; the one that has the barcode answers (product-resolver.ts).
     const records = await firstRecords(
-      [lookupOpenFoodFacts(gtin), lookupOpenBeautyFacts(gtin), lookupOpenProductsFacts(gtin)],
+      [lookupOpenFoodFacts(gtin, judge), lookupOpenBeautyFacts(gtin, judge), lookupOpenProductsFacts(gtin)],
       (error) => request.log.warn({ error }, "Open Facts lookup failed"),
     );
     let product = pickPrimaryRecord(records);
 
-    // Cache only answers worth keeping: a failed web search must be retried next time.
-    let cacheable = true;
     if (needsResearch(product) && options.universalAnalyzer) {
       // The page asks about a cosmetic's brand as soon as it has the product: start that
       // search now, alongside this one, instead of after it.
@@ -100,7 +114,8 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
           35_000,
           "Product web search took too long.",
         );
-        product = applyResearch(gtin, product, research);
+        const list = researchedList(research);
+        product = applyResearch(gtin, product, research, list ? await judge(list, { assurance: "unverified" }) : undefined);
       } catch (error) {
         cacheable = false;
         request.log.warn({ error: error instanceof Error ? error.message : error }, "Product web search failed");
@@ -189,18 +204,26 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
       verifiedVeganClaim?: boolean;
       verifiedVegetarianClaim?: boolean;
     };
-  }>("/v1/ingredients/classify", async (request, reply) => {
+  }>("/v1/ingredients/classify", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request, reply) => {
     if (!request.body?.ingredientsText?.trim() || request.body.ingredientsText.length > MAX_INGREDIENTS) {
       return reply.code(400).send({
         code: "INGREDIENTS_REQUIRED",
         message: "Paste a readable ingredient list.",
       });
     }
-    return classifyIngredients(request.body.ingredientsText, {
-      assurance: "label_based",
-      verifiedVeganClaim: request.body.verifiedVeganClaim,
-      verifiedVegetarianClaim: request.body.verifiedVegetarianClaim,
-    });
+    try {
+      return await ingredientJudge(request.body.ingredientsText, {
+        assurance: "label_based",
+        verifiedVeganClaim: request.body.verifiedVeganClaim,
+        verifiedVegetarianClaim: request.body.verifiedVegetarianClaim,
+      });
+    } catch (error) {
+      request.log.warn({ error: error instanceof Error ? error.message : error }, "Ingredients could not be judged");
+      return reply.code(503).send({
+        code: "CHECK_UNAVAILABLE",
+        message: error instanceof DailyLimitError ? error.message : uncheckedList("").reason,
+      });
+    }
   });
 
   app.post("/v1/ingredients/extract", { config: { rateLimit: { max: 15, timeWindow: "1 minute" } } }, async (request, reply) => {

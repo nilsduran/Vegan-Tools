@@ -53,6 +53,7 @@ import {
 import { locationRoutes } from "./routes/location.js";
 import { recipeRoutes } from "./routes/recipes.js";
 import { productRoutes } from "./routes/products.js";
+import type { IngredientJudge } from "./ingredient-judge.js";
 import { reviewRoutes } from "./routes/reviews.js";
 import { restaurantRoutes } from "./routes/restaurants.js";
 import { menuRoutes } from "./routes/menus.js";
@@ -92,6 +93,7 @@ export interface AppDependencies {
   dishReports?: DishReportStore;
   deleteAuthUser?: AuthUserDeleter;
   universalAnalyzer?: UniversalAnalyzer;
+  ingredientJudge?: IngredientJudge;
   placesIndex?: PlacesIndex;
   disableRateLimit?: boolean;
   rateLimitMax?: number;
@@ -321,7 +323,7 @@ export async function buildApp(
   // Register modular route plugins
   await locationRoutes(app);
   await recipeRoutes(app);
-  await productRoutes(app, { repo, ingredientExtractor, verifyToken, universalAnalyzer, communityEdits, dishFeedbackPolisher });
+  await productRoutes(app, { repo, ingredientExtractor, verifyToken, universalAnalyzer, communityEdits, dishFeedbackPolisher, ingredientJudge: deps.ingredientJudge });
   await scanRoutes(app, { analyzer: universalAnalyzer });
   await reviewRoutes(app, { reviewStore, verifyToken });
   await restaurantRoutes(app, { restaurantWebsiteFinder, restaurantMenuCache, verifyToken, knownRestaurants, communityEdits, placesIndex: deps.placesIndex });

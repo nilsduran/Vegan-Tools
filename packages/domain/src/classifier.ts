@@ -16,7 +16,7 @@ import type {
   IngredientFinding,
 } from "./schemas.js";
 
-export const CLASSIFIER_VERSION = "2026.12.5";
+export const CLASSIFIER_VERSION = "2026.12.6";
 
 function normalizeText(value: string): string {
   return value

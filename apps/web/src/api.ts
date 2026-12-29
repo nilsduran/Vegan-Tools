@@ -140,7 +140,14 @@ export async function classifyIngredientList({ text, reading }: {
   /** What was understood of the photo the text comes from, if any. */
   reading?: LabelReading;
 }): Promise<IngredientAnalysis> {
-  return ingredientAnalysisSchema.parse(classifyLabel(text, reading));
+  // A list read from a photo already says what is animal. A typed one is judged by the server.
+  if (reading) return ingredientAnalysisSchema.parse(classifyLabel(text, reading));
+  const response = await checkedFetch("/v1/ingredients/classify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ingredientsText: text }),
+  });
+  return ingredientAnalysisSchema.parse(await response.json());
 }
 
 export async function veganizeRecipe(

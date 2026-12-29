@@ -1,8 +1,10 @@
 import {
-  classifyIngredients,
+  UNCHECKED_REASON,
+  type Classification,
   type Evidence,
   type ProductResult,
 } from "@vegan-tools/domain";
+import { judgeIngredients, type IngredientJudge } from "./ingredient-judge.js";
 
 interface OffProduct {
   product_name?: string;
@@ -78,11 +80,6 @@ const VERDICT_SEVERITY: Record<ProductResult["verdict"], number> = {
 };
 
 /**
- * Community ingredient texts are often incomplete in one language (Nutella's default
- * text was just "sugar, palm oil"). Every language is classified and the most
- * restrictive result wins; ties go to the longest text.
- */
-/**
  * Cosmetics added to Open Food Facts by mistake (a Dutch sunscreen filed as
  * food, with "nl:Zonnebrand" categories). Categories are free text in any
  * language, so they are matched by word, without accents.
@@ -96,7 +93,12 @@ export function looksLikeCosmetic(product: Pick<OffProduct, "product_name" | "ca
   return categories.some((category) => COSMETIC_CATEGORY.test(category)) || COSMETIC_NAME.test(plain(product.product_name ?? ""));
 }
 
-export function mostRestrictiveIngredients(product: OffProduct): { text: string; analysis: ReturnType<typeof classifyIngredients> } {
+/**
+ * Community ingredient texts are often incomplete in one language (Nutella's default
+ * text was just "sugar, palm oil"), so every language is judged, together in one call.
+ * The one shown is the one with most of what was underlined, then the longest.
+ */
+async function judgeTexts(product: OffProduct, judge: IngredientJudge): Promise<{ text: string; analysis: Classification }> {
   const texts = [
     product.ingredients_text,
     product.ingredients_text_ca,
@@ -104,21 +106,14 @@ export function mostRestrictiveIngredients(product: OffProduct): { text: string;
     product.ingredients_text_en,
     product.ingredients_text_fr,
   ].filter((text, index, all): text is string => Boolean(text?.trim()) && all.indexOf(text) === index);
-  if (texts.length === 0) texts.push("");
-  const classified = texts.map((text) => ({
-    text,
-    analysis: classifyIngredients(text, {
-      assurance: "external",
-      // OFF is useful evidence, but its community tags are not a trusted claim.
-      verifiedVeganClaim: false,
-    }),
-  }));
-  return classified.reduce((best, next) => {
-    const difference = VERDICT_SEVERITY[next.analysis.verdict] - VERDICT_SEVERITY[best.analysis.verdict];
-    if (difference > 0) return next;
-    if (difference === 0 && next.text.length > best.text.length) return next;
-    return best;
+  const analysis = await judge(texts.join("\n"), {
+    assurance: "external",
+    // OFF is useful evidence, but its community tags are not a trusted claim.
+    verifiedVeganClaim: false,
   });
+  const flagged = (text: string) => analysis.findings.filter((finding) => text.toLowerCase().includes(finding.matchedAlias.toLowerCase())).length;
+  const text = [...texts].sort((a, b) => flagged(b) - flagged(a) || b.length - a.length)[0] ?? "";
+  return { text, analysis };
 }
 
 /** OFF sometimes answers a burst of requests with an error page: one retry after a pause. */
@@ -143,7 +138,7 @@ async function fetchOffJson(url: string): Promise<OffResponse | undefined> {
   return undefined;
 }
 
-export async function lookupOpenFoodFacts(gtin: string): Promise<ProductResult | undefined> {
+export async function lookupOpenFoodFacts(gtin: string, judge: IngredientJudge = judgeIngredients): Promise<ProductResult | undefined> {
   const fields = [
     "product_name",
     "brands",
@@ -185,7 +180,7 @@ export async function lookupOpenFoodFacts(gtin: string): Promise<ProductResult |
   const tags = product.ingredients_analysis_tags ?? [];
   const labels = product.labels_tags ?? [];
   const categories = product.categories_tags ?? [];
-  const { text: ingredients, analysis } = mostRestrictiveIngredients(product);
+  const { text: ingredients, analysis } = await judgeTexts(product, judge);
   evidence.ingredientsText = ingredients || product.ingredients_text;
   evidence.traces = analysis.traces;
   const allergens = (product.allergens_tags ?? []).map((tag) => tag.replace(/^[a-z]{2}:/i, ""));
@@ -201,8 +196,10 @@ export async function lookupOpenFoodFacts(gtin: string): Promise<ProductResult |
   const markedVegan =
     tagValues.includes("vegan") ||
     labelValues.includes("vegan");
+  // The list could not be judged: no label or name makes it vegan in the meantime.
+  const unchecked = analysis.reason === UNCHECKED_REASON;
   const identityInference =
-    analysis.verdict === "unknown" ? inferFromProductIdentity(product) : undefined;
+    analysis.verdict === "unknown" && !unchecked ? inferFromProductIdentity(product) : undefined;
   const hasConflictingIngredient = analysis.findings.some(
     (finding) =>
       finding.status === "non_vegetarian" || finding.status === "vegetarian",
@@ -224,7 +221,7 @@ export async function lookupOpenFoodFacts(gtin: string): Promise<ProductResult |
     verdict = "probably_vegetarian";
     reason =
       "Open Food Facts marks this product as non-vegan, but the available data does not establish whether it is vegetarian.";
-  } else if (markedVegan && !markedNonVegan && !hasConflictingIngredient) {
+  } else if (markedVegan && !markedNonVegan && !hasConflictingIngredient && !unchecked) {
     verdict = "vegan";
     reason =
       "Open Food Facts marks this product as vegan and no conflicting ingredient was found.";
@@ -232,6 +229,7 @@ export async function lookupOpenFoodFacts(gtin: string): Promise<ProductResult |
     verdict = identityInference.verdict;
     reason = identityInference.reason;
   } else if (
+    !unchecked &&
     categories.some((category) => category.includes("plant-based")) &&
     !hasConflictingIngredient &&
     analysis.verdict === "unknown"

@@ -25,7 +25,7 @@ export interface Judgement {
   confirmed?: boolean;
 }
 
-type Question = { type: "choice"; instructions: string; criteria: Record<string, string> };
+export type Question = { type: "choice"; instructions: string; criteria: Record<string, string> };
 type Probabilities = Record<string, number>;
 
 /** Each menu gives its marks its own meaning, so its legend decides. */
@@ -88,7 +88,7 @@ function menuInput(upload: Upload, dishes: CopiedDish[], legend: string): unknow
   ];
 }
 
-async function decide(input: unknown[], questions: Question[]): Promise<Probabilities[]> {
+export async function decide(input: unknown[], questions: Question[], feature = "menu_judge"): Promise<Probabilities[]> {
   const reservation = await geminiBudget.reserve(MENU_JUDGE_MODEL, true);
   try {
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/decisions", {
@@ -108,7 +108,7 @@ async function decide(input: unknown[], questions: Question[]): Promise<Probabil
     };
     const tokens = body.usage?.total_input_tokens;
     reservation.settle(tokens === undefined ? undefined : { promptTokenCount: tokens });
-    recordGeminiCall("menu_judge", { usageMetadata: { totalTokenCount: tokens } });
+    recordGeminiCall(feature, { usageMetadata: { totalTokenCount: tokens } });
     // An answer that is missing is a doubt, never a vegan dish.
     return questions.map((_, index) => body.answers?.[`d${index}`]?.probabilities ?? {});
   } catch (error) {

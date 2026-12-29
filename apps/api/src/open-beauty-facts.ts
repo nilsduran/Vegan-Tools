@@ -1,9 +1,9 @@
 import {
-  classifyIngredients,
+  UNCHECKED_REASON,
   type Evidence,
   type ProductResult,
 } from "@vegan-tools/domain";
-import { normalizeCosmeticIngredients } from "./product-resolver.js";
+import { judgeIngredients, type IngredientJudge } from "./ingredient-judge.js";
 
 interface ObfProduct {
   product_name?: string;
@@ -37,7 +37,7 @@ const CRUELTY_FREE_LABELS_MAP: Record<string, string> = {
   "peta-cruelty-free": "PETA Cruelty-Free",
 };
 
-export async function lookupOpenBeautyFacts(gtin: string): Promise<ProductResult | undefined> {
+export async function lookupOpenBeautyFacts(gtin: string, judge: IngredientJudge = judgeIngredients): Promise<ProductResult | undefined> {
   const fields = [
     "product_name",
     "brands",
@@ -100,9 +100,7 @@ export async function lookupOpenBeautyFacts(gtin: string): Promise<ProductResult
 
     const isCrueltyFree = detectedCertifications.length > 0;
     const rawIngredients = product.ingredients_text ?? "";
-    const normalizedIngredients = normalizeCosmeticIngredients(rawIngredients);
-
-    const analysis = classifyIngredients(normalizedIngredients, {
+    const analysis = await judge(rawIngredients, {
       assurance: "external",
       verifiedVeganClaim: false,
     });
@@ -118,10 +116,13 @@ export async function lookupOpenBeautyFacts(gtin: string): Promise<ProductResult
         finding.status === "non_vegetarian" || finding.status === "vegetarian",
     );
 
-    if (isMarkedVegan && !hasConflictingIngredient) {
+    // The list could not be judged: no label makes it vegan in the meantime.
+    const unchecked = analysis.reason === UNCHECKED_REASON;
+
+    if (isMarkedVegan && !hasConflictingIngredient && !unchecked) {
       verdict = "vegan";
       reason = "Open Beauty Facts marks this product as vegan and no animal-derived cosmetic ingredients were detected.";
-    } else if (isCrueltyFree && verdict === "unknown") {
+    } else if (isCrueltyFree && verdict === "unknown" && !unchecked) {
       verdict = "probably_vegan";
       reason = `Certified ${detectedCertifications.join(", ")}. No animal-derived ingredients were identified, but full formula verification is recommended.`;
     }
