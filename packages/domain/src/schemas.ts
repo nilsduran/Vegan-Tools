@@ -236,6 +236,9 @@ export const menuSectionSchema = z.object({
   id: z.string(),
   name: z.string(),
   nameCa: z.string().optional(),
+  /** What the menu prints under the title, for all its dishes: "with chips", "ask for the vegan version". */
+  note: z.string().optional(),
+  noteCa: z.string().optional(),
   items: z.array(menuItemSchema),
 });
 export type MenuSection = z.infer<typeof menuSectionSchema>;

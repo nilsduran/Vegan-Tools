@@ -33,6 +33,7 @@
 .menu-reading-status { display: flex; align-items: center; gap: 8px; }
 
 .menu-section h2 { margin: 18px 0 8px; font-size: 1.4375rem; }
+.menu-section-note { margin: -4px 0 8px; font-size: .9375rem; }
 .menu-dish-list { border-radius: var(--R); background: var(--bg-card); }
 .menu-dish { padding: 13px 16px 6px; }
 .menu-dish + .menu-dish { border-top: 1px solid var(--line); }

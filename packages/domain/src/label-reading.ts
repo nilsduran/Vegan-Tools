@@ -17,7 +17,7 @@
 import { toLexiconTerm } from "./animal-lexicon.js";
 import { classifyIngredients, splitTraces, type Classification } from "./classifier.js";
 import { isUncoveredLanguage } from "./label-language.js";
-import type { Assurance, IngredientFinding, IngredientStatus, LabelReading } from "./schemas.js";
+import type { Assurance, IngredientFinding, IngredientStatus, LabelReading, ScanSubject } from "./schemas.js";
 
 const READING_REASONS: Partial<Record<IngredientStatus, string>> = {
   non_vegetarian: "This is meat, fish, seafood or another product from a slaughtered animal.",
@@ -43,6 +43,14 @@ function toFinding(word: string, status: IngredientStatus): IngredientFinding {
 }
 
 export const LABEL_NOT_COPIED = "This label could not be read in full. Scan the barcode or type the ingredients.";
+
+/**
+ * Whether the rules judge a food or cosmetic by the list read from a photo or a page. Their reason
+ * is one of ours, in English; without a list, the model writes it in the person's language.
+ */
+export function isJudgedByList(subject: ScanSubject, ingredientsText: string | undefined): ingredientsText is string {
+  return (subject === "food" || subject === "cosmetic") && (ingredientsText?.split(/[,;]/).length ?? 0) >= 3;
+}
 
 const names = (findings: IngredientFinding[]) => findings.map((finding) => finding.name).join(", ");
 

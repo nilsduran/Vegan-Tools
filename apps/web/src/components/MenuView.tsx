@@ -106,6 +106,10 @@ function displaySectionName(section: { name: string; nameCa?: string }, language
     : localizedMenuText(section.name, language);
 }
 
+function displaySectionNote(section: { note?: string; noteCa?: string }, language: Language) {
+  return (language === "ca" && section.noteCa?.trim()) || section.note?.trim();
+}
+
 function displayItemReason(item: MenuItem, fallbackReason: string, language: Language) {
   if (language === "ca" && item.reasonCa?.trim()) {
     return item.reasonCa.trim();
@@ -527,6 +531,7 @@ export function MenuView({
         {sections.map((section) => (
           <section key={section.id} className="menu-section">
             <h2>{displaySectionName(section, language)}</h2>
+            {displaySectionNote(section, language) && <p className="menu-section-note">{displaySectionNote(section, language)}</p>}
             <div className="menu-dish-list">
               {section.items.map((item) => {
                 const group = verdictGroup(item.verdict);

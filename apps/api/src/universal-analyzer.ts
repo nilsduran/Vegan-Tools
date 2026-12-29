@@ -17,6 +17,7 @@ import {
   classifyIngredients,
   classifyLabel,
   classifyLabelWords,
+  isJudgedByList,
   isValidGtin,
   LABEL_NOT_COPIED,
   normalizeGtin,
@@ -174,7 +175,7 @@ export function finalizeScanAnswer(
   // A list read from a page (shop, manufacturer) is judged by its ingredients too,
   // never by the model's verdict; it is not the label in hand, so it stays
   // an automated answer.
-  if ((subject === "food" || subject === "cosmetic") && labelText && labelText.split(/[,;]/).length >= 3) {
+  if (isJudgedByList(subject, labelText)) {
     const analysis = classifyLabel(labelText, labelReading, "unverified");
     return {
       ...base,
