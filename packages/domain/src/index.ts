@@ -19,7 +19,6 @@ export * from "./address.js";
 export * from "./opening-hours.js";
 export * from "./cookbook.js";
 export * from "./user.js";
-export * from "./curated-menus.js";
 export * from "./closed-venues.js";
 export * from "./external-ratings.js";
 export * from "./scanned-code.js";

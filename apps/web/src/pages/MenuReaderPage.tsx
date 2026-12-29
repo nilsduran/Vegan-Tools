@@ -8,7 +8,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  findCuratedMenu,
   FEATURED_RESTAURANTS,
   isPermanentlyClosedVenue,
   shortAddress,
@@ -377,22 +376,7 @@ export function MenuReaderPage() {
     setError("");
 
     try {
-      // 1. Check curated verified menu first (instant 0ms, offline-first & reliable)
-      const curated = findCuratedMenu(restaurant.id);
-      if (curated && curated.sections && curated.sections.length > 0) {
-        setLoadedFromCache(true);
-        openDraft(curated, restaurant);
-        // The one in the app does not have people's corrections.
-        void getRestaurantMenu(restaurant.id, () => {
-          // Someone has said that the place is no longer vegan, and this menu says that every dish is.
-          setDraft((open) => (open === curated ? undefined : open));
-        }).then((current) => {
-          if (current) setDraft((open) => (open === curated ? current : open));
-        });
-        return;
-      }
-
-      // 2. Check cached menu from API
+      // 1. Check cached menu from API
       const menu = await getRestaurantMenu(restaurant.id);
       if (menu && menu.sections && menu.sections.length > 0) {
         setLoadedFromCache(true);
@@ -400,7 +384,7 @@ export function MenuReaderPage() {
         return;
       }
 
-      // 3. Try online discovery via official website
+      // 2. Try online discovery via official website
       const resolved = await resolveRestaurant(restaurant);
       if (resolved.websiteUrl) {
         const cachedOrDiscovered = await discoverRestaurantMenu(resolved, resolved.websiteUrl);

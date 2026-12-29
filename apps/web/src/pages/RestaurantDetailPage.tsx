@@ -21,7 +21,6 @@ import {
   FEATURED_RESTAURANTS,
   isPermanentlyClosedVenue,
   evaluateOpeningHours,
-  findCuratedMenu,
   getRestaurantDiet,
   shortAddress,
   type MenuDraft,
@@ -151,16 +150,9 @@ export function RestaurantDetailPage() {
     }
 
     // The menu of this very place, for the dishes to eat and those of the visit.
-    const curatedMenu = findCuratedMenu(id);
-    setMenu(curatedMenu);
-    let isWithdrawn = false;
-    void getRestaurantMenu(id, () => {
-      isWithdrawn = true;
-    }).then((current) => {
-      if (cancelled) return;
-      if (current && current.sections.length > 0) setMenu(current);
-      // Without an answer, the one in the app. Unless someone has said that the place is no longer vegan.
-      else setMenu(isWithdrawn ? null : curatedMenu ?? null);
+    setMenu(undefined);
+    void getRestaurantMenu(id).then((current) => {
+      if (!cancelled) setMenu(current && current.sections.length > 0 ? current : null);
     });
     return () => {
       cancelled = true;

@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { MenuReaderPage } from "./MenuReaderPage.js";
 import * as api from "../api.js";
-import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
+import { menuDraftSchema, type MenuDraft, type RestaurantCandidate } from "@vegan-tools/domain";
 
 vi.mock("../api.js", () => ({
   searchRestaurants: vi.fn().mockResolvedValue([]),
@@ -36,6 +36,23 @@ function HistoryProbe() {
     </div>
   );
 }
+
+/** A menu already read from the place and saved on the server. */
+const savedMenu: MenuDraft = menuDraftSchema.parse({
+  id: "menu-hanai",
+  editToken: "cached",
+  status: "ready",
+  restaurantName: "Hanai Vegana",
+  sourceLabel: "Website menu",
+  sourceFiles: [],
+  sourceCapturedAt: "",
+  originalLanguage: "ca",
+  sections: [{ id: "sec-1", name: "Pastisseria Artesanal", items: [{
+    id: "item-1", name: "Croissant", originalName: "Croissant", description: "", verdict: "vegan", reason: "", modifications: [],
+  }] }],
+  createdAt: "2026-12-29T00:00:00.000Z",
+  originalDeleteAt: "2099-01-01T00:00:00.000Z",
+});
 
 function createFakeFile(name: string, type: string, size = 1024): File {
   const blob = new Blob(["%PDF-1.4 fake content"], { type });
@@ -120,7 +137,7 @@ describe("MenuReaderPage Form UI", () => {
     expect(await screen.findByRole("button", { name: /back to map/i })).toBeDefined();
   }, 30000);
 
-  it("opens curated restaurant menu instantly without network discovery", async () => {
+  it("opens the saved menu of a curated place without reading it again", async () => {
     const candidate: RestaurantCandidate = {
       id: "featured-hanai-bcn",
       name: "Hanai Vegana",
@@ -132,6 +149,8 @@ describe("MenuReaderPage Form UI", () => {
     };
 
     vi.mocked(api.searchRestaurants).mockResolvedValue([candidate]);
+
+    vi.mocked(api.getRestaurantMenu).mockResolvedValueOnce(savedMenu);
 
     render(
       <MemoryRouter>
@@ -149,7 +168,7 @@ describe("MenuReaderPage Form UI", () => {
     const useButton = screen.getByRole("button", { name: /^(?:menu|carta)$/i });
     fireEvent.click(useButton);
 
-    // Curated menu opens instantly with its verified heading and sections
+    // The menu read from the restaurant, saved on the server, opens without reading it again
     expect(await screen.findByRole("heading", { name: "Hanai Vegana" })).toBeDefined();
     expect(await screen.findByRole("heading", { name: /Pastisseria Artesanal/i })).toBeDefined();
     expect(api.discoverRestaurantMenu).not.toHaveBeenCalled();
@@ -197,6 +216,8 @@ describe("MenuReaderPage Form UI", () => {
       tags: ["restaurant"],
     };
     vi.mocked(api.searchRestaurants).mockResolvedValue([vegan, options]);
+
+    vi.mocked(api.getRestaurantMenu).mockResolvedValueOnce(savedMenu);
 
     render(
       <MemoryRouter initialEntries={["/", "/map"]} initialIndex={1}>

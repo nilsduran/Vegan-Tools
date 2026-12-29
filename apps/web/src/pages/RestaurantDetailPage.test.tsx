@@ -57,16 +57,8 @@ describe("RestaurantDetailPage", () => {
     expect(await screen.findByText(/Tue: 10:00–11:00/)).toBeDefined();
   });
 
-  it("takes away the dishes of the app when the place is no longer known to be vegan", async () => {
-    let answerNone = () => {};
-    vi.spyOn(apiModule, "getRestaurantMenu").mockImplementation((_id, onNone) =>
-      new Promise((resolve) => {
-        answerNone = () => {
-          onNone?.();
-          resolve(null);
-        };
-      }),
-    );
+  it("says that the menu of a curated place has not been read when the server has none", async () => {
+    vi.spyOn(apiModule, "getRestaurantMenu").mockResolvedValue(null);
     render(
       <MemoryRouter initialEntries={["/restaurant/asante-bcn"]}>
         <Routes>
@@ -74,10 +66,7 @@ describe("RestaurantDetailPage", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByText(/vegan dishes/)).toBeDefined();
-    answerNone();
     expect(await screen.findByText("Its menu has not been read yet.")).toBeDefined();
-    expect(screen.queryByText(/vegan dishes/)).toBeNull();
   });
 
   it("resolves and renders non-curated / OpenStreetMap restaurant via getRestaurantById", async () => {
