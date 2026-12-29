@@ -2,11 +2,12 @@
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
-import { getRestaurantDiet, type RestaurantCandidate, type RestaurantEditRequest } from "@vegan-tools/domain";
+import { getRestaurantDiet, normalizeOpeningHours, type RestaurantCandidate, type RestaurantEditRequest } from "@vegan-tools/domain";
 import { createCustomRestaurant, submitRestaurantEdit } from "../api";
 import { useAuth } from "../auth";
-import { tx } from "../i18n";
+import { tx, useLanguage } from "../i18n";
 import { useDialog } from "../utils/dialog";
+import { formatOpeningHours } from "../utils/openingHours";
 import { saveErrorText } from "../utils/saveError";
 import { AuthDialog } from "./AuthDialog";
 import { Choice, type ChoiceOption } from "./Choice";
@@ -44,13 +45,16 @@ interface PlaceFormProps {
 
 export function PlaceForm({ place: current, initialName = "", onClose, onSaved }: PlaceFormProps) {
   const { user } = useAuth();
+  const language = useLanguage();
   // As it was when the form opened: the page may load a newer copy meanwhile, and the difference
   // between the two is not something this person changed.
   const [place] = useState(current);
   const [name, setName] = useState(place?.name ?? initialName);
   const [address, setAddress] = useState(place?.address ?? "");
   const [websiteUrl, setWebsiteUrl] = useState(place?.websiteUrl ?? "");
-  const [openingHours, setOpeningHours] = useState(place?.openingHours ?? "");
+  // In the person's language, as the page shows them: the codes of OpenStreetMap are not for reading.
+  const [shownHours] = useState(() => formatOpeningHours(place?.openingHours ?? "", language).join("; "));
+  const [openingHours, setOpeningHours] = useState(shownHours);
   const [diet, setDiet] = useState(place && dietOf(place));
   const [isClosed, setIsClosed] = useState(false);
   const [notes, setNotes] = useState("");
@@ -100,7 +104,10 @@ export function PlaceForm({ place: current, initialName = "", onClose, onSaved }
     if (name.trim() !== (before.name || "")) edit.name = name.trim();
     if (address.trim() !== (before.address || "")) edit.address = address.trim();
     if (websiteUrl.trim() !== (before.websiteUrl || "")) edit.websiteUrl = linkFrom(websiteUrl);
-    if (openingHours.trim() !== (before.openingHours || "")) edit.openingHours = openingHours.trim();
+    if (openingHours.trim() !== shownHours) {
+      const hours = normalizeOpeningHours(openingHours) ?? "";
+      if (hours !== normalizeOpeningHours(before.openingHours ?? "")) edit.openingHours = hours;
+    }
     if (diet !== dietOf(before)) {
       edit.isVegan = diet === "vegan";
       edit.isVegetarian = diet !== "mixed";
@@ -118,6 +125,10 @@ export function PlaceForm({ place: current, initialName = "", onClose, onSaved }
     const link = linkFrom(websiteUrl);
     if (!isClosed && link && link !== place?.websiteUrl && !isLink(link)) {
       setErrorMessage(tx("Write the whole link, or the name of their Instagram with an @."));
+      return;
+    }
+    if (!isClosed && openingHours.trim() && openingHours.trim() !== shownHours && !normalizeOpeningHours(openingHours)) {
+      setErrorMessage(tx("We do not understand these opening hours. Write them like this: Mon-Fri 13:00-16:00, 20:00-23:00; Sat 13:00-17:00; Sun closed"));
       return;
     }
     const edit = place && changesOf(place);
@@ -197,7 +208,7 @@ export function PlaceForm({ place: current, initialName = "", onClose, onSaved }
               <>
                 <label className="field">
                   <span>{tx("Opening hours")}</span>
-                  <input type="text" value={openingHours} onChange={(event) => setOpeningHours(event.target.value)} placeholder="Mo-Sa 13:00-16:00, 20:00-23:00" />
+                  <input type="text" value={openingHours} onChange={(event) => setOpeningHours(event.target.value)} placeholder={tx("Mon-Sat 13:00-16:00, 20:00-23:00")} />
                 </label>
                 <h3 id="place-form-diet">{tx("What do they serve?")}</h3>
                 <Choice options={DIETS} value={diet} onChange={setDiet} labelledBy="place-form-diet" />

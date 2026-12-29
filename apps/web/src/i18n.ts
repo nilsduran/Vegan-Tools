@@ -1000,6 +1000,9 @@ export const caPhrases = {
   "Sign in to correct a published menu.": "Inicia sessió per corregir aquesta carta.",
   "Sign in to correct this menu for everyone.": "Inicia sessió per corregir aquesta carta per a tothom.",
   "The website must be a valid https:// address.": "El web ha de ser una adreça https:// vàlida.",
+  "We do not understand these opening hours. Write them like this: Mon-Fri 13:00-16:00, 20:00-23:00; Sat 13:00-17:00; Sun closed":
+    "No entenem aquest horari. Escriu-lo així: Dl-Dv 13:00-16:00, 20:00-23:00; Ds 13:00-17:00; Dg tancat",
+  "Mon-Sat 13:00-16:00, 20:00-23:00": "Dl-Ds 13:00-16:00, 20:00-23:00",
   "Some of the details are not valid.": "Alguna de les dades no és vàlida.",
   "We could not check this restaurant, so your change was not saved. Please try again later.": "No hem pogut comprovar aquest restaurant i el canvi no s'ha desat. Torna-ho a provar més tard.",
   "Enter the restaurant's name and its address.": "Escriu el nom del restaurant i l'adreça.",
