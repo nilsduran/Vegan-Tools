@@ -15,7 +15,7 @@
  * what is known about the place are added each time a menu is shown (doubtVagueDishes, doubtAnimalDishes).
  */
 
-import { classifyIngredients, type DietVerdict, type MenuDraft, type MenuItem, type MenuSection } from "@vegan-tools/domain";
+import { classifyIngredients, scanAnimalTerms, type DietVerdict, type IngredientFinding, type MenuDraft, type MenuItem, type MenuSection } from "@vegan-tools/domain";
 
 export interface DishToReview {
   id: string;
@@ -56,7 +56,7 @@ function plain(text: string): string {
 const wordsOf = (text: string): string[] => plain(text).match(/\p{L}+/gu) ?? [];
 
 /** "Vegan", "vegà", "vegana"... said of the dish itself, not of a version that has to be asked for. */
-function saysVegan(text: string): boolean {
+export function saysVegan(text: string): boolean {
   const words = plain(text).replace(/\b(?:not|no|non) vega\w*|\bvega\w* (?:option|version|opcio|opcion)\w*|\b(?:opcio|opcion|versio|version)\w* vega\w*/g, " ");
   return /\bvega(?:n|ns|na|nas|no|nos|nes)?\b|\bplant.based\b/.test(words);
 }
@@ -77,12 +77,51 @@ function saysTooLittle(item: MenuItem, section: MenuSection): boolean {
     && !isMarkedVegan(item, section);
 }
 
+const OFTEN_ANIMAL = {
+  reason: "This kind of dish often has something of animal origin, and the menu does not say that this one is vegan: ask the staff.",
+  reasonCa: "Aquesta mena de plat sovint porta algun ingredient d'origen animal, i la carta no diu que aquest sigui vegà: pregunta-ho al personal.",
+};
+
 const dishText = (item: MenuItem) => [item.originalName, item.name, item.description].filter(Boolean).join(". ");
 
+const ANIMAL: IngredientFinding["status"][] = ["non_vegetarian", "vegetarian"];
+const animalsIn = (text: string) =>
+  classifyIngredients(text, { assurance: "unverified" }).findings.filter((finding) => ANIMAL.includes(finding.status));
+
+const CALLS_ITSELF_VEGGIE = /\b(?:veggies?|vega|vegan\w*|vegetal\w*|vegetarian\w*)\b/;
+/** It has the word butter, but it is in chocolate and says nothing of the butter in the name. */
+const COCOA_BUTTER = /\b(?:cacau|cacao|cocoa|kakao)\b/;
+
+/** The plant version can be asked for, or added: it does not say what the dish has. */
+const IS_AN_ALTERNATIVE = /\b(?:option|version|opcio|opcion|alternativ|available|disponib|instead|replac|swap|substitu|sustitu|chang|canvi|cambi|choose|choice of|tria|elige|escull|extra|add|afeg|anad|suplement|supplement|request|deman|pide)\w*|\b(?:or|o|also|tambe|tambien|can be|pot ser|puede ser)\b|\+/;
+
+/**
+ * The animal words of a name that the description explains as a plant version: "Nutter Butter" with almond
+ * butter, or "Pollo BBQ Veggie" with vegan chicken. None, when the description has something animal too.
+ */
+function explainedByDescription(item: MenuItem, animals: IngredientFinding[]): IngredientFinding[] {
+  if (!item.description || IS_AN_ALTERNATIVE.test(plain(item.description)) || animalsIn(item.description).length > 0) return [];
+  const plantVersions = scanAnimalTerms(item.description).shielded.filter((term) => !COCOA_BUTTER.test(term));
+  const isVeggieMeat = CALLS_ITSELF_VEGGIE.test(plain(`${item.originalName} ${item.name}`))
+    && plantVersions.some((term) => animalsIn(term).some(({ status }) => status === "non_vegetarian"));
+  return animals.filter(({ matchedAlias, status }) =>
+    (isVeggieMeat && status === "non_vegetarian")
+    || plantVersions.some((term) => term === plain(matchedAlias) || term.endsWith(` ${plain(matchedAlias)}`)));
+}
+
+/** "Fals seitons", "mock duck": the word that follows is what it imitates. A French "faux filet" is beef. */
+const IMITATION = /(?<!\p{L})(?:fals|falsos|falsa|falses|falso|falsas|mock|faux(?!\s+filets?)|fake)\s+\p{L}+/giu;
+
 function lowerByRules(item: MenuItem): MenuItem {
-  const analysis = classifyIngredients(dishText(item), { assurance: "unverified" });
-  const slaughter = analysis.findings.filter((finding) => finding.status === "non_vegetarian");
-  const secretion = analysis.findings.filter((finding) => finding.status === "vegetarian");
+  const found = animalsIn(dishText(item));
+  const explained = found.length > 0 ? explainedByDescription(item, found) : [];
+  const animals = found.filter((finding) => !explained.includes(finding));
+  // Only "probably": fake crab is often made with fish.
+  if (animals.length > 0 && animalsIn(dishText(item).replace(IMITATION, " ")).length === 0) {
+    return { ...item, verdict: "probably_vegan", ...OFTEN_ANIMAL };
+  }
+  const slaughter = animals.filter((finding) => finding.status === "non_vegetarian");
+  const secretion = animals.filter((finding) => finding.status === "vegetarian");
   if (slaughter.length > 0) {
     const names = slaughter.map((finding) => finding.name).join(", ");
     return {
@@ -129,8 +168,7 @@ function doubtVagueDish(item: MenuItem, section: MenuSection): MenuItem {
     return {
       ...item,
       verdict: "probably_vegan",
-      reason: "This kind of dish often has something of animal origin, and the menu does not say that this one is vegan: ask the staff.",
-      reasonCa: "Aquesta mena de plat sovint porta algun ingredient d'origen animal, i la carta no diu que aquest sigui vegà: pregunta-ho al personal.",
+      ...OFTEN_ANIMAL,
     };
   }
   return item;

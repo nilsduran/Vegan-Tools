@@ -10,6 +10,35 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Linktree i les cartes amb una pàgina per secció
+
+- **D'una pàgina d'enllaços (Linktree i semblants) només se segueixen els enllaços que diuen que porten a la carta**, i mai cap del mateix servei. Dels 8 Linktrees de restaurants provats, 7 acabaven en un article del blog de Linktree i un en una pàgina d'accés de Google. Ara un porta a la carta, un a una carpeta de Drive que no es pot llegir i 6 diuen que no se n'ha trobat cap. Un d'aquests la té a Canva, que tampoc no es pot llegir. **(comprovat)**
+- **Si la carta té una pàgina per secció, es llegeixen totes** (`/carta.html` i `/carta/paelles.html`), fins a 12; amb més, solen ser les fitxes dels plats. L'Alqueria passa de 8 preus a 63. **(deduït; la mesura, comprovada)**
+- **Si una secció no es pot obrir, la carta s'ensenya a qui l'ha demanada, però no es desa per a tothom.** **(la #142; com es fa, deduït)**
+- **Una carta sense preus passa davant de la portada** si l'adreça diu que és la carta i té més text. A UDON es llegia la portada. **(comprovat)**
+- **Mesura**: en 178 adreces de les 116 cartes desades, abans i després, no se'n perd cap. No s'ha llegit cap carta amb la IA. **(mesurat)**
+
+## 2026-12-29 — La marca de vegà, buscada en el dibuix del PDF
+
+- **El jutge s'inventa marques.** De 81 plats «vegans» de vuit cartes en PDF, 5 no porten la marca: el *Som tam* de Thai Barcelona, les *Braves de moniato* (vegetarianes i amb ou) i el *Poke de falàfel* d'A Vocados, i les *Trufas* i l'*Ensalada* d'Aruku. Canviar-li la pregunta no ho arregla. **(mesurat)**
+- **La icona es busca en el PDF mateix, sense IA** (`pdf-marks.ts`): la que la llegenda té al costat de «vegà», per la forma i, si la de vegetarià és el mateix dibuix, pel color. També val per a asteriscos. **(proposat per l'agent, acceptat per en Nils)**
+- **Només treu un «vegà», mai no en posa.** Si la carta marca els plats vegans i aquest no porta la marca, passa a «Desconegut», tret que el nom o la secció diguin que és vegà. **(la comprovació, Nils; l'excepció, deduïda)**
+- **Mesura**: respon en 4 de 29 PDF, i a les parts que s'han mirat a mà encerta els 174 plats comparats. Atrapa 4 dels 5 errors. S'ha fet mirant aquestes mateixes cartes: no n'hi havia cap altra amb icones que es poguessin llegir. **(mesurat)**
+- **Límits**: no pot dir res d'una foto, d'un PDF amb el text dibuixat (Thai Barcelona) ni d'una llegenda amb una icona diferent de la dels plats (Boa-Bao). Per això la #142 continua oberta.
+- **Descartat de moment: un segon model que miri les icones.** Gemini 3.1 Flash-Lite atrapa 3 dels 5 errors, no els d'A Vocados, i no és estable. **(mesurat; les repeticions van quedar a mitges)**
+## 2026-12-29 — Locals de Barcelona confirmats
+
+- Dels 27 que quedaven per mirar, 13 es declaren vegans a la seva web, carta o perfil propi i passen a `confirmed-vegan.ts`; en total n'hi ha 18 fora del catàleg. El perfil propi de xarxes compta com la web. Els directoris i la premsa, no. **(deduït)**
+- Els altres 14 continuen «amb opcions veganes»: no s'hi ha trobat cap declaració pròpia, o sembla que han tancat.
+
+---
+
+## 2026-12-29 — Plats vegans que les regles rebaixaven
+
+- **La descripció pot explicar el nom**: «Nutter Butter» amb «almond butter», o «Pollo BBQ Veggie» amb «vegan chicken», ja no baixen. No val si la descripció porta res d'animal, ni si parla d'una opció, un extra o una alternativa: «Vegan chicken option» no fa vegà el plat. **(deduït)**
+- **«Fals seitons», «mock duck»: «Probablement vegà», mai «Vegà».** El fals cranc sovint es fa amb peix. **(deduït)**
+- **«Vegan coconut feta cheese» és un sol formatge vegà**, i «pistachio cream» es llegeix com ja es llegia «crema de pistacho». **(deduït)**
+- **Mesura**: de 9.563 plats desats, les regles en deixen de rebaixar 20. Llegits un per un, 19 són correctes; l'altre, un croissant de crema de festuc, ja no el baixa la paraula «cream» i el decideix el jutge. **(mesurat)**
 ## 2026-12-29 — OpenStreetMap sol no fa cap local 100 % vegà
 
 - **Miquetes Màgiques té `diet:vegan=only` i serveix peix.** Un local és 100 % vegà si és al catàleg, si ho diu ell mateix (`confirmed-vegan.ts`) o si ho corregeix algú amb compte. L'etiqueta d'OpenStreetMap sola vol dir «amb opcions veganes». **(Nils)**

@@ -353,6 +353,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     const found = { restaurantName, sourceUrl: normalizedWebsite, sourceLabel: "Restaurant website", stage: "finding" as const };
     readings.start(draft.id, found);
     let discoveredOpeningHours: string | undefined;
+    let isIncomplete = false;
     let assumed: ReturnType<typeof assumedDiet> = {};
     let asShown = dishesAsShown(edits, undefined, assumed);
     const work = withTimeout(
@@ -362,6 +363,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     )
       .then(async (discovered) => {
         discoveredOpeningHours = discovered.openingHours;
+        isIncomplete = discovered.incomplete === true;
         const latestEdits = await currentEdits(request);
         assumed = assumedDiet(latestEdits, place, isBareLink ? crawledWebsite : undefined);
         asShown = dishesAsShown(latestEdits, place, assumed);
@@ -403,7 +405,10 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
         await repo.setMenu(asShown(result));
         // Anyone may read a menu; it is shared when an account vouches for it, or
         // when it comes from the website the server knows for this restaurant.
-        const shared = signedIn
+        // One without some of its sections is not: it would pass for the whole menu.
+        const shared = isIncomplete
+          ? undefined
+          : signedIn
           ? restaurant
           : restaurant && knownRestaurants.isOwnWebsite(restaurant.id, crawledWebsite)
             ? knownRestaurants.get(restaurant.id)

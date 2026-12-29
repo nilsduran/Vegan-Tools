@@ -5,7 +5,10 @@ import { imageSize, parseCopy, type CopiedDish, type MenuCopy } from "./menu-cop
 import { dietOf, type Judgement } from "./menu-judge.js";
 import { doubtVagueDishes } from "./menu-verification.js";
 import { chat } from "./openrouter.js";
+import { veganMarksInPdf } from "./pdf-marks.js";
 import { StepMenuAnalyzer } from "./step-menu-analyzer.js";
+
+vi.mock("./pdf-marks.js", () => ({ veganMarksInPdf: vi.fn(async (_file: Buffer, dishes: unknown[]) => dishes.map(() => undefined)) }));
 
 const DRAFT: MenuDraft = {
   id: "menu", editToken: "token", status: "processing", restaurantName: "", sourceLabel: "Uploaded menu", sourceFiles: [],
@@ -59,6 +62,17 @@ describe("StepMenuAnalyzer", () => {
       { originalName: "Vedella", verdict: "non_vegetarian" },
     ]);
     expect(menu.sections[0]!.items[0]).not.toHaveProperty("checking", true);
+  });
+
+  it("does not call vegan a dish without the vegan mark that the PDF has next to others", async () => {
+    const dishes = [dish("Hummus"), dish("Som tam"), dish("Hamburguesa vegana"), dish("Vedella"), dish("Sopa")];
+    const { analyzer } = setup([copyOf(dishes)], {
+      Hummus: is("vegan", { marked: true }), "Som tam": is("vegan", { marked: true }), "Hamburguesa vegana": is("vegan"), Vedella: is("non_vegetarian"), Sopa: is("vegan"),
+    });
+    vi.mocked(veganMarksInPdf).mockResolvedValueOnce([true, false, false, false, undefined]);
+    const menu = await analyzer.analyze(DRAFT, [{ filename: "menu.pdf", mimetype: "application/pdf", buffer: Buffer.from("pdf") }]);
+    expect(menu.sections[0]!.items.map(({ verdict }) => verdict)).toEqual(["vegan", "unknown", "vegan", "non_vegetarian", "vegan"]);
+    expect(menu.sections[0]!.items[1]!.reasonCa).toBe("La carta marca els plats vegans i aquest no porta la marca: pregunta-ho al personal.");
   });
 
   it("shows the dishes without a verdict until they are judged, with the same ids", async () => {
