@@ -154,6 +154,33 @@ export function applyDishRules(menu: MenuDraft): MenuDraft {
   };
 }
 
+/** Croquettes, pad thai: they usually have something of animal origin, though their name does not say it. */
+const isOftenAnimal = (item: MenuItem) =>
+  classifyIngredients(dishText(item), { assurance: "unverified" }).findings.some((finding) => finding.status === "ambiguous");
+
+/**
+ * The dishes that often have something animal and are called vegan with nothing but the judge's word: it takes
+ * other small icons for the vegan one. `isConfirmed` says which ones have their mark found in the file.
+ */
+export function doubtUnconfirmedDishes(menu: MenuDraft, isConfirmed: (item: MenuItem) => boolean): MenuDraft {
+  return {
+    ...menu,
+    sections: menu.sections.map((section) => ({
+      ...section,
+      items: section.items.map((item) =>
+        item.verdict === "vegan" && !isConfirmed(item) && isOftenAnimal(item)
+          && ![item.originalName, item.description, section.name, section.nameCa ?? ""].some(saysVegan)
+          ? {
+              ...item,
+              verdict: "unknown" as const,
+              reason: "This kind of dish often has something of animal origin, and it could not be confirmed that the menu marks it as vegan: ask the staff.",
+              reasonCa: "Aquesta mena de plat sovint porta algun ingredient d'origen animal, i no s'ha pogut confirmar que la carta el marqui com a vegà: pregunta-ho al personal.",
+            }
+          : item),
+    })),
+  };
+}
+
 function doubtVagueDish(item: MenuItem, section: MenuSection): MenuItem {
   if (saysTooLittle(item, section)) {
     return {
@@ -164,7 +191,7 @@ function doubtVagueDish(item: MenuItem, section: MenuSection): MenuItem {
     };
   }
   if (item.verdict !== "vegan" || isMarkedVegan(item, section)) return item;
-  if (classifyIngredients(dishText(item), { assurance: "unverified" }).findings.some((finding) => finding.status === "ambiguous")) {
+  if (isOftenAnimal(item)) {
     return {
       ...item,
       verdict: "probably_vegan",

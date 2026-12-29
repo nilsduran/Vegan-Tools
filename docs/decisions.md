@@ -36,6 +36,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Una carta sense preus passa davant de la portada** si l'adreça diu que és la carta i té més text. A UDON es llegia la portada. **(comprovat)**
 - **Mesura**: en 178 adreces de les 116 cartes desades, abans i després, no se'n perd cap. No s'ha llegit cap carta amb la IA. **(mesurat)**
 
+## 2026-12-29 — Una icona que només ha vist el model no fa vegà un plat dubtós
+
+- **El *Som tam* de Thai Barcelona sortia «marcat a la carta» i no ho està**: només porta les icones de sense gluten i picant, i el PDF té el text dibuixat, així que `pdf-marks.ts` no hi pot respondre. **(comprovat a la carta)**
+- **En fotos i PDF, un plat que sovint porta alguna cosa animal passa a «Desconegut»** si la icona no s'ha trobat al fitxer i la carta no diu «vegà» amb paraules. El *som tam* entra a la llista d'aquests plats. **(proposat per l'agent, acceptat per en Nils)**
+- **Què s'hi perd**: unes croquetes que només portin la icona de vegà, en una foto, també surten «Desconegut». **(acceptat per en Nils)**
+- **Límit**: un plat que no és a la llista encara depèn del que hi vegi el model. No s'ha provat la lectura sencera amb la IA. **(deduït)**
+
 ## 2026-12-29 — La marca de vegà, buscada en el dibuix del PDF
 
 - **El jutge s'inventa marques.** De 81 plats «vegans» de vuit cartes en PDF, 5 no porten la marca: el *Som tam* de Thai Barcelona, les *Braves de moniato* (vegetarianes i amb ou) i el *Poke de falàfel* d'A Vocados, i les *Trufas* i l'*Ensalada* d'Aruku. Canviar-li la pregunta no ho arregla. **(mesurat)**

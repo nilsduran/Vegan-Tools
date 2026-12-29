@@ -15,7 +15,7 @@ import { GeminiMenuAnalyzer, tidySections, type MenuAnalysisOptions, type MenuAn
 import { copyMenu, type CopiedDish, type MenuCopy } from "./menu-copy.js";
 import { judgeDishes, type Judgement } from "./menu-judge.js";
 import { translateDishes, type Translation } from "./menu-translate.js";
-import { applyDishRules, saysVegan } from "./menu-verification.js";
+import { applyDishRules, doubtUnconfirmedDishes, saysVegan } from "./menu-verification.js";
 import { veganMarksInPdf } from "./pdf-marks.js";
 import { withoutRepeatedPages } from "./pdf-pages.js";
 
@@ -123,7 +123,10 @@ export class StepMenuAnalyzer implements MenuAnalyzer {
       restaurantName: copies.find((copy) => copy.restaurantName)?.restaurantName ?? menu.restaurantName,
       sections: tidySections(sections),
     });
-    return options.isVegan ? read : applyDishRules(read);
+    if (options.isVegan) return read;
+    // In a text there are no icons to mistake.
+    const isText = new Set(dishes.filter(({ file }) => uploads[file]!.mimetype.startsWith("text/")).map(({ id }) => id));
+    return doubtUnconfirmedDishes(applyDishRules(read), ({ id }) => isText.has(id) || judgements.get(id)?.confirmed === true);
   }
 
   /** In a 100% vegan place there is nothing to judge. */
@@ -142,7 +145,7 @@ export class StepMenuAnalyzer implements MenuAnalyzer {
         const dish = here[index]!;
         // The judge takes other icons for the vegan one. The PDF itself can only take a "vegan" away.
         const unmarked = marks[index] === false && judgement.verdict === "vegan" && ![dish.name, dish.section].some(saysVegan);
-        judgements.set(dish.id, unmarked ? { verdict: "unknown", onRequest: false, marked: false, unmarked } : judgement);
+        judgements.set(dish.id, unmarked ? { verdict: "unknown", onRequest: false, marked: false, unmarked } : { ...judgement, confirmed: marks[index] === true });
       });
     }));
     return judgements;

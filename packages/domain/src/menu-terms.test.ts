@@ -47,6 +47,7 @@ describe("dishes that are animal only sometimes", () => {
     "fricandó", "fideuà", "hamburguesa", "sandvitx vegetal", "ensaladilla rusa", "patates amb allioli", "pasta al pesto",
     "flam de coco", "crema catalana", "croissants", "magdalenes", "tiramisú", "tarta de manzana", "pastís de poma",
     "gelat de vainilla", "bunyols de vent", "torrijas", "polvorones", "harina, cuajo, sal",
+    "Som Tam: papaya verde, cacahuetes y zumo de lima", "ensalada de papaya verde",
   ])("asks to confirm %s instead of calling it vegan or not vegan", (text) => {
     expect(verdict(text)).toBe("probably_vegetarian");
   });
@@ -54,7 +55,7 @@ describe("dishes that are animal only sometimes", () => {
   it.each([
     "croquetes veganes", "canelons vegans", "flam de coco vegà", "tarta de zanahoria vegana", "hamburguesa de llenties",
     "hamburguesa vegetal", "fricandó de seitan", "ceviche de mango", "carpaccio de remolatxa", "fideuà de verdures",
-    "caldo de verduras", "cuajo vegetal",
+    "caldo de verduras", "cuajo vegetal", "som tam vegano",
   ])("accepts %s, which says it is plant-based", (text) => {
     expect(verdict(text)).toBe("probably_vegan");
   });

@@ -233,6 +233,19 @@ describe("choosing the menu page", () => {
       }
     });
 
+    it("goes to «Cartas» before «Menús», and does not take the words of a cookie notice for pages", async () => {
+      const cookies = `<script>var c = [{"slug":"necessary"},{"slug":"functional"},{"slug":"analytics"}]</script>`;
+      siteWithPdfs({
+        "/": `<a href="/menus/">Menús</a><a href="/cartas/">Cartas</a>${cookies}`,
+        "/menus/": `<p>Menús de grup, des de 45 € per persona</p><a href="/grupos.pdf">Grupos</a>${cookies}`,
+        "/cartas/": `<a href="/f/2.pdf">Descargar</a>${cookies}`, "/f/2.pdf": isPdf, "/grupos.pdf": isPdf,
+      });
+      expect(await sourceOf("https://example.com/")).toBe("https://example.com/f/2.pdf");
+      const opened = vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);
+      expect(opened[1]).toBe("/cartas/");
+      expect(opened.filter((path) => /necessary|functional|analytics/.test(path))).toEqual([]);
+    });
+
     it("knows it by the words of the link when the PDF has a number for a name", async () => {
       siteWithPdfs({ "/": `<a href="/f/1.pdf">Menú de Nadal, carta especial</a><a href="/f/2.pdf">Carta</a>`, "/f/1.pdf": isPdf, "/f/2.pdf": isPdf });
       expect(await sourceOf("https://example.com/")).toBe("https://example.com/f/2.pdf");

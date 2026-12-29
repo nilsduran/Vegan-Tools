@@ -191,7 +191,8 @@ const DISHES_UNLESS_VEGAN = `
   xató, xatonada, empedrat, romescada, all i pebre, rossejat, arròs negre, arroz negro, a la marinera, salsa marinera,
   salpicón, ensaladilla, ensalada rusa, amanida russa, amanida cèsar, ensalada césar, caesar salad, salsa cèsar,
   amanida catalana, ensalada catalana, california roll, okonomiyaki, ramen, siu mai, shumai,
-  xiao long bao, dim sum, pad thai, bibimbap, tom yum, tom kha, tikka masala, tandoori, korma, worcestershire,
+  xiao long bao, dim sum, pad thai, bibimbap, som tam, som tum, somtam, somtum,
+  ensalada de papaya verde, amanida de papaia verda, green papaya salad, tom yum, tom kha, tikka masala, tandoori, korma, worcestershire,
   salsa perrins,
 
   allioli, alioli, all i oli, ajoaceite, salsa tàrtara, salsa rosa, salsa ranch, salsa espanyola,
