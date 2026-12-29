@@ -19,6 +19,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Una marca de cosmètica que experimenta amb animals continua sortint com a «No vegà»**, encara que algú corregeixi el producte: és una comprovació de la marca, i no de la composició. **(deduït)**
 
 ---
+## 2026-12-29 — Linktree i les cartes amb una pàgina per secció
+
+- **D'una pàgina d'enllaços (Linktree i semblants) només se segueixen els enllaços que diuen que porten a la carta**, i mai cap del mateix servei. Dels 8 Linktrees de restaurants provats, 7 acabaven en un article del blog de Linktree i un en una pàgina d'accés de Google. Ara un porta a la carta, un a una carpeta de Drive que no es pot llegir i 6 diuen que no se n'ha trobat cap. Un d'aquests la té a Canva, que tampoc no es pot llegir. **(comprovat)**
+- **Si la carta té una pàgina per secció, es llegeixen totes** (`/carta.html` i `/carta/paelles.html`), fins a 12; amb més, solen ser les fitxes dels plats. L'Alqueria passa de 8 preus a 63. **(deduït; la mesura, comprovada)**
+- **Si una secció no es pot obrir, la carta s'ensenya a qui l'ha demanada, però no es desa per a tothom.** **(la #142; com es fa, deduït)**
+- **Una carta sense preus passa davant de la portada** si l'adreça diu que és la carta i té més text. A UDON es llegia la portada. **(comprovat)**
+- **Mesura**: en 178 adreces de les 116 cartes desades, abans i després, no se'n perd cap. No s'ha llegit cap carta amb la IA. **(mesurat)**
 
 ## 2026-12-29 — La marca de vegà, buscada en el dibuix del PDF
 

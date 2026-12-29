@@ -983,6 +983,28 @@ describe("API", () => {
         editToken: "cached",
       },
     });
+
+    // Without some of its sections, only the person who asked for it sees it.
+    const incompleteCache = new MemoryRestaurantMenuCache();
+    const incompleteApp = await buildApp(
+      new MemoryRepository(),
+      analyzer,
+      undefined,
+      { discover: async () => ({ sourceUrl: "https://www.ilmulinobcn.com/ca/carta", incomplete: true, upload: { filename: "carta.txt", mimetype: "text/plain", buffer: Buffer.from("menu") } }) },
+      websiteFinder,
+      incompleteCache,
+    );
+    const incomplete = await incompleteApp.inject({
+      method: "POST",
+      url: "/v1/menus/discover",
+      headers: { authorization: `Bearer x.${Buffer.from(JSON.stringify({ sub: "user-1" })).toString("base64url")}.x` },
+      payload: { restaurantName: restaurant.name, websiteUrl: restaurant.websiteUrl, restaurant },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    const { id, editToken } = incomplete.json();
+    const read = await incompleteApp.inject({ url: `/v1/menus/analyses/${id}?token=${encodeURIComponent(editToken)}` });
+    expect(read.json().status).toBe("ready");
+    expect((await incompleteApp.inject({ url: "/v1/menus/recent" })).json()).toEqual([]);
     await app.close();
   });
 
