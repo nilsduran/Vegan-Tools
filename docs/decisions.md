@@ -51,6 +51,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 ## Fals «vegà» i classificació
 
 - **Productes: les regles sumen poc al LLM, i Decision 2 sola dubta més.** Text: falsos «vegà» 0 amb Decision 2 sola i amb LLM + regles; l'app encara ho fa amb regles i LLM. Decision 2 costa set vegades menys. **(mesurat, 29-12, `scripts/eval-judges.ts`)** La proposta de preguntar a Decision 2 en un codi de barres que l'app no dona per «no» és **(pendent)** d'en Nils. Historial: 29-12 «Qui jutja un producte».
+- **Decision 2 per ingredients serveix per subratllar, no per al veredicte.** En una crida, subratlla alguna cosa en 89 de 91 textos amb animals i 76 de 76 codis de barres; jutjant només per ingredients, en codis de barres només 2 dels 21 vegetals surten «vegà» (la llista sencera, 18). Costa 0,06 $ per 1.000 textos i 0,17 per 1.000 codis de barres. **(mesurat, 29-12)** Treure les regles de l'escàner és **(pendent)** d'en Nils, que no les vol fer servir per estalviar. **(Nils, 29-12)**
 
 - **Un sol compte no pot pujar un local a vegà o vegetarià**, només baixar-lo. **(deduït, 23-12)** Pujar a 100 % vegà o tancar-lo demana dues persones. **(deduït, 22-12 i 23-12)**
 - **Els productes escanejats es corregeixen per a tothom, cap amunt o cap avall**, també a «Vegà». Guanya l'últim canvi. **(Nils, 29-12)** S'accepta que un sol compte pugui crear un fals «vegà» fins que es desfaci.
