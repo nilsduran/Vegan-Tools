@@ -9,6 +9,7 @@ import { config } from "dotenv";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildApp } from "./app.js";
+import { bundledPlacesIndex } from "./places-index.js";
 import { createRepositoryFromEnvironment } from "./store.js";
 import { createRestaurantMenuCacheFromEnvironment } from "./restaurant-menu-cache.js";
 import { createMenuSourceStoreFromEnvironment, SupabaseMenuSourceStore } from "./menu-source-store.js";
@@ -22,10 +23,13 @@ config({
 });
 
 const menuSourceStore = createMenuSourceStoreFromEnvironment();
+const placesIndex = bundledPlacesIndex();
+placesIndex.warm();
 const app = await buildApp({
   repo: createRepositoryFromEnvironment(),
   restaurantMenuCache: createRestaurantMenuCacheFromEnvironment(),
   menuSourceStore,
+  placesIndex,
 });
 
 // Deleting cannot be undone, so it runs only where the retention is configured.

@@ -19,7 +19,7 @@ export function normalizeVenueName(name: string): string {
     .trim();
 }
 
-function metersBetween(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
+export function metersBetween(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
   const rad = Math.PI / 180;
   const dLat = (b.latitude - a.latitude) * rad;
   const dLon = (b.longitude - a.longitude) * rad;

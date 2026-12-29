@@ -16,7 +16,8 @@ import {
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isSamePlace, normalizeVenueName } from "./curated-restaurants.js";
+import { isSamePlace, metersBetween, normalizeVenueName, SAME_PLACE_RADIUS_METERS } from "./curated-restaurants.js";
+import { coreName, searchText } from "./search-text.js";
 import { getSupabaseClient } from "./supabase.js";
 
 export const DAILY_EDIT_LIMIT = 20;
@@ -224,6 +225,7 @@ export interface ShownPlace {
 export class EditSnapshot {
   private readonly byId = new Map<string, PlaceEdit[]>();
   private readonly byName = new Map<string, PlaceEdit[]>();
+  private readonly closedByCoreName = new Map<string, PlaceEdit[]>();
   private readonly byProduct = new Map<string, ProductEdit>();
 
   /** `complete` is false when the changes could not be read: then nothing can be taken for granted. */
@@ -243,6 +245,7 @@ export class EditSnapshot {
       }
       push(this.byId, edit.place.id, edit);
       push(this.byName, normalizeVenueName(edit.place.name), edit);
+      if (edit.changes.closed) push(this.closedByCoreName, searchText(coreName(edit.place.name)), edit);
     }
   }
 
@@ -252,7 +255,16 @@ export class EditSnapshot {
     const namesakes = (this.byName.get(normalizeVenueName(place.name)) ?? []).filter(
       (edit) => edit.place.id !== place.id && isSamePlace(edit.place, place),
     );
-    return namesakes.length > 0 ? [...own, ...namesakes].sort((a, b) => a.id - b.id) : own;
+    // The bundled list may call a closed "Bella's" "Restaurante Bella's": a closure reaches it too.
+    const closures = (this.closedByCoreName.get(searchText(coreName(place.name))) ?? []).filter(
+      (edit) =>
+        edit.place.id !== place.id &&
+        !namesakes.includes(edit) &&
+        (place.id.startsWith("overture-") || edit.place.id.startsWith("overture-")) &&
+        metersBetween(edit.place, place) <= SAME_PLACE_RADIUS_METERS,
+    );
+    const others = [...namesakes, ...closures];
+    return others.length > 0 ? [...own, ...others].sort((a, b) => a.id - b.id) : own;
   }
 
   /** What the last person to correct a product said. */

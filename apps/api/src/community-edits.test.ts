@@ -30,6 +30,14 @@ function snapshot(changes: EditChanges[], place = bar) {
 }
 
 describe("what everyone sees after people's corrections", () => {
+  it("closes a place under the longer name that the bundled list gives it", () => {
+    const listed = { ...bar, id: "overture-1", provider: "overture" as const, name: `Restaurante ${bar.name}` };
+    expect(snapshot([{ closed: true }]).place(listed).closed).toBe(true);
+    // Only a closure crosses names, and only to or from the list.
+    expect(snapshot([{ diet: "vegan" }]).place(listed).restaurant.isVegan).toBeUndefined();
+    expect(snapshot([{ closed: true }]).place({ ...listed, id: "osm-N-2" }).closed).toBe(false);
+  });
+
   it("uses the last correction of each field and can remove a website", () => {
     const { restaurant } = snapshot([
       { name: "Bar Manolu", websiteUrl: "https://a.example" },
