@@ -266,11 +266,12 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
 
       let product = await repo.getProduct(gtin);
       if (!product?.ingredientsImageUrl) {
-        product = await lookupOpenFoodFacts(gtin);
+        // Only the photo of the label is wanted: nothing is judged, so nothing is kept.
+        const unjudged: IngredientJudge = async (text) => uncheckedList(text);
+        product = await lookupOpenFoodFacts(gtin, unjudged);
         if (!product) {
-          product = await lookupOpenBeautyFacts(gtin);
+          product = await lookupOpenBeautyFacts(gtin, unjudged);
         }
-        if (product) await repo.saveProduct(product);
       }
       if (!product?.ingredientsImageUrl) {
         return reply.code(404).send({

@@ -39,3 +39,10 @@ describe("classifyDecision", () => {
     expect(classifyDecision("beef, salt", answers({ slaughter: 1 }, { beef: { slaughter: 1 } })).reason).toBe("Contains Beef.");
   });
 });
+
+describe("classifyDecision with a list in several lines", () => {
+  it("does not let one line's traces swallow the next", () => {
+    expect(ingredientParts("sucre. Pot contenir llet\nsugar, whey")).toEqual(["sucre", "sugar", "whey"]);
+    expect(ingredientParts("sugar\nmilk")).toEqual(["sugar", "milk"]);
+  });
+});

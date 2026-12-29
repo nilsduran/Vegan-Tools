@@ -88,8 +88,14 @@ function menuInput(upload: Upload, dishes: CopiedDish[], legend: string): unknow
   ];
 }
 
-export async function decide(input: unknown[], questions: Question[], feature = "menu_judge"): Promise<Probabilities[]> {
-  const reservation = await geminiBudget.reserve(MENU_JUDGE_MODEL, true);
+export async function decide(
+  input: unknown[],
+  questions: Question[],
+  feature = "menu_judge",
+  /** A menu is judged even over the limit: copying it is already paid. */
+  evenOverLimit = true,
+): Promise<Probabilities[]> {
+  const reservation = await geminiBudget.reserve(MENU_JUDGE_MODEL, evenOverLimit);
   try {
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/decisions", {
       method: "POST",

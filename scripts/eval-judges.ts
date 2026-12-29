@@ -410,7 +410,8 @@ async function main() {
           row.d2copy ??= await decide(asText(row.llm.text));
         } else {
           if (row.app === undefined) {
-            const product = await lookupOpenFoodFacts(row.id);
+            // The baseline is the app before Decision 2: the rules.
+            const product = await lookupOpenFoodFacts(row.id, async (text, options) => classifyIngredients(text, options));
             const list = product?.evidence[0]?.ingredientsText?.trim();
             if (!product || !list) throw new Error("not found, or without a list");
             row.app = product.verdict;

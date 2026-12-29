@@ -1,4 +1,4 @@
-import { uncheckedList } from "@vegan-tools/domain";
+import { classifyDecision, uncheckedList } from "@vegan-tools/domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { looksLikeCosmetic, lookupOpenFoodFacts } from "./open-food-facts.js";
 import { rulesJudge } from "./rules-judge.test-helper.js";
@@ -164,6 +164,16 @@ describe("Open Food Facts when nobody can judge the list", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ product: { product_name: "Biscuits", ingredients_text: "wheat, sugar, miód", labels_tags: ["en:vegan"] } }))));
     const product = await lookupOpenFoodFacts("3017620422003", async (text) => uncheckedList(text));
     expect(product?.verdict).toBe("unknown");
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("Open Food Facts when the list is animal with nothing singled out", () => {
+  it("keeps the vegan label from overriding it", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ product: { product_name: "Stew", ingredients_text: "beans, onion, suet", labels_tags: ["en:vegan"] } }))));
+    const product = await lookupOpenFoodFacts("3017620422003", async (text) =>
+      classifyDecision(text, { whole: { slaughter: 0.9 }, parts: [] }, { assurance: "external" }));
+    expect(product?.verdict).toBe("non_vegetarian");
     vi.unstubAllGlobals();
   });
 });

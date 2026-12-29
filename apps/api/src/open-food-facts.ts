@@ -200,10 +200,11 @@ export async function lookupOpenFoodFacts(gtin: string, judge: IngredientJudge =
   const unchecked = analysis.reason === UNCHECKED_REASON;
   const identityInference =
     analysis.verdict === "unknown" && !unchecked ? inferFromProductIdentity(product) : undefined;
-  const hasConflictingIngredient = analysis.findings.some(
-    (finding) =>
-      finding.status === "non_vegetarian" || finding.status === "vegetarian",
-  );
+  // The list can be animal with no ingredient singled out: no vegan label overrides that either.
+  const hasConflictingIngredient =
+    analysis.verdict === "vegetarian" ||
+    analysis.verdict === "non_vegetarian" ||
+    analysis.findings.some((finding) => finding.status === "non_vegetarian" || finding.status === "vegetarian");
 
   if (declaresSeafood && analysis.verdict !== "non_vegetarian") {
     verdict = "non_vegetarian";

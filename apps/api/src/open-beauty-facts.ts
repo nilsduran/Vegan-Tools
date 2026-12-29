@@ -111,10 +111,11 @@ export async function lookupOpenBeautyFacts(gtin: string, judge: IngredientJudge
 
     const labelValues = labels.map((tag) => tag.replace(/^[a-z]{2}:/i, "").toLowerCase());
     const isMarkedVegan = labelValues.includes("vegan") || labelValues.some((l) => l.includes("vegan"));
-    const hasConflictingIngredient = analysis.findings.some(
-      (finding) =>
-        finding.status === "non_vegetarian" || finding.status === "vegetarian",
-    );
+    // The list can be animal with no ingredient singled out: no vegan label overrides that either.
+    const hasConflictingIngredient =
+      analysis.verdict === "vegetarian" ||
+      analysis.verdict === "non_vegetarian" ||
+      analysis.findings.some((finding) => finding.status === "non_vegetarian" || finding.status === "vegetarian");
 
     // The list could not be judged: no label makes it vegan in the meantime.
     const unchecked = analysis.reason === UNCHECKED_REASON;

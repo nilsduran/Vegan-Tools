@@ -23,16 +23,27 @@ export interface DecisionAnswers {
 
 export const UNCHECKED_REASON = "The ingredients could not be checked right now. Try again in a while.";
 
-const MAX_PARTS = 60;
+/** A request takes 200 questions. */
+const MAX_PARTS = 150;
+const MAX_PART_LENGTH = 100;
 const HEADING = /^(?:ingredients?|ingredientes|ingr[eé]dients|ingredienti|zutaten|composici[oó]n?|składniki|inhaltsstoffe)$/i;
+
+/**
+ * Line by line: a list in several languages has one per line, and the "may contain" of one
+ * must not swallow the next.
+ */
+function splitLines(text: string): { ingredients: string[]; traces: string[] } {
+  const lines = text.split(/[\r\n]+/).map(splitTraces);
+  return { ingredients: lines.map((line) => line.ingredients), traces: lines.flatMap((line) => line.traces) };
+}
 
 /** A list split into its ingredients, in any language. */
 export function ingredientParts(text: string): string[] {
-  const names = splitTraces(text).ingredients
-    .split(/[,;()[\]{}•·、，（）]|\.\s|\s[-–]\s|:/)
+  const names = splitLines(text).ingredients
+    .flatMap((line) => line.split(/[,;()[\]{}•·、，（）]|\.\s|\s[-–]\s|:/))
     .map((name) => name.replace(/[*_"]|\d+(?:[.,]\d+)?\s*%/g, "").replace(/\.$/, "").trim())
     .filter((name) => !HEADING.test(name) && /\p{L}{2}|\bE\s?\d{3}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(name));
-  return [...new Set(names)].slice(0, MAX_PARTS);
+  return [...new Set(names.map((name) => name.slice(0, MAX_PART_LENGTH)))].slice(0, MAX_PARTS);
 }
 
 /** Whether there is a list to ask about. */
@@ -60,7 +71,7 @@ function classification(
 
 /** A list that nobody has judged: never a positive answer. */
 export function uncheckedList(text: string, assurance: Assurance = "unverified"): Classification {
-  return classification("unknown", UNCHECKED_REASON, [], splitTraces(text).traces, assurance, false);
+  return classification("unknown", UNCHECKED_REASON, [], splitLines(text).traces, assurance, false);
 }
 
 function toFinding(name: string, status: IngredientStatus): IngredientFinding {
@@ -79,7 +90,7 @@ export function classifyDecision(
   answers: DecisionAnswers,
   options: { assurance?: Assurance; verifiedVeganClaim?: boolean; verifiedVegetarianClaim?: boolean } = {},
 ): Classification {
-  const { traces } = splitTraces(text);
+  const { traces } = splitLines(text);
   const assurance = options.assurance ?? "unverified";
   const trusted = ["certified", "manufacturer", "label_based"].includes(assurance);
   if (!hasIngredientList(text)) {
