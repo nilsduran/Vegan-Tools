@@ -91,13 +91,19 @@ describe("Restaurant search with the bundled list", () => {
     return { asked, results: response.json() as Array<{ name: string; websiteUrl?: string }>, app };
   }
 
-  it("puts the place asked for before the ones that the autocomplete guesses", async () => {
+  it("does not wait for the search by name when the list has the place", async () => {
+    const { asked, results } = await search("Restaurant La Peça", [venue("Restaurant El Galliner", 41.49, 2.13)]);
+    expect(asked.map((url) => url.pathname)).toEqual(["/v1/geocode/autocomplete"]);
+    expect(results[0]?.name).toContain("La Peça");
+  });
+
+  it("asks both at once for a name that the list only has as part of another", async () => {
     const { asked, results, app } = await search(
-      "Restaurant La Peça",
+      "Restaurant Peça",
       [venue("Restaurant El Galliner", 41.49, 2.13)],
       [venue("La Peça", 41.3912, 2.1356)],
     );
-    expect(asked.find((url) => url.pathname.endsWith("/places"))?.searchParams.get("name")).toBe("La Peça");
+    expect(asked.find((url) => url.pathname.endsWith("/places"))?.searchParams.get("name")).toBe("Peça");
     // One entry for the place both know, with the website that only the list has.
     expect(results.filter((r) => r.name.endsWith("La Peça") && r.websiteUrl)).toHaveLength(1);
     expect(results[0]?.name).toContain("La Peça");
