@@ -18,6 +18,10 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Mesura**: respon en 4 de 29 PDF, i a les parts que s'han mirat a mà encerta els 174 plats comparats. Atrapa 4 dels 5 errors. S'ha fet mirant aquestes mateixes cartes: no n'hi havia cap altra amb icones que es poguessin llegir. **(mesurat)**
 - **Límits**: no pot dir res d'una foto, d'un PDF amb el text dibuixat (Thai Barcelona) ni d'una llegenda amb una icona diferent de la dels plats (Boa-Bao). Per això la #142 continua oberta.
 - **Descartat de moment: un segon model que miri les icones.** Gemini 3.1 Flash-Lite atrapa 3 dels 5 errors, no els d'A Vocados, i no és estable. **(mesurat; les repeticions van quedar a mitges)**
+## 2026-12-29 — Locals de Barcelona confirmats
+
+- Dels 27 que quedaven per mirar, 13 es declaren vegans a la seva web, carta o perfil propi i passen a `confirmed-vegan.ts`; en total n'hi ha 18 fora del catàleg. El perfil propi de xarxes compta com la web. Els directoris i la premsa, no. **(deduït)**
+- Els altres 14 continuen «amb opcions veganes»: no s'hi ha trobat cap declaració pròpia, o sembla que han tancat.
 
 ---
 
