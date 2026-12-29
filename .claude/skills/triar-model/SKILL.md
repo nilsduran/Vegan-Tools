@@ -95,4 +95,4 @@ Mira també el conjunt: **un sol model o una barreja?** Una barreja ha de guanya
 
 Copiar i traduir: DeepSeek V4.1 Flash 1214 (Gemini 3.1 Flash-Lite, els PDF i de reserva). Jutjar: Gemini Decision 2, 53 de 57 plats vegans i cap fals, 0,13 centaus la carta. Un jutge nou ha de millorar això amb les mateixes cartes.
 
-**Pendent: Drex Max v2.5**, quan en Nils tingui clau de Nace o surti a OpenRouter. Costa un terç de Decision 2 per token, admet 512 preguntes per petició i diu que no entrena amb les dades. La v2 no donava falsos, però trobava 49 plats de 57.
+**Provat i descartat: Drex Max v2.5** (API de Nace). Cap fals, 0,05 centaus la carta, però 29 plats vegans de 57 amb les nostres opcions i llindars. Amb una pregunta més senzilla i el millor llindar possible per a aquestes mateixes cartes, 46. La v2, 46 en aquesta prova i 49 en una d'anterior. Els llindars estan ajustats a Decision 2: amb un jutge nou, mira també quants plats trobaria amb el seu millor llindar abans de descartar-lo.
