@@ -11,6 +11,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createReviewRequestSchema, type RestaurantCandidate, type RestaurantReview, type RestaurantVisitLog } from "@vegan-tools/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommunityEdits, DAILY_EDIT_LIMIT, SupabaseCommunityEditStore, type EditChanges } from "./community-edits.js";
+import { DAILY_REPORT_LIMIT, SupabaseDishReportStore } from "./dish-reports.js";
 import { databaseFetch, onRejectedWrite } from "./database-fetch.js";
 import { SupabaseRestaurantReviewStore } from "./restaurant-review-store.js";
 import { SupabaseRestaurantVisitStore } from "./restaurant-visit-store.js";
@@ -178,7 +179,7 @@ describe("Supabase stores on the real schema", () => {
   });
 
   beforeEach(async () => {
-    await db.exec("truncate restaurant_visits, restaurant_reviews, user_top4, menus, usage_counters, community_edits");
+    await db.exec("truncate restaurant_visits, restaurant_reviews, user_top4, menus, usage_counters, community_edits, dish_reports");
   });
 
   afterAll(async () => {
@@ -349,6 +350,40 @@ describe("Supabase stores on the real schema", () => {
         { role: "authenticated", reads: false, adds: false },
         { role: "service_role", reads: true, adds: true },
       ]);
+    });
+  });
+
+  describe("dish reports", () => {
+    const report = { placeId: "node-123", placeName: "Roots", menuId: "menu-1", section: "Tapes", dish: "Croquetes", verdict: "vegan" as const, note: "Porten ou" };
+
+    it("keeps a report until it is marked as handled, with the statements of docs/dish-reports.md", async () => {
+      const [pending, handle] = [...readFileSync(new URL("../../../docs/dish-reports.md", import.meta.url), "utf8").matchAll(/```sql\n([\s\S]*?)```/g)].map((match) => match[1]!);
+      const store = new SupabaseDishReportStore(client);
+      expect(await store.add({ ...report, dish: "Truita", verdict: "vegetarian", placeId: undefined })).toBe(true);
+      expect(await store.add(report)).toBe(true);
+      expect(await store.add({ ...report, dish: "Bunyols", verdict: "non_vegetarian" })).toBe(true);
+
+      const { rows } = await db.query<Row>(pending!);
+      expect(rows.map(({ dish }) => dish)).toEqual(["Croquetes", "Bunyols", "Truita"]);
+      expect(rows[0]).toMatchObject({ place_name: "Roots", verdict: "vegan", note: "Porten ou", app_url: "https://vegantools.org/restaurant/node-123/menu" });
+
+      await db.exec(handle!.replace("123", String(rows[0]!.id)));
+      expect((await db.query(pending!)).rows).toHaveLength(2);
+    });
+
+    it("stops at the daily limit and goes on the next day", async () => {
+      await db.exec(`insert into dish_reports (place_name, menu_id, section, dish, verdict)
+        select 'Roots', 'm', 's', 'd', 'vegan' from generate_series(1, ${DAILY_REPORT_LIMIT})`);
+      const store = new SupabaseDishReportStore(client);
+      expect(await store.add(report)).toBe(false);
+      await db.exec("update dish_reports set created_at = now() - interval '25 hours'");
+      expect(await store.add(report)).toBe(true);
+    });
+
+    it("only lets the API in", async () => {
+      const { rows } = await db.query(`select r as role, has_table_privilege(r, 'public.dish_reports', 'select') as reads
+        from unnest(array['anon', 'authenticated', 'service_role']) r`);
+      expect(rows).toEqual([{ role: "anon", reads: false }, { role: "authenticated", reads: false }, { role: "service_role", reads: true }]);
     });
   });
 
