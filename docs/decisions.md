@@ -10,6 +10,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Els horaris, en un sol format quan entren
+
+- **Tot horari que es desa des del formulari o des del web d'un restaurant es converteix al format d'OpenStreetMap**, vingui en català, castellà o anglès. Si no s'entén sencer, el formulari ho diu i el del web no es desa. **(proposat per l'agent, acceptat per en Nils)**
+- **El text en català i en anglès el genera el codi** a partir d'aquest format; no es tradueix res a mà. El formulari també ensenya l'horari en l'idioma de l'app. **(el primer, Nils; el segon, deduït)**
+- **Si una part no s'entén, no es diu «Obert ara» ni «Tancat ara»**, i aquella part es mostra tal com ve. Abans `Mo-Fr 13.00-16.00` sortia com a tancat a les 14 h. **(proposat per l'agent, acceptat per en Nils)**
+- **Una segona regla per al mateix dia el substitueix si les hores se superposen, i s'hi afegeix si no.** OpenStreetMap sempre el substitueix, però molta gent escriu el dinar i el sopar en dues regles. **(deduït)**
+- **D'un text lliure d'un web només es desa l'horari si parla dels set dies**: sovint continua a la línia següent. **(deduït)**
+- **Pendent**: els festius (`PH off`) es mostren però no compten per a «Obert ara», i l'hora continua sent la del dispositiu.
+
 ## 2026-12-29 — Linktree i les cartes amb una pàgina per secció
 
 - **D'una pàgina d'enllaços (Linktree i semblants) només se segueixen els enllaços que diuen que porten a la carta**, i mai cap del mateix servei. Dels 8 Linktrees de restaurants provats, 7 acabaven en un article del blog de Linktree i un en una pàgina d'accés de Google. Ara un porta a la carta, un a una carpeta de Drive que no es pot llegir i 6 diuen que no se n'ha trobat cap. Un d'aquests la té a Canva, que tampoc no es pot llegir. **(comprovat)**

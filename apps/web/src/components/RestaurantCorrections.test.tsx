@@ -110,6 +110,32 @@ describe("correcting a place", () => {
     expect(submit).toHaveBeenCalledWith("node-1", { websiteUrl: "https://www.instagram.com/bar.pepet/" });
   });
 
+  it("sends the hours in one format, however they are written, and refuses what it does not understand", async () => {
+    const submit = vi.spyOn(api, "submitRestaurantEdit").mockResolvedValue({ closed: false, restaurant: bar });
+    render(<PlaceForm place={{ ...bar, openingHours: "Mo-Fr 13:00-16:00; Su off" }} onClose={vi.fn()} />);
+    const user = userEvent.setup();
+    const hours = screen.getByLabelText<HTMLInputElement>(/Opening hours/);
+    expect(hours.value).toBe("Mon–Fri: 13:00–16:00; Sun: closed");
+    await user.clear(hours);
+    await user.type(hours, "Dl-Dv al migdia");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/do not understand these opening hours/);
+    expect(submit).not.toHaveBeenCalled();
+    await user.clear(hours);
+    await user.type(hours, "Dl-Dv 13.00-16.00 i 20.00-23.00");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(submit).toHaveBeenCalledWith("node-1", { openingHours: "Mo-Fr 13:00-16:00, 20:00-23:00" });
+  });
+
+  it("removes the hours when they are left empty", async () => {
+    const submit = vi.spyOn(api, "submitRestaurantEdit").mockResolvedValue({ closed: false, restaurant: bar });
+    render(<PlaceForm place={{ ...bar, openingHours: "només amb reserva" }} onClose={vi.fn()} />);
+    const user = userEvent.setup();
+    await user.clear(screen.getByLabelText(/Opening hours/));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(submit).toHaveBeenCalledWith("node-1", { openingHours: "" });
+  });
+
   it("does not send anything when nothing changed", async () => {
     const submit = vi.spyOn(api, "submitRestaurantEdit");
     const { user } = open();

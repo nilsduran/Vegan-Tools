@@ -4,7 +4,7 @@ vi.mock("node:dns/promises", () => ({
   lookup: async () => [{ address: "93.184.216.34", family: 4 }],
 }));
 
-import { MenuDiscoveryError, menuImageUrls, WebsiteMenuDiscoverer } from "./menu-discovery.js";
+import { extractOpeningHoursFromHtml, MenuDiscoveryError, menuImageUrls, WebsiteMenuDiscoverer } from "./menu-discovery.js";
 
 describe("website menu discovery", () => {
   afterEach(() => {
@@ -491,5 +491,41 @@ describe("a website that cannot be read", () => {
     expect(error).toBeInstanceOf(MenuDiscoveryError);
     expect((error as Error).message).toMatch(words);
     expect((error as Error).message).toMatch(/upload photos/i);
+  });
+});
+
+describe("the opening hours of a website", () => {
+  const jsonLd = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
+  const spec = (dayOfWeek: string | string[], opens: string, closes: string) => ({ dayOfWeek, opens, closes });
+
+  it("reads the structured data, with lunch and dinner apart", () => {
+    const html = jsonLd({
+      openingHoursSpecification: [
+        spec(["https://schema.org/Tuesday", "Wednesday"], "13:00:00", "16:00:00"),
+        spec(["Tuesday", "Wednesday"], "20:00", "23:30"),
+        spec("Saturday", "20:00", "02:00"),
+        spec("Monday", "00:00", "00:00"),
+      ],
+    });
+    expect(extractOpeningHoursFromHtml(html)).toBe("Mo off; Tu-We 13:00-16:00, 20:00-23:30; Sa 20:00-02:00");
+    expect(extractOpeningHoursFromHtml(jsonLd({ openingHours: ["Mo-Fr 13:00-16:00", "Sa 13:00-17:00"] }))).toBe(
+      "Mo-Fr 13:00-16:00; Sa 13:00-17:00",
+    );
+  });
+
+  it("reads every marked tag", () => {
+    const html = '<span itemprop="openingHours">Mo-Fr 13:00-16:00</span><span itemprop="openingHours">Sa 13:00-17:00</span>';
+    expect(extractOpeningHoursFromHtml(html)).toBe("Mo-Fr 13:00-16:00; Sa 13:00-17:00");
+  });
+
+  it("keeps the hours of a text only when they are of the whole week", () => {
+    expect(extractOpeningHoursFromHtml("<p>Horari: Dl-Dv 13:00-16:00, Ds-Dg 13:00-17:00</p>")).toBe("Mo-Fr 13:00-16:00; Sa-Su 13:00-17:00");
+    // The weekend is on the next line.
+    expect(extractOpeningHoursFromHtml("<p>Horari: Dl-Dv 13:00-16:00<br>Ds 13:00-17:00</p>")).toBeUndefined();
+    expect(extractOpeningHoursFromHtml("<p>Horari: 13:00-16:00<br>Dilluns tancat</p>")).toBeUndefined();
+  });
+
+  it("leaves out what it does not understand", () => {
+    expect(extractOpeningHoursFromHtml(jsonLd({ openingHours: "Obert els migdies" }))).toBeUndefined();
   });
 });
