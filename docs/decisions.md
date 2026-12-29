@@ -10,6 +10,12 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Plats vegans que les regles rebaixaven
+
+- **La descripció pot explicar el nom**: «Nutter Butter» amb «almond butter», o «Pollo BBQ Veggie» amb «vegan chicken», ja no baixen. No val si la descripció porta res d'animal, ni si parla d'una opció, un extra o una alternativa: «Vegan chicken option» no fa vegà el plat. **(deduït)**
+- **«Fals seitons», «mock duck»: «Probablement vegà», mai «Vegà».** El fals cranc sovint es fa amb peix. **(deduït)**
+- **«Vegan coconut feta cheese» és un sol formatge vegà**, i «pistachio cream» es llegeix com ja es llegia «crema de pistacho». **(deduït)**
+- **Mesura**: de 9.563 plats desats, les regles en deixen de rebaixar 20. Llegits un per un, 19 són correctes; l'altre, un croissant de crema de festuc, ja no el baixa la paraula «cream» i el decideix el jutge. **(mesurat)**
 ## 2026-12-29 — OpenStreetMap sol no fa cap local 100 % vegà
 
 - **Miquetes Màgiques té `diet:vegan=only` i serveix peix.** Un local és 100 % vegà si és al catàleg, si ho diu ell mateix (`confirmed-vegan.ts`) o si ho corregeix algú amb compte. L'etiqueta d'OpenStreetMap sola vol dir «amb opcions veganes». **(Nils)**
