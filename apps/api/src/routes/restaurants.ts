@@ -10,7 +10,9 @@ import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest }
 import {
   restaurantCandidateSchema,
   type RestaurantCandidate,
+  evaluateOpeningHours,
   isPermanentlyClosedVenue,
+  normalizeOpeningHours,
   addRestaurantRequestSchema,
   restaurantEditRequestSchema,
   shortAddress,
@@ -20,7 +22,6 @@ import { withExternalRating } from "@vegan-tools/domain/external-rating-sources"
 import { getVenueStore } from "../venue-store.js";
 import { KnownRestaurants } from "../known-restaurants.js";
 import { CURATED_RESTAURANTS, confirmedVenueOf, findCuratedVenue, isSamePlace, normalizeVenueName } from "../curated-restaurants.js";
-import { evaluateOpeningHours } from "../opening-hours.js";
 import {
   type RestaurantWebsiteFinder,
   isPlausibleOfficialWebsite,
@@ -2031,7 +2032,15 @@ export async function restaurantRoutes(
         message: badWebsite ? "The website must be a valid https:// address." : "Some of the details are not valid.",
       });
     }
-    const { name, address, websiteUrl, openingHours, isVegan, isVegetarian, permanentlyClosed, notes } = parsed.data;
+    const { name, address, websiteUrl, isVegan, isVegetarian, permanentlyClosed, notes } = parsed.data;
+    // One way to write them, or the page could not say whether it is open. Empty removes them.
+    const openingHours = parsed.data.openingHours && normalizeOpeningHours(parsed.data.openingHours);
+    if (parsed.data.openingHours && !openingHours) {
+      return reply.code(400).send({
+        code: "INVALID_OPENING_HOURS",
+        message: "We do not understand these opening hours. Write them like this: Mon-Fri 13:00-16:00, 20:00-23:00; Sat 13:00-17:00; Sun closed",
+      });
+    }
 
     const id = request.params.id.trim();
     const place = knownRestaurants.get(id) ?? (await lookupRestaurant(id, await currentEdits(request), request.log));

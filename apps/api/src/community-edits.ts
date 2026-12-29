@@ -8,6 +8,7 @@
  */
 
 import {
+  evaluateOpeningHours,
   getRestaurantDiet,
   type MenuDraft,
   type MenuItem,
@@ -16,7 +17,6 @@ import {
 } from "@vegan-tools/domain";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isSamePlace, normalizeVenueName } from "./curated-restaurants.js";
-import { evaluateOpeningHours } from "./opening-hours.js";
 import { getSupabaseClient } from "./supabase.js";
 
 export const DAILY_EDIT_LIMIT = 20;

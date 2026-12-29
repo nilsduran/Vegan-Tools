@@ -17,6 +17,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **La correcció es posa a sobre en respondre**, i el que es desa del producte continua sent el que diuen les fonts. `POST /v1/products/:gtin/evidence`, que la web no feia servir, escrivia sobre el producte i el canvi es perdia amb cada versió del classificador: s'ha substituït per `/correction`. **(deduït)**
 - **En corregir, desapareixen els ingredients assenyalats que contradiuen el veredicte nou**, i l'origen diu «Corregit per una persona». **(deduït)**
 - **Una marca de cosmètica que experimenta amb animals continua sortint com a «No vegà»**, encara que algú corregeixi el producte: és una comprovació de la marca, i no de la composició. **(deduït)**
+## 2026-12-29 — Els horaris, en un sol format quan entren
+
+- **Tot horari que es desa des del formulari o des del web d'un restaurant es converteix al format d'OpenStreetMap**, vingui en català, castellà o anglès. Si no s'entén sencer, el formulari ho diu i el del web no es desa. **(proposat per l'agent, acceptat per en Nils)**
+- **El text en català i en anglès el genera el codi** a partir d'aquest format; no es tradueix res a mà. El formulari també ensenya l'horari en l'idioma de l'app. **(el primer, Nils; el segon, deduït)**
+- **Si una part no s'entén, no es diu «Obert ara» ni «Tancat ara»**, i aquella part es mostra tal com ve. Abans `Mo-Fr 13.00-16.00` sortia com a tancat a les 14 h. **(proposat per l'agent, acceptat per en Nils)**
+- **Una segona regla per al mateix dia el substitueix si les hores se superposen, i s'hi afegeix si no.** OpenStreetMap sempre el substitueix, però molta gent escriu el dinar i el sopar en dues regles. **(deduït)**
+- **D'un text lliure d'un web només es desa l'horari si parla dels set dies**: sovint continua a la línia següent. **(deduït)**
+- **Pendent**: els festius (`PH off`) es mostren però no compten per a «Obert ara», i l'hora continua sent la del dispositiu.
+
 ## 2026-12-29 — Els avisos de plats mal classificats van a la base de dades, sense compte
 
 - **Es desen a `dish_reports` i no cal compte** (#146). **(Nils)** L'agent recomanava un correu a `support@vegantools.org`, com amb les ressenyes; es descarta. Es llegeixen a Supabase ([`dish-reports.md`](./dish-reports.md)): cap tauler ni notificació.
@@ -33,6 +42,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Si una secció no es pot obrir, la carta s'ensenya a qui l'ha demanada, però no es desa per a tothom.** **(la #142; com es fa, deduït)**
 - **Una carta sense preus passa davant de la portada** si l'adreça diu que és la carta i té més text. A UDON es llegia la portada. **(comprovat)**
 - **Mesura**: en 178 adreces de les 116 cartes desades, abans i després, no se'n perd cap. No s'ha llegit cap carta amb la IA. **(mesurat)**
+
+## 2026-12-29 — Una icona que només ha vist el model no fa vegà un plat dubtós
+
+- **El *Som tam* de Thai Barcelona sortia «marcat a la carta» i no ho està**: només porta les icones de sense gluten i picant, i el PDF té el text dibuixat, així que `pdf-marks.ts` no hi pot respondre. **(comprovat a la carta)**
+- **En fotos i PDF, un plat que sovint porta alguna cosa animal passa a «Desconegut»** si la icona no s'ha trobat al fitxer i la carta no diu «vegà» amb paraules. El *som tam* entra a la llista d'aquests plats. **(proposat per l'agent, acceptat per en Nils)**
+- **Què s'hi perd**: unes croquetes que només portin la icona de vegà, en una foto, també surten «Desconegut». **(acceptat per en Nils)**
+- **Límit**: un plat que no és a la llista encara depèn del que hi vegi el model. No s'ha provat la lectura sencera amb la IA. **(deduït)**
 
 ## 2026-12-29 — La marca de vegà, buscada en el dibuix del PDF
 

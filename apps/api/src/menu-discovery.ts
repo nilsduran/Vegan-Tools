@@ -8,6 +8,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { Agent } from "undici";
+import { coversWholeWeek, normalizeOpeningHours } from "@vegan-tools/domain";
 import { attribute, htmlElements, openTags, removeElements } from "./html-scan.js";
 
 export const safeMenuAgent = new Agent({
@@ -97,7 +98,9 @@ const MENU_PRICES = 8;
 const SEARCH_MS = 6_000;
 /** "/", "/ca", "/es-es/", "/home", "/index.html". */
 const FRONT_PAGE_PATH = /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?(?:\/|$))?(?:home|index|inici|inicio|accueil)?(?:\.\w+)?\/?$/i;
-const MENU_PATH = /\b(?:menu\w*|carta|cartes?|speisekarte|plats|platos)\b/i;
+/** Words of a link that leads to the menu, or to a part of it. */
+const MENU_WORDS = /\b(menu|menus|carta|cartas|cartes|carte|speisekarte|food|eat|lunch|dinner|migdia|sopar|gastronom\w*|platos|plats|dishes|menjar|proposta|tapes|tapas|burger|burgers|pizza|pizzas|postres|desserts|drinks|bebidas|begudes|takeaway|delivery|order|pedir|pedidos?|demanar|comand[ae]s?|comida|kitchen|cuina|cocina|brunch|breakfast|entrants|starters|mains)\b/g;
+const MENU_PATH = /\b(?:menu\w*|cartas?|cartes?|speisekarte|plats|platos)\b/i;
 /**
  * A menu for a day, a group or children, the set lunch, or only of drinks: it is not what the place serves every day.
  * "Especialitats" are the dishes of the house, and "food and drinks" has them too.
@@ -711,9 +714,7 @@ function extractMenuLinks(html: string, baseUrl: URL): MenuLink[] {
       if (!["http:", "https:"].includes(url.protocol)) return;
       if (fromLinkPage && isLinkPage(url)) return;
       const haystack = `${url.pathname} ${url.search} ${label}`.toLowerCase();
-      const keywordMatches = haystack.match(
-        /\b(menu|menus|carta|cartas|cartes|carte|speisekarte|food|eat|lunch|dinner|migdia|sopar|gastronom\w*|platos|plats|dishes|menjar|proposta|tapes|tapas|burger|burgers|pizza|pizzas|postres|desserts|drinks|bebidas|begudes|takeaway|delivery|order|pedir|pedidos?|demanar|comand[ae]s?|comida|kitchen|cuina|cocina|brunch|breakfast|entrants|starters|mains)\b/g,
-      )?.length ?? 0;
+      const keywordMatches = haystack.match(MENU_WORDS)?.length ?? 0;
       const isPdf = url.pathname.toLowerCase().endsWith(".pdf");
       const isExternalPlatform = url.pathname !== "/" && (
         url.hostname.includes("canva.com") ||
@@ -760,6 +761,8 @@ function extractMenuLinks(html: string, baseUrl: URL): MenuLink[] {
   const scriptLinkPattern = /"(?:href|url|path|link|slug)"\s*:\s*"([^"]+)"/gi;
   for (const match of html.matchAll(scriptLinkPattern)) {
     const raw = (match[1] ?? "").replace(/\\\//g, "/");
+    // A word alone is the name of anything: on "/menus/", the "necessary" of a cookie notice would be "/menus/necessary".
+    if (!raw.includes("/") && !/\.pdf$/i.test(raw) && !raw.toLowerCase().match(MENU_WORDS)) continue;
     addLink(raw, "script link", 5);
   }
 
@@ -918,6 +921,7 @@ function scoreMenuText(text: string) {
   return Math.min(countPrices(text), 30) * 2 + Math.min(menuWords, 15);
 }
 
+/** Only the hours that are wholly understood, as OpenStreetMap writes them: others would show an open place as closed. */
 export function extractOpeningHoursFromHtml(html: string): string | undefined {
   // 1. JSON-LD structured data (schema.org/Restaurant)
   const jsonLdScripts = htmlElements(html, ["script"]).filter(
@@ -928,52 +932,44 @@ export function extractOpeningHoursFromHtml(html: string): string | undefined {
       const data = JSON.parse(script.content.trim());
       const items = Array.isArray(data) ? data : data?.["@graph"] ? data["@graph"] : [data];
       for (const item of items) {
-        if (item?.openingHours) {
-          if (Array.isArray(item.openingHours)) return item.openingHours.join("; ");
-          if (typeof item.openingHours === "string") return item.openingHours;
-        }
-        if (item?.openingHoursSpecification) {
-          const specs = Array.isArray(item.openingHoursSpecification)
-            ? item.openingHoursSpecification
-            : [item.openingHoursSpecification];
-          const parts: string[] = [];
-          for (const s of specs) {
-            const days = Array.isArray(s.dayOfWeek)
-              ? s.dayOfWeek.map((d: string) => String(d).replace(/https?:\/\/schema\.org\//, "").slice(0, 2)).join(",")
-              : typeof s.dayOfWeek === "string"
-                ? s.dayOfWeek.replace(/https?:\/\/schema\.org\//, "").slice(0, 2)
-                : "";
-            if (days && s.opens && s.closes) {
-              parts.push(`${days} ${s.opens}-${s.closes}`);
-            }
-          }
-          if (parts.length > 0) return parts.join("; ");
-        }
+        const written = [item?.openingHours ?? []].flat().join("; ");
+        const hours = normalizeOpeningHours(written) ?? normalizeOpeningHours(specifiedHours(item?.openingHoursSpecification));
+        if (hours) return hours;
       }
     } catch {}
   }
 
-  // 2. Microdata itemprop="openingHours"
-  const marked = openTags(html).find((tag) => attribute(tag, "itemprop")?.toLowerCase() === "openinghours");
-  if (marked) {
-    const after = html.indexOf(marked) + marked.length;
-    const next = html.indexOf("<", after);
-    const hours = attribute(marked, "content") ?? html.slice(after, next < 0 ? after : next);
-    if (hours.trim()) return hours.trim();
-  }
+  // 2. Microdata itemprop="openingHours", which may be one tag for each day
+  let after = 0;
+  const marked = openTags(html)
+    .filter((tag) => attribute(tag, "itemprop")?.toLowerCase() === "openinghours")
+    .map((tag) => {
+      after = html.indexOf(tag, after) + tag.length;
+      const next = html.indexOf("<", after);
+      return (attribute(tag, "content") ?? html.slice(after, next < 0 ? after : next)).trim();
+    });
+  const markedHours = normalizeOpeningHours(marked.join("; "));
+  if (markedHours) return markedHours;
 
-  // 3. Common schedule block pattern
+  // 3. Common schedule block pattern. The text may go on after what is matched here, so it only
+  // counts if it speaks of the whole week.
   const textPattern =
     /(?:horari[s]?|horario[s]?|opening hours|business hours)[:\s]+([A-Za-zÀ-ÿ0-9:,\s\-–—/|]{8,80})/i;
-  const match = html.match(textPattern);
-  if (match?.[1]) {
-    const candidate = match[1].replace(/<[^<>]+>/g, " ").replace(/\s+/g, " ").trim();
-    if (/\d{1,2}[:.]\d{2}/.test(candidate)) {
-      return candidate.slice(0, 80);
-    }
-  }
+  const candidate = textPattern.exec(html)?.[1];
+  return candidate && coversWholeWeek(candidate) ? normalizeOpeningHours(candidate) : undefined;
+}
 
-  return undefined;
+/** The hours of schema.org's OpeningHoursSpecification. A day that opens and closes at midnight is closed. */
+function specifiedHours(specification: unknown): string {
+  return [specification ?? []]
+    .flat()
+    .flatMap((spec: { dayOfWeek?: string | string[]; opens?: string; closes?: string }) => {
+      const days = [spec.dayOfWeek ?? []].flat().map((day) => String(day).replace(/^.*\//, "")).join(",");
+      if (!days || !spec.opens || !spec.closes) return [];
+      const isClosed = /^00:00/.test(spec.opens) && /^00:00/.test(spec.closes);
+      return `${days} ${isClosed ? "off" : `${spec.opens}-${spec.closes}`}`;
+    })
+    .join("; ");
 }
 
 function pdfUpload(url: URL, buffer: Buffer): DiscoveredMenu {

@@ -157,6 +157,18 @@ describe("correcting a restaurant for everyone", () => {
     await app.close();
   });
 
+  it("saves the opening hours in one format, and refuses what it does not understand", async () => {
+    const { app, store, post } = await testApp();
+    const edit = (openingHours: string) => post("ana", `/v1/restaurants/${curated.id}/edit`, { openingHours });
+    const refused = await edit("Obrim els migdies");
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json().code).toBe("INVALID_OPENING_HOURS");
+    expect(await store.list()).toHaveLength(0);
+    expect((await edit("De dilluns a dijous 13.00-16.00; Dg tancat")).json().restaurant.openingHours).toBe("Mo-Th 13:00-16:00; Su off");
+    expect((await edit("")).json().restaurant.openingHours).toBeUndefined();
+    await app.close();
+  });
+
   it("closes a place for everybody", async () => {
     const { app, get, post } = await testApp();
     expect((await post("ana", `/v1/restaurants/${curated.id}/edit`, { permanentlyClosed: true })).json().closed).toBe(true);
