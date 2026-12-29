@@ -36,7 +36,7 @@ First write one line "RESTAURANT: " with the name of the restaurant, or "RESTAUR
 name|price|text
 name: as printed, without translating. price: as printed, or - if there is none. When one entry offers fillings that change what it is made of, write one line for each. A set menu is one line, not one for each of its parts.
 text: its description and marks, copied in only one language, or - if there is nothing. Copy; do not judge or guess.
-Put a line "# section" before each section.${kind === "pdf" ? ' Put a line "@ number" where each page of the PDF starts.' : ""} Skip every drink, juice, smoothie, extra and sauce. Answer only with the lines.`;
+Put a line "# section" before each section.${kind === "pdf" ? ' Put a line "@ number" where each page of the PDF starts.' : ""} Skip every drink, juice, smoothie, extra, sauce and loose ingredient. When the whole menu is repeated in several languages, list it once, in the first of them. Answer only with the lines.`;
 
 const MAX_TOKENS = 12_000;
 const COPY_TIMEOUT_MS = 70_000;

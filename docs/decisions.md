@@ -10,6 +10,20 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — El lector en tres passos, dins l'app
+
+Posa en pràctica l'entrada següent. **(Nils)** Només s'activa amb `OPENROUTER_API_KEY`; sense la clau, o si un pas falla, la carta es llegeix com abans.
+
+- **Qui fa què**: DeepSeek copia i tradueix, i Decision 2 jutja. No es fa la «primera versió tot amb Gemini» que es proposava, perquè DeepSeek costa menys. Gemini 3.1 copia els PDF i les fotos amb un costat de menys de 700 píxels, i així no cal cap eina per convertir PDF ni ampliar fotos. **(Nils; el repartiment, deduït)**
+- **Prova amb 26 locals a l'atzar de fora de Barcelona**: d'11 se'n va obtenir algun document, i se'n van llegir 10 que no s'havien llegit mai. 6 eren cartes o llistes de plats; 4 eren portades o pàgines sense carta, i el lector les rebutja per 0,02 centaus o menys. Cap fals «vegà» clar a les 5 que es van llegir amb el procés nou. **(mesurat; revisades per l'agent)**
+- **Cost**: de 0,06 a 0,28 centaus les quatre cartes d'una pàgina o en text, i de 4 a 15 segons. Els PDF llargs són una altra cosa: 2,7 centaus un de 17 pàgines, i 6 un de 16 que repetia la carta en diversos idiomes, que es va tallar i es va haver de tornar a llegir. **(mesurat)**
+- **Una carta repetida en diversos idiomes es copia una sola vegada.** Amb aquesta instrucció, el PDF de 16 pàgines es copia sencer (102 plats) per 0,6 centaus; no s'ha tornat a jutjar. En 15 fitxers més, el canvi només treu «Patatas» d'una carta, a part de bases, salses i avisos. **(mesurat)**
+- **Per abaratir els PDF, el següent pas seria treure'n el text** quan en tenen: DeepSeek va copiar el mateix PDF des del text per 0,2 centaus. Demana una dependència nova. **(mesurat; la proposta, deduïda)**
+- **Les regles antigues rebaixen plats marcats com a vegans**: «almond butter», «vegan coconut feta cheese» i «fals seitons» surten amb mantega, formatge i peix. No es treuen, perquè també aturen errors del jutge; cal arreglar el classificador. **(deduït)**
+- **«La carta l'indica com a vegà» es pregunta a part**, només dels plats que surten vegans, perquè Decision 2 no dona motius i una croqueta només es creu vegana si la carta ho diu. **(deduït)**
+
+---
+
 ## 2026-12-28 — Com es llegeix una carta: el lector copia i Decision 2 jutja amb la carta davant
 
 Substitueix la proposta de l'entrada següent. Encara no s'ha canviat res a l'app; pendent que en Nils ho aprovi.
