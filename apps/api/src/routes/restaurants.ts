@@ -1,7 +1,8 @@
 /**
  * @file restaurants.ts
  * @description API endpoints for discovering, searching, and detailing vegan & vegan-friendly restaurants.
- * Orchestrates multi-provider geospatial search (Geoapify, Photon, Nominatim, Overpass), curated datasets,
+ * Orchestrates multi-provider geospatial search (Geoapify, Photon, Nominatim, Overpass, a bundled Overture list),
+ * curated datasets,
  * opening hours evaluation, and website domain resolution.
  */
 
@@ -37,6 +38,8 @@ import {
   type PlaceDiet,
 } from "../community-edits.js";
 import { findSharedMenu } from "../shared-menu.js";
+import { PlacesIndex } from "../places-index.js";
+import { coreName, searchText } from "../search-text.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 import { usageCounters } from "../usage-counters.js";
 
@@ -116,6 +119,17 @@ export function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: 
 
 /** A name in any alphabet, without Latin accents, spaces or punctuation (unless it has nothing else: "🌱"). */
 const compactVenueName = (name: string) => normalizeVenueName(name).replaceAll(" ", "") || name.trim();
+const compactCoreName = (name: string) => searchText(coreName(name)).replaceAll(" ", "");
+
+/**
+ * The bundled list often puts a place some metres away from where the other providers do, and calls it
+ * "Restaurante Bella's" where they say "Bella's".
+ */
+function isSameAsListed(a: RestaurantCandidate, b: RestaurantCandidate, meters: number): boolean {
+  if ((a.provider === "overture") === (b.provider === "overture") || meters > 100) return false;
+  const name = compactCoreName(a.name);
+  return name.length >= 3 && name === compactCoreName(b.name);
+}
 
 export function deduplicateRestaurants(candidates: RestaurantCandidate[]): RestaurantCandidate[] {
   const result: RestaurantCandidate[] = [];
@@ -147,7 +161,7 @@ export function deduplicateRestaurants(candidates: RestaurantCandidate[]): Resta
           incomingNorm.length >= 4 &&
           (existingNorm.includes(incomingNorm) || incomingNorm.includes(existingNorm)));
 
-      if (distMeters <= 35 && nameMatches) {
+      if ((distMeters <= 35 && nameMatches) || isSameAsListed(existing, incoming, distMeters)) {
         matchedIndex = i;
         break;
       }
@@ -158,7 +172,12 @@ export function deduplicateRestaurants(candidates: RestaurantCandidate[]): Resta
       const prefersIncoming = incoming.provider === "curated" && existing.provider !== "curated";
       // "Hummus" next to "Hummus Vegan" may be another place: only one is shown, but it does not
       // take the other's diet, website or hours.
-      if (existing.id !== incoming.id && compactVenueName(existing.name) !== incomingNorm) {
+      const distMeters = haversineMeters(existing.latitude, existing.longitude, incoming.latitude, incoming.longitude);
+      if (
+        existing.id !== incoming.id &&
+        compactVenueName(existing.name) !== incomingNorm &&
+        !isSameAsListed(existing, incoming, distMeters)
+      ) {
         if (prefersIncoming) result[matchedIndex] = { ...incoming };
         continue;
       }
@@ -562,6 +581,7 @@ export interface RestaurantRoutesOptions {
   verifyToken?: TokenVerifier;
   knownRestaurants?: KnownRestaurants;
   communityEdits?: CommunityEdits;
+  placesIndex?: PlacesIndex;
 }
 
 function isRestaurantLike(value: unknown): value is RestaurantCandidate {
@@ -639,6 +659,7 @@ export async function restaurantRoutes(
   const { restaurantWebsiteFinder, restaurantMenuCache } = options;
   const verifyToken = options.verifyToken ?? createTokenVerifier();
   const knownRestaurants = options.knownRestaurants ?? new KnownRestaurants();
+  const placesIndex = options.placesIndex ?? new PlacesIndex(() => "");
 
   const communityEdits = options.communityEdits ?? createCommunityEdits();
   const currentEdits = (request: FastifyRequest) =>
@@ -957,12 +978,7 @@ export async function restaurantRoutes(
         primaryNameQuery?: string,
         locationFilter?: string,
       ): number {
-        const normalize = (s: string) =>
-          s
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/\p{Diacritic}/gu, "")
-            .trim();
+        const normalize = searchText;
 
         const qNorm = normalize(searchQuery);
         const nameNorm = normalize(cand.name);
@@ -976,9 +992,11 @@ export async function restaurantRoutes(
         const targetNameQuery = primNorm || qNorm;
         if (nameNorm === targetNameQuery || (primNorm && nameNorm === primNorm) || nameNorm === qNorm) {
           score += 2000;
-        } else if (targetNameQuery && (nameNorm.startsWith(targetNameQuery) || nameNorm.endsWith(targetNameQuery))) {
+        } else if (targetNameQuery && compactCoreName(cand.name) === compactCoreName(targetNameQuery)) {
+          score += 1800;
+        } else if (targetNameQuery && nameNorm && (nameNorm.startsWith(targetNameQuery) || nameNorm.endsWith(targetNameQuery))) {
           score += 1200;
-        } else if (targetNameQuery && (nameNorm.includes(targetNameQuery) || targetNameQuery.includes(nameNorm))) {
+        } else if (targetNameQuery && nameNorm && (nameNorm.includes(targetNameQuery) || targetNameQuery.includes(nameNorm))) {
           score += 800;
         }
 
@@ -1148,6 +1166,17 @@ export async function restaurantRoutes(
         (r) => !asksForCurated(r) && normalizeText(r.name).startsWith(normQuery),
       );
 
+      // The bundled list, by name. "Pizza" from a phone means nearby; a town in the text means there.
+      const listedMatches = isGenericQuery
+        ? []
+        : placesIndex
+            .search(
+              [query, request.query.near?.trim()].filter(Boolean).join(" "),
+              searchCoords && { latitude: searchCoords.lat, longitude: searchCoords.lon },
+              hasLocation && !hasExplicitCity ? NEARBY_KM : Infinity,
+            )
+            .filter((r) => !parsedBbox || isWithinLocation(r.latitude, r.longitude));
+
       if (geoapifyKey && Date.now() > geoapifyDisabledUntil) {
         // If specific name search: use Autocomplete endpoint for high precision POI keyword search
         // If spatial search: use Places endpoint with circle filter
@@ -1180,7 +1209,7 @@ export async function restaurantRoutes(
         // "sushi" bring no restaurant. This endpoint finds restaurants nearby with the word in the name.
         const placesByNameUrl = new URL("https://api.geoapify.com/v2/places");
         placesByNameUrl.searchParams.set("categories", validGeoapifyCategories);
-        placesByNameUrl.searchParams.set("name", query);
+        placesByNameUrl.searchParams.set("name", coreName(query));
         placesByNameUrl.searchParams.set("filter", `circle:${longitude},${latitude},10000`);
         placesByNameUrl.searchParams.set("bias", `proximity:${longitude},${latitude}`);
         placesByNameUrl.searchParams.set("limit", request.query.autocomplete === "true" ? "8" : "20");
@@ -1189,73 +1218,77 @@ export async function restaurantRoutes(
         if (!isSpatialSearch && hasLocation && !hasExplicitCity) requests.push(placesByNameUrl);
 
         try {
-          for (const requestUrl of requests) {
-            const response = await fetch(requestUrl.toString(), {
-              headers: {
-                Accept: "application/json",
-              },
-              signal: AbortSignal.timeout(3_500),
-            });
-
-            if (
-              response.status === 429 ||
-              response.status === 401 ||
-              response.status === 403
-            ) {
-              geoapifyDisabledUntil = Date.now() + 60 * 60_000;
-              request.log.warn(
-                { status: response.status },
-                "Geoapify quota exceeded or key invalid; disabling for 1h",
-              );
-              break;
-            }
-
-            if (response.ok) {
-              const payload = (await response.json()) as {
-                features?: Array<{
-                  properties?: {
-                    place_id?: string;
-                    name?: string;
-                    formatted?: string;
-                    address_line1?: string;
-                    address_line2?: string;
-                    city?: string;
-                    street?: string;
-                    housenumber?: string;
-                    postcode?: string;
-                    state?: string;
-                    country?: string;
-                    website?: string;
-                    contact?: { phone?: string; website?: string };
+          type GeoapifyPayload = {
+            features?: Array<{
+              properties?: {
+                place_id?: string;
+                name?: string;
+                formatted?: string;
+                address_line1?: string;
+                address_line2?: string;
+                city?: string;
+                street?: string;
+                housenumber?: string;
+                postcode?: string;
+                state?: string;
+                country?: string;
+                website?: string;
+                contact?: { phone?: string; website?: string };
+                opening_hours?: string;
+                categories?: string[];
+                category?: string;
+                result_type?: string;
+                rank?: { importance?: number };
+                datasource?: {
+                  raw?: {
                     opening_hours?: string;
-                    categories?: string[];
-                    category?: string;
-                    result_type?: string;
-                    rank?: { importance?: number };
-                    datasource?: {
-                      raw?: {
-                        opening_hours?: string;
-                        cuisine?: string;
-                        "diet:vegan"?: string;
-                        "diet:vegetarian"?: string;
-                      };
-                    };
-                    catering?: {
-                      cuisine?: string;
-                      opening_hours?: string;
-                      diet?: {
-                        vegan?: boolean;
-                        vegetarian?: boolean;
-                        gluten_free?: boolean;
-                      };
-                    };
+                    cuisine?: string;
+                    "diet:vegan"?: string;
+                    "diet:vegetarian"?: string;
                   };
-                  geometry?: {
-                    type: "Point";
-                    coordinates: [number, number]; // [lon, lat]
+                };
+                catering?: {
+                  cuisine?: string;
+                  opening_hours?: string;
+                  diet?: {
+                    vegan?: boolean;
+                    vegetarian?: boolean;
+                    gluten_free?: boolean;
                   };
-                }>;
+                };
               };
+              geometry?: {
+                type: "Point";
+                coordinates: [number, number]; // [lon, lat]
+              };
+            }>;
+          };
+          // Both at once, and both count: the autocomplete endpoint almost always returns something,
+          // so asking the second only when it returned nothing never found a place by its name.
+          const answers = await Promise.allSettled(
+            requests.map(async (requestUrl) => {
+              const response = await fetch(requestUrl.toString(), {
+                headers: {
+                  Accept: "application/json",
+                },
+                signal: AbortSignal.timeout(3_500),
+              });
+              if (response.status === 429 || response.status === 401 || response.status === 403) {
+                geoapifyDisabledUntil = Date.now() + 60 * 60_000;
+                request.log.warn({ status: response.status }, "Geoapify quota exceeded or key invalid; disabling for 1h");
+              }
+              return response.ok ? ((await response.json()) as GeoapifyPayload) : undefined;
+            }),
+          );
+          const failed = answers.find((answer) => answer.status === "rejected");
+          if (failed) {
+            request.log.warn({ error: failed.reason }, "A Geoapify restaurant search failed");
+          }
+          const features = answers.flatMap((answer) =>
+            answer.status === "fulfilled" ? (answer.value?.features ?? []) : [],
+          );
+          if (features.length > 0) {
+              const payload: GeoapifyPayload = { features };
 
               const candidates: RestaurantCandidate[] = (payload.features ?? [])
                 .filter((f) => {
@@ -1437,16 +1470,22 @@ export async function restaurantRoutes(
                       })),
                       ...candidates,
                       ...overpassExtras,
+                      ...listedMatches,
                     ]
-                  : [...curatedMatches, ...candidates, ...nearbyTowns];
+                  : [...curatedMatches, ...candidates, ...listedMatches, ...nearbyTowns];
                 const deduplicated = deduplicateRestaurants(basePool);
-                const ranked = rankAndCapRestaurants(
+                const scored = rankAndCapRestaurants(
                   deduplicated,
                   query,
                   isGenericQuery,
                   geoapifyQuery,
                   inferredNear,
                 );
+                // A search for a well-known town ("Londres") is answered by the town, before the
+                // places that carry its name.
+                const isAskedTown = (c: RestaurantCandidate) =>
+                  c.placeType === "city" && (importanceById.get(c.id) ?? 0) >= WELL_KNOWN_IMPORTANCE;
+                const ranked = [...scored.filter(isAskedTown), ...scored.filter((c) => !isAskedTown(c))];
 
                 restaurantSearchCache.set(cacheKey, {
                   expiresAt: Date.now() + 15 * 60_000,
@@ -1454,7 +1493,6 @@ export async function restaurantRoutes(
                 });
                 return ranked;
               }
-            }
           }
         } catch (error) {
           request.log.warn(
@@ -1474,7 +1512,7 @@ export async function restaurantRoutes(
             parsedBbox,
           );
           if (overpassResults.length > 0) {
-            const combined = [...curatedMatches, ...overpassResults];
+            const combined = [...curatedMatches, ...overpassResults, ...listedMatches];
             const deduplicated = deduplicateRestaurants(combined);
             const ranked = rankAndCapRestaurants(
               deduplicated,
@@ -1604,9 +1642,10 @@ export async function restaurantRoutes(
       const curatedIsExact = curatedMatches.some((r) => normalizeText(r.name) === normQuery);
       if (
         photonResults.length > 0 ||
-        (curatedMatches.length > 0 && (photonAnswered || curatedIsExact || request.query.autocomplete === "true"))
+        (curatedMatches.length > 0 && (photonAnswered || curatedIsExact || request.query.autocomplete === "true")) ||
+        (listedMatches.length > 0 && (photonAnswered || request.query.autocomplete === "true"))
       ) {
-        const combined = [...curatedMatches, ...photonResults, ...nearbyTowns];
+        const combined = [...curatedMatches, ...photonResults, ...listedMatches, ...nearbyTowns];
         const deduplicated = deduplicateRestaurants(combined);
         const ranked = rankAndCapRestaurants(
           deduplicated,
@@ -1765,7 +1804,7 @@ export async function restaurantRoutes(
             };
           });
 
-        const matches = [...curatedMatches, ...nominatimCandidates, ...nearbyTowns];
+        const matches = [...curatedMatches, ...nominatimCandidates, ...listedMatches, ...nearbyTowns];
         const finalResults = deduplicateRestaurants(matches.length > 0 ? matches : distantCurated);
         const rankedResults = rankAndCapRestaurants(
           finalResults,
@@ -1782,7 +1821,7 @@ export async function restaurantRoutes(
         return rankedResults;
       } catch (error) {
         request.log.warn({ error }, "Restaurant search failed");
-        const known = [...curatedMatches, ...nearbyTowns];
+        const known = [...curatedMatches, ...listedMatches, ...nearbyTowns];
         if (known.length > 0 || distantCurated.length > 0) {
           const fallback = deduplicateRestaurants(known.length > 0 ? known : distantCurated);
           return rankAndCapRestaurants(
@@ -1819,6 +1858,9 @@ export async function restaurantRoutes(
     if (curated) {
       return curated;
     }
+
+    const listed = placesIndex.get(cleanId);
+    if (listed) return listed;
 
     // 2. OpenStreetMap lookup (node-1234, way-1234, relation-1234, N1234, etc.)
     const osmMatch = cleanId.match(/^(node|way|relation)-(\d+)$/i) || cleanId.match(/^([nwr])(\d+)$/i);

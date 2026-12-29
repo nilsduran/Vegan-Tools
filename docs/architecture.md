@@ -71,10 +71,11 @@ flowchart TD
 1. **Debounced Querying**: The frontend debounces user input by **420 ms** before dispatching a search request.
 2. **Primary Provider (Geoapify Places API v2)**:
    - Queries `https://api.geoapify.com/v2/places` with categories `catering.restaurant`, `catering.cafe`, `catering.fast_food`, `catering.bakery`, `catering.ice_cream`.
-   - A search by name first asks the geocoder's autocomplete, which finds branches of a chain but prefers towns; if it brings no restaurant and no town the person asked for, it asks `/v2/places` again with that word in the name, within 10 km ("pizza", "sushi").
+   - A search by name asks the geocoder's autocomplete (branches of a chain, towns) and, with a location, `/v2/places` with that name within 10 km, both at once. The kind of place is dropped from the second ("Restaurant Bella's" → "Bella's", `search-text.ts`).
    - Filters by circular coordinates (`circle:lon,lat,radius`) with proximity bias.
    - Extracts structured diet tags (`diet.vegan`, `diet.vegetarian`) and official contact URLs.
-3. **Transparent Fallback (OpenStreetMap + Curated List)**:
+3. **Bundled list (Overture Maps)**: every search by name also looks in `apps/api/data/places.tsv.gz` (places to eat in Catalonia and Andorra, `places-index.ts`), whatever the other providers answer. It matches without accents or apostrophes and never says that a place is vegan. Refresh it with `scripts/build-places-index.py`.
+4. **Transparent Fallback (OpenStreetMap + Curated List)**:
    - If `GEOAPIFY_API_KEY` is not present or rate-limited, queries the curated in-memory catalog, Komoot Photon, and Overpass spatial APIs.
 
 #### Stage 2: Official Website Resolution (`POST /v1/restaurants/resolve`)
@@ -282,6 +283,7 @@ What "good enough to ship" means, and which check enforces each part. CI runs al
 | End to end | Playwright (`e2e/`) | Real browser flows on a **desktop** and a **mobile** (Pixel 7, touch) profile, the scanner through a fake camera, speed budgets, new accessibility failures (axe) | `npm run test:e2e`, CI `E2E` |
 | Production | `npm run smoke:api` | The deployed API does not answer, or Supabase rejects what people write (`/health/writes`) | GitHub, twice a day (`production-smoke.yml`), and by hand after a deploy |
 | Real-world scans | `npm run eval:scan`, `npm run eval:labels`, `npm run eval:menus` | Real barcodes, links and cosmetics brands (`eval/scan-cases.json`); photos of real ingredient labels (`eval/label-cases.json`); real menus vs look-alikes (`eval/menu-links.json`). Spend Gemini quota | By hand, against an API without Supabase |
+| Restaurant search | `node scripts/eval-restaurant-search.mjs <API URL>` | 100 real Barcelona restaurants (`eval/restaurant-search.json`), each searched by its name in up to three spellings. Spends Geoapify quota | By hand |
 | Camera frames | `scripts/bench-barcode-formats.ts`, `scripts/read-frame.ts` | Reader speed per format; why a saved real frame is or is not read | By hand |
 
 Rules:

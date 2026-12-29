@@ -10,6 +10,14 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — La cerca de restaurants té una llista pròpia, a més dels proveïdors
+
+- **Cal trobar locals que ara no surten en buscar-los, amb canvis generals.** **(Nils)** El Restaurant Bella's (Diagonal, 640) serveix de prova i no s'ha d'afegir a mà ni ajustar res per ell.
+- **S'afegeix la llista de locals d'Overture Maps de Catalunya i Andorra** (49.819, 2,9 MB al repositori): gratuïta, llicència CDLA-Permissive-2.0, sense clau ni migració. Les altres ciutats destacades queden per a més endavant. **(deduït)**
+- **No substitueix Geoapify**: de 50 locals de Barcelona que Geoapify té, la llista sola en troba 29. Es barregen. **(mesurat)**
+- **El que fallava a part de les dades:** «Restaurant X» enviava la paraula «restaurant» als proveïdors, i la cerca per nom a Geoapify només es feia si l'autocompletat no tornava res, que gairebé mai passa. Ara es fan les dues alhora, i cada cerca amb ubicació gasta dues peticions de quota. **(comprovat al codi)**
+- **La llista no es fa servir en «cerca en aquesta zona»**, només en cercar per nom. **(deduït)**
+
 ## 2026-12-29 — Les cartes curades no diuen quan es van llegir
 
 - **Totes deien «1 de març de 2026», i és fals.** **(Nils)** Es treu la data i no se'n posa cap altra: `sourceCapturedAt` queda buit mentre ningú no n'hagi llegit la carta. **(deduït)**
