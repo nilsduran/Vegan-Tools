@@ -1,7 +1,7 @@
 /**
  * @file pdf-marks.ts
  * @description Looks for the vegan mark of a menu in the PDF itself, without AI: the drawing (its exact
- * shape and colour) or the letters that its legend has next to the word "vegan", and the dishes that have it.
+ * shape and colour) or the asterisks that its legend has next to the word "vegan", and the dishes that have it.
  * The judge says that a dish is marked when it only has other icons (docs/decisions.md, 29 December 2026).
  */
 
@@ -171,7 +171,7 @@ function veganSigns(words: Words[]): Box[] | undefined {
     const sign = words
       .filter((word) => /^[*†‡•#^]{1,3}$/.test(word.text) && isBeside(word, legend) && word.x < legend.x && gapBetween(word, legend) <= 40)
       .sort((a, b) => b.x - a.x)[0];
-    const same = words.filter((word) => sign && word !== sign && word.text === sign.text
+    const same = words.filter((word) => sign && word !== sign && (word.text === sign.text || word.text.startsWith(`${sign.text} `))
       && !words.some((other) => isVeganLegend(other) && isBeside(word, other) && other.x > word.x && gapBetween(word, other) <= 40));
     if (same.length > 0) return same;
   }

@@ -6,9 +6,10 @@ function pdf(content: string): Buffer {
   const objects = [
     "<</Type/Catalog/Pages 2 0 R>>",
     "<</Type/Pages/Kids[3 0 R]/Count 1>>",
-    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 600]/Resources<</Font<</F 4 0 R>>>>/Contents 5 0 R>>",
+    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 600]/Resources<</Font<</F 4 0 R/Signs 6 0 R>>>>/Contents 5 0 R>>",
     "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
     `<</Length ${content.length}>>stream\n${content}\nendstream`,
+    "<</Type/Font/Subtype/Type1/BaseFont/Courier>>",
   ];
   let file = "%PDF-1.4\n";
   const starts = objects.map((object, index) => {
@@ -17,11 +18,12 @@ function pdf(content: string): Buffer {
     return start;
   });
   const table = file.length;
-  file += `xref\n0 6\n0000000000 65535 f \n${starts.map((start) => `${String(start).padStart(10, "0")} 00000 n \n`).join("")}`;
-  return Buffer.from(`${file}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${table}\n%%EOF`);
+  file += `xref\n0 7\n0000000000 65535 f \n${starts.map((start) => `${String(start).padStart(10, "0")} 00000 n \n`).join("")}`;
+  return Buffer.from(`${file}trailer<</Size 7/Root 1 0 R>>\nstartxref\n${table}\n%%EOF`);
 }
 
-const write = (text: string, x: number, y: number) => `BT /F 10 Tf ${x} ${y} Td (${text}) Tj ET\n`;
+/** With the same font, the reader joins the asterisks and the name that follows. */
+const write = (text: string, x: number, y: number) => `BT /${text.startsWith("*") ? "Signs" : "F"} 10 Tf ${x} ${y} Td (${text}) Tj ET\n`;
 const GREEN = "0.2 0.5 0.3";
 const BROWN = "0.5 0.4 0.3";
 /** A star with this many tips: another number of tips is another icon. */
