@@ -128,7 +128,6 @@ export function App() {
       <RecoveryGate />
       <Announcer />
       <div className={`app-shell${native ? " native-app" : ""}`}>
-        <a href="#main-content" className="skip-link">{tx("Skip to content")}</a>
         <header className="site-header">
           <NavLink to="/" className="brand">
             <span className="brand-mark"><Leaf aria-hidden="true" /></span>
@@ -146,7 +145,7 @@ export function App() {
           <LanguageSwitcher />
         </header>
 
-        <main id="main-content" tabIndex={-1}>
+        <main>
           <PageErrorBoundary pathname={pathname}>
             <Suspense fallback={<PageLoader />}>
               <Routes>

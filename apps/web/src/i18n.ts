@@ -584,7 +584,6 @@ export const caPhrases = {
   "Choose the language": "Tria l'idioma",
   "It stays on this device. You can change it whenever you want.": "Es queda en aquest dispositiu. Ho pots canviar quan vulguis.",
   "Skip it": "Salta-ho",
-  "Skip to content": "Salta al contingut",
   "Your profile could not be saved. Please try again.": "No s'ha pogut desar el teu perfil. Torna-ho a provar.",
   "Your data": "Les teves dades",
   "Download it all": "Descarrega-les totes",
