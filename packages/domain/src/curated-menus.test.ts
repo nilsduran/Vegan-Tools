@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { findCuratedMenu } from "./curated-menus.js";
+import { CURATED_MENUS, findCuratedMenu } from "./curated-menus.js";
 import { FEATURED_RESTAURANTS } from "./featured-restaurants.js";
 
 it("finds the menu of a curated place only by its id, with or without prefix", () => {
@@ -13,4 +13,8 @@ it("finds the menu of a curated place only by its id, with or without prefix", (
   }
   expect(findCuratedMenu("osm-N-1")).toBeUndefined();
   expect(findCuratedMenu("")).toBeUndefined();
+});
+
+it("does not give a curated menu a date on which it was read, because nobody read it then", () => {
+  for (const menu of Object.values(CURATED_MENUS)) expect(menu.sourceCapturedAt).toBe("");
 });

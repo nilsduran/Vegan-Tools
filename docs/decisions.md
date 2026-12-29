@@ -10,6 +10,10 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Les cartes curades no diuen quan es van llegir
+
+- **Totes deien «1 de març de 2026», i és fals.** **(Nils)** Es treu la data i no se'n posa cap altra: `sourceCapturedAt` queda buit mentre ningú no n'hagi llegit la carta. **(deduït)**
+
 ## 2026-12-29 — Un producte escanejat es corregeix per a tothom, com un plat
 
 - **Qualsevol compte pot corregir el veredicte i el motiu d'un codi de barres**, cap amunt o cap avall, també a «Vegà». Guanya l'últim canvi. **(Nils)** Substitueix la regla que una aportació no podia fer un producte més permissiu. **S'accepta** que un sol compte pugui crear un fals «vegà» fins que es desfaci, com amb els restaurants (24-12-2026). Es va descartar aturar-ho a «Probablement vegà», que era la proposta de l'agent.
