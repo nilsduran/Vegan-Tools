@@ -94,7 +94,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 - **Gemini** és el proveïdor de la cerca web (5.000 cerques al mes gratuïtes amb facturació). **(comprovat, 22-12)**
 - **Els models es trien només a `gemini-models.ts`.** **(deduït, 22-12)**
 - **Prepagament de Gemini amb límit diari a producció**; el límit és `GEMINI_DAILY_BUDGET_USD`. **(Nils, 22-12)**
-- **Clau de Gemini**: el projecte amb saldo és a Render; el `.env` és d'un projecte sense facturació. **(deduït, 22-12)** **(pendent)**: el 29-12 Nils ha dit que la clau del `.env` del seu ordinador és ara la de pagament. Aquesta entrada és desfasada. Cal comprovar-ho abans de gastar quota.
+- **Clau de Gemini**: la clau amb facturació és a Render i al `.env` de l'ordinador (no hi ha cap variable a Windows). **(Nils, 29-12)** El projecte amb saldo és a Render; el límit és `GEMINI_DAILY_BUDGET_USD`. Abans de gastar quota, cal dir el cost estimat.
 - **Per triar un model nou**, la skill `triar-model` diu què cal comprovar. **(Nils, 28-12)**
 - **Cap model no es comprova amb clau de producció sense avisar-ho prèviament i dir el cost.** **(Nils, 29-12)**
 
@@ -139,7 +139,6 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 
 ## Pendent
 
-- **Clau de Gemini del `.env`**: cal confirmar si és la de pagament (vegeu la secció de models).
 - **Dos comptes amb el mateix nom d'usuari**: cal una taula nova i decidir què passa amb els repetits. **(Nils)**
 - **Esborrar un compte**: la política promet eliminació permanent, però les còpies el conserven fins a tres mesos.
 - **Festius** (`PH off`) es mostren però no compten per a «Obert ara».
