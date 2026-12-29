@@ -74,7 +74,7 @@ Tria només les taules afectades: en una taula restaurada, els canvis bons fets 
 | Correccions de restaurants, plats i productes | `community_edits` (abans, mira si n'hi ha prou amb desfer-les: a sota) |
 | Avisos de plats | `dish_reports` |
 | Ressenyes | `restaurant_reviews` |
-| Diari i Top 4 | `restaurant_visits,user_top4` |
+| Diari, cors i Top 4 | `restaurant_visits,dish_hearts,user_top4` |
 | Cartes | `menus,restaurant_menu_cache,fitxers` |
 
 Si algú ha afegit files dolentes, s'han d'esborrar a mà a Supabase: restaurar no esborra mai res. Qui hagi esborrat el compte després de la còpia no torna, ni les seves dades.

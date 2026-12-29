@@ -56,6 +56,8 @@ const SEED = `
   insert into restaurant_visits (user_id, restaurant_id, restaurant_name, visit_date, rating, dishes_tried)
     select case when n % 2 = 0 then '${ANA}' else '${BIEL}' end, 'roots', 'Roots', date '2025-01-01' + n, 4.5, '{"Canelons"}'
     from generate_series(1, ${VISITS}) n;
+  insert into dish_hearts (visit_id, user_id, restaurant_id, dish)
+    select id, '${ANA}', 'roots', 'Canelons' from restaurant_visits where user_id = '${ANA}' limit 1;
   insert into user_top4 (user_id, restaurants) values ('${ANA}', '[{"id": "roots"}]');
   insert into usage_counters (day, metric, count) values ('2026-12-20', 'menus.cache.hit', 41);
 `;
