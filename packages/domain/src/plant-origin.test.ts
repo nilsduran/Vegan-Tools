@@ -24,6 +24,15 @@ describe("declared plant origin of dual-origin ingredients", () => {
     expect(verdict(text)).toBe("probably_vegetarian");
   });
 
+  it("reads the vegan word next to the name of a cheese", () => {
+    for (const text of ["Noodles, vegan coconut feta cheese, mint", "queso feta vegano", "formatge feta vegà", "pistachio cream"]) {
+      expect(verdict(text), text).toBe("probably_vegan");
+    }
+    for (const text of ["butter", "feta", "feta cheese", "almond feta cheese", "queso feta, pan vegano", "vegan bread and feta cheese", "vegan butter, cheese", "vegan mayo, feta cheese", "pistachio ice cream"]) {
+      expect(verdict(text), text).toBe("vegetarian");
+    }
+  });
+
   it("never overrides an animal ingredient", () => {
     expect(verdict("Sunflower lecithin, whey powder")).toBe("vegetarian");
   });

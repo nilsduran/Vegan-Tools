@@ -10,6 +10,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Plats vegans que les regles rebaixaven
+
+- **La descripció pot explicar el nom**: «Nutter Butter» amb «almond butter», o «Pollo BBQ Veggie» amb «vegan chicken», ja no baixen. No val si la descripció porta res d'animal, ni si parla d'una opció, un extra o una alternativa: «Vegan chicken option» no fa vegà el plat. **(deduït)**
+- **«Fals seitons», «mock duck»: «Probablement vegà», mai «Vegà».** El fals cranc sovint es fa amb peix. **(deduït)**
+- **«Vegan coconut feta cheese» és un sol formatge vegà**, i «pistachio cream» es llegeix com ja es llegia «crema de pistacho». **(deduït)**
+- **Mesura**: de 9.563 plats desats, les regles en deixen de rebaixar 20. Llegits un per un, 19 són correctes; l'altre, un croissant de crema de festuc, ja no el baixa la paraula «cream» i el decideix el jutge. **(mesurat)**
+
+---
+
 ## 2026-12-29 — Segona poda d'issues, abans de la beta
 
 - **Sis issues tancades.** El tema fosc (#48) i el mapa accessible (#50) s'ajunten a la #49. Els escenaris exploratoris (#55) es fan quan es toca la zona. Els locals desats al mapa (#61), el glossari (#64) i el resultat sense repeticions (#73) passen a «Idees sense issue». **(proposat per l'agent, acceptat per en Nils)**

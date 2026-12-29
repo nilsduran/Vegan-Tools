@@ -219,6 +219,7 @@ const DISHES_UNLESS_VEGAN = `
 
 /** Plant products whose name contains one of the words above. */
 const PLANT_TERMS = `
+  pistachio cream, crema di pistacchio, creme de pistache,
   carn de codony, carne de membrillo, mel de canya, miel de caña, miel de agave, mel d'atzavara, mel d'agave,
   gelatina d'agar, gelatina de agar,
   tomàquet cor de bou, tomàquets cor de bou, tomate corazón de buey, tomates corazón de buey,
