@@ -71,7 +71,7 @@ flowchart TD
 1. **Debounced Querying**: The frontend debounces user input by **420 ms** before dispatching a search request.
 2. **Primary Provider (Geoapify Places API v2)**:
    - Queries `https://api.geoapify.com/v2/places` with categories `catering.restaurant`, `catering.cafe`, `catering.fast_food`, `catering.bakery`, `catering.ice_cream`.
-   - A search by name asks the geocoder's autocomplete (branches of a chain, towns) and, with a location and unless the bundled list has that very name, `/v2/places` with that name within 10 km, both at once. The kind of place is dropped from the second ("Restaurant Bella's" → "Bella's", `search-text.ts`).
+   - A search by name asks the geocoder's autocomplete (branches of a chain, towns) and, with a location, `/v2/places` with that name within 10 km, both at once; the second gets less time when the bundled list already has that very name. The kind of place is dropped from the second ("Restaurant Bella's" → "Bella's", `search-text.ts`).
    - Filters by circular coordinates (`circle:lon,lat,radius`) with proximity bias.
    - Extracts structured diet tags (`diet.vegan`, `diet.vegetarian`) and official contact URLs.
 3. **Bundled list (Overture Maps)**: every search by name also looks in `apps/api/data/places.tsv.gz` (places to eat in Catalonia and Andorra, `places-index.ts`), whatever the other providers answer. It matches without accents or apostrophes and never says that a place is vegan. Refresh it with `scripts/build-places-index.py`.
