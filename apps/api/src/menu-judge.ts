@@ -17,6 +17,8 @@ export interface Judgement {
   onRequest: boolean;
   /** The menu itself says that it is vegan, with a word, a mark or the title of its section. */
   marked: boolean;
+  /** The menu prints next to it the mark of milk, egg, fish or shellfish. */
+  animalAllergen?: boolean;
 }
 
 type Question = { type: "choice"; instructions: string; criteria: Record<string, string> };
@@ -40,6 +42,11 @@ const DIET_OPTIONS = {
 const MARKED_OPTIONS = {
   yes: "A word, a mark explained by the menu, or the title of its section says that this dish is vegan.",
   no: "Nothing printed says it: only its ingredients suggest it.",
+};
+
+const ALLERGEN_OPTIONS = {
+  yes: "An icon, number or letter for milk, egg, fish, crustaceans or molluscs is printed next to it.",
+  no: "None of these is printed next to it.",
 };
 
 /** Called vegan only with this much certainty. */
@@ -128,18 +135,31 @@ export async function judgeDishes(upload: Upload, dishes: CopiedDish[], legend: 
     instructions: `On this menu, is the dish ${placeOf(dish)} vegan, vegetarian or neither?${sectionOf(dish)}`,
     criteria: DIET_OPTIONS,
   })));
-  const judged = answers.map((answer) => ({ ...dietOf(answer), marked: false }));
+  const judged = answers.map((answer): Judgement => ({ ...dietOf(answer), marked: false }));
 
-  // A croquette is only believed to be vegan when the menu says so (doubtVagueDishes).
+  // A croquette is only believed to be vegan when the menu says so (doubtVagueDishes), and the icons of
+  // allergens are asked about on their own: judging the dish, "Cheela (Vegano)" with a milk icon was vegan.
   const vegan = judged.flatMap(({ verdict }, index) => (verdict === "vegan" ? [index] : []));
-  if (vegan.length === 0) return judged;
-  const marks = await decideAll(input, vegan.map((index) => ({
+  const isText = upload.mimetype.startsWith("text/");
+  const toCheck = isText ? vegan : judged.flatMap(({ verdict }, index) => (/vegan/.test(verdict) ? [index] : []));
+  if (toCheck.length === 0) return judged;
+  const says = (index: number): Question => ({
     type: "choice",
     instructions: `Does this menu itself say that the dish ${placeOf(dishes[index]!)} is vegan?${sectionOf(dishes[index]!)}`,
     criteria: MARKED_OPTIONS,
-  }))).catch((): Probabilities[] => []);
-  vegan.forEach((index, position) => {
-    judged[index]!.marked = (marks[position]?.yes ?? 0) >= SURE;
+  });
+  const allergens = (index: number): Question => ({
+    type: "choice",
+    instructions: `Does this menu mark the dish ${placeOf(dishes[index]!)} with an allergen of animal origin?${sectionOf(dishes[index]!)}`,
+    criteria: ALLERGEN_OPTIONS,
+  });
+  const answersToChecks = await decideAll(input, [...vegan.map(says), ...toCheck.map(allergens)]).catch((): Probabilities[] => []);
+  const isSure = (position: number) => (answersToChecks[position]?.yes ?? 0) >= SURE;
+  vegan.forEach((index, position) => { judged[index]!.marked = isSure(position); });
+  toCheck.forEach((index, position) => {
+    if (isSure(vegan.length + position)) judged[index] = { verdict: "unknown", onRequest: false, marked: false, animalAllergen: true };
+    // Nobody has looked at its icons.
+    else if (!answersToChecks[vegan.length + position]?.no) judged[index]!.verdict = "probably_vegan";
   });
   return judged;
 }

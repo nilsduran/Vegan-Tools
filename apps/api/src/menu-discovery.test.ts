@@ -209,7 +209,7 @@ describe("choosing the menu page", () => {
         "/ca/menus-especials": special, "/uploads/1794.pdf": isPdf, "/ca/menjar": dishes(30),
       });
       expect(await sourceOf("https://example.com/")).toBe("https://example.com/ca/menjar");
-      for (const other of ["Carta-Cap-dany-2027", "Menu_San_Valentín", "Soho-NYE-2026", "menu-grupos", "kids-menu", "winelist_web", "carta-vinos", "AVIS_LEGAL"]) {
+      for (const other of ["Carta-Cap-dany-2027", "Menu_San_Valentín", "Soho-NYE-2026", "menu-grupos", "kids-menu", "winelist_web", "carta-vinos", "AVIS_LEGAL", "MENU-MIGDIA-CAT", "menú-del-día", "lunch-menu"]) {
         siteWithPdfs({ "/": `<a href="/${other}.pdf">Menu carta</a><a href="/carta">Carta</a>`, [`/${other}.pdf`]: isPdf, "/carta": dishes(30) });
         expect(await sourceOf("https://example.com/")).toBe("https://example.com/carta");
       }
@@ -221,7 +221,7 @@ describe("choosing the menu page", () => {
     });
 
     it("does not take other menus for one of those", async () => {
-      for (const usual of ["especialitats-carta", "Grand-menu_foods_drink", "menu-nadalia", "carta-regaliz"]) {
+      for (const usual of ["especialitats-carta", "Grand-menu_foods_drink", "menu-nadalia", "carta-regaliz", "lunch-and-dinner", "carta-migdia-nit"]) {
         siteWithPdfs({ "/": `<a href="/menu/${usual}.pdf">Menu</a><a href="/other/x.pdf">x</a>`, [`/menu/${usual}.pdf`]: isPdf, "/other/x.pdf": isPdf });
         expect(await sourceOf("https://example.com/")).toBe(`https://example.com/menu/${usual}.pdf`);
       }
