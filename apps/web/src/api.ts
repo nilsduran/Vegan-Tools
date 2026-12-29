@@ -448,6 +448,21 @@ export async function submitDishFeedback(
   };
 }
 
+/** Says that a dish is wrongly classified. No account needed; it does not change the menu. */
+export async function reportDish(
+  menuId: string,
+  dishId: string,
+  report: { verdict: string; note: string; restaurantId?: string },
+  token?: string,
+): Promise<void> {
+  const query = token ? `?token=${encodeURIComponent(token)}` : "";
+  await checkedFetch(`/v1/menus/${encodeURIComponent(menuId)}/dishes/${encodeURIComponent(dishId)}/report${query}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(report),
+  });
+}
+
 export async function updateRestaurantNotes(
   menuId: string,
   rawNotes: string,
