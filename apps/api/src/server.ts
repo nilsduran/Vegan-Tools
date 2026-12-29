@@ -23,11 +23,13 @@ config({
 });
 
 const menuSourceStore = createMenuSourceStoreFromEnvironment();
+const placesIndex = bundledPlacesIndex();
+placesIndex.warm();
 const app = await buildApp({
   repo: createRepositoryFromEnvironment(),
   restaurantMenuCache: createRestaurantMenuCacheFromEnvironment(),
   menuSourceStore,
-  placesIndex: bundledPlacesIndex(),
+  placesIndex,
 });
 
 // Deleting cannot be undone, so it runs only where the retention is configured.

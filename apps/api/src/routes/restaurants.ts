@@ -127,6 +127,8 @@ const compactCoreName = (name: string) => searchText(coreName(name)).replaceAll(
  */
 function isSameAsListed(a: RestaurantCandidate, b: RestaurantCandidate, meters: number): boolean {
   if ((a.provider === "overture") === (b.provider === "overture") || meters > 100) return false;
+  // A town or a neighbourhood is never the same as a venue with its name.
+  if (a.placeType === "city" || b.placeType === "city") return false;
   const name = compactCoreName(a.name);
   return name.length >= 3 && name === compactCoreName(b.name);
 }

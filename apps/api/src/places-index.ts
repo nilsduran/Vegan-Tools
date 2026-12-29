@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
-import { shortAddress } from "@vegan-tools/domain";
+import { isPermanentlyClosedVenue, shortAddress } from "@vegan-tools/domain";
 import { isPlausibleOfficialWebsite } from "./restaurant-website-finder.js";
 import { coreName, searchText } from "./search-text.js";
 
@@ -32,7 +32,7 @@ const MAX_RESULTS = 15;
 
 function parse(line: string): Place | undefined {
   const [id, name, latitude, longitude, street = "", town = "", website = ""] = line.split("\t");
-  if (!id || !name || !latitude || !longitude) return undefined;
+  if (!id || !name || !latitude || !longitude || isPermanentlyClosedVenue({ name })) return undefined;
   const words = searchText(name);
   return {
     id: `${ID_PREFIX}${id}`,
@@ -86,6 +86,11 @@ export class PlacesIndex {
   private all(): Place[] {
     this.places ??= this.load().split("\n").flatMap((line) => parse(line) ?? []);
     return this.places;
+  }
+
+  /** Reads the list now, so that the first search does not wait for it. */
+  warm(): void {
+    this.all();
   }
 
   get(id: string): RestaurantCandidate | undefined {

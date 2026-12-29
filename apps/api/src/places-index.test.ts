@@ -52,6 +52,12 @@ describe("PlacesIndex", () => {
     expect(index.get("overture-1")?.name).toBe("Restaurante La Peça");
   });
 
+  it("leaves out places known to have closed", () => {
+    const closed = new PlacesIndex(() => line("9", "Rasoterra", 41.38, 2.18));
+    expect(closed.search("rasoterra", BCN)).toEqual([]);
+    expect(closed.get("overture-9")).toBeUndefined();
+  });
+
   it("reads the list that ships with the API", () => {
     expect(bundledPlacesIndex().search("pizzeria", BCN).length).toBeGreaterThan(5);
   });
