@@ -69,6 +69,15 @@ export const evidenceSchema = z.object({
 });
 export type Evidence = z.infer<typeof evidenceSchema>;
 
+/** What a person says that a scanned product is. */
+export const productCorrectionSchema = z.object({
+  verdict: dietVerdictSchema,
+  reason: z.string(),
+  reasonCa: z.string().optional(),
+  correctedAt: z.string(),
+});
+export type ProductCorrection = z.infer<typeof productCorrectionSchema>;
+
 export const productResultSchema = z.object({
   gtin: z.string(),
   productName: z.string().optional(),
@@ -92,8 +101,16 @@ export const productResultSchema = z.object({
   crueltyFree: z.boolean().optional(),
   crueltyFreeCertifications: z.array(z.string()).optional(),
   labels: z.array(z.string()).optional(),
+  /** Set when a person has corrected the verdict (`correctProduct`). */
+  correction: productCorrectionSchema.optional(),
 });
 export type ProductResult = z.infer<typeof productResultSchema>;
+
+export const productCorrectionRequestSchema = z.object({
+  verdict: dietVerdictSchema,
+  rawNote: z.string().max(1_000).default(""),
+});
+export type ProductCorrectionRequest = z.infer<typeof productCorrectionRequestSchema>;
 
 /** What a photo or a scanned link shows, for the universal scanner. */
 export const scanSubjectSchema = z.enum([
@@ -261,6 +278,10 @@ export const menuDraftSchema = z.object({
   sourceUrl: z.string().url().optional(),
   sourceFiles: z.array(menuSourceFileSchema).default([]),
   sourceCapturedAt: z.string(),
+  /** The last time the website was seen to still give the menu that was read. */
+  sourceCheckedAt: z.string().optional(),
+  /** Of the files that were read, to know whether the website still gives them when they are no longer kept. */
+  sourceHash: z.string().optional(),
   service: z.string().optional(),
   validOn: z.string().optional(),
   originalLanguage: z.string().default("unknown"),
@@ -351,7 +372,7 @@ export const restaurantCandidateSchema = z.object({
   longitude: z.number(),
   websiteUrl: z.string().url().optional(),
   mapUrl: z.string().url(),
-  provider: z.enum(["openstreetmap", "geoapify", "foursquare", "curated", "custom"]).default("openstreetmap"),
+  provider: z.enum(["openstreetmap", "geoapify", "foursquare", "overture", "curated", "custom"]).default("openstreetmap"),
   openingHours: z.string().optional(),
   cuisine: z.string().optional(),
   price: z.string().optional(),

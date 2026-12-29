@@ -5,8 +5,6 @@
 .menu-freshness, .menu-evidence { margin: 0; color: var(--text-secondary); line-height: 1.35; }
 .menu-stale-banner { margin: 12px 0; padding: 10px 16px; border-radius: var(--r); color: var(--warn-text); background: var(--warn-bg); font-size: var(--fs-sm); line-height: 1.35; }
 .menu-stale-banner p { margin: 0; }
-.menu-stale-banner .menu-sub-action-button { color: inherit; }
-.menu-stale-banner .menu-sub-action-button svg { color: inherit; }
 .menu-secondary-actions-bar { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 4px 0; }
 .menu-sub-action-link, .menu-sub-action-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; color: var(--green); background: none; font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
 .menu-sub-action-link:hover, .menu-sub-action-button:hover { text-decoration: underline; text-underline-offset: 4px; }

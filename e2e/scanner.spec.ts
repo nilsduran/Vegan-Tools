@@ -31,6 +31,26 @@ test("scans a barcode with the camera and shows the product", async ({ page }) =
   test.info().annotations.push({ type: "scan-to-result-ms", description: String(Date.now() - started) });
 });
 
+test("corrects a scanned product: only what the API saves is said to be saved", async ({ page }) => {
+  await mockJson(page, new RegExp(`/v1/products/${SCANNED_GTIN}(\\?|$)`), product);
+  await page.goto(`/product/${SCANNED_GTIN}`);
+  await page.getByRole("button", { name: "Is it wrong? Correct it" }).click();
+  await page.getByRole("button", { name: /Log in as\s*tester_local/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Vegetarian" }).click();
+  await dialog.getByRole("button", { name: "Save correction" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Your change was not saved");
+
+  await mockJson(page, new RegExp(`/v1/products/${SCANNED_GTIN}/correction$`), {
+    correction: { verdict: "vegetarian", reason: "Contains milk powder", reasonCa: "Conté llet en pols", correctedAt: new Date().toISOString() },
+  });
+  await dialog.getByRole("button", { name: "Save correction" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Everyone will see the change");
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await expect(page.locator(".product-result")).toContainText("Contains milk powder");
+  await expect(page.locator(".product-result")).toContainText("Corrected by a person");
+});
+
 test("explains how to enable a denied camera and still allows typing ingredients", async ({ page }) => {
   // Without this the fake camera reads the barcode and leaves the page.
   await page.addInitScript(() => {

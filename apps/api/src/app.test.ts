@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CURATED_MENUS, NOT_A_MENU_ERROR } from "@vegan-tools/domain";
+import { NOT_A_MENU_ERROR } from "@vegan-tools/domain";
 import { buildApp } from "./app.js";
 import { MemoryRepository } from "./store.js";
 import type { MenuAnalyzer } from "./menu-analyzer.js";
@@ -124,12 +124,12 @@ describe("API", () => {
     await app.close();
   });
 
-  it("requires authentication for product evidence", async () => {
+  it("requires authentication to correct a product", async () => {
     const app = await buildApp(new MemoryRepository());
     const response = await app.inject({
       method: "POST",
-      url: "/v1/products/3017620422003/evidence",
-      payload: { ingredientsText: "milk" },
+      url: "/v1/products/3017620422003/correction",
+      payload: { verdict: "vegan" },
     });
     expect(response.statusCode).toBe(401);
     await app.close();
@@ -736,7 +736,7 @@ describe("API", () => {
     const app = await buildApp(new MemoryRepository(), analyzer, undefined, discoverer);
     const steakhouse = { id: "osm-N-1", name: "Steakhouse", address: "", latitude: 41.39, longitude: 2.17, provider: "openstreetmap", mapUrl: "https://www.openstreetmap.org/", isVegan: true };
     // One whose menu is not already curated, so it has to be read from its website.
-    const curated = CURATED_RESTAURANTS.find((venue) => venue.websiteUrl && !CURATED_MENUS[venue.id] && isPlausibleOfficialWebsite(venue.websiteUrl))!;
+    const curated = CURATED_RESTAURANTS.find((venue) => venue.websiteUrl && isPlausibleOfficialWebsite(venue.websiteUrl))!;
     for (const payload of [
       { websiteUrl: "https://www.madmadvegan.com" },
       { websiteUrl: "https://example.com/" },

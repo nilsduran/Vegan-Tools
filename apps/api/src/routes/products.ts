@@ -1,19 +1,22 @@
 /**
  * @file products.ts
  * @description API routes for product queries, Open Food Facts integration, OCR label extraction, and ingredient classification.
- * Supports barcode verification, user evidence submissions, and rule-based ingredient classification.
+ * Supports barcode verification, people's corrections, and rule-based ingredient classification.
  */
 
 import type { FastifyInstance } from "fastify";
-import { randomUUID } from "node:crypto";
 import {
   classifyIngredients,
+  correctProduct,
   CLASSIFIER_VERSION,
   isValidGtin,
   normalizeGtin,
-  type Evidence,
+  productCorrectionRequestSchema,
+  type ProductCorrection,
   type ProductResult,
 } from "@vegan-tools/domain";
+import { type CommunityEdits, createCommunityEdits, DAILY_EDIT_LIMIT } from "../community-edits.js";
+import { type DishFeedbackPolisher, GeminiDishFeedbackPolisher } from "../dish-feedback-polisher.js";
 import type { Repository } from "../store.js";
 import { lookupOpenFoodFacts } from "../open-food-facts.js";
 import { lookupOpenBeautyFacts } from "../open-beauty-facts.js";
@@ -24,16 +27,6 @@ import type { IngredientExtractor } from "../ingredient-extractor.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 
 const MAX_INGREDIENTS = 20_000;
-
-/** How much a verdict warns against a product. */
-const STRICTNESS: Record<ProductResult["verdict"], number> = {
-  unknown: 0,
-  vegan: 1,
-  probably_vegan: 2,
-  probably_vegetarian: 3,
-  vegetarian: 4,
-  non_vegetarian: 5,
-};
 
 async function withTimeout<T>(
   promise: Promise<T>,
@@ -57,11 +50,15 @@ export interface ProductRoutesOptions {
   verifyToken?: TokenVerifier;
   /** Web search for products whose ingredients no database has (product-resolver.ts). */
   universalAnalyzer?: UniversalAnalyzer;
+  communityEdits?: CommunityEdits;
+  dishFeedbackPolisher?: DishFeedbackPolisher;
 }
 
 export async function productRoutes(app: FastifyInstance, options: ProductRoutesOptions) {
   const { repo, ingredientExtractor } = options;
   const verifyToken = options.verifyToken ?? createTokenVerifier();
+  const communityEdits = options.communityEdits ?? createCommunityEdits();
+  const dishFeedbackPolisher = options.dishFeedbackPolisher ?? new GeminiDishFeedbackPolisher();
 
   // An unknown barcode costs a web search with Gemini.
   app.get<{ Params: { gtin: string }; Querystring: { language?: string } }>("/v1/products/:gtin", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request, reply) => {
@@ -70,8 +67,15 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
       return reply.code(400).send({ code: "INVALID_GTIN", message: "Invalid GTIN check digit." });
     }
 
+    // What is kept is always what the sources said: a correction only goes on top of the answer.
+    const answer = async (product: ProductResult) => {
+      const edits = await communityEdits.current((error) => request.log.error({ error }, "Community edits could not be read"));
+      const correction = edits.product(gtin);
+      return correction ? correctProduct(product, correction) : product;
+    };
+
     const cached = await repo.getProduct(gtin);
-    if (cached?.classifierVersion === CLASSIFIER_VERSION) return cached;
+    if (cached?.classifierVersion === CLASSIFIER_VERSION) return answer(cached);
 
     // Every database is asked at once; the one that has the barcode answers (product-resolver.ts).
     const records = await firstRecords(
@@ -121,7 +125,7 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
         // The answer does not wait for the copy kept for next time.
         repo.saveProduct(product).catch((error: unknown) => request.log.warn({ error }, "Product could not be saved"));
       }
-      return product;
+      return answer(product);
     }
 
     const unknown: ProductResult = {
@@ -137,59 +141,46 @@ export async function productRoutes(app: FastifyInstance, options: ProductRoutes
       revision: 1,
       evidence: [],
     };
-    return unknown;
+    return answer(unknown);
   });
 
-  app.post<{
-    Params: { gtin: string };
-    Body: { ingredientsText?: string; market?: string; verifiedVeganClaim?: boolean };
-  }>("/v1/products/:gtin/evidence", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (request, reply) => {
+  app.post<{ Params: { gtin: string }; Body: unknown }>("/v1/products/:gtin/correction", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (request, reply) => {
     const user = await authenticateRequest(request, verifyToken);
     if (!user) {
-      return reply.code(401).send({ code: "AUTH_REQUIRED", message: "Sign in to submit evidence." });
+      return reply.code(401).send({ code: "AUTH_REQUIRED", message: "Sign in to correct a product for everyone." });
     }
     const gtin = normalizeGtin(request.params.gtin);
-    if (!isValidGtin(gtin) || !request.body?.ingredientsText?.trim() || request.body.ingredientsText.length > MAX_INGREDIENTS) {
-      return reply.code(400).send({ code: "INVALID_EVIDENCE", message: "GTIN and ingredients are required." });
+    if (!isValidGtin(gtin)) {
+      return reply.code(400).send({ code: "INVALID_GTIN", message: "Invalid GTIN check digit." });
+    }
+    const parsed = productCorrectionRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ code: "INVALID_CORRECTION", issues: parsed.error.issues });
     }
 
-    // The sender's word that the pack says "vegan" is not proof: only the list counts.
-    const analysis = classifyIngredients(request.body.ingredientsText, { assurance: "label_based" });
-    const previous = await repo.getProduct(gtin);
-    // Nor can one account clear a product: a known verdict only gets stricter.
-    const kept = previous && STRICTNESS[analysis.verdict] < STRICTNESS[previous.verdict] ? previous : undefined;
-    request.log.info({ gtin, userId: user.id, verdict: analysis.verdict, applied: !kept }, "Product evidence received");
-    const capturedAt = new Date().toISOString();
-    const evidence: Evidence = {
-      id: randomUUID(),
-      sourceType: "package_label",
-      sourceName: "User-confirmed package label",
-      capturedAt,
-      market: request.body.market ?? "ES",
-      reviewerId: "authenticated-user",
-      ingredientsText: request.body.ingredientsText,
-      traces: analysis.traces,
-    };
-    const product: ProductResult = {
-      gtin,
-      productName: previous?.productName,
-      brand: previous?.brand,
-      imageUrl: previous?.imageUrl,
-      ingredientsImageUrl: previous?.ingredientsImageUrl,
-      verdict: kept?.verdict ?? analysis.verdict,
-      assurance: kept?.assurance ?? analysis.assurance,
-      definitive: kept?.definitive ?? analysis.definitive,
-      reason: kept?.reason ?? analysis.reason,
-      matchedIngredients: kept?.matchedIngredients ?? analysis.matchedIngredients,
-      findings: kept?.findings ?? analysis.findings,
-      classifierVersion: analysis.classifierVersion,
-      traces: analysis.traces,
-      verifiedAt: capturedAt,
-      revision: (previous?.revision ?? 0) + 1,
-      evidence: [...(previous?.evidence ?? []), evidence],
-    };
-    await repo.saveProduct(product);
-    return reply.code(201).send(product);
+    const { verdict, rawNote } = parsed.data;
+    const known = await repo.getProduct(gtin).catch(() => undefined);
+    const { reason, reasonCa } = await dishFeedbackPolisher.polishDishFeedback({ dishName: known?.productName ?? gtin, verdict, rawNote });
+    let saved: boolean;
+    try {
+      saved = await communityEdits.add({
+        productCode: gtin,
+        userId: user.id,
+        changes: { verdict, reason, reasonCa },
+        note: rawNote.trim().slice(0, 500) || undefined,
+      });
+    } catch (error) {
+      request.log.error({ error, gtin }, "Product correction could not be saved");
+      return reply.code(503).send({ code: "EDIT_NOT_SAVED", message: "Your change could not be saved. Please try again." });
+    }
+    if (!saved) {
+      return reply.code(429).send({
+        code: "DAILY_LIMIT",
+        message: `You have reached the limit of ${DAILY_EDIT_LIMIT} changes a day. Please try again tomorrow.`,
+      });
+    }
+    const correction: ProductCorrection = { verdict, reason, reasonCa, correctedAt: new Date().toISOString() };
+    return reply.code(201).send({ correction });
   });
 
   app.post<{

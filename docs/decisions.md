@@ -10,6 +10,47 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — S'esborren les cartes curades: eren inventades
+
+- **Les 16 cartes escrites al codi s'esborren, amb tot el que les servia.** Els plats d'un local destacat surten, com els de qualsevol altre, de la carta que s'ha llegit d'ell i que és a la memòria compartida; si no n'hi ha, es llegeix del seu web en obrir-la. **(Nils, 29-12-2026)** Substitueix les dues entrades sobre cartes curades (la data i «només del local que té el seu `id`»).
+- **No es corresponien amb les cartes reals.** Mad Mad Vegan té uns 50 plats i se n'ensenyaven 7, alguns que no hi són (Döner, Dirty Fries, Carrot Cake); a Desoriente, 12 dels 13 no existeixen; d'Alive se n'ensenyaven 7 d'unes desenes. **(comprovat als webs i PDF el 29-12-2026)** Vrutal i Blu Bar no s'han pogut obrir des del núvol.
+- **El lector troba la carta de Mad Mad (PDF), Desoriente i Alive** a partir del web desat. No s'ha llegit cap carta amb la IA. **(comprovat)**
+- **Els locals que només tenen Instagram, o cap web, es queden sense carta** fins que algú en pugi fotos o un PDF. **(deduït)**
+- **L'enllaç de Gallo Santo passa a la pàgina de Gràcia**, que és on hi ha els plats; la portada no en té. **(comprovat)**
+## 2026-12-29 — La cerca de restaurants té una llista pròpia, a més dels proveïdors
+
+- **Cal trobar locals que ara no surten en buscar-los, amb canvis generals.** **(Nils)** El Restaurant Bella's (Diagonal, 640) serveix de prova i no s'ha d'afegir a mà ni ajustar res per ell.
+- **S'afegeix la llista de locals d'Overture Maps de Catalunya i Andorra** (49.819, 2,9 MB al repositori): gratuïta, llicència CDLA-Permissive-2.0, sense clau ni migració. Les altres ciutats destacades queden per a més endavant. **(deduït)**
+- **No substitueix Geoapify**: de 50 locals de Barcelona que Geoapify té, la llista sola en troba 29. Es barregen. **(mesurat)**
+- **El que fallava a part de les dades:** «Restaurant X» enviava la paraula «restaurant» als proveïdors, i la cerca per nom a Geoapify només es feia si l'autocompletat no tornava res, que gairebé mai passa. Ara es fan les dues alhora, i cada cerca amb ubicació gasta dues peticions de quota. **(comprovat al codi)**
+- **Després de desplegar-ho, moltes cerques trigaven uns 3,7 s** (sense ubicació, 1 s): la cerca per nom de Geoapify sol esgotar el temps. Si la llista ja té un local amb aquell nom, s'espera com a molt 1,5 s. No es pot saltar: amb «sushi» (hi ha un local que se'n diu) desapareixien els resultats de Geoapify. Amb paraules comunes (la llista en torna 15) s'espera els 3,5 s sencers. **(mesurat; la causa, deduïda)**
+- **La llista no es fa servir en «cerca en aquesta zona»**, només en cercar per nom. **(deduït)**
+## 2026-12-29 — La carta es torna a mirar al web només quan algú toca el botó
+
+- **Només amb el botó «Actualitza la carta».** **(Nils)** Es descarta llegir-les soles en obrir-les (era la recomanació de l'agent) i un repàs programat de totes.
+- **Si el web dona els mateixos fitxers, no es paga cap IA** i només s'apunta la data de la comprovació. **(deduït)**
+- **Una carta nova no substitueix la desada** si la desada es va revisar a mà o la va pujar una persona (les dels lots no tenen l'original desat), si hi falta un plat que algú havia corregit, si és molt més curta o si està a mitges. Qui l'ha demanada la veu igualment. **(deduït)** Les 62 de Barcelona, doncs, no es canvien soles: per canviar-les cal tornar-les a passar pels lots.
+
+## 2026-12-29 — Les cartes curades no diuen quan es van llegir
+
+- **Totes deien «1 de març de 2026», i és fals.** **(Nils)** Es treu la data i no se'n posa cap altra: `sourceCapturedAt` queda buit mentre ningú no n'hagi llegit la carta. **(deduït)**
+
+## 2026-12-29 — Un producte escanejat es corregeix per a tothom, com un plat
+
+- **Qualsevol compte pot corregir el veredicte i el motiu d'un codi de barres**, cap amunt o cap avall, també a «Vegà». Guanya l'últim canvi. **(Nils)** Substitueix la regla que una aportació no podia fer un producte més permissiu. **S'accepta** que un sol compte pugui crear un fals «vegà» fins que es desfaci, com amb els restaurants (24-12-2026). Es va descartar aturar-ho a «Probablement vegà», que era la proposta de l'agent.
+- **Les fotos i els enllaços no es corregeixen, de moment.** **(Nils)** Una foto no té cap codi que la identifiqui quan una altra persona en fa una, i aquests resultats no es desen. **(deduït)**
+- **La correcció es posa a sobre en respondre**, i el que es desa del producte continua sent el que diuen les fonts. `POST /v1/products/:gtin/evidence`, que la web no feia servir, escrivia sobre el producte i el canvi es perdia amb cada versió del classificador: s'ha substituït per `/correction`. **(deduït)**
+- **En corregir, desapareixen els ingredients assenyalats que contradiuen el veredicte nou**, i l'origen diu «Corregit per una persona». **(deduït)**
+- **Una marca de cosmètica que experimenta amb animals continua sortint com a «No vegà»**, encara que algú corregeixi el producte: és una comprovació de la marca, i no de la composició. **(deduït)**
+## 2026-12-29 — Els horaris, en un sol format quan entren
+
+- **Tot horari que es desa des del formulari o des del web d'un restaurant es converteix al format d'OpenStreetMap**, vingui en català, castellà o anglès. Si no s'entén sencer, el formulari ho diu i el del web no es desa. **(proposat per l'agent, acceptat per en Nils)**
+- **El text en català i en anglès el genera el codi** a partir d'aquest format; no es tradueix res a mà. El formulari també ensenya l'horari en l'idioma de l'app. **(el primer, Nils; el segon, deduït)**
+- **Si una part no s'entén, no es diu «Obert ara» ni «Tancat ara»**, i aquella part es mostra tal com ve. Abans `Mo-Fr 13.00-16.00` sortia com a tancat a les 14 h. **(proposat per l'agent, acceptat per en Nils)**
+- **Una segona regla per al mateix dia el substitueix si les hores se superposen, i s'hi afegeix si no.** OpenStreetMap sempre el substitueix, però molta gent escriu el dinar i el sopar en dues regles. **(deduït)**
+- **D'un text lliure d'un web només es desa l'horari si parla dels set dies**: sovint continua a la línia següent. **(deduït)**
+- **Pendent**: els festius (`PH off`) es mostren però no compten per a «Obert ara», i l'hora continua sent la del dispositiu.
+
 ## 2026-12-29 — Els avisos de plats mal classificats van a la base de dades, sense compte
 
 - **Es desen a `dish_reports` i no cal compte** (#146). **(Nils)** L'agent recomanava un correu a `support@vegantools.org`, com amb les ressenyes; es descarta. Es llegeixen a Supabase ([`dish-reports.md`](./dish-reports.md)): cap tauler ni notificació.

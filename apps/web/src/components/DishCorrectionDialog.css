@@ -1,4 +1,4 @@
-/* Correcting a dish, or reporting it. The dialog itself is .sheet, in pieces.css. In the middle of the
+/* Correcting a dish or a product, or reporting a dish. The dialog itself is .sheet, in pieces.css. In the middle of the
    screen also on a phone, like the welcome. */
 
 .sheet-backdrop.dish-backdrop { align-items: center; padding: 16px; }

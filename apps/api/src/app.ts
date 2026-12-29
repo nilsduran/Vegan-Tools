@@ -61,6 +61,7 @@ import { accountRoutes, type AuthUserDeleter } from "./routes/account.js";
 import { usageCounters } from "./usage-counters.js";
 import { scanRoutes } from "./routes/scan.js";
 import { KnownRestaurants } from "./known-restaurants.js";
+import type { PlacesIndex } from "./places-index.js";
 import { createCommunityEdits, type CommunityEdits } from "./community-edits.js";
 import { createDishReportStore, type DishReportStore } from "./dish-reports.js";
 import { GeminiUniversalAnalyzer, type UniversalAnalyzer } from "./universal-analyzer.js";
@@ -91,6 +92,7 @@ export interface AppDependencies {
   dishReports?: DishReportStore;
   deleteAuthUser?: AuthUserDeleter;
   universalAnalyzer?: UniversalAnalyzer;
+  placesIndex?: PlacesIndex;
   disableRateLimit?: boolean;
   rateLimitMax?: number;
   /** Overrides bearer-token verification (tests). Defaults to Supabase Auth. */
@@ -319,10 +321,10 @@ export async function buildApp(
   // Register modular route plugins
   await locationRoutes(app);
   await recipeRoutes(app);
-  await productRoutes(app, { repo, ingredientExtractor, verifyToken, universalAnalyzer });
+  await productRoutes(app, { repo, ingredientExtractor, verifyToken, universalAnalyzer, communityEdits, dishFeedbackPolisher });
   await scanRoutes(app, { analyzer: universalAnalyzer });
   await reviewRoutes(app, { reviewStore, verifyToken });
-  await restaurantRoutes(app, { restaurantWebsiteFinder, restaurantMenuCache, verifyToken, knownRestaurants, communityEdits });
+  await restaurantRoutes(app, { restaurantWebsiteFinder, restaurantMenuCache, verifyToken, knownRestaurants, communityEdits, placesIndex: deps.placesIndex });
   await menuRoutes(app, {
     repo,
     menuAnalyzer,

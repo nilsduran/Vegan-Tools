@@ -14,7 +14,6 @@ import {
   MapPin,
 } from "lucide-react";
 import {
-  findCuratedMenu,
   type MenuDraft,
   type RestaurantCandidate,
 } from "@vegan-tools/domain";
@@ -24,6 +23,8 @@ import {
   discoverRestaurantMenu,
   getRestaurantById,
   getRestaurantMenu,
+  refreshRestaurantMenu,
+  type MenuRefresh,
   resolveRestaurant,
 } from "../api";
 import { MenuUpload } from "../components/MenuUpload";
@@ -65,10 +66,8 @@ export function RestaurantMenuPage() {
   });
   const [loadingRestaurant, setLoadingRestaurant] = useState(!restaurant);
 
-  const [menuDraft, setMenuDraft] = useState<MenuDraft | null>(() => {
-    return id ? findCuratedMenu(id) ?? null : null;
-  });
-  const [loadingMenu, setLoadingMenu] = useState(!menuDraft);
+  const [menuDraft, setMenuDraft] = useState<MenuDraft | null>(null);
+  const [loadingMenu, setLoadingMenu] = useState(true);
   const [menuError, setMenuError] = useState<string | null>(null);
 
   /** The dishes found so far, while the rest of the menu is read. */
@@ -94,36 +93,17 @@ export function RestaurantMenuPage() {
     }
   }, [id, restaurant]);
 
-  // 2. Load menu (curated, API, or automated discovery via website)
+  // 2. Load menu (API, or automated discovery via website)
   useEffect(() => {
     if (!id) return;
 
     let isCancelled = false;
 
     async function loadMenuFlow() {
-      // 1. Check curated menu first (instant 0ms, offline-first)
-      const curated = findCuratedMenu(id);
-      if (curated) {
-        if (!isCancelled) {
-          setMenuDraft(curated);
-          setLoadingMenu(false);
-        }
-        // The one in the app does not have people's corrections.
-        let withdrawn = false;
-        const current = await getRestaurantMenu(id, () => {
-          withdrawn = true;
-        });
-        if (isCancelled) return;
-        if (current) setMenuDraft((open) => (open === curated ? current : open));
-        if (!withdrawn) return;
-        // Someone has said that the place is no longer vegan, and this menu says that every dish is.
-        setMenuDraft(null);
-      }
-
       setLoadingMenu(true);
       setMenuError(null);
 
-      // 2. Check backend API for menu
+      // 1. Check backend API for menu
       try {
         const savedDraft = await getRestaurantMenu(id);
         if (isCancelled) return;
@@ -136,7 +116,7 @@ export function RestaurantMenuPage() {
         // Proceed to auto-discovery
       }
 
-      // 3. Ensure we have candidate data
+      // 2. Ensure we have candidate data
       let candidate = restaurant;
       if (!candidate) {
         try {
@@ -157,7 +137,7 @@ export function RestaurantMenuPage() {
         return;
       }
 
-      // 4. Resolve website URL if missing or if it's currently a social link
+      // 3. Resolve website URL if missing or if it's currently a social link
       let candidateWithWebsite = candidate;
       if (!candidateWithWebsite.websiteUrl || isSocialMediaUrl(candidateWithWebsite.websiteUrl)) {
         try {
@@ -174,7 +154,7 @@ export function RestaurantMenuPage() {
 
       if (isCancelled) return;
 
-      // 5. Run auto-discovery if website is known and not purely a social media wall
+      // 4. Run auto-discovery if website is known and not purely a social media wall
       if (candidateWithWebsite.websiteUrl && !isSocialMediaUrl(candidateWithWebsite.websiteUrl)) {
         try {
           const discDraft = await discoverRestaurantMenu(
@@ -219,22 +199,48 @@ export function RestaurantMenuPage() {
   };
 
   const [isRefreshingMenu, setIsRefreshingMenu] = useState(false);
+  const [refreshNotice, setRefreshNotice] = useState<string>();
+  /** A new reading that fails, or is cut short, does not replace the menu on screen. */
+  const showNewReading = (read: MenuDraft) => {
+    if (read.status === "failed" || read.sections.length === 0) {
+      throw new Error(read.error ?? "Finding menu on website failed.");
+    }
+    setMenuDraft(read);
+  };
   const handleRefreshFromSource = async () => {
     const url = menuDraft?.sourceUrl;
     if (!url) return;
     setIsRefreshingMenu(true);
-    setMenuError(null);
+    setRefreshNotice(undefined);
     try {
-      const res = await discoverMenuByUrl(url, restaurant ?? { id, name: "" });
-      const finalDraft = await followMenuDraft(res, () => false);
-      // A reading cut short does not replace the whole menu on screen.
-      if (finalDraft.status !== "failed" && finalDraft.sections.length > 0) {
-        setMenuDraft(finalDraft);
-      } else {
-        setMenuError(finalDraft.error ? tx(finalDraft.error) : tx("Finding menu on website failed."));
+      let answer: MenuRefresh;
+      try {
+        answer = await refreshRestaurantMenu(id);
+      } catch (error) {
+        if ((error as { code?: string }).code !== "MENU_NOT_FOUND") throw error;
+        // Nobody has saved this menu: it is only read again.
+        showNewReading(await followMenuDraft(await discoverMenuByUrl(url, restaurant ?? { id, name: "" }), () => false));
+        return;
       }
-    } catch (err) {
-      setMenuError(err instanceof Error ? err.message : tx("Finding menu on website failed."));
+      if (answer.outcome === "recent") {
+        setRefreshNotice(tx("This menu was already checked in the last day."));
+      } else if (answer.outcome === "unchanged") {
+        setRefreshNotice(tx("The website still has the same menu."));
+        const current = await getRestaurantMenu(id, true);
+        if (current) setMenuDraft(current);
+      } else {
+        const read = await followMenuDraft(answer.draft, () => false);
+        showNewReading(read);
+        const saved = await getRestaurantMenu(id, true);
+        if (saved?.id === read.id) setMenuDraft(saved);
+        setRefreshNotice(
+          saved?.id === read.id
+            ? tx("The menu has been updated.")
+            : tx("This new reading is only for you: everyone else still sees the saved menu."),
+        );
+      }
+    } catch (error) {
+      setRefreshNotice(tx(error instanceof Error ? error.message : "Finding menu on website failed."));
     } finally {
       setIsRefreshingMenu(false);
     }
@@ -271,8 +277,10 @@ export function RestaurantMenuPage() {
           restaurantId={id}
           onUpdateMenu={(updated) => setMenuDraft(updated)}
           onEditSources={menuDraft.status === "failed" ? () => setMenuDraft(null) : undefined}
-          onRefreshFromSource={menuDraft.sourceUrl ? () => void handleRefreshFromSource() : undefined}
+          // The menu of a brand was read for another place: it is not this one's to read again.
+          onRefreshFromSource={menuDraft.sourceUrl && !menuDraft.brandMenu ? () => void handleRefreshFromSource() : undefined}
           isRefreshing={isRefreshingMenu}
+          refreshNotice={refreshNotice}
         />
       )}
 

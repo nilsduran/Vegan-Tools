@@ -1,5 +1,6 @@
 /** One of a few cards: how the person identifies, what a place serves or what a dish is. */
-import { Check, type LucideIcon } from "lucide-react";
+import type { DietVerdict } from "@vegan-tools/domain";
+import { Check, CircleHelp, CircleX, type LucideIcon } from "lucide-react";
 import { tx } from "../i18n";
 import type { LifestyleIdentity } from "../lifestyle";
 import { RestaurantBadgeIcon, VeganBadgeIcon, VegetarianBadgeIcon } from "./DietIcons";
@@ -40,6 +41,14 @@ export function Choice<T extends string>({ options, value, onChange, labelledBy,
     </div>
   );
 }
+
+/** «What is it?»: the answers for a dish or a product. */
+export const VERDICTS: ChoiceOption<DietVerdict>[] = [
+  { id: "vegan", label: "Vegan", Icon: VeganBadgeIcon, tone: "vegan" },
+  { id: "vegetarian", label: "Vegetarian", Icon: VegetarianBadgeIcon, tone: "vegetarian" },
+  { id: "non_vegetarian", label: "Not vegan", Icon: CircleX, tone: "no" },
+  { id: "unknown", label: "Unknown", Icon: CircleHelp, tone: "unknown" },
+];
 
 /** «How do you identify?»: the same three answers in the settings and in the welcome. */
 export const LIFESTYLES: ChoiceOption<LifestyleIdentity>[] = [

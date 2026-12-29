@@ -8,6 +8,7 @@
 import {
   ingredientAnalysisSchema,
   menuDraftSchema,
+  productCorrectionSchema,
   productResultSchema,
   recipeAnalysisSchema,
   restaurantCandidateSchema,
@@ -19,6 +20,7 @@ import {
   type IngredientAnalysis,
   type MenuDraft,
   type MenuPatch,
+  type ProductCorrection,
   type ProductResult,
   type RecipeAnalysis,
   type AddRestaurantRequest,
@@ -121,6 +123,16 @@ export async function getProduct(gtin: string, language?: "ca" | "en"): Promise<
   const query = language ? `?language=${language}` : "";
   const response = await checkedFetch(`/v1/products/${encodeURIComponent(gtin)}${query}`);
   return productResultSchema.parse(await response.json());
+}
+
+/** Corrects what everyone sees when they scan this barcode. */
+export async function correctProductVerdict(gtin: string, correction: { verdict: string; rawNote: string }): Promise<ProductCorrection> {
+  const response = await checkedFetch(`/v1/products/${encodeURIComponent(gtin)}/correction`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(correction),
+  });
+  return productCorrectionSchema.parse((await response.json()).correction);
 }
 
 export async function classifyIngredientList({ text, reading }: {
@@ -281,16 +293,26 @@ export async function getRestaurantById(id: string, onClosed?: () => void): Prom
   }
 }
 
-/** `onNone` tells a place without a menu from an API that does not answer: both give null. */
-export async function getRestaurantMenu(id: string, onNone?: () => void): Promise<MenuDraft | null> {
+export async function getRestaurantMenu(id: string, justChanged = false): Promise<MenuDraft | null> {
   if (!id) return null;
   try {
-    const response = await checkedFetch(`/v1/restaurants/${encodeURIComponent(id)}/menu`);
+    // Without the browser's copy, right after the menu may have changed.
+    const response = await checkedFetch(`/v1/restaurants/${encodeURIComponent(id)}/menu`, justChanged ? { cache: "reload" } : undefined);
     return menuDraftSchema.parse(await response.json());
-  } catch (error) {
-    if ((error as { code?: string }).code === "MENU_NOT_FOUND") onNone?.();
+  } catch {
     return null;
   }
+}
+
+/** `reading`: the website has something else, and the draft is what is being read from it now. */
+export type MenuRefresh = { outcome: "unchanged" } | { outcome: "recent" } | { outcome: "reading"; draft: MenuDraft };
+
+export async function refreshRestaurantMenu(id: string): Promise<MenuRefresh> {
+  const response = await checkedFetch(`/v1/restaurants/${encodeURIComponent(id)}/menu/refresh`, { method: "POST" });
+  const answer = (await response.json()) as { outcome: "unchanged" | "recent" | "reading"; draft?: unknown };
+  return answer.outcome === "reading"
+    ? { outcome: "reading", draft: menuDraftSchema.parse(answer.draft) }
+    : ({ outcome: answer.outcome } as MenuRefresh);
 }
 
 export async function resolveRestaurant(
