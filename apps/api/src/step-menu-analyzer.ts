@@ -22,8 +22,9 @@ import { withoutRepeatedPages } from "./pdf-pages.js";
 const TOTAL_BUDGET_MS = 170_000;
 
 /** menu-verification.ts recognises "marked" as the menu's own word. */
-const REASONS: Record<DietVerdict | "marked", { reason: string; reasonCa: string }> = {
+const REASONS: Record<DietVerdict | "marked" | "animalAllergen", { reason: string; reasonCa: string }> = {
   marked: { reason: "Marked as vegan on the menu.", reasonCa: "La carta l'indica com a vegà." },
+  animalAllergen: { reason: "The menu marks it with milk, egg, fish or shellfish: ask the staff.", reasonCa: "La carta hi marca llet, ou, peix o marisc: pregunta-ho al personal." },
   vegan: { reason: "Nothing of animal origin in what the menu lists.", reasonCa: "Res d'origen animal en el que diu la carta." },
   probably_vegan: { reason: "Normally has nothing of animal origin, but the menu does not confirm it: ask the staff.", reasonCa: "Normalment no porta res d'origen animal, però la carta no ho confirma: pregunta-ho al personal." },
   vegetarian: { reason: "It has, or normally has, dairy, egg or honey.", reasonCa: "Porta, o sol portar, làctics, ou o mel." },
@@ -203,7 +204,7 @@ function finished(dish: ReadDish, judgement: Judgement | undefined, translation:
   if (options.isVegan) return { ...item, verdict: "vegan", ...VEGAN_PLACE };
   const verdict = judgement?.verdict ?? "unknown";
   if (options.isVegetarian && verdict === "non_vegetarian") return { ...item, verdict: "vegetarian", ...VEGETARIAN_PLACE };
-  const judged = { ...item, verdict, ...REASONS[judgement?.marked ? "marked" : verdict] };
+  const judged = { ...item, verdict, ...REASONS[judgement?.animalAllergen ? "animalAllergen" : judgement?.marked ? "marked" : verdict] };
   if (!judgement?.onRequest) return judged;
   const modificationNote = "The menu says that it can be made vegan: ask for it.";
   const modificationNoteCa = "La carta diu que es pot fer vegà: demana-ho.";

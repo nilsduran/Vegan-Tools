@@ -10,6 +10,17 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Les icones d'al·lèrgens, amb el lector nou
+
+- **Es pregunta a part si un plat del grup vegà té al costat la marca de llet, ou, peix o marisc.** Si la té, passa a «no ho sabem», encara que la carta en digui «vegà». A Indian Herbs, Decision 2 ja treia del grup vegà 6 dels 7 plats amb la icona de lactis; el que quedava és «Cheela (Vegano)». **(la regla, Nils; el dubte, deduït)**
+- **Va dins la segona consulta que ja es feia**, i en fotos i PDF també es fa pels «probablement vegà». En 7 cartes, només baixa aquest plat. Preguntar en una sola opció si la carta es contradiu no el trobava. **(mesurat)**
+- **Si no se'n pot saber la resposta, un plat no surt com a «vegà»**, sinó com a «probablement vegà». **(deduït)**
+- **El menú de migdia no passa davant de la carta**, com els de festes. **(Nils)**
+- **Substitueix la PR #137**, que feia el mateix amb una pregunta més al lector antic. El lector antic, que només queda de reserva, no mira les icones. **(deduït)**
+- **Límit**: en un web, les icones que són imatges no arriben al text i no es comproven. **(vist al codi)**
+
+---
+
 ## 2026-12-29 — El lector en tres passos, dins l'app
 
 Posa en pràctica l'entrada següent. **(Nils)** Només s'activa amb `OPENROUTER_API_KEY`; sense la clau, o si un pas falla, la carta es llegeix com abans.
