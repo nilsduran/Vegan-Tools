@@ -93,6 +93,6 @@ Mira també el conjunt: **un sol model o una barreja?** Una barreja ha de guanya
 
 ## Referència del 29 de desembre de 2026
 
-Copiar i traduir: DeepSeek V4.1 Flash 1214 (Gemini 3.1 Flash-Lite, els PDF i de reserva). Jutjar: Gemini Decision 2, 53 de 57 plats vegans i cap fals, 0,13 centaus la carta. Un jutge nou ha de millorar això amb les mateixes cartes.
+Copiar: DeepSeek V4.1 Flash 1214 (Gemini 3.1 Flash-Lite, els PDF i de reserva). Traduir: GPT-6 Luna, 98 de 100 en anglès i 99 en català. Jutjar: Gemini Decision 2, 53 de 57 plats vegans i cap fals, 0,13 centaus la carta. Un jutge nou ha de millorar això amb les mateixes cartes.
 
 **Provat i descartat: Drex Max v2.5** (API de Nace). Cap fals, 0,05 centaus la carta, però 29 plats vegans de 57 amb les nostres opcions i llindars. Amb una pregunta més senzilla i el millor llindar possible per a aquestes mateixes cartes, 46. La v2, 46 en aquesta prova i 49 en una d'anterior. Els llindars estan ajustats a Decision 2: amb un jutge nou, mira també quants plats trobaria amb el seu millor llindar abans de descartar-lo.

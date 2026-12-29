@@ -22,11 +22,12 @@ export interface ChatRequest {
 }
 
 /**
- * Who runs the model. Only companies that do not keep what they are sent; the first ones read
- * photos well, and the price limit is the one that gemini-budget.ts counts with.
+ * Who runs the model. Only companies that do not keep what they are sent, as the privacy text
+ * promises; the first ones read photos well with DeepSeek, and the price limit is the one that gemini-budget.ts counts with.
  */
 const PROVIDER = {
   data_collection: "deny",
+  zdr: true,
   order: ["parasail", "together", "hyperbolic"],
   max_price: { prompt: 0.15, completion: 0.6 },
 };

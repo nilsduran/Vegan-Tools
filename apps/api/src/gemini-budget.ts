@@ -36,8 +36,8 @@ const PRICES: Array<{ model: RegExp; input: number; output: number }> = [
   { model: /^gemini-3\.1-flash-lite/, input: 0.25, output: 1.5 },
   { model: /^gemini-3\.5-flash-lite/, input: 0.3, output: 2.5 },
   { model: /^gemini-decision-2/, input: 0.1, output: 0 },
-  // The most that openrouter.ts accepts to pay for it.
-  { model: /^deepseek\//, input: 0.15, output: 0.6 },
+  // The most that openrouter.ts accepts to pay for them.
+  { model: /^(deepseek|openai)\//, input: 0.15, output: 0.6 },
 ];
 /** Flash models, and any model not listed: better to stop early than to overspend. */
 const HIGHEST_PRICE = { input: 1.5, output: 7.5 };

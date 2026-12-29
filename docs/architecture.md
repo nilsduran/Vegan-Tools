@@ -90,7 +90,7 @@ flowchart TD
 3. Enforces strict **SSRF protection** against private subnets (`127.0.0.1`, `10.0.0.0/8`, `192.168.0.0/16`, AWS metadata `169.254.169.254`).
 
 #### Stage 4: Semantic Analysis & Collaborative Caching (`MenuAnalyzer`)
-1. The clean text, PDF or image is read in three steps (`step-menu-analyzer.ts`): **DeepSeek**, through OpenRouter, copies the dishes as printed; **Gemini Decision 2** judges each one with the original in front of it; DeepSeek translates them. Gemini Flash-Lite copies PDFs, small photos and what DeepSeek cannot. The pages of a PDF that repeat the menu in another language are taken out first, without AI (`pdf-pages.ts`). Without `OPENROUTER_API_KEY`, or if a step fails, Gemini Flash-Lite does everything in one call (`menu-analyzer.ts`).
+1. The clean text, PDF or image is read in three steps (`step-menu-analyzer.ts`): **DeepSeek**, through OpenRouter, copies the dishes as printed; **Gemini Decision 2** judges each one with the original in front of it; **GPT-6 Luna**, also through OpenRouter, translates them. Gemini Flash-Lite copies PDFs, small photos and what DeepSeek cannot. The pages of a PDF that repeat the menu in another language are taken out first, without AI (`pdf-pages.ts`). Without `OPENROUTER_API_KEY`, or if a step fails, Gemini Flash-Lite does everything in one call (`menu-analyzer.ts`).
 2. Dishes are categorized into `VEGAN`, `VEGETARIAN`, `NOT_VEGAN`, or `ADAPTABLE` (suggested plant-based modifications to request from restaurant staff, not a commercial guarantee).
 3. Results are saved to **Supabase** / shared cache so subsequent users receive instant results. A saved menu goes through the current dish rules again each time it is served (`shared-menu.ts`), which can only lower a dish.
 
@@ -133,7 +133,7 @@ The Gemini models are not configured here: they are chosen in `apps/api/src/gemi
 | :--- | :--- | :--- |
 | `GEOAPIFY_API_KEY` | Primary restaurant search and place details | `a1b2c3d4e5f6...` |
 | `GEMINI_API_KEY` | Google GenAI API key for OCR, search grounding, and dish classification | `AIzaSy...` |
-| `OPENROUTER_API_KEY` | DeepSeek, which copies and translates menus. Empty = Gemini reads them alone, for about ten times the price | `sk-or-...` |
+| `OPENROUTER_API_KEY` | DeepSeek, which copies menus, and GPT-6 Luna, which translates them. Empty = Gemini reads them alone, for about ten times the price | `sk-or-...` |
 | `GEMINI_DAILY_BUDGET_USD` | Most that Gemini and OpenRouter may cost per UTC day; then recognition stops until the next day (`gemini-budget.ts`). Empty = no limit. Set it wherever the key belongs to a project with billing | `0.05` |
 | `DEFAULT_RESTAURANT_NEAR` | Default city bias when searching without location | `Barcelona` |
 | `WEB_ORIGIN` | Allowed CORS origins for API requests | `https://vegantools.org,http://localhost:5173` |
