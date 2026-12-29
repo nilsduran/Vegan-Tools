@@ -62,6 +62,7 @@ import { usageCounters } from "./usage-counters.js";
 import { scanRoutes } from "./routes/scan.js";
 import { KnownRestaurants } from "./known-restaurants.js";
 import { createCommunityEdits, type CommunityEdits } from "./community-edits.js";
+import { createDishReportStore, type DishReportStore } from "./dish-reports.js";
 import { GeminiUniversalAnalyzer, type UniversalAnalyzer } from "./universal-analyzer.js";
 import { StepMenuAnalyzer } from "./step-menu-analyzer.js";
 
@@ -87,6 +88,7 @@ export interface AppDependencies {
   reviewStore?: RestaurantReviewStore;
   visitStore?: RestaurantVisitStore;
   communityEdits?: CommunityEdits;
+  dishReports?: DishReportStore;
   deleteAuthUser?: AuthUserDeleter;
   universalAnalyzer?: UniversalAnalyzer;
   disableRateLimit?: boolean;
@@ -139,6 +141,7 @@ export async function buildApp(
   const reviewStore = deps.reviewStore ?? createRestaurantReviewStore();
   const visitStore = deps.visitStore ?? createRestaurantVisitStore();
   const communityEdits = deps.communityEdits ?? createCommunityEdits();
+  const dishReports = deps.dishReports ?? createDishReportStore();
   const verifyToken = deps.verifyToken ?? createTokenVerifier();
   const universalAnalyzer = deps.universalAnalyzer ?? new GeminiUniversalAnalyzer();
 
@@ -331,6 +334,7 @@ export async function buildApp(
     verifyToken,
     knownRestaurants,
     communityEdits,
+    dishReports,
   });
   await visitRoutes(app, { visitStore, verifyToken });
   await accountRoutes(app, { reviewStore, visitStore, communityEdits, verifyToken, deleteAuthUser: deps.deleteAuthUser });

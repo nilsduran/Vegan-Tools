@@ -1,4 +1,15 @@
-/* Correcting a dish. The dialog itself is .sheet, in pieces.css. */
+/* Correcting a dish or a product, or reporting a dish. The dialog itself is .sheet, in pieces.css. In the middle of the
+   screen also on a phone, like the welcome. */
+
+.sheet-backdrop.dish-backdrop { align-items: center; padding: 16px; }
+.dish-backdrop .sheet { max-width: 440px; max-height: calc(100dvh - 32px); border-radius: var(--R); }
+.dish-backdrop .sheet-head { padding-left: 20px; }
+.dish-backdrop .sheet-body { padding-inline: 20px; }
+.dish-backdrop .sheet-actions { padding: 14px 20px 20px; }
+/* The same size before and after sending it, so nothing jumps. */
+.dish-backdrop .dish-report { min-height: min(460px, calc(100dvh - 32px)); }
+.dish-report-sent { display: grid; place-items: center; font-size: var(--fs-md); font-weight: 600; text-align: center; text-wrap: balance; }
+
 
 .dish-correction .field { margin-top: 20px; }
 .dish-correction h3:first-child { margin-top: 10px; }

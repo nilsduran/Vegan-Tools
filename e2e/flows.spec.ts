@@ -358,3 +358,28 @@ test("a featured restaurant that people have closed does not stay open on the ma
   answer();
   await expect(name).toHaveCount(0);
 });
+
+test("report a wrongly classified dish without an account: only what the API keeps is said to be sent", async ({ page }) => {
+  await mockJson(page, new RegExp(`/v1/restaurants/${restaurant.id}$`), restaurant);
+  await mockJson(page, new RegExp(`/v1/restaurants/${restaurant.id}/menu$`), menu);
+  await page.goto(`/restaurant/${restaurant.id}/menu`);
+
+  await page.getByRole("button", { name: "Correct dish: Bol de quinoa i cigrons" }).click();
+  await page.getByRole("button", { name: /Report the mistake/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Report a mistake" });
+  await expect(dialog).toContainText("We show this dish as Vegan");
+  await dialog.getByLabel("What is wrong?").fill("It has honey");
+  await dialog.getByRole("button", { name: "Send report" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Your report was not sent");
+
+  let sent: unknown;
+  await page.route(/\/v1\/menus\/menu-e2e-green-bowl\/dishes\/d1\/report\?/, async (route) => {
+    sent = route.request().postDataJSON();
+    await route.fulfill({ status: 201, json: { success: true } });
+  });
+  await dialog.getByRole("button", { name: "Send report" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Report sent");
+  expect(sent).toEqual({ verdict: "vegan", note: "It has honey", restaurantId: restaurant.id });
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await expect(dialog).toBeHidden();
+});

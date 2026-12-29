@@ -28,6 +28,7 @@ const ingredientNamesCa: Record<string, string> = {
   "stearic-acid": "Àcid esteàric",
   "vitamin-d3": "Vitamina D3",
   "natural-flavour": "Aroma natural",
+  "l-cysteine": "L-cisteïna",
   lecithin: "Lecitina",
   agar: "Agar-agar",
   pectin: "Pectina",
@@ -37,6 +38,7 @@ const ingredientNamesCa: Record<string, string> = {
 };
 
 const ingredientReasonsCa: Record<string, string> = {
+  "l-cysteine": "La L-cisteïna (E920) sovint s'obté de plomes o cabells, tot i que n'hi ha versions fermentades i sintètiques.",
   gelatin: "La gelatina es fa amb col·lagen animal.",
   carmine: "El carmí és un colorant vermell fet amb insectes cotxinilla.",
   shellac: "La goma laca és una resina secretada per insectes.",
@@ -156,6 +158,7 @@ const rawIngredientNamesCa = Object.fromEntries([
   ["Lanolin", "Lanolina"],
   ["Royal jelly", "Gelea reial"],
   ["Glycerol", "Glicerol"],
+  ["L-cysteine", "L-cisteïna"],
   ["Mono- and diglycerides", "Mono- i diglicèrids"],
   ["Fatty acid esters", "Èsters d'àcids grassos"],
   ["Stearic acid", "Àcid esteàric"],
@@ -181,6 +184,8 @@ const exactGeneratedCa: Record<string, string> = {
     "No s'ha detectat cap ingredient d'origen animal ni d'origen ambigu, però la informació dels ingredients és incompleta.",
   "No animal-derived ingredient was recognised, but not every ingredient on the list could be verified.":
     "No s'ha reconegut cap ingredient d'origen animal, però no s'han pogut verificar tots els ingredients de la llista.",
+  "The label states a plant source for this ingredient.":
+    "L'etiqueta indica que aquest ingredient és d'origen vegetal.",
   "It can be of animal or plant origin, and the label does not say which.":
     "Pot ser d'origen animal o vegetal, i l'etiqueta no ho diu.",
   "The ingredient list is in a language that cannot be checked yet.":
@@ -343,6 +348,10 @@ function translateGeneratedLine(line: string): string {
   if (match) {
     return `${prefix}${bullet}Comprova-ho a l'etiqueta: ${translateIngredientList(match[1]!)}. Sol ser d'origen animal, però aquí podria ser vegetal.`;
   }
+  match = value.match(/^The manufacturer describes the product as vegan, which settles the doubt about (.+)\.$/);
+  if (match) return `${prefix}${bullet}El fabricant diu que el producte és vegà, i això resol el dubte sobre ${translateIngredientList(match[1]!)}.`;
+  match = value.match(/^"(.+)" looks like a misreading of "(.+)", an animal-derived ingredient\. Check the label\.$/);
+  if (match) return `${prefix}${bullet}«${match[1]}» sembla una lectura errònia de «${match[2]}», un ingredient d'origen animal. Comprova-ho a l'etiqueta.`;
   match = value.match(/^Some words could not be understood: (.+)\. Check them on the label\.$/);
   if (match) return `${prefix}${bullet}No s'han entès algunes paraules: ${match[1]}. Comprova-les a l'etiqueta.`;
   match = value.match(/^(\d+) ingredients? can be replaced with vegan alternatives\.$/);

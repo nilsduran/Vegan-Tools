@@ -39,6 +39,7 @@ import { isPresentableMenuSource } from "../menu-source";
 import { menuFreshness } from "../utils/freshness";
 import { displayItemDescription, displayItemName } from "../utils/menuText";
 import { DishCorrectionDialog } from "./DishCorrectionDialog";
+import { DishReportDialog } from "./DishReportDialog";
 import { RestaurantNotesDialog } from "./RestaurantNotesDialog";
 
 import { useLifestyle } from "../lifestyle";
@@ -103,6 +104,10 @@ function displaySectionName(section: { name: string; nameCa?: string }, language
   return language === "ca" && section.nameCa?.trim()
     ? section.nameCa.trim()
     : localizedMenuText(section.name, language);
+}
+
+function displaySectionNote(section: { note?: string; noteCa?: string }, language: Language) {
+  return (language === "ca" && section.noteCa?.trim()) || section.note?.trim();
 }
 
 function displayItemReason(item: MenuItem, fallbackReason: string, language: Language) {
@@ -171,6 +176,7 @@ export function MenuView({
   const [showAdaptable, setShowAdaptable] = useState(true);
   const [openReasons, setOpenReasons] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const [reportedItem, setReportedItem] = useState<MenuItem | null>(null);
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [reanalyzeError, setReanalyzeError] = useState<string | null>(null);
@@ -525,6 +531,7 @@ export function MenuView({
         {sections.map((section) => (
           <section key={section.id} className="menu-section">
             <h2>{displaySectionName(section, language)}</h2>
+            {displaySectionNote(section, language) && <p className="menu-section-note">{displaySectionNote(section, language)}</p>}
             <div className="menu-dish-list">
               {section.items.map((item) => {
                 const group = verdictGroup(item.verdict);
@@ -668,6 +675,21 @@ export function MenuView({
           isOpen={Boolean(editingItem)}
           onClose={() => setEditingItem(null)}
           onSuccess={handleDishSuccess}
+          onReport={() => {
+            setReportedItem(editingItem);
+            setEditingItem(null);
+          }}
+        />
+      )}
+
+      {reportedItem && (
+        <DishReportDialog
+          item={reportedItem}
+          verdictLabel={verdictLabel(reportedItem.verdict)}
+          menuId={menu.id}
+          restaurantId={restaurantId}
+          token={menu.editToken === "public" ? undefined : menu.editToken}
+          onClose={() => setReportedItem(null)}
         />
       )}
 

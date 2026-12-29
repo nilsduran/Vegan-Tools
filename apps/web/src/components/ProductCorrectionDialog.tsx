@@ -52,7 +52,7 @@ export function ProductCorrectionDialog({
   };
 
   return (
-    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="product-correction-title">
+    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop dish-backdrop" role="dialog" aria-modal="true" aria-labelledby="product-correction-title">
       <div className="sheet">
         <div className="sheet-head">
           <div>

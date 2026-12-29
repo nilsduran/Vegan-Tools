@@ -29,6 +29,7 @@ export function DishCorrectionDialog({
   isOpen,
   onClose,
   onSuccess,
+  onReport,
 }: {
   item: MenuItem;
   menuId: string;
@@ -38,6 +39,8 @@ export function DishCorrectionDialog({
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (updatedItem: MenuItem) => void;
+  /** Opens the report instead, for whoever has no account or does not know the right answer. */
+  onReport?: () => void;
 }) {
   const language = useLanguage();
   const { user } = useAuth();
@@ -105,7 +108,7 @@ export function DishCorrectionDialog({
   };
 
   return (
-    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="dish-correction-title">
+    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop dish-backdrop" role="dialog" aria-modal="true" aria-labelledby="dish-correction-title">
       <div className="sheet">
         <div className="sheet-head">
           <div>
@@ -161,6 +164,11 @@ export function DishCorrectionDialog({
               <>
                 <button type="button" className="secondary-button" onClick={onClose} disabled={isSubmitting}>{tx("Cancel")}</button>
                 <button type="submit" className="primary-button" disabled={isSubmitting}>{isSubmitting ? tx("Saving…") : tx("Save correction")}</button>
+                {onReport && (
+                  <button type="button" className="text-button is-wide" onClick={onReport} disabled={isSubmitting}>
+                    {tx("Not sure, or no account? Report the mistake")}
+                  </button>
+                )}
               </>
             )}
           </div>

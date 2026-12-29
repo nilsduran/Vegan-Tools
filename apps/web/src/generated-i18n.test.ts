@@ -74,4 +74,10 @@ Barreja els ingredients i cuina els pancakes.`);
     expect(localized).toContain("Notes de substitució vegana:");
     expect(localized).not.toMatch(/\b(?:ground flaxseed|substitution notes|olive oil|maple syrup)\b/i);
   });
+
+  it("translates the reasons of the scanner that used to stay in English", () => {
+    expect(localizeGeneratedText("The label states a plant source for this ingredient.", "ca")).toBe("L'etiqueta indica que aquest ingredient és d'origen vegetal.");
+    expect(localizeGeneratedText("The manufacturer describes the product as vegan, which settles the doubt about Glycerol, L-cysteine.", "ca")).toBe("El fabricant diu que el producte és vegà, i això resol el dubte sobre Glicerol, L-cisteïna.");
+    expect(localizeGeneratedText('"mlik" looks like a misreading of "milk", an animal-derived ingredient. Check the label.', "ca")).toBe("«mlik» sembla una lectura errònia de «milk», un ingredient d'origen animal. Comprova-ho a l'etiqueta.");
+  });
 });

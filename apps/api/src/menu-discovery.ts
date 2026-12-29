@@ -96,7 +96,7 @@ const MENU_PRICES = 8;
 /** A search that already has a menu page stops looking for a better one after this long. */
 const SEARCH_MS = 6_000;
 /** "/", "/ca", "/es-es/", "/home", "/index.html". */
-const FRONT_PAGE_PATH = /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?|home|index|inici|inicio|accueil)?(?:\.\w+)?\/?$/i;
+const FRONT_PAGE_PATH = /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?(?:\/|$))?(?:home|index|inici|inicio|accueil)?(?:\.\w+)?\/?$/i;
 const MENU_PATH = /\b(?:menu\w*|carta|cartes?|speisekarte|plats|platos)\b/i;
 /**
  * A menu for a day, a group or children, the set lunch, or only of drinks: it is not what the place serves every day.
@@ -126,7 +126,7 @@ const isMenuAddress = (url: URL) => MENU_PATH.test(url.pathname) && (url.pathnam
 const isLinkPage = (url: URL) => LINK_PAGE.test(url.hostname);
 
 /** What the address of a link says of the menu it leads to and, for a PDF, whose name can be a number, its own words. */
-function isSpecialMenu(url: URL, label = ""): boolean {
+export function isSpecialMenu(url: URL, label = ""): boolean {
   let path = url.pathname;
   try {
     path = decodeURIComponent(path);
@@ -156,7 +156,7 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
     const first = websiteUrl.trim().split(/;\s*(?=https?:)/i)[0]!;
     const raw = !/^https?:\/\//i.test(first) ? `https://${first}` : first;
     const address = new URL(raw);
-    const homepage = await downloadPublicUrl(address)
+    const homepage = await inCatalan(await downloadPublicUrl(address)
       .catch(async (error: unknown) => {
         if (!isPassing(error)) throw error;
         await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
@@ -164,7 +164,7 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
       })
       .catch((error: unknown) => {
         throw readableError(error);
-      });
+      }));
     if (homepage.mimetype === "application/pdf") {
       return pdfUpload(homepage.url, homepage.buffer);
     }
@@ -313,7 +313,52 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
         "No readable menu page or PDF was found on the restaurant website. Upload the menu instead.",
       );
     }
-    return { ...(await menuPage(best.page, best.text)), openingHours: discoveredHours };
+    const page = await inCatalan(best.page);
+    const text = page === best.page ? best.text : extractVisibleText(page.buffer.toString("utf8"));
+    return { ...(await menuPage(page, text)), openingHours: discoveredHours };
+  }
+}
+
+const IN_CATALAN = /^(?:ca|cat|catal[aà]n?)$/i;
+/** "carta-cat.pdf", "/ca/carta", "Carta en català". */
+const CATALAN_LINK = /(?:^|[^\p{L}\p{N}])(?:ca|cat|catal[aà]n?)(?![\p{L}\p{N}])/iu;
+
+/** The address of the same page in Catalan, when it says that there is one. */
+function catalanVersion(page: DownloadedPage): URL | undefined {
+  const html = page.buffer.toString("utf8");
+  const links = [
+    ...openTags(html, ["link"]).map((openTag) => ({ openTag, label: "" })),
+    ...htmlElements(html, ["a"]).map(({ openTag, content }) => ({ openTag, label: stripTags(content) })),
+  ];
+  for (const { openTag, label } of links) {
+    const href = attribute(openTag, "href");
+    if (!href || !(/^ca\b/i.test(attribute(openTag, "hreflang") ?? "") || IN_CATALAN.test(label))) continue;
+    try {
+      const url = new URL(decodeEntities(href), page.url);
+      url.hash = "";
+      if (!/^https?:$/.test(url.protocol) || !isSameSite(url, page.url)) continue;
+      return url.toString() === page.url.toString() ? undefined : url;
+    } catch {
+      // Another link may be well written.
+    }
+  }
+  return undefined;
+}
+
+/** The page in Catalan, when the website has it with as much of the menu as this one. */
+async function inCatalan(page: DownloadedPage): Promise<DownloadedPage> {
+  const url = page.mimetype.includes("html") ? catalanVersion(page) : undefined;
+  if (!url) return page;
+  try {
+    const other = await downloadPublicUrl(url);
+    if (!other.mimetype.includes("html")) return page;
+    const [text, otherText] = [page, other].map(({ buffer }) => extractVisibleText(buffer.toString("utf8"))) as [string, string];
+    const bothFront = FRONT_PAGE_PATH.test(page.url.pathname) && FRONT_PAGE_PATH.test(other.url.pathname);
+    const asMuch = countPrices(otherText) >= countPrices(text) * 0.7 && scoreMenuText(otherText) >= scoreMenuText(text) * 0.7;
+    // A link to the other language often goes to its front page: from the page of the menu, that is not the menu.
+    return asMuch && (bothFront || !FRONT_PAGE_PATH.test(other.url.pathname)) ? other : page;
+  } catch {
+    return page;
   }
 }
 
@@ -687,7 +732,9 @@ function extractMenuLinks(html: string, baseUrl: URL): MenuLink[] {
       links.push({
         url,
         score: baseScore + keywordMatches * 5 + (isPdf ? 30 : 0) + (isExternalPlatform ? 25 : 0) +
-          (MENU_PATH.test(url.pathname) ? 20 : 0),
+          (MENU_PATH.test(url.pathname) ? 20 : 0) +
+          // Among the same menu in several languages, the one in Catalan.
+          (CATALAN_LINK.test(haystack) ? 4 : 0),
         special: isSpecialMenu(url, label),
       });
     } catch {

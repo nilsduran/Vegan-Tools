@@ -8,6 +8,7 @@ import { DailyLimitError } from "../gemini-budget.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import {
   dishFeedbackRequestSchema,
+  dishReportRequestSchema,
   menuPatchSchema,
   NOT_A_MENU_ERROR,
   restaurantCandidateSchema,
@@ -32,6 +33,7 @@ import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "..
 import { usageCounters } from "../usage-counters.js";
 import { trustedRestaurantDiet } from "../curated-restaurants.js";
 import { type CommunityEdits, createCommunityEdits, DAILY_EDIT_LIMIT, dishKey, sectionOf, type EditSnapshot } from "../community-edits.js";
+import { createDishReportStore, type DishReportStore } from "../dish-reports.js";
 import { brandMenuKey } from "../brand-menu.js";
 import { asShared, findBrandMenu, findSharedMenu, isListedAsVegan } from "../shared-menu.js";
 import { doubtAnimalDishes, doubtVagueDishes } from "../menu-verification.js";
@@ -87,6 +89,7 @@ export interface MenuRoutesOptions {
   verifyToken?: TokenVerifier;
   knownRestaurants?: KnownRestaurants;
   communityEdits?: CommunityEdits;
+  dishReports?: DishReportStore;
 }
 
 /** What a browser may send as a menu; the originals are served back with this type. */
@@ -108,6 +111,7 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
   const verifyToken = options.verifyToken ?? createTokenVerifier();
   const knownRestaurants = options.knownRestaurants ?? new KnownRestaurants();
   const communityEdits = options.communityEdits ?? createCommunityEdits();
+  const dishReports = options.dishReports ?? createDishReportStore();
   const currentEdits = (request: FastifyRequest) =>
     communityEdits.current((error) => request.log.error({ error }, "Community edits could not be read"));
 
@@ -789,6 +793,53 @@ export async function menuRoutes(app: FastifyInstance, options: MenuRoutesOption
     await repo.setMenu(updatedMenu);
 
     return { menu: updatedMenu, updatedDish, shared: menu.status === "published" };
+  });
+
+  // Without an account, on purpose: whoever sees a false "vegan" must be able to say so.
+  app.post<{
+    Params: { id: string; dishId: string };
+    Querystring: { token?: string };
+    Body: unknown;
+  }>("/v1/menus/:id/dishes/:dishId/report", { config: { rateLimit: { max: 20, timeWindow: "1 hour" } } }, async (request, reply) => {
+    const parsed = dishReportRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ code: "INVALID_REPORT", issues: parsed.error.issues });
+    }
+    const { verdict, note, restaurantId } = parsed.data;
+
+    // The names come from the menu and not from the request, so a report is always about a real dish.
+    const own =
+      (await repo.getMenu(request.params.id, request.query.token ?? "")) ?? (await repo.getPublicMenu(request.params.id));
+    const shared = !own && restaurantId
+      ? await findSharedMenu(restaurantId, restaurantMenuCache, await currentEdits(request), knownRestaurants.get(restaurantId))
+      : undefined;
+    const menu = own ?? shared?.menu;
+    const section = menu?.sections.find(({ items }) => items.some(({ id }) => id === request.params.dishId));
+    const dish = section?.items.find(({ id }) => id === request.params.dishId);
+    if (!menu || !section || !dish) {
+      return reply.code(404).send({ code: "DISH_NOT_FOUND", message: "Dish not found in this menu." });
+    }
+
+    let saved: boolean;
+    try {
+      saved = await dishReports.add({
+        placeId: restaurantId,
+        placeName: menu.restaurantName || shared?.place.name || "",
+        menuId: menu.id,
+        menuUrl: menu.sourceUrl || undefined,
+        section: section.name,
+        dish: dish.originalName || dish.name,
+        verdict,
+        note: note.trim() || undefined,
+      });
+    } catch (error) {
+      request.log.error({ error }, "Dish report could not be saved");
+      return reply.code(503).send({ code: "REPORT_NOT_SAVED", message: "Your report could not be sent. Please try again." });
+    }
+    if (!saved) {
+      return reply.code(429).send({ code: "DAILY_LIMIT", message: "We have received too many reports today. Please try again tomorrow." });
+    }
+    return reply.code(201).send({ success: true });
   });
 
   app.post<{
