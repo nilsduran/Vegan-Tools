@@ -10,6 +10,13 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Locals de Barcelona confirmats
+
+- Dels 27 que quedaven per mirar, 13 es declaren vegans a la seva web, carta o perfil propi i passen a `confirmed-vegan.ts`; en total n'hi ha 18 fora del catàleg. El perfil propi de xarxes compta com la web. Els directoris i la premsa, no. **(deduït)**
+- Els altres 14 continuen «amb opcions veganes»: no s'hi ha trobat cap declaració pròpia, o sembla que han tancat.
+
+---
+
 ## 2026-12-29 — Plats vegans que les regles rebaixaven
 
 - **La descripció pot explicar el nom**: «Nutter Butter» amb «almond butter», o «Pollo BBQ Veggie» amb «vegan chicken», ja no baixen. No val si la descripció porta res d'animal, ni si parla d'una opció, un extra o una alternativa: «Vegan chicken option» no fa vegà el plat. **(deduït)**
