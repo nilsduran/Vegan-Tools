@@ -179,7 +179,7 @@ describe("Supabase stores on the real schema", () => {
   });
 
   beforeEach(async () => {
-    await db.exec("truncate restaurant_visits, restaurant_reviews, user_top4, menus, usage_counters, community_edits, dish_reports");
+    await db.exec("truncate restaurant_visits, dish_hearts, restaurant_reviews, user_top4, menus, usage_counters, community_edits, dish_reports");
   });
 
   afterAll(async () => {

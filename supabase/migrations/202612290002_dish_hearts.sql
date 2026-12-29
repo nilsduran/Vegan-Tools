@@ -3,8 +3,7 @@
 --
 -- A heart belongs to a visit, so it goes with the visit (and with the account, which
 -- deletes its visits). Each person counts at most one heart per dish of a restaurant,
--- even across several visits. The restaurant page reads the counts through the API
--- (service role), so the only reads a user makes directly are of their own hearts.
+-- even across several visits. Only the API (service role) reads or writes it.
 --
 -- Not applied by the code yet: nothing reads or writes this table until the API change
 -- that follows. Safe to run before that change.
@@ -27,14 +26,7 @@ create index if not exists idx_dish_hearts_restaurant on public.dish_hearts(rest
 
 alter table public.dish_hearts enable row level security;
 
-create policy "users can read their own dish hearts"
-  on public.dish_hearts for select
-  using (auth.uid()::text = user_id or auth.role() = 'service_role');
-
-create policy "users can add their own dish hearts"
-  on public.dish_hearts for insert
-  with check (auth.uid()::text = user_id or auth.role() = 'service_role');
-
-create policy "users can remove their own dish hearts"
-  on public.dish_hearts for delete
-  using (auth.uid()::text = user_id or auth.role() = 'service_role');
+-- Only the API (service role) reads or writes, as with dish_reports: no policy for the
+-- public key or for accounts, and no grant to them.
+revoke all on table public.dish_hearts from public, anon, authenticated;
+grant select, insert, update, delete on table public.dish_hearts to service_role;
