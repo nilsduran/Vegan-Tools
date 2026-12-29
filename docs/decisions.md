@@ -50,7 +50,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 
 ## Fals «vegà» i classificació
 
-- **El text escrit i els codis de barres els jutja Decision 2, no les regles** (29-12): una crida pregunta per tota la llista (el veredicte) i per cada ingredient (el que se subratlla). Les fotos (IA i regles), les cartes i les receptes no canvien. Si Decision 2 no respon, no surt cap «vegà» i no es desa. **(Nils)** Les regles endevinen i confonen idiomes. Per ingredients sol, en codis de barres només 2 de 21 vegetals sortien «vegà». **(mesurat)**
+- **El text escrit i els codis de barres els jutja Decision 2, no les regles** (29-12): una crida pregunta per tota la llista (el veredicte) i per cada ingredient (el que se subratlla). Les fotos (IA i regles), les cartes i les receptes no canvien. Si Decision 2 no respon, no surt cap «vegà» i no es desa. **(Nils)** Les regles endevinen i confonen idiomes. Per ingredients sol, en codis de barres només 2 de 21 vegetals sortien «vegà». **(mesurat)** El jutge de l'app: cap fals «vegà» en 143 textos i 97 codis de barres; surten «vegà» 40 de 43 vegetals en text i 17 de 21 en codis de barres. **(mesurat, `eval-judges.ts --final`)**
 
 - **Un sol compte no pot pujar un local a vegà o vegetarià**, només baixar-lo. **(deduït, 23-12)** Pujar a 100 % vegà o tancar-lo demana dues persones. **(deduït, 22-12 i 23-12)**
 - **Els productes escanejats es corregeixen per a tothom, cap amunt o cap avall**, també a «Vegà». Guanya l'últim canvi. **(Nils, 29-12)** S'accepta que un sol compte pugui crear un fals «vegà» fins que es desfaci.
