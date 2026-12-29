@@ -95,7 +95,9 @@ const MENU_PRICES = 8;
 const SEARCH_MS = 6_000;
 /** "/", "/ca", "/es-es/", "/home", "/index.html". */
 const FRONT_PAGE_PATH = /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?|home|index|inici|inicio|accueil)?(?:\.\w+)?\/?$/i;
-const MENU_PATH = /\b(?:menu\w*|carta|cartes?|speisekarte|plats|platos)\b/i;
+/** Words of a link that leads to the menu, or to a part of it. */
+const MENU_WORDS = /\b(menu|menus|carta|cartas|cartes|carte|speisekarte|food|eat|lunch|dinner|migdia|sopar|gastronom\w*|platos|plats|dishes|menjar|proposta|tapes|tapas|burger|burgers|pizza|pizzas|postres|desserts|drinks|bebidas|begudes|takeaway|delivery|order|pedir|pedidos?|demanar|comand[ae]s?|comida|kitchen|cuina|cocina|brunch|breakfast|entrants|starters|mains)\b/g;
+const MENU_PATH = /\b(?:menu\w*|cartas?|cartes?|speisekarte|plats|platos)\b/i;
 /**
  * A menu for a day, a group or children, the set lunch, or only of drinks: it is not what the place serves every day.
  * "Especialitats" are the dishes of the house, and "food and drinks" has them too.
@@ -579,9 +581,7 @@ function extractMenuLinks(html: string, baseUrl: URL): MenuLink[] {
       const url = new URL(decodeEntities(rawUrl), baseUrl);
       if (!["http:", "https:"].includes(url.protocol)) return;
       const haystack = `${url.pathname} ${url.search} ${label}`.toLowerCase();
-      const keywordMatches = haystack.match(
-        /\b(menu|menus|carta|cartas|cartes|carte|speisekarte|food|eat|lunch|dinner|migdia|sopar|gastronom\w*|platos|plats|dishes|menjar|proposta|tapes|tapas|burger|burgers|pizza|pizzas|postres|desserts|drinks|bebidas|begudes|takeaway|delivery|order|pedir|pedidos?|demanar|comand[ae]s?|comida|kitchen|cuina|cocina|brunch|breakfast|entrants|starters|mains)\b/g,
-      )?.length ?? 0;
+      const keywordMatches = haystack.match(MENU_WORDS)?.length ?? 0;
       const isPdf = url.pathname.toLowerCase().endsWith(".pdf");
       const isExternalPlatform =
         url.hostname.includes("canva.com") ||
@@ -622,6 +622,8 @@ function extractMenuLinks(html: string, baseUrl: URL): MenuLink[] {
   const scriptLinkPattern = /"(?:href|url|path|link|slug)"\s*:\s*"([^"]+)"/gi;
   for (const match of html.matchAll(scriptLinkPattern)) {
     const raw = (match[1] ?? "").replace(/\\\//g, "/");
+    // A word alone is the name of anything: on "/menus/", the "necessary" of a cookie notice would be "/menus/necessary".
+    if (!raw.includes("/") && !/\.pdf$/i.test(raw) && !raw.toLowerCase().match(MENU_WORDS)) continue;
     addLink(raw, "script link", 5);
   }
 
