@@ -14,13 +14,14 @@
  *   npx tsx scripts/eval-judges.ts --only texts        # texts | photos | barcodes
  *   npx tsx scripts/eval-judges.ts --short             # all texts, 40 photos and 100 barcodes
  *   npx tsx scripts/eval-judges.ts --report            # no calls
+ *   npx tsx scripts/eval-judges.ts --ingredients       # Decision 2 ingredient by ingredient, on measured texts and barcodes
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
-import { classifyIngredients, classifyLabel, type LabelReading } from "../packages/domain/src/index.js";
+import { classifyIngredients, classifyLabel, splitTraces, type LabelReading } from "../packages/domain/src/index.js";
 import { isUncoveredLanguage } from "../packages/domain/src/label-language.js";
 import { costMicroUsd } from "../apps/api/src/gemini-budget.js";
 import { MENU_JUDGE_MODEL } from "../apps/api/src/gemini-models.js";
@@ -59,6 +60,8 @@ interface Row {
   d2?: Decision;
   /** Decision 2 on the list the LLM copied from the photo. */
   d2copy?: Decision;
+  /** Decision 2 asked about each ingredient, all in one call. */
+  parts?: Cost & { names: string[]; p: Array<Record<string, number>> };
   error?: string;
 }
 
@@ -134,6 +137,96 @@ const asPhoto = (buffer: Buffer) => [
   { type: "text", text: "The image is the label of a product, with its ingredient list." },
   { type: "image", mime_type: "image/jpeg", data: buffer.toString("base64") },
 ];
+
+const PART_OPTIONS = {
+  animal: "It comes from an animal: meat, fish, shellfish, gelatine, milk, egg, honey and the like.",
+  either: "It can be of animal or plant origin, and the list does not say which.",
+  plant: "It does not come from an animal.",
+};
+
+/** A rough split into ingredients, in any language: the app would do it the same way without the rules. */
+function ingredientsOf(list: string): string[] {
+  const names = splitTraces(list).ingredients
+    .split(/[,;()\[\]{}•·、，（）]|\.\s|\s[-–]\s|:/)
+    .map((name) => name.replace(/[*_]|\d+([.,]\d+)?\s*%/g, "").trim())
+    .filter((name) => /\p{L}{2}|\bE\s?\d{3}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(name));
+  return [...new Set(names)].slice(0, 60);
+}
+
+async function decideParts(list: string): Promise<NonNullable<Row["parts"]>> {
+  const names = ingredientsOf(list);
+  return measured(async () => {
+    const questions = Object.fromEntries(names.map((name, index) => [`d${index}`, {
+      type: "choice",
+      instructions: `In this ingredient list, where does the ingredient "${name}" come from?`,
+      criteria: PART_OPTIONS,
+    }]));
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/decisions", {
+      method: "POST",
+      signal: AbortSignal.timeout(30_000),
+      headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
+      body: JSON.stringify({ model: MENU_JUDGE_MODEL, input: asText(list), questions }),
+    });
+    if (!response.ok) throw new Error(`${MENU_JUDGE_MODEL} ${response.status}: ${(await response.text()).slice(0, 200)}`);
+    const body = (await response.json()) as { answers?: Record<string, { probabilities?: Record<string, number> }> };
+    return { names, p: names.map((_, index) => body.answers?.[`d${index}`]?.probabilities ?? {}) };
+  });
+}
+
+const listOf = (row: Row) => (row.set === "texts" ? row.id : row.llm!.text);
+
+async function askIngredients() {
+  const todo = Object.values(rows).filter((row) => row.set !== "photos" && row.d2 && row.llm?.reading && !row.parts);
+  let failures = 0;
+  for (const [index, row] of todo.entries()) {
+    try {
+      if (ingredientsOf(listOf(row)).length === 0) continue;
+      row.parts = await decideParts(listOf(row));
+      failures = 0;
+    } catch (error) {
+      console.log(String(error).slice(0, 200));
+      if (++failures >= 3) break;
+    }
+    save();
+    await sleep(500);
+    if (index % 25 === 0) console.log(`${index + 1}/${todo.length}`);
+  }
+}
+
+/** A missing answer is a doubt, never a plant. */
+const partSays = (p: Record<string, number>): Says => ((p.animal ?? 0) >= 0.5 ? "no" : (p.plant ?? 0) >= 0.7 ? "vegan" : "ask");
+const flagged = (row: Row) => row.parts!.names.filter((_, index) => partSays(row.parts!.p[index]!) === "no");
+
+function reportIngredients() {
+  for (const set of ["texts", "barcodes"] as const) {
+    const usable = Object.values(rows).filter((row) => row.set === set && row.parts);
+    if (usable.length === 0) continue;
+    const of = (expect: Expect) => usable.filter((row) => row.expect === expect);
+    console.log(`\n## ${set}, ingredient by ingredient: ${usable.length} measured (${of("animal").length} animal, ${of("plant").length} plant, ${of("doubtful").length} doubtful)`);
+    console.log("| system | FALSE VEGAN | animal: ask | plant: vegan | plant: ask | plant: no | doubtful: vegan | median s | USD per 1000 |");
+    console.log("|---|---|---|---|---|---|---|---|---|");
+    const byParts = (row: Row) => strictest(...row.parts!.p.map(partSays));
+    const systems: Array<[string, (row: Row) => Says, Array<"d2" | "parts">]> = [
+      ["whole list (before)", (row) => d2Says(row.d2!, 0.7), ["d2"]],
+      ["ingredient by ingredient", byParts, ["parts"]],
+      ["both, strictest", (row) => strictest(byParts(row), d2Says(row.d2!, 0.7)), ["d2", "parts"]],
+    ];
+    for (const [name, judge, uses] of systems) {
+      const n = (expect: Expect, answer: Says) => of(expect).filter((row) => judge(row) === answer).length;
+      const seconds = median(usable.map((row) => uses.reduce((sum, use) => sum + row[use]!.ms, 0))) / 1000;
+      const usd = (usable.reduce((sum, row) => sum + uses.reduce((total, use) => total + row[use]!.usd, 0), 0) / usable.length) * 1000;
+      console.log(`| ${name} | ${n("animal", "vegan")} | ${n("animal", "ask")} | ${n("plant", "vegan")} | ${n("plant", "ask")} | ${n("plant", "no")} | ${n("doubtful", "vegan")} | ${seconds.toFixed(1)} | ${usd.toFixed(3)} |`);
+    }
+    console.log(`Median ingredients per list: ${median(usable.map((row) => row.parts!.names.length))}`);
+    console.log(`Animal products with an ingredient underlined: ${of("animal").filter((row) => flagged(row).length > 0).length}/${of("animal").length}`);
+    console.log("\nAnimal products with nothing underlined:");
+    for (const row of of("animal").filter((row) => flagged(row).length === 0)) console.log(`  ${listOf(row).replace(/\s+/g, " ").slice(0, 160)}`);
+    console.log("\nUnderlined in plant products (check that they are wrong):");
+    for (const row of of("plant").filter((row) => flagged(row).length > 0)) console.log(`  ${flagged(row).join(" · ")}`);
+    console.log("\nUnderlined in animal products (first 40, check them):");
+    for (const row of of("animal").filter((row) => flagged(row).length > 0).slice(0, 40)) console.log(`  ${flagged(row).join(" · ")}`);
+  }
+}
 
 async function off(url: string): Promise<Response> {
   for (let attempt = 0; ; attempt += 1) {
@@ -214,6 +307,12 @@ async function main() {
   });
   for (const item of data.products) {
     rows[`p:${item.gtin}`] ??= { id: item.gtin, set: "photos", expect: item.expect, group: "photo" };
+  }
+
+  if (args.includes("--ingredients")) {
+    if (!args.includes("--report")) await askIngredients();
+    reportIngredients();
+    return;
   }
 
   if (!args.includes("--report")) {
