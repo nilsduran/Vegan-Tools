@@ -38,7 +38,7 @@ import {
   type PlaceDiet,
 } from "../community-edits.js";
 import { findSharedMenu } from "../shared-menu.js";
-import { PlacesIndex } from "../places-index.js";
+import { MAX_LISTED, PlacesIndex } from "../places-index.js";
 import { coreName, searchText } from "../search-text.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 import { usageCounters } from "../usage-counters.js";
@@ -1216,11 +1216,13 @@ export async function restaurantRoutes(
         placesByNameUrl.searchParams.set("bias", `proximity:${longitude},${latitude}`);
         placesByNameUrl.searchParams.set("limit", request.query.autocomplete === "true" ? "8" : "20");
         placesByNameUrl.searchParams.set("apiKey", geoapifyKey);
-        // The second request often takes as long as its time limit. A place that the bundled list
-        // already has under that name does not need it.
-        const listedByName = listedMatches.some((r) => compactCoreName(r.name) === compactCoreName(geoapifyQuery));
+        // The second request often takes as long as its time limit. When the bundled list has a place
+        // under that name, and not a whole page of them ("sushi", "pizza"), it gets less time.
+        const listedByName =
+          listedMatches.length < MAX_LISTED &&
+          listedMatches.some((r) => compactCoreName(r.name) === compactCoreName(geoapifyQuery));
         const requests = [url];
-        if (!isSpatialSearch && hasLocation && !hasExplicitCity && !listedByName) requests.push(placesByNameUrl);
+        if (!isSpatialSearch && hasLocation && !hasExplicitCity) requests.push(placesByNameUrl);
 
         try {
           type GeoapifyPayload = {
@@ -1276,7 +1278,7 @@ export async function restaurantRoutes(
                 headers: {
                   Accept: "application/json",
                 },
-                signal: AbortSignal.timeout(3_500),
+                signal: AbortSignal.timeout(listedByName && requestUrl === placesByNameUrl ? 1_500 : 3_500),
               });
               if (response.status === 429 || response.status === 401 || response.status === 403) {
                 geoapifyDisabledUntil = Date.now() + 60 * 60_000;

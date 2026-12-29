@@ -28,7 +28,8 @@ interface Place {
 }
 
 const ID_PREFIX = "overture-";
-const MAX_RESULTS = 15;
+/** How many places a search of the list returns at most. */
+export const MAX_LISTED = 15;
 
 function parse(line: string): Place | undefined {
   const [id, name, latitude, longitude, street = "", town = "", website = ""] = line.split("\t");
@@ -133,7 +134,7 @@ export class PlacesIndex {
     }
     return matches
       .sort((a, b) => a.rank - b.rank || a.km - b.km)
-      .slice(0, MAX_RESULTS)
+      .slice(0, MAX_LISTED)
       .map(({ place }) => toCandidate(place));
   }
 }
