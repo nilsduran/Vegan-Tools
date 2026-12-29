@@ -38,7 +38,7 @@ import {
   type PlaceDiet,
 } from "../community-edits.js";
 import { findSharedMenu } from "../shared-menu.js";
-import { PlacesIndex } from "../places-index.js";
+import { MAX_LISTED, PlacesIndex } from "../places-index.js";
 import { coreName, searchText } from "../search-text.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 import { usageCounters } from "../usage-counters.js";
@@ -1216,9 +1216,11 @@ export async function restaurantRoutes(
         placesByNameUrl.searchParams.set("bias", `proximity:${longitude},${latitude}`);
         placesByNameUrl.searchParams.set("limit", request.query.autocomplete === "true" ? "8" : "20");
         placesByNameUrl.searchParams.set("apiKey", geoapifyKey);
-        // The second request often takes as long as its time limit. When the bundled list already has a
-        // place under that name, it gets less time. It is still asked: a place may be called "Sushi".
-        const listedByName = listedMatches.some((r) => compactCoreName(r.name) === compactCoreName(geoapifyQuery));
+        // The second request often takes as long as its time limit. When the bundled list has a place
+        // under that name, and not a whole page of them ("sushi", "pizza"), it gets less time.
+        const listedByName =
+          listedMatches.length < MAX_LISTED &&
+          listedMatches.some((r) => compactCoreName(r.name) === compactCoreName(geoapifyQuery));
         const requests = [url];
         if (!isSpatialSearch && hasLocation && !hasExplicitCity) requests.push(placesByNameUrl);
 
