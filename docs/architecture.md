@@ -159,6 +159,7 @@ The Gemini models are not configured here: they are chosen in `apps/api/src/gemi
 
 ### Menus & OCR
 - `POST /v1/menus/discover` — Crawl restaurant website to extract HTML menus or PDF links.
+- `POST /v1/restaurants/:id/menu/refresh` — Read a saved menu again from its own website. The same files: only `sourceCheckedAt` changes, with no AI. Anything else is read, and replaces the saved menu only as `menu-refresh.ts` allows.
 - `POST /v1/menus/analyses` — Start AI extraction of uploaded PDF or image menu files.
 - `GET /v1/menus/analyses/:id` — Poll a menu while it is read: `stage` and the dishes so far; with `seen=N` it answers as soon as there are more than N. Dishes that may be vegan are `unknown` + `checking` until the second review ends.
 - `PATCH /v1/menus/analyses/:id` — Edit dish details, names, prices, or dietary verdicts.
