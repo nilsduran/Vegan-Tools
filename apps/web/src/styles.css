@@ -7,6 +7,10 @@
 body { margin: 0; min-width: 320px; font-size: var(--fs-md); line-height: 1.4; min-height: 100vh; background-color: var(--bg-page); color: var(--text-primary); transition: background-color 0.2s ease, color 0.2s ease; }
 .app-shell { display: flex; flex-direction: column; min-height: 100vh; }
 .app-shell main { flex: 1; }
+/* Visible only when focused with the keyboard: jumps over the header and navigation. */
+.skip-link { position: absolute; left: 8px; top: 8px; z-index: 1000; padding: 12px 16px; border-radius: 8px; background: var(--bg-page); color: var(--text-primary); font-weight: 600; transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+main#main-content:focus { outline: none; }
 button, input, textarea, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
