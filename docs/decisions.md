@@ -23,7 +23,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **S'afegeix la llista de locals d'Overture Maps de Catalunya i Andorra** (49.819, 2,9 MB al repositori): gratuïta, llicència CDLA-Permissive-2.0, sense clau ni migració. Les altres ciutats destacades queden per a més endavant. **(deduït)**
 - **No substitueix Geoapify**: de 50 locals de Barcelona que Geoapify té, la llista sola en troba 29. Es barregen. **(mesurat)**
 - **El que fallava a part de les dades:** «Restaurant X» enviava la paraula «restaurant» als proveïdors, i la cerca per nom a Geoapify només es feia si l'autocompletat no tornava res, que gairebé mai passa. Ara es fan les dues alhora, i cada cerca amb ubicació gasta dues peticions de quota. **(comprovat al codi)**
-- **Després de desplegar-ho, moltes cerques trigaven uns 3,7 s** (sense ubicació, 1 s): la cerca per nom de Geoapify sol esgotar el temps. Si la llista ja té un local amb aquell nom, s'espera com a molt 1,5 s. No es pot saltar: amb «sushi» (hi ha un local que se'n diu) desapareixien els resultats de Geoapify. **(mesurat; la causa, deduïda)**
+- **Després de desplegar-ho, moltes cerques trigaven uns 3,7 s** (sense ubicació, 1 s): la cerca per nom de Geoapify sol esgotar el temps. Si la llista ja té un local amb aquell nom, s'espera com a molt 1,5 s. No es pot saltar: amb «sushi» (hi ha un local que se'n diu) desapareixien els resultats de Geoapify. Amb paraules comunes (la llista en torna 15) s'espera els 3,5 s sencers. **(mesurat; la causa, deduïda)**
 - **La llista no es fa servir en «cerca en aquesta zona»**, només en cercar per nom. **(deduït)**
 ## 2026-12-29 — La carta es torna a mirar al web només quan algú toca el botó
 
