@@ -148,3 +148,12 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 - **Les fotos d'una visita** no es publiquen, i una foto de 4 MB no cap al dispositiu.
 - **Les cartes que necessiten JavaScript o són imatges dins d'un web** encara no es llegeixen.
 - **El lector de cartes**: les 116 cartes de Barcelona llegides amb l'antic lector s'han de tornar a mirar per icones d'al·lèrgens abans de publicar-ne més.
+
+- **Cartes consultades per setmana (#148)**: es mira amb els comptadors que ja hi ha, sense dades d'usuari. Cada consulta de carta compta una vegada a `menus.cache.hit` (ja era desada) o a `menus.cache.miss` (cal llegir-la), i això inclou les dues rutes de cartes de restaurant. Consulta a Supabase (SQL Editor), últims set dies:
+  ```sql
+  select sum(count) as cartes_consultades
+  from public.usage_counters
+  where metric in ('menus.cache.hit', 'menus.cache.miss')
+    and day >= current_date - 6;
+  ```
+  Limitació: un `miss` que després falla també compta; les cartes curades que el web mostra sense passar per l'API no compten. **(deduït, pendent de comprovar amb un recompte real)**
