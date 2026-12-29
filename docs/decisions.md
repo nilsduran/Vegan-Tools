@@ -10,6 +10,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Qui jutja un producte: regles, el LLM o Decision 2
+
+- **En Nils vol saber si Decision 2 sola basta, si ajuda sumar-la al LLM, què costa i què aporten les regles.** **(Nils)** Es mesura amb `scripts/eval-judges.ts`.
+- **Text (137 casos, 91 animals):** falsos «vegà»: regles soles 9, LLM sol, LLM + regles i Decision 2 sola 0. Decision 2 dubta més (4 vegetals de 41; l'app, cap) i costa set vegades menys (0,023 contra 0,158 $ per 1.000; 0,2 contra 1,0 s). **(mesurat)**
+- **Fotos (29 casos, 14 animals):** cap fals «vegà» amb cap sistema. Decision 2 sobre la foto: 0,13 $ per 1.000 i 1,4 s; l'app, 0,85 i 2,3. Són pocs casos. **(mesurat)**
+- **LLM + Decision 2 no millora el LLM + regles** en text ni en fotos: més dubtes, cost i temps. Les regles sumen poc al LLM: 2 vegetals de 41 en text i res en fotos. **(mesurat)**
+- **Codis de barres (97 en altres idiomes, 76 animals):** l'app en dona 2 per «vegà» (dues mels, en polonès i txec) i en deixa 20 en dubte. Decision 2 sola, cap de cada. Els animals es van triar per categoria. **(mesurat)**
+- **Proposta, pendent d'en Nils:** en un codi de barres que l'app no dona per «no», preguntar a Decision 2 i quedar-se la resposta més estricta. Sobre les mateixes respostes: els 76 animals surten «no», i dels 21 vegetals 17 «vegà», 3 dubte i 1 «no». La resta es queda com està. **(deduït)**
+
 ## 2026-12-29 — S'esborren les cartes curades: eren inventades
 
 - **Les 16 cartes escrites al codi s'esborren, amb tot el que les servia.** Els plats d'un local destacat surten, com els de qualsevol altre, de la carta que s'ha llegit d'ell i que és a la memòria compartida; si no n'hi ha, es llegeix del seu web en obrir-la. **(Nils, 29-12-2026)** Substitueix les dues entrades sobre cartes curades (la data i «només del local que té el seu `id`»).
