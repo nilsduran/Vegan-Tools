@@ -28,10 +28,16 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu,
 const lettersOf = (text: string) => plain(text).replace(/[^\p{L}\p{N}]/gu, "");
 
 /** "Vegà", "Plat 100% vegà", "Productes vegans", "Vegano Vegan": the words of a legend and nothing else. */
-const LEGEND = /^(?:(?:plats?|platos?|dish(?:es)?|productes?|productos?|products?|100 ?%|es|is|suitable for) ?)*(?:vega(?:n|ns|no|nos|na|nas|nes)?\b[ /|,·-]*)+$/;
+const VEGAN = /^vega(?:n|ns|no|nos|na|nas|nes)?$/;
+const WITH_VEGAN = new Set("plat plats plato platos dish dishes producte productes producto productos product products 100 es is suitable for".split(" "));
 const OTHER_LEGEND = /^(?:(?:plats?|platos?) )?(?:vegetari|sense|sin |gluten|lact|picant|spicy|hot\b|soja|soy|ou\b|huevo|egg|peix|pescado|fish)/;
 
-const isVeganLegend = ({ text }: Words) => LEGEND.test(plain(text));
+function isVeganLegend({ text }: Words): boolean {
+  if (text.length > 60) return false;
+  // "Plat100% vegà" has no space.
+  const parts = plain(text).match(/[a-z]+|\d+/g) ?? [];
+  return parts.some((part) => VEGAN.test(part)) && parts.every((part) => VEGAN.test(part) || WITH_VEGAN.has(part));
+}
 const isOtherLegend = ({ text }: Words) => OTHER_LEGEND.test(plain(text));
 
 const times = (a: Matrix, b: Matrix): Matrix => [
