@@ -135,17 +135,18 @@ describe("API", () => {
     await app.close();
   });
 
-  it("knows the diet that OpenStreetMap gives to a place looked up by its id", async () => {
+  it("does not take a place for 100% vegan from OpenStreetMap alone", async () => {
     const lookup = (diet: string) => vi.fn(async () => Response.json([{
       osm_id: 42, osm_type: "node", name: "La Verda", display_name: "La Verda, Barcelona", lat: "41.39", lon: "2.16",
       type: "restaurant", category: "amenity", extratags: { "diet:vegan": diet },
     }]));
-    for (const [diet, isVegan] of [["only", true], ["yes", false]] as const) {
+    for (const diet of ["only", "yes"]) {
       vi.stubGlobal("fetch", lookup(diet));
       const app = await buildApp(new MemoryRepository());
       const response = await app.inject({ method: "GET", url: "/v1/restaurants/node-42" });
       expect(response.json().name).toBe("La Verda");
-      expect(Boolean(response.json().isVegan)).toBe(isVegan);
+      expect(response.json().isVegan).toBeFalsy();
+      expect(response.json().tags).toContain("vegan_options");
       await app.close();
     }
   });
@@ -982,6 +983,28 @@ describe("API", () => {
         editToken: "cached",
       },
     });
+
+    // Without some of its sections, only the person who asked for it sees it.
+    const incompleteCache = new MemoryRestaurantMenuCache();
+    const incompleteApp = await buildApp(
+      new MemoryRepository(),
+      analyzer,
+      undefined,
+      { discover: async () => ({ sourceUrl: "https://www.ilmulinobcn.com/ca/carta", incomplete: true, upload: { filename: "carta.txt", mimetype: "text/plain", buffer: Buffer.from("menu") } }) },
+      websiteFinder,
+      incompleteCache,
+    );
+    const incomplete = await incompleteApp.inject({
+      method: "POST",
+      url: "/v1/menus/discover",
+      headers: { authorization: `Bearer x.${Buffer.from(JSON.stringify({ sub: "user-1" })).toString("base64url")}.x` },
+      payload: { restaurantName: restaurant.name, websiteUrl: restaurant.websiteUrl, restaurant },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    const { id, editToken } = incomplete.json();
+    const read = await incompleteApp.inject({ url: `/v1/menus/analyses/${id}?token=${encodeURIComponent(editToken)}` });
+    expect(read.json().status).toBe("ready");
+    expect((await incompleteApp.inject({ url: "/v1/menus/recent" })).json()).toEqual([]);
     await app.close();
   });
 

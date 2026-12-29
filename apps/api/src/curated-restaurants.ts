@@ -4,7 +4,7 @@
  * Provides instant zero-latency map markers, saves external API quota, and guarantees 100% vegan compliance.
  */
 import { FEATURED_RESTAURANTS, type RestaurantCandidate } from "@vegan-tools/domain";
-import { isConfirmedVegan } from "./confirmed-vegan.js";
+import { CONFIRMED_VEGAN_VENUES } from "./confirmed-vegan.js";
 export const CURATED_RESTAURANTS: RestaurantCandidate[] = FEATURED_RESTAURANTS;
 
 export function normalizeVenueName(name: string): string {
@@ -59,6 +59,14 @@ export function findCuratedVenue(
     isSamePlace(venue, place) || isSamePlace({ ...venue, name: `${venue.name} ${cityOf(venue)}` }, place));
 }
 
+/** A place that is not in the catalog, but says itself that it is 100% vegan. */
+export function confirmedVenueOf(
+  restaurant: Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude">,
+): RestaurantCandidate | undefined {
+  if (!CONFIRMED_VEGAN_VENUES.some((venue) => isSamePlace(venue, restaurant))) return undefined;
+  return { address: "", mapUrl: "", provider: "openstreetmap", ...restaurant, isVegan: true, isVegetarian: true };
+}
+
 /** The curated venue that a record is, whatever provider it comes from. */
 export function curatedVenueOf(
   restaurant: Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude">,
@@ -66,13 +74,6 @@ export function curatedVenueOf(
   const withoutPrefix = (id: string | undefined) => id?.replace(/^featured-/, "");
   const id = withoutPrefix(restaurant.id);
   return CURATED_RESTAURANTS.find((venue) => withoutPrefix(venue.id) === id) ?? findCuratedVenue(restaurant.name, restaurant);
-}
-
-/** A place that is not in the catalog, but whose own website says that it is 100% vegan. */
-export function confirmedVenueOf(restaurant: Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude">): RestaurantCandidate | undefined {
-  return isConfirmedVegan(restaurant.id)
-    ? { address: "", mapUrl: "", provider: "openstreetmap", ...restaurant, isVegan: true }
-    : undefined;
 }
 
 /**
@@ -85,8 +86,7 @@ export function trustedRestaurantDiet(
   restaurant: Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude"> | undefined,
   asShown: (venue: RestaurantCandidate) => RestaurantCandidate = (venue) => venue,
 ): { isVegan?: boolean; isVegetarian?: boolean } {
-  if (!restaurant) return {};
-  const curated = curatedVenueOf(restaurant) ?? confirmedVenueOf(restaurant);
+  const curated = restaurant && (curatedVenueOf(restaurant) ?? confirmedVenueOf(restaurant));
   if (!curated) return {};
   const { isVegan, isVegetarian } = asShown(curated);
   return { isVegan: isVegan || undefined, isVegetarian: isVegetarian || undefined };

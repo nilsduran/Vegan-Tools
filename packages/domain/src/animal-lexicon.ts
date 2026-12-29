@@ -78,6 +78,9 @@ const dairyQualifiers = new Set([...VEGAN_QUALIFIERS, ...PLANT_QUALIFIERS]);
 const meatQualifiers = new Set([...VEGAN_QUALIFIERS, ...MEAT_ANALOGUE_QUALIFIERS]);
 const plantFillings = new Set(MENU_PLANT_FILLINGS.map(toLexiconTerm));
 
+/** They can come next to the name of the cheese: "vegan feta cheese", "queso feta vegano". */
+const CHEESE_WORDS = new Set(["cheese", "queso", "formatge", "fromage", "formaggio", "queijo"]);
+
 const CONNECTORS = new Set(["de", "d", "di", "of", "du", "des", "aus"]);
 
 export interface AnimalTermScan {
@@ -150,6 +153,15 @@ function toSegments(text: string): string[][] {
     .filter((tokens) => tokens.length > 0);
 }
 
+/** "vegan coconut feta" before the word cheese, or "feta vegano" after it: only a vegan word counts, not "almond". */
+function isVeganCheeseName(tokens: string[], cheese: number): boolean {
+  return [-1, 1].some((step) => {
+    let index = cheese + step;
+    while (tokens[index] !== undefined && (PLANT_QUALIFIERS.has(tokens[index]!) || lookUp(tokens[index]!)?.status === "vegetarian")) index += step;
+    return veganWords.has(tokens[index] ?? "");
+  });
+}
+
 function isPlantBased(tokens: string[], start: number, end: number, known: KnownTerm): boolean {
   const qualifiers =
     known.plantReading === "vegan_word" ? veganWords : known.status === "vegetarian" ? dairyQualifiers : meatQualifiers;
@@ -160,6 +172,7 @@ function isPlantBased(tokens: string[], start: number, end: number, known: Known
   if (CONNECTORS.has(tokens[end - 1]!)) end -= 1;
   const after = tokens[end];
   if (isQualifier(before) || isQualifier(after)) return true;
+  if (end - start === 1 && CHEESE_WORDS.has(tokens[start]!) && isVeganCheeseName(tokens, start)) return true;
   if (after === undefined || !CONNECTORS.has(after)) return false;
   const material = tokens[end + 1];
   if (isQualifier(material)) return true;

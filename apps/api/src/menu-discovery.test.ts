@@ -272,6 +272,96 @@ describe("choosing the menu page", () => {
   });
 });
 
+describe("a page of links", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const prices = Array.from({ length: 12 }, (_, index) => `<p>Plat ${index} ${index + 5},50 €</p>`).join("");
+  const service = `<a href="https://linktr.ee/blog/menu-ideas">Menu ideas</a><a href="https://linktr.ee/other">@other</a>
+    <script>{"url":"/blog/food-menu"}</script>`;
+  function web(pages: Record<string, string>) {
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+      const body = pages[String(input)];
+      return new Response(body ?? "not found", { status: body ? 200 : 404, headers: { "Content-Type": "text/html" } });
+    }));
+  }
+  const discover = (address: string) => new WebsiteMenuDiscoverer().discover(address);
+
+  it("goes to the restaurant's menu, and not to the articles of the service", async () => {
+    web({
+      "https://linktr.ee/canprova": `<a href="https://instagram.com/canprova">Instagram</a><a href="https://example.com/c/1">Carta</a>${service}${prices}`,
+      "https://linktr.ee/blog/menu-ideas": prices, "https://linktr.ee/blog/food-menu": prices, "https://linktr.ee/menu": prices,
+      "https://example.com/c/1": prices,
+      "https://example.com/": `<a href="https://linktr.ee/canprova">Menu</a>`,
+    });
+    expect((await discover("https://linktr.ee/canprova")).sourceUrl).toBe("https://example.com/c/1");
+    expect((await discover("https://example.com/")).sourceUrl).toBe("https://example.com/c/1");
+  });
+
+  it("finds nothing when no link is for the menu", async () => {
+    web({
+      "https://linktr.ee/canprova": `<a href="https://instagram.com/canprova">Instagram</a>${service}${prices}`,
+      "https://linktr.ee/blog/menu-ideas": prices, "https://linktr.ee/blog/food-menu": prices, "https://linktr.ee/menu": prices,
+    });
+    await expect(discover("https://linktr.ee/canprova")).rejects.toThrow("No readable menu page");
+  });
+});
+
+describe("a menu with a page for each section", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const dishes = (name: string, count = 8) => Array.from({ length: count }, (_, index) => `<p>${name} ${index} ${index + 5},50 €</p>`).join("");
+  const nav = ["entrants", "paelles", "postres", "vins"].map((name) => `<a href="ca/carta/${name}.html">${name}</a>`).join("");
+  const page = (body: string) => `<head><base href="https://example.com"></head>${nav}<a href="es/carta.html">es</a>${body}`;
+  const pages: Record<string, string> = {
+    "/ca/carta.html": page(dishes("Entrant")), "/ca/carta/entrants.html": page(dishes("Entrant")),
+    "/ca/carta/paelles.html": page(dishes("Paella")), "/ca/carta/postres.html": page(dishes("Postre", 4)), "/ca/carta/vins.html": page(dishes("Vi")),
+  };
+  async function read(site: Record<string, string>) {
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+      const body = site[new URL(String(input)).pathname];
+      return new Response(body ?? "not found", { status: body ? 200 : 404, headers: { "Content-Type": "text/html" } });
+    }));
+    const { upload, incomplete } = await new WebsiteMenuDiscoverer().discover("https://example.com/ca/carta.html");
+    return { text: upload.buffer.toString("utf8"), incomplete };
+  }
+
+  it("reads them all, each once, and not the wines", async () => {
+    const { text, incomplete } = await read(pages);
+    expect(incomplete).toBeUndefined();
+    expect(text).toContain("Paella 7");
+    expect(text).toContain("Postre 3");
+    expect(text.match(/Entrant 0/g)).toHaveLength(1);
+    expect(text).not.toContain("Vi 0");
+  });
+
+  it("says that it is incomplete when one cannot be opened", async () => {
+    const { "/ca/carta/postres.html": _, ...without } = pages;
+    const { text, incomplete } = await read(without);
+    expect(text).toContain("Paella 7");
+    expect(incomplete).toBe(true);
+  });
+});
+
+describe("a menu without prices", () => {
+  it("is read before the front page, but an article about it is not", async () => {
+    const list = Array.from({ length: 30 }, (_, index) => `<p>Ramen ${index} amb brou de verdures i tofu</p>`).join("");
+    const front = `<h1>Can Prova</h1><p>Ramen, tofu, sushi, curry, noodles, hummus, falafel, carta, menu, postres</p><p>Ramen 9,50 €</p><p>Curry 9,50 €</p><p>Sushi 9,50 €</p>`;
+    const site = (pages: Record<string, string>) => vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+      const body = pages[new URL(String(input)).pathname];
+      return new Response(body ?? "not found", { status: body ? 200 : 404, headers: { "Content-Type": "text/html" } });
+    }));
+    site({ "/": front, "/carta": list });
+    expect((await new WebsiteMenuDiscoverer().discover("https://example.com/")).sourceUrl).toBe("https://example.com/carta");
+    site({ "/": `${front}<a href="/news/a-note-on-our-winter-menu">News</a>`, "/news/a-note-on-our-winter-menu": list });
+    expect((await new WebsiteMenuDiscoverer().discover("https://example.com/")).sourceUrl).toBe("https://example.com/");
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("countPrices", () => {
   it("counts prices as menus write them", async () => {
     const { countPrices } = await import("./menu-discovery.js");

@@ -79,7 +79,7 @@ flowchart TD
 
 #### Stage 2: Official Website Resolution (`POST /v1/restaurants/resolve`)
 1. **Cache Verification (`RestaurantMenuCache`)**: Checks if the restaurant menu was already analyzed by any user, before any website search. If found, returns immediately. Menus analysed before 23 November 2026 (no second review of vegan dishes) are read again. A place without a menu of its own gets the one read for another place of its brand, with a notice that it may vary: same name and same website page (`brand-menu.ts`).
-2. **Website Validation**: If a valid official website URL is already attached, it proceeds to crawling.
+2. **Website Validation**: If a valid official website URL is already attached, it proceeds to crawling. A menu with a page for each section is read whole (up to 12 pages); if one of them cannot be opened, the menu is shown but not shared. From a page of links such as Linktree, only the links to the menu are followed (`menu-discovery.ts`).
 3. **AI Grounding (`GoogleSearchRestaurantWebsiteFinder`)**:
    - If the website is missing or comes from an aggregator (e.g. TripAdvisor, TheFork, Glovo, Instagram), the backend invokes **Gemini Flash-Lite with real-time Google Search Grounding** (`tools: [{ googleSearch: {} }]`). It keeps the address the model answers, never a directory it consulted, and drops it if the page opens and does not mention the place.
    - Filters out third-party directories and extracts only the restaurant's own official domain or direct menu page.
@@ -90,7 +90,7 @@ flowchart TD
 3. Enforces strict **SSRF protection** against private subnets (`127.0.0.1`, `10.0.0.0/8`, `192.168.0.0/16`, AWS metadata `169.254.169.254`).
 
 #### Stage 4: Semantic Analysis & Collaborative Caching (`MenuAnalyzer`)
-1. The clean text, PDF or image is read in three steps (`step-menu-analyzer.ts`): **DeepSeek**, through OpenRouter, copies the dishes as printed; **Gemini Decision 2** judges each one with the original in front of it; **GPT-6 Luna**, also through OpenRouter, translates them. Gemini Flash-Lite copies PDFs, small photos and what DeepSeek cannot. The pages of a PDF that repeat the menu in another language are taken out first, without AI (`pdf-pages.ts`). Without `OPENROUTER_API_KEY`, or if a step fails, Gemini Flash-Lite does everything in one call (`menu-analyzer.ts`).
+1. The clean text, PDF or image is read in three steps (`step-menu-analyzer.ts`): **DeepSeek**, through OpenRouter, copies the dishes as printed; **Gemini Decision 2** judges each one with the original in front of it; **GPT-6 Luna**, also through OpenRouter, translates them. Gemini Flash-Lite copies PDFs, small photos and what DeepSeek cannot. The pages of a PDF that repeat the menu in another language are taken out first, without AI (`pdf-pages.ts`). A dish that the judge calls vegan becomes unknown when the PDF draws the menu's vegan mark next to others and not next to it, also without AI (`pdf-marks.ts`). Without `OPENROUTER_API_KEY`, or if a step fails, Gemini Flash-Lite does everything in one call (`menu-analyzer.ts`).
 2. Dishes are categorized into `VEGAN`, `VEGETARIAN`, `NOT_VEGAN`, or `ADAPTABLE` (suggested plant-based modifications to request from restaurant staff, not a commercial guarantee).
 3. Results are saved to **Supabase** / shared cache so subsequent users receive instant results. A saved menu goes through the current dish rules again each time it is served (`shared-menu.ts`), which can only lower a dish.
 
@@ -200,10 +200,11 @@ In safety-critical dietary classification, **a false positive is dangerous**. De
 
 ### How vegan a restaurant is
 - **Curated catalog** (`packages/domain/src/data/featured/`): 100 % vegan by contract (`npm run audit:pins`).
-- **OpenStreetMap**: `diet:vegan=only` (or a cuisine that is just `vegan`) is a 100 % vegan place; `diet:vegan=yes` or `limited` only means vegan options (`vegan_options` tag). Same for `diet:vegetarian`.
+- **Places that say it themselves** (`apps/api/src/confirmed-vegan.ts`): outside the catalog, checked one by one, matched by name and position.
+- **OpenStreetMap**: never makes a place 100 % vegan on its own. `diet:vegan` (`only`, `yes` or `limited`) and a `vegan` cuisine mean vegan options (`vegan_options` tag). `diet:vegetarian=only` is a vegetarian place.
 - **Name of the place**: never makes it 100 % vegan. "Vegan" in a name is at most a hint of vegan options.
 - **Inheriting curated data**: a search result is the curated venue only with the same name (ignoring accents and punctuation) within 300 m (`findCuratedVenue`, `apps/api/src/curated-restaurants.ts`).
-- **Menu analysis**: the "100 % vegan restaurant" context (every dish vegan, no dish review, cached for everyone) applies only to curated venues (`trustedRestaurantDiet`), never to what a client sends. A pasted link or QR code that comes without a restaurant gets it when the address is a curated venue's own domain (`curatedWebsiteDiet`). When the restaurant is known, its website never counts: the search may have found the wrong one.
+- **Menu analysis**: the "100 % vegan restaurant" context (every dish vegan, no dish review, cached for everyone) applies only to curated and confirmed venues (`trustedRestaurantDiet`), never to what a client sends. A pasted link or QR code that comes without a restaurant gets it when the address is a curated venue's own domain (`curatedWebsiteDiet`). When the restaurant is known, its website never counts: the search may have found the wrong one.
 - **Listed as vegan but not curated** (OpenStreetMap, or people's corrections): its menu is read dish by dish like any other, and a dish that sounds like meat or cheese is shown as unknown instead of not vegan (`doubtAnimalDishes`). No dish becomes vegan because of the listing. The shared cache keeps the dishes as they were read, with what the server knew about the place (`listedAsVegan`).
 - **Web**: list label, map panel badge, pin colour and the "Vegan" filter share one reading (`getRestaurantDiet`, `packages/domain/src/restaurant-diet.ts`).
 

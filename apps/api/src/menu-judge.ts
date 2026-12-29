@@ -19,6 +19,8 @@ export interface Judgement {
   marked: boolean;
   /** The menu prints next to it the mark of milk, egg, fish or shellfish. */
   animalAllergen?: boolean;
+  /** The menu marks its vegan dishes, and this one does not have the mark (pdf-marks.ts). */
+  unmarked?: boolean;
 }
 
 type Question = { type: "choice"; instructions: string; criteria: Record<string, string> };

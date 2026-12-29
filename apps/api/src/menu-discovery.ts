@@ -52,6 +52,8 @@ export interface DiscoveredMenu {
   images?: MenuFile[];
   sourceUrl: string;
   openingHours?: string;
+  /** The website has more sections of the menu, and they could not be opened. */
+  incomplete?: boolean;
 }
 
 export interface MenuDiscoverer {
@@ -117,6 +119,12 @@ const FOOD = /(?<![a-z])(?:foods?|comidas?|menjars?|plats|platos|eat|dishes)(?![
 const LEGAL_PAPER = /(?<![a-z])(?:legal|privac\w*|privad\w*|cookies?|terms|condici\w*|gdpr|rgpd|impressum|datenschutz)(?![a-z])/i;
 const NOT_A_MENU_FRAME = /(?:^|\.)(?:googletagmanager\.com|doubleclick\.net|youtube(?:-nocookie)?\.com|vimeo\.com|facebook\.com|instagram\.com|spotify\.com)$/i;
 
+/** Pages that only have a list of somebody's links, among those of other people and of the service itself. */
+const LINK_PAGE = /(?:^|\.)(?:linktr\.ee|beacons\.ai|taplink\.\w+|lnk\.bio|bio\.link|bio\.site)$/i;
+/** "/our-menu", and not "/news/a-note-on-our-winter-menu". */
+const isMenuAddress = (url: URL) => MENU_PATH.test(url.pathname) && (url.pathname.replace(/\/$/, "").split("/").at(-1) ?? "").split(/[-_]/).length <= 3;
+const isLinkPage = (url: URL) => LINK_PAGE.test(url.hostname);
+
 /** What the address of a link says of the menu it leads to and, for a PDF, whose name can be a number, its own words. */
 export function isSpecialMenu(url: URL, label = ""): boolean {
   let path = url.pathname;
@@ -139,6 +147,8 @@ const MIN_NUMBERED_PAGES = 3;
 const MIN_IMAGE_BYTES = 30_000;
 /** Gemini takes 20 MB in one question, and files grow by a third on the way. */
 const MAX_IMAGES_BYTES = 14_000_000;
+/** The longest text of a menu that is read. */
+const MAX_TEXT = 120_000;
 
 export class WebsiteMenuDiscoverer implements MenuDiscoverer {
   async discover(websiteUrl: string): Promise<DiscoveredMenu> {
@@ -182,7 +192,7 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
     if (
       FRONT_PAGE_PATH.test(homepage.url.pathname)
         ? countPrices(homepageText) >= MENU_PRICES && !linksToMenu
-        : homepageScore >= 10
+        : homepageScore >= 10 && !isLinkPage(homepage.url)
     ) {
       const openingHours = extractOpeningHoursFromHtml(html);
       const own = FRONT_PAGE_PATH.test(homepage.url.pathname) ? undefined : await ownMenuOf(homepage, homepageText, discoveredLinks);
@@ -204,7 +214,7 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
       "/our-menu",
       "/menjar",
     ];
-    for (const path of prospectivePaths) {
+    for (const path of isLinkPage(homepage.url) ? [] : prospectivePaths) {
       try {
         const prospectiveUrl = new URL(path, homepage.url);
         if (!discoveredLinks.some((l) => l.pathname.toLowerCase() === prospectiveUrl.pathname.toLowerCase())) {
@@ -250,7 +260,9 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
         for (const upcoming of queue.slice(0, DOWNLOADS_AHEAD)) void download(upcoming.url).catch(() => {});
         const page = await current;
         if (page.mimetype === "application/pdf") return pdfUpload(page.url, page.buffer);
-        if (page.mimetype.includes("html")) {
+        if (page.mimetype.includes("html") && isLinkPage(page.url)) {
+          queue.unshift(...linksOf(page).usual.slice(0, 8).map((url) => ({ url, depth: 2 })));
+        } else if (page.mimetype.includes("html")) {
           pages.push(page);
           const pageText = extractVisibleText(page.buffer.toString("utf8"));
           const pictures = pictureScore(page, pageText);
@@ -288,8 +300,11 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
     }
 
     const hasPrices = bestCandidate !== undefined && countPrices(bestCandidate.text) >= MENU_PRICES;
-    const homepageTotal = homepageScore + (hasPrices ? 0 : pictureScore(homepage, homepageText));
-    const best = bestCandidate && bestCandidate.score >= homepageTotal
+    const homepageTotal = isLinkPage(homepage.url) ? 0 : homepageScore + (hasPrices ? 0 : pictureScore(homepage, homepageText));
+    // Some menus have no prices: a longer page whose address says that it is the menu, before the front page.
+    const isTheMenu = bestCandidate !== undefined && countPrices(homepageText) < MENU_PRICES && bestCandidate.score >= 10 &&
+      isMenuAddress(bestCandidate.page.url) && bestCandidate.text.length > homepageText.length;
+    const best = bestCandidate && (isTheMenu || bestCandidate.score >= homepageTotal)
       ? bestCandidate
       : { page: homepage, text: homepageText, score: homepageTotal };
 
@@ -353,15 +368,84 @@ const pictureScore = (page: DownloadedPage, text: string) =>
 /** The text of a page and, when it has no dishes with prices, the pictures of the menu it shows. */
 async function menuPage(page: DownloadedPage, text: string): Promise<DiscoveredMenu> {
   const images = countPrices(text) < MENU_PRICES ? await downloadMenuImages(page) : [];
+  const { texts, incomplete } = await menuSections(page, text);
   return {
     upload: {
       filename: "restaurant-menu.txt",
       mimetype: "text/plain",
-      buffer: Buffer.from(`Source: ${page.url.toString()}\n\n${text}`, "utf8"),
+      buffer: Buffer.from(`Source: ${page.url.toString()}\n\n${[text, ...texts].join("\n\n")}`, "utf8"),
     },
     ...(images.length > 0 && { images }),
+    ...(incomplete && { incomplete }),
     sourceUrl: page.url.toString(),
   };
+}
+
+/** More pages than these are the pages of each dish, or of each restaurant. */
+const MAX_SECTIONS = 12;
+const SECTION_PRICES = 3;
+const LANGUAGE = /^[a-z]{2}(?:[-_][a-z]{2})?$/i;
+
+/** The other sections of a menu that has a page for each: "/carta.html" and, right below it, "/carta/paelles.html". */
+async function menuSections(page: DownloadedPage, text: string): Promise<{ texts: string[]; incomplete: boolean }> {
+  const nothing = { texts: [], incomplete: false };
+  const base = page.url.pathname.replace(/\.\w+$|\/$/, "");
+  if (!MENU_PATH.test(base)) return nothing;
+  const html = page.buffer.toString("utf8");
+  const sections = new Map<string, URL>();
+  for (const link of htmlElements(html, ["a"])) {
+    try {
+      const url = new URL(decodeEntities(attribute(link.openTag, "href") ?? ""), baseOf(html, page.url));
+      url.hash = "";
+      url.search = "";
+      const name = url.pathname.startsWith(`${base}/`) ? url.pathname.slice(base.length + 1).replace(/\/$/, "") : "";
+      if (!isSameSite(url, page.url) || !name || name.includes("/") || LANGUAGE.test(name) || /\.(?:pdf|jpe?g|png|webp)$/i.test(name)) continue;
+      if (isSpecialMenu(url) || NOT_THE_DISHES.test(name) || LEGAL_PAPER.test(name)) continue;
+      sections.set(url.pathname, url);
+    } catch {
+      // Ignore malformed links.
+    }
+  }
+  if (sections.size < 2 || sections.size > MAX_SECTIONS) return nothing;
+  const queue = [...sections.values()];
+  const found: Array<{ text: string } | undefined> = [];
+  let next = 0;
+  await Promise.all(Array.from({ length: DOWNLOADS_AHEAD }, async () => {
+    while (next < queue.length) {
+      const index = next++;
+      found[index] = await downloadPublicUrl(queue[index]!)
+        .then(({ mimetype, buffer }) => ({ text: mimetype.includes("html") ? extractVisibleText(buffer.toString("utf8")) : "" }))
+        .catch(() => undefined);
+    }
+  }));
+  const texts: string[] = [];
+  // The first section is often the page itself.
+  const seen = new Set(text.split("\n").map((line) => line.trim()));
+  let length = text.length;
+  let tooLong = false;
+  for (const section of found) {
+    if (!section || countPrices(section.text) < SECTION_PRICES) continue;
+    const lines = section.text.split("\n").map((line) => line.trim());
+    if (lines.filter((line) => !seen.has(line)).length < SECTION_PRICES) continue;
+    length += section.text.length;
+    if (length > MAX_TEXT) {
+      tooLong = true;
+      break;
+    }
+    texts.push(section.text);
+    lines.forEach((line) => seen.add(line));
+  }
+  return { texts, incomplete: tooLong || found.some((section) => !section) };
+}
+
+/** The address that the links of a page start from. */
+function baseOf(html: string, page: URL): URL {
+  const base = openTags(html, ["base"]).map((tag) => attribute(tag, "href")).find(Boolean);
+  try {
+    return base ? new URL(decodeEntities(base), page) : page;
+  } catch {
+    return page;
+  }
 }
 
 /**
@@ -619,27 +703,32 @@ interface MenuLink {
 
 function extractMenuLinks(html: string, baseUrl: URL): MenuLink[] {
   const links: MenuLink[] = [];
+  const base = baseOf(html, baseUrl);
+  const fromLinkPage = isLinkPage(baseUrl);
   const addLink = (rawUrl: string, label: string, baseScore = 0, isEmbedded = false) => {
     try {
-      const url = new URL(decodeEntities(rawUrl), baseUrl);
+      const url = new URL(decodeEntities(rawUrl), base);
       if (!["http:", "https:"].includes(url.protocol)) return;
+      if (fromLinkPage && isLinkPage(url)) return;
       const haystack = `${url.pathname} ${url.search} ${label}`.toLowerCase();
       const keywordMatches = haystack.match(
         /\b(menu|menus|carta|cartas|cartes|carte|speisekarte|food|eat|lunch|dinner|migdia|sopar|gastronom\w*|platos|plats|dishes|menjar|proposta|tapes|tapas|burger|burgers|pizza|pizzas|postres|desserts|drinks|bebidas|begudes|takeaway|delivery|order|pedir|pedidos?|demanar|comand[ae]s?|comida|kitchen|cuina|cocina|brunch|breakfast|entrants|starters|mains)\b/g,
       )?.length ?? 0;
       const isPdf = url.pathname.toLowerCase().endsWith(".pdf");
-      const isExternalPlatform =
+      const isExternalPlatform = url.pathname !== "/" && (
         url.hostname.includes("canva.com") ||
         url.hostname.includes("drive.google.com") ||
-        url.hostname.includes("linktr.ee") ||
+        isLinkPage(url) ||
         url.hostname.includes("qrmenu") ||
         url.hostname.includes("qr-menu") ||
         url.hostname.includes("imenupro.com") ||
-        url.hostname.includes("menudigital");
+        url.hostname.includes("menudigital"));
       if (keywordMatches === 0 && !isPdf && !isExternalPlatform) return;
       if (isPdf ? LEGAL_PAPER.test(fileName(url)) : NOT_A_MENU_FRAME.test(url.hostname)) return;
       // A link to another website is somebody else's page: a review, a gift shop, a list of places.
-      if (!isPdf && !isExternalPlatform && !isEmbedded && !isSameSite(url, baseUrl)) return;
+      // In a page of links they all lead to other websites, and the ones for the menu say so.
+      const isAllowed = fromLinkPage ? MENU_PATH.test(url.pathname) || MENU_PATH.test(label) : isEmbedded || isSameSite(url, baseUrl);
+      if (!isPdf && !isExternalPlatform && !isAllowed) return;
       links.push({
         url,
         score: baseScore + keywordMatches * 5 + (isPdf ? 30 : 0) + (isExternalPlatform ? 25 : 0) +
@@ -657,6 +746,8 @@ function extractMenuLinks(html: string, baseUrl: URL): MenuLink[] {
     const href = attribute(link.openTag, "href");
     if (href && !href.includes("#")) addLink(href, stripTags(link.content), 2);
   }
+  // The rest of a page of links is about the service, not about the restaurant.
+  if (fromLinkPage) return sortedLinks(links);
   for (const tag of openTags(html, ["iframe", "embed", "object"])) {
     const source = attribute(tag, "src") ?? attribute(tag, "data");
     if (source) addLink(source, "embedded menu", 10, true);
@@ -672,6 +763,10 @@ function extractMenuLinks(html: string, baseUrl: URL): MenuLink[] {
     addLink(raw, "script link", 5);
   }
 
+  return sortedLinks(links);
+}
+
+function sortedLinks(links: MenuLink[]): MenuLink[] {
   // The same address can be there several times, and only one of them say that it is a special menu.
   const special = new Set(links.filter((link) => link.special).map(({ url }) => url.toString()));
   return [...new Map(
@@ -741,7 +836,7 @@ export function extractVisibleText(html: string) {
     .replace(/[ \t]+/g, " ")
     .replace(/\n\s*\n+/g, "\n")
     .trim()
-    .slice(0, 120_000);
+    .slice(0, MAX_TEXT);
 }
 
 const isOnlyPrice = (text: string) => /^[€£$\s]*\d{1,3}(?:[.,]\d{1,2})?(?:\s|\\u20ac|&euro;|[€£$]|eur)*$/i.test(text);

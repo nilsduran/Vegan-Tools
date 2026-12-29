@@ -34,6 +34,43 @@ describe("verifyVeganDishes", () => {
     expect(verdicts(result)).toEqual({ a: "vegetarian", b: "non_vegetarian", c: "vegan" });
   });
 
+  it("reads in the description that the animal word of a name is a plant version", async () => {
+    const result = await verifyVeganDishes(menuWith([
+      dish("a", "Nutter Butter", "vegan", "Roasted almond butter, sliced banana"),
+      dish("b", "POLLO BBQ VEGGIE", "vegan", "Vegan mozzarella, peppers, vegan chicken"),
+      dish("c", "Pizza Vegana PROSCIUTTO", "vegan", "Tomato, vegan ham"),
+      // Fake crab is often fish: only "probably".
+      dish("d", "Fals seitons en vinagre", "vegan", "Marinated courgette"),
+    ]));
+    expect(verdicts(result)).toEqual({ a: "vegan", b: "vegan", c: "vegan", d: "probably_vegan" });
+  });
+
+  it("still lowers a name with an animal word when the description does not explain it, or has another one", async () => {
+    const result = await verifyVeganDishes(menuWith([
+      dish("a", "Butter toast", "vegan", "Dark chocolate, cocoa butter"),
+      dish("b", "Pollo BBQ", "vegan", "Vegan mozzarella, peppers"),
+      dish("c", "Pollo BBQ", "vegan", "Vegan ham, peppers"),
+      dish("d", "Pollo BBQ veggie", "vegan", "Vegan chicken, parmesan"),
+      dish("e", "Butter chicken", "vegan", "Almond butter, rice"),
+      dish("f", "Fals risotto de gambes", "vegan", "Coliflor"),
+      dish("g", "Fals cranc", "vegan", "Surimi, peix blanc"),
+      dish("h", "Seitons en vinagre", "vegan"),
+      dish("i", "Nutter Butter", "vegan"),
+    ]));
+    const { a, b, c, d, e, f, g, h, i } = verdicts(result);
+    expect({ a, i }).toEqual({ a: "vegetarian", i: "vegetarian" });
+    expect({ b, c, d, e, f, g, h }).toEqual({ b: "non_vegetarian", c: "non_vegetarian", d: "non_vegetarian", e: "non_vegetarian", f: "non_vegetarian", g: "non_vegetarian", h: "non_vegetarian" });
+  });
+
+  it("does not take a vegan version that has to be asked for as what the dish has", async () => {
+    const descriptions = [
+      "Lettuce, tomato. Vegan chicken option", "Lettuce, or vegan chicken", "Vegan chicken available",
+      "Ask for vegan chicken instead", "Lettuce, vegan chicken +1€", "Extra vegan chicken", "Opció amb pollastre vegà", "Can be made with vegan chicken",
+    ];
+    const result = await verifyVeganDishes(menuWith(descriptions.map((text, index) => dish(String(index), "Veggie chicken burger", "vegan", text))));
+    expect(Object.values(verdicts(result))).toEqual(descriptions.map(() => "non_vegetarian"));
+  });
+
   it("applies the AI review only downwards and only to vegan dishes", async () => {
     const review = vi.fn().mockResolvedValue([
       { id: "risotto", risk: "likely", kind: "slaughter", ingredient: "chicken stock" },

@@ -44,12 +44,17 @@
 .result-text { flex: 1; min-width: 0; padding: 9px 12px 8px; }
 .result-name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .restaurant-results strong { font: 800 var(--fs-lg)/1.12 var(--font-head); }
+.result-open { margin: -3px 0; padding: 3px 0; border: 0; color: inherit; background: none; text-align: left; }
+.result-open:focus-visible { outline: none; }
+.restaurant-results > li:has(.result-open:focus-visible) { outline: 3px solid var(--green); outline-offset: -3px; }
 .result-details { display: block; margin-top: 1px; color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.3; }
 .place-actions { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .place-actions .text-button { gap: 6px; margin-left: auto; padding: 0 4px; font-size: var(--fs-sm); }
 .city-navigation-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
 .city-navigation-item svg { color: var(--green); }
-.restaurant-results > .add-restaurant-prompt-item { align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 12px; color: var(--green); background: none; font-size: var(--fs-sm); font-weight: 600; }
+.restaurant-results > .add-restaurant-prompt-item { background: none; }
+.add-restaurant-prompt-item button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 12px; border: 0; color: var(--green); background: none; font-size: var(--fs-sm); font-weight: 600; text-align: left; }
+.add-restaurant-prompt-item button:focus-visible { outline: 3px solid var(--green); outline-offset: -3px; }
 .sidebar-empty-state { padding: 24px 0; text-align: center; }
 .sidebar-empty-state p { margin: 0 0 8px; }
 .sidebar-empty-state p + p { margin-bottom: 16px; color: var(--text-secondary); font-size: var(--fs-sm); }
