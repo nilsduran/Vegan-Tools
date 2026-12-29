@@ -39,6 +39,7 @@ import { isPresentableMenuSource } from "../menu-source";
 import { menuFreshness } from "../utils/freshness";
 import { displayItemDescription, displayItemName } from "../utils/menuText";
 import { DishCorrectionDialog } from "./DishCorrectionDialog";
+import { DishReportDialog } from "./DishReportDialog";
 import { RestaurantNotesDialog } from "./RestaurantNotesDialog";
 
 import { useLifestyle } from "../lifestyle";
@@ -171,6 +172,7 @@ export function MenuView({
   const [showAdaptable, setShowAdaptable] = useState(true);
   const [openReasons, setOpenReasons] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const [reportedItem, setReportedItem] = useState<MenuItem | null>(null);
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [reanalyzeError, setReanalyzeError] = useState<string | null>(null);
@@ -668,6 +670,21 @@ export function MenuView({
           isOpen={Boolean(editingItem)}
           onClose={() => setEditingItem(null)}
           onSuccess={handleDishSuccess}
+          onReport={() => {
+            setReportedItem(editingItem);
+            setEditingItem(null);
+          }}
+        />
+      )}
+
+      {reportedItem && (
+        <DishReportDialog
+          item={reportedItem}
+          verdictLabel={verdictLabel(reportedItem.verdict)}
+          menuId={menu.id}
+          restaurantId={restaurantId}
+          token={menu.editToken === "public" ? undefined : menu.editToken}
+          onClose={() => setReportedItem(null)}
         />
       )}
 

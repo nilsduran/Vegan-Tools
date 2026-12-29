@@ -49,6 +49,7 @@ const SEED = `
   insert into venue_closure_reports (venue_id, user_id) values ('fulla', '${ANA}');
   insert into community_edits (place_id, place_name, latitude, longitude, user_id, changes) values
     ('node-1', 'Roots', 41.3850639, 2.1734035, '${ANA}', '{"closed": true}');
+  insert into dish_reports (place_id, place_name, menu_id, section, dish, verdict) values ('node-1', 'Roots', '${MENU}', 'Tapes', 'Croquetes', 'vegan');
   insert into venue_external_mappings (provider, external_id, venue_id) values ('osm', 'node-1', 'roots');
   insert into restaurant_reviews (restaurant_id, user_id, user_name, leaves_score, comment) values
     ('roots', '${ANA}', '@ana', 5, 'Línia 1' || chr(10) || 'Línia 2'), ('roots', '${BIEL}', '@biel', 3, '');

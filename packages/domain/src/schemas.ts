@@ -297,6 +297,15 @@ export const dishFeedbackRequestSchema = z.object({
 });
 export type DishFeedbackRequest = z.infer<typeof dishFeedbackRequestSchema>;
 
+/** That a dish is wrongly classified, from anyone: it is reviewed, and changes nothing by itself. */
+export const dishReportRequestSchema = z.object({
+  /** What the app was showing. */
+  verdict: dietVerdictSchema,
+  note: z.string().max(500).default(""),
+  restaurantId: z.string().max(300).optional(),
+});
+export type DishReportRequest = z.infer<typeof dishReportRequestSchema>;
+
 export const restaurantNotesRequestSchema = z.object({
   rawNotes: z.string().max(2_000).default(""),
 });

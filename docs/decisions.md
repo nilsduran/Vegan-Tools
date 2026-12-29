@@ -10,6 +10,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Els avisos de plats mal classificats van a la base de dades, sense compte
+
+- **Es desen a `dish_reports` i no cal compte** (#146). **(Nils)** L'agent recomanava un correu a `support@vegantools.org`, com amb les ressenyes; es descarta. Es llegeixen a Supabase ([`dish-reports.md`](./dish-reports.md)): cap tauler ni notificació.
+- **Un avís no canvia la carta.** Corregir un plat per a tothom continua demanant compte; l'avís és per a qui no en té o no sap la resposta. **(deduït)**
+- **No es desa res de qui avisa**, ni tan sols si ha iniciat sessió. A canvi, no se li pot respondre. **(deduït)**
+- **El local i el plat surten de la carta que té el servidor**, no del que envia el navegador. Límits: 20 avisos per hora i connexió, i 200 al dia entre tothom, perquè ningú no ompli la base de dades. **(deduït)**
+
+---
+
 ## 2026-12-29 — La marca de vegà, buscada en el dibuix del PDF
 
 - **El jutge s'inventa marques.** De 81 plats «vegans» de vuit cartes en PDF, 5 no porten la marca: el *Som tam* de Thai Barcelona, les *Braves de moniato* (vegetarianes i amb ou) i el *Poke de falàfel* d'A Vocados, i les *Trufas* i l'*Ensalada* d'Aruku. Canviar-li la pregunta no ho arregla. **(mesurat)**

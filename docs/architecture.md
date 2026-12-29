@@ -163,6 +163,7 @@ The Gemini models are not configured here: they are chosen in `apps/api/src/gemi
 - `GET /v1/menus/analyses/:id` — Poll a menu while it is read: `stage` and the dishes so far; with `seen=N` it answers as soon as there are more than N. Dishes that may be vegan are `unknown` + `checking` until the second review ends.
 - `PATCH /v1/menus/analyses/:id` — Edit dish details, names, prices, or dietary verdicts.
 - `POST /v1/menus/:id/dishes/:dishId/feedback` — Correct a dish, with bilingual polishing: for everyone with `restaurantId` and an account, otherwise only in that copy of the menu.
+- `POST /v1/menus/:id/dishes/:dishId/report` — Say that a dish is wrongly classified, without an account. It goes to `dish_reports` to be reviewed ([dish-reports.md](./dish-reports.md)) and does not change the menu.
 - `POST /v1/menus/:id/notes` — Save restaurant community notes (`communityNotes`, `communityNotesCa`).
 - `POST /v1/menus/:id/publish` — Publish menu with a public slug.
 - `GET /v1/public/menus/:slug` — Read published menu without requiring edit tokens.
