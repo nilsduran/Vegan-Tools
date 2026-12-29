@@ -73,7 +73,7 @@ describe("the menu of a brand", () => {
     await cache.save({ ...born, brandKey: brandMenuKey(born) }, menuWith({ Falafel: "vegan" }));
     await cache.save(gracia, menuWith({ Canelons: "vegan" }));
     const own = await findSharedMenu(gracia.id, cache, await edits.current(), gracia);
-    expect(verdicts(own?.menu)).toEqual({ Canelons: "vegan" });
+    expect(verdicts(own?.menu)).toEqual({ Canelons: "probably_vegan" });
     expect(own?.menu.brandMenu).toBeUndefined();
   });
 });

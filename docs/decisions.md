@@ -10,6 +10,119 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Les icones d'al·lèrgens, amb el lector nou
+
+- **Es pregunta a part si un plat del grup vegà té al costat la marca de llet, ou, peix o marisc.** Si la té, passa a «no ho sabem», encara que la carta en digui «vegà». A Indian Herbs, Decision 2 ja treia del grup vegà 6 dels 7 plats amb la icona de lactis; el que quedava és «Cheela (Vegano)». **(la regla, Nils; el dubte, deduït)**
+- **Va dins la segona consulta que ja es feia**, i en fotos i PDF també es fa pels «probablement vegà». En 7 cartes, només baixa aquest plat. Preguntar en una sola opció si la carta es contradiu no el trobava. **(mesurat)**
+- **Si no se'n pot saber la resposta, un plat no surt com a «vegà»**, sinó com a «probablement vegà». **(deduït)**
+- **El menú de migdia no passa davant de la carta**, com els de festes. **(Nils)**
+- **Substitueix la PR #137**, que feia el mateix amb una pregunta més al lector antic. El lector antic, que només queda de reserva, no mira les icones. **(deduït)**
+- **Límit**: en un web, les icones que són imatges no arriben al text i no es comproven. **(vist al codi)**
+
+---
+
+## 2026-12-29 — El lector en tres passos, dins l'app
+
+Posa en pràctica l'entrada següent. **(Nils)** Només s'activa amb `OPENROUTER_API_KEY`; sense la clau, o si un pas falla, la carta es llegeix com abans.
+
+- **Qui fa què**: DeepSeek copia, Decision 2 jutja i GPT-6 Luna tradueix. No es fa la «primera versió tot amb Gemini» que es proposava, perquè DeepSeek costa menys. Gemini 3.1 copia els PDF i les fotos amb un costat de menys de 700 píxels, i així no cal cap eina per convertir PDF ni ampliar fotos. **(Nils; el repartiment, deduït)**
+- **Prova amb 26 locals a l'atzar de fora de Barcelona**: d'11 se'n va obtenir algun document, i se'n van llegir 10 que no s'havien llegit mai. 6 eren cartes o llistes de plats; 4 eren portades o pàgines sense carta, i el lector les rebutja per 0,02 centaus o menys. Cap fals «vegà» clar a les 5 que es van llegir amb el procés nou. **(mesurat; revisades per l'agent)**
+- **Cost**: de 0,06 a 0,28 centaus les quatre cartes d'una pàgina o en text, i de 4 a 15 segons. Els PDF llargs són una altra cosa: 2,7 centaus un de 17 pàgines, i 6 un de 16 que repetia la carta en diversos idiomes, que es va tallar i es va haver de tornar a llegir. **(mesurat)**
+- **Una carta repetida en diversos idiomes es copia una sola vegada.** Amb aquesta instrucció, el PDF de 16 pàgines es copia sencer (102 plats) per 0,6 centaus; no s'ha tornat a jutjar. En 15 fitxers més, el canvi només treu «Patatas» d'una carta, a part de bases, salses i avisos. **(mesurat)**
+- **Les pàgines d'un PDF que repeteixen la carta en un altre idioma es treuen abans de llegir-lo**, per no pagar-les a cada pas. **(Nils)** Es reconeixen perquè tenen els mateixos preus, sense IA. En 10 PDF reals, treu 10 pàgines de 16 i 4 de 6 als dos que en repeteixen, i cap als altres. El Fornet passa de 6,0 a 1,1 centaus. **(mesurat)** Demana la llibreria `unpdf`, sense dependències. **(deduït)**
+- **No es copia del text del PDF**, tot i costar la meitat: amb columnes barreja les seccions, i en un cas enganxa el «vegà» d'un plat al nom del següent, que porta pollastre. **(comprovat)**
+- **Drex Max v2.5 no substitueix Decision 2.** Amb les mateixes cartes i tres passades, cap fals «vegà» i 0,05 centaus la carta, però troba 29 plats vegans de 57 (Decision 2, 53). Dubta en hummus, falàfel i patates. Amb una pregunta més senzilla i el llindar més favorable arriba a 46. **(mesurat; la decisió, deduïda)**
+- **Tradueix GPT-6 Luna i no DeepSeek.** **(Nils)** En 50 plats a l'atzar de 5 cartes, puntuats sense saber de quin model eren, Luna treu 98 en anglès i 99 en català; Gemini 3.1, 99 i 99; DeepSeek, 92 i 92; Gemma 4, 96 i 51; Haiku 5.5, 76 i 57. En una carta en tres idiomes DeepSeek deixava el nom anglès en castellà i anglès les 6 vegades, i Luna cap de 2. Costa 0,09 centaus per carta en lloc de 0,05. **(mesurat; puntuat per l'agent)**
+- **Les cartes només van a empreses que no guarden res** (`zdr` a OpenRouter), perquè el text de privacitat ho promet. **(deduït)**
+- **No es tradueix abans de jutjar, ni alhora que es copia**: dels 4 plats vegans que Decision 2 no troba, 3 ja tenen el nom en anglès, i un error de traducció podria acabar en un fals «vegà». **(comprovat; la decisió, deduïda)**
+- **Quin pas costa més**: en els 10 documents de la prova, comptant el cost de Luna per plat, uns 0,5 centaus per carta aprofitada. Copiar amb Gemini és el 36 %, jutjar el 31 %, traduir el 26 % i copiar amb DeepSeek el 7 %. Un sol PDF llarg és més de la meitat del total. DeepSeek no va fallar en cap dels 7 documents que li tocaven. **(calculat amb costos mesurats)**
+- **Luna no copia els PDF**: ho fa bé, però costa el mateix que Gemini 3.1 en tres PDF (1,28 i 1,30 centaus) i triga més. **(mesurat)**
+- **Les regles antigues rebaixen plats marcats com a vegans**: «almond butter», «vegan coconut feta cheese» i «fals seitons» surten amb mantega, formatge i peix. No es treuen, perquè també aturen errors del jutge; cal arreglar el classificador. **(deduït)**
+- **«La carta l'indica com a vegà» es pregunta a part**, només dels plats que surten vegans, perquè Decision 2 no dona motius i una croqueta només es creu vegana si la carta ho diu. **(deduït)**
+
+---
+
+## 2026-12-28 — Els lots de Claude: locals vegans confirmats, català i plats adaptables
+
+- **En un local 100 % vegà, tots els plats són vegans.** **(Nils)** Fora del catàleg, només si el local mateix se'n declara (`confirmed-vegan.ts`, amb la font de cada un): l'etiqueta d'OpenStreetMap també la té Miquetes Màgiques, i la seva web només parla d'«opcions veganes». **(comprovat; la condició, deduïda)**
+- **La carta s'agafa en català quan la web la té**, si ensenya tant de la carta com l'altra. De 46 locals de Barcelona llegits en castellà, uns 23 la tenen. **(Nils; mesurat)**
+- **Els menús de festes tampoc no compten dins d'una carta normal**: se'n treuen les seccions. **(Nils)** Cinc cartes en portaven.
+- **Als lots, també es diu quan un plat seria vegà traient un sol ingredient fàcil**, amb un avís que la carta no ho diu. **(Nils)** A l'app no: allà les instruccions només accepten el que diu la carta.
+- **Una «V» sense llegenda no vol dir vegà.** Can Capablanca la posa en una coca amb beixamel. Aquestes cartes s'han apartat. **(deduït)**
+- **Les 116 cartes d'aquests lots no s'han de publicar sense tornar-ne a mirar les icones d'al·lèrgens**: es van llegir abans de la regla del 29-12-2026. **(deduït)**
+
+---
+
+## 2026-12-28 — Com es llegeix una carta: el lector copia i Decision 2 jutja amb la carta davant
+
+Substitueix la proposta de l'entrada següent. Encara no s'ha canviat res a l'app; pendent que en Nils ho aprovi.
+
+- **Tres processos comparats** amb 7 cartes noves (4 webs, 2 en foto i un PDF), sense provar totes les combinacions. **(Nils: tres com a molt; la tria, deduïda)**
+  1. *Un sol model ho fa tot*: dona falsos «vegà» amb els dos lectors, com un «Veg. Korma» marcat «opció vegana».
+  2. *El lector jutja i Decision 2 revisa el text copiat*: cap de clar, però troba menys plats vegans, i si el lector s'equivoca de secció el revisor també.
+  3. *El lector només copia nom, preu i text, i Decision 2 jutja tots els plats veient la foto o el text original*: cap fals «vegà» clar i més plats vegans. **És el proposat. (mesurat)**
+- **Lectors empatats en el tercer procés**: 60 plats vegans o probables cadascun. DeepSeek V4.1 Flash 1214 surt a uns 0,2 centaus per carta amb la revisió inclosa i Gemini 3.1 Flash-Lite a uns 0,4. DeepSeek va copiar més plats en dues cartes (54 i 74, contra 51 i 54). Dues passades de DeepSeek i una de Gemini. **(mesurat)**
+- **Les fotos petites s'amplien abans de llegir-les.** El que dèiem que DeepSeek inventava en una foto borrosa venia d'enviar-la a 490 píxels d'ample; al doble, la llegeix bé. **(mesurat)**
+- **«Probablement vegà» és una opció de la pregunta, no una certesa baixa.** Sense aquesta opció, el revisor contestava «no ho sé» a l'hummus, el falafel i les patates fregides. Les probabilitats només fan de llindar. «Vegà si ho demanes» també és una opció pròpia. **(mesurat)**
+- **Drex Max v2** és més barat que Decision 2, però en tres de quatre maneres de preguntar va donar per probablement vegà un pad thai amb «nam pla», i només admet 16 preguntes per petició. **(mesurat)**
+- **Primera versió proposada: tot amb Gemini** (3.1 Flash-Lite copia i tradueix, Decision 2 jutja). Llegeix PDF sencers (dos provats, sense cap fals «vegà» clar), mentre que per a DeepSeek l'API hauria de convertir-los en imatges i ampliar fotos, i avui no té cap eina per fer-ho. **(comprovat; la proposta, deduïda)**
+- **Decision 2 es queda per jutjar.** Comparat amb 12 models de decisió més d'OpenRouter en aquest mateix procés (7 cartes, 57 lectures de plats vegans): Decision 2 en troba 53 i cap fals «vegà», dues vegades, per 0,13 centaus la carta. Guardian 1 Decider costa cinc vegades menys, però en tres passades va dir «vegà» d'un cheesecake cada cop i en va trobar entre 47 i 52. Drex Max v2 no n'erra cap, però en troba 49 i costa igual. Els altres erren, perden més plats o no accepten bé les fotos. En quatre cartes més, Guardian i Drex coincideixen gairebé del tot amb Decision 2. Escurçar el text de les opcions estalvia un 20 % i perd quatre plats. **(mesurat; les etiquetes les ha posat l'agent)**
+- **Traduir és un pas a part, i costa tant com llegir**: de 0,3 a 0,5 centaus per a 40 o 60 plats amb Gemini 3.1, que ho fa bé. DeepSeek costa unes quatre vegades menys i també tradueix bé, amb algun castellanisme. Fallava pel format que se li demanava: quan un plat no tenia descripció, escrivia un sol guió en lloc de dos. En JSON, tots els plats són complets en 6 de 6 lectures. **(mesurat; la qualitat, mirada en una mostra)**
+- **Els originals es continuen desant.** 61 cartes ocupen 19 MB, i són fitxers a part de la base de dades. Amb 1 GB gratuït n'hi caben unes 3.000. Falta esborrar l'original antic quan una carta es torna a llegir. **(mesurat; esborrar l'antic, deduït)**
+- **On es perden més cartes és abans de llegir-les.** De 107 locals de Barcelona sense web a OpenStreetMap, se n'ha trobat web per a 42 i carta aprofitable per a unes 22. De les altres 20: 4 webs rebutgen els servidors, 3 no s'obren, 3 no tenen carta i 10 només en donen una part o cap plat. Sis dels deu webs que «no s'obrien» es van obrir en un altre intent, i l'app no ho torna a provar. No se saltarà cap bloqueig. **(mesurat; no saltar-los, deduït)**
+- **Primer, els passos on es perd més**, no l'últim 1 % dels que ja van bé. **(Nils)** Èxit de cada pas amb aquests 107 locals: trobar el web 39 %, obrir-lo 69 % (83 % si es torna a provar), treure'n una carta aprofitable 63 %, copiar-la 94–100 %, trobar-hi els plats vegans 93 %. En total, un 21 % dels locals. **(mesurat)**
+- **Overture Maps no serveix per trobar més webs.** Dels 65 locals sense web, en proposa per a 21, i només 1 és del local i té la carta. 10 locals tenen un domini que ja no existeix, 3 webs són buits o en venda, 2 dominis ara són pàgines de joc, 4 són d'un altre lloc i 1 ens rebutja. Gemini troba gairebé tots els webs vius; dels altres locals, alguns poden haver tancat. Foursquare demana un compte i no s'ha provat. **(mesurat)**
+- **Un domini antic pot haver canviat d'amo**: que un directori digui que és el web d'un local no vol dir que encara ho sigui. **(comprovat)**
+- **Dels 13 webs oberts sense carta aprofitable, 5 sí que la tenen.** Una ja es llegia bé (els preus no porten «€»). Les altres 4 es troben ara amb regles generals: se segueix la pàgina de comandes en línia, es llegeixen els productes que van dins les dades de la pàgina, i una sèrie d'imatges numerades en una pàgina de carta en són les pàgines. A més, un horari «11.00 - 03.00» ja no compta com a preus, i un web que falla es torna a provar una vegada; un que ens rebutja, no. 3 més només es veuen amb un navegador, 1 la té en una altra plataforma i 4 no la publiquen. **(comprovat)**
+- **La cerca de Google és el pas més car quan s'acaba la quota gratuïta** de 5.000 al mes: 14 dòlars per 1.000, uns 1,1 centaus per local. Cal recordar els locals on no s'ha trobat res per no tornar-los a buscar cada vegada. **(mesurat; recordar-ho, deduït)**
+- **Què queda per resoldre**: les taules d'al·lèrgens es llegeixen malament, i un plat amb salsa ponzu va sortir «probablement vegà» quan sol portar peix. Les etiquetes les ha posat l'agent. **(mesurat)**
+
+---
+
+## 2026-12-28 — Quins models llegeixen i revisen les cartes
+
+Encàrrec: llegir una carta per menys d'un centau, millor una dècima, i veure si convé un sol model o una barreja. **(Nils)** Encara no s'ha canviat res a l'app.
+
+- **Proposta: Gemini 3.1 Flash-Lite llegeix i Gemini Decision 2 revisa.** Uns 0,3 centaus per carta amb un format curt (una línia per plat), contra uns 2,4 del format actual. Pendent que en Nils ho aprovi. **(deduït de les proves)**
+- **Mesura amb 10 cartes que no s'havien fet servir per ajustar el format**, una passada de Gemini i dues de DeepSeek. Amb Decision 2 al darrere, Gemini 3.1 no va deixar cap fals «vegà» clar. DeepSeek V4.1 Flash 1214 costa uns 0,1 centaus, però en va deixar un a La Fuga («V» hi vol dir vegetarià) i fins a quatre en una foto de poca qualitat. Dues van fer canviar la lectura de fotos i una, la de la marca «V», i per tant ja no són del tot noves. **(mesurat)**
+- **Revisors, amb 95 plats etiquetats** (`npm run eval:reviewers`), falsos «vegà» i vegans perduts: Gemini Decision 2, 0 i 0; Decider 1.3 gratuït, 0 i 1; GPT-6 Luna Decisions, 0 i 4; jev 1.16, 1 o 2 segons la passada i 1; Decider 1.2, 2 i 0. Amb més falsos: Microsoft Decision 1.1, Decider Flash 1.3, LingDT, Solar Decide, Nemotron 3.5 Decision i Celeris 1.1. Una passada, i dues de jev; les etiquetes les ha posat l'agent llegint les cartes. **(mesurat)**
+- **Altres lectors, amb el format curt**: Gemini 3.5 Flash-Lite, Haiku 5.5, GPT-6 Luna i Gemma 4 31B també passen els 38 plats inventats, però són més cars que el que aporten, perden plats o fallen amb les icones. Fora per falsos «vegà»: Gemma 4 26B i Nemotron 3.5 Lightning i 3 Nano Omni. GLM 5.3 Flash només es va provar amb una versió anterior del format. **(mesurat)**
+- **Gemini 3.1 ja no s'atura a mitja carta** amb el format curt: Alive i El Vergel, senceres 5 de 5 i 3 de 3 vegades. Amb el format de l'app sí que ho feia (vegeu l'entrada del 22-12). **(mesurat)**
+- **En un local 100 % vegà no cal classificar els plats**, només llegir-los: així una «pizza quatre formatges» no es confon. Que ho és se sap del local, i no cal deduir-ho de la carta. **(Nils)**
+- **Què vol dir «V» o «VG» es diu en una línia de les instruccions**, sense codi. **(Nils)** Amb la línia, DeepSeek ja no falla a La Fuga (3 de 3). A la foto de poca qualitat continua donant dos falsos «vegà», perquè s'inventa el que no llegeix: «miso» on diu «miel». El revisor també ha de rebre la llegenda de la carta; si no, dubta de plats vegans bons. **(mesurat)**
+- **Per a models nous**, la skill `triar-model` diu què s'ha de comprovar. **(Nils)**
+
+---
+
+## 2026-12-28 — La web oficial d'un local, la que diu el model
+
+- **S'agafa l'adreça que respon el model, no la primera pàgina que ha consultat.** Les fonts de Google solen ser directoris (mapcarta, restaurantguru, la guia de la ciutat) i passaven davant de la resposta bona. Una font només es fa servir si el model no dona cap adreça i el domini porta el nom sencer del local. **(comprovat)**
+- **Si la pàgina s'obre i no parla del local, es descarta**: el domini d'un local vegà ara és una web d'apostes. Si no s'obre, es conserva, perquè molts webs rebutgen els servidors, tret que la pàgina o el domini no existeixin. **(deduït)**
+- **La cerca de webs comença amb `gemini-3.5-flash-lite`.** Els dos models encerten igual (14 de 20 webs conegudes), però 3.5 fa 39 cerques en lloc de 95 i triga 1,3 s en lloc de 3,1. Una passada. Els productes i les marques continuen amb 3.1, perquè no s'ha mesurat. **(Nils; que només siguin les webs, deduït)**
+- **Mesura** amb els mateixos 50 locals: l'app passa de 9 a 15 webs encertades de 20, i de 26 directoris a cap. **(mesurat)**
+- **Locals de Barcelona amb opcions veganes i sense web a OpenStreetMap**: 107, i s'ha trobat web per a 42; algunes no s'obren. **(mesurat)**
+
+---
+
+## 2026-12-28 — Què diem quan falta informació
+
+Tres casos de la [issue 44](https://github.com/nilsduran/Vegan-Tools/issues/44). **(proposat per l'agent, acceptat per en Nils)**
+
+- **Producte sense ingredients d'una marca 100 % vegana: «Probablement vegà», mai «Vegà».** La marca ho ha de dir al seu web, sense excepcions, i l'API baixa la pàgina i ho comprova. No val la paraula de la IA ni un «100% vegan» solt, que pot ser d'un sol producte. **(la comprovació, deduïda)** Sense mesurar amb la cerca real: el 28-12-2026 el pla gratuït de Gemini responia 429.
+- **Producte sense res d'origen animal plausible (un videojoc): «Probablement vegà».** Amb un codi de barres i només el nom, ho diu la IA si no hi veu cap dubte. **(deduït)**
+- **Si la IA apunta un possible origen animal, «Desconegut»**, també a les fotos i als enllaços. D'un tambor deia «probablement vegà» i, a la mateixa resposta, que hi pot haver pell. Amb un codi de barres, la roba no es jutja mai pel nom: unes malles sense composició també sortien bé. **(deduït de la mesura)**
+- **Plat que només diu «paella» o «brou»: «Desconegut», i que es pregunti al local.** Si diu amb què està fet, continua decidint la segona revisió de la IA. No s'aplica quan la carta el marca com a vegà. **(l'excepció de la marca, deduïda)** Només aquestes dues paraules i les equivalents: «sopa del dia» i similars queden com estaven.
+- **Si una base de dades diu que un producte no és vegà**, el que en digui la web en general ja no ho canvia. **(deduït)**
+- **Un plat que sol portar làctics, ou o brou («croquetes de bolets», «brownie») és com a màxim «Probablement vegà»**, si la carta no diu que és vegà. **(proposat per l'agent, acceptat per en Nils)** Als locals 100 % vegans no s'aplica cap d'aquests dubtes, perquè seria massa curós **(Nils)**, ni als que només hi consten a OpenStreetMap **(deduït)**: en 116 cartes reals, 7 dels 8 plats que baixaven eren de locals que es declaren vegans. Per això els dubtes es posen en ensenyar la carta, i es desa tal com s'ha llegit.
+
+---
+
+## 2026-12-28 — Què es recorda en anar a Google a iniciar sessió
+
+- **«Hi he estat», «M'agrada» i «Vull anar-hi» continuen on eren en tornar de Google.** L'app surt de la pàgina, i abans la visita no s'obria. Es desa només a la pestanya (`sessionStorage`), serveix un sol cop i únicament si es torna amb la sessió iniciada, al mateix local i en menys de 15 minuts: un diàleg que s'obre sol més tard seria una sorpresa. **(Nils va demanar el comportament; els 15 minuts, deduït)**
+- **Un compte nou veu primer la benvinguda**, i després el formulari de la visita. **(deduït)**
+- **«M'agrada» no es desa fins que s'ha iniciat sessió.** Abans quedava a la llista encara que es deixés Google a mitges. **(deduït)**
+
 ## 2026-12-27 — Models de Claude per llegir cartes en lots
 
 - **Encàrrec.** Fer els lots amb el pla de Claude, i comparar Haiku 5.5, Sonnet 5.6 i Opus 5.6 en mode medium. **(Nils)**
@@ -27,6 +140,9 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **Gemini afirma més**: diu «vegà» d'un seità arrebossat sense saber de què és l'arrebossat; els tres de Claude ho deixen en dubte.
 - **Només des de l'ordinador d'en Nils.** Les condicions no permeten servir altres persones amb un pla. La web pública i la cerca continuen amb Gemini.
 - `npm run eval:models -- claude-sonnet-5-6 --menus --web` ho repeteix. Els textos de les cartes són a `eval/results/web-menus`, fora de git.
+
+---
+
 ## 2026-12-27 — Els menús especials no passen davant de la carta
 
 - **Un menú de festes, de grup, infantil, de degustació o només de begudes es deixa per al final**, i només es llegeix si al web no hi ha res més o si és la pàgina que s'ha demanat. A Blu Bar s'havia desat el menú de Nadal com si fos la carta. **(Nils; que inclogui les begudes, deduït)**

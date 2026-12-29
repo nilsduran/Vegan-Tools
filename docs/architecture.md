@@ -81,7 +81,7 @@ flowchart TD
 1. **Cache Verification (`RestaurantMenuCache`)**: Checks if the restaurant menu was already analyzed by any user, before any website search. If found, returns immediately. Menus analysed before 23 November 2026 (no second review of vegan dishes) are read again. A place without a menu of its own gets the one read for another place of its brand, with a notice that it may vary: same name and same website page (`brand-menu.ts`).
 2. **Website Validation**: If a valid official website URL is already attached, it proceeds to crawling.
 3. **AI Grounding (`GoogleSearchRestaurantWebsiteFinder`)**:
-   - If the website is missing or comes from an aggregator (e.g. TripAdvisor, TheFork, Glovo, Instagram), the backend invokes **Gemini Flash-Lite with real-time Google Search Grounding** (`tools: [{ googleSearch: {} }]`).
+   - If the website is missing or comes from an aggregator (e.g. TripAdvisor, TheFork, Glovo, Instagram), the backend invokes **Gemini Flash-Lite with real-time Google Search Grounding** (`tools: [{ googleSearch: {} }]`). It keeps the address the model answers, never a directory it consulted, and drops it if the page opens and does not mention the place.
    - Filters out third-party directories and extracts only the restaurant's own official domain or direct menu page.
 
 #### Stage 3: Deterministic Crawling (`WebsiteMenuDiscoverer`)
@@ -90,7 +90,7 @@ flowchart TD
 3. Enforces strict **SSRF protection** against private subnets (`127.0.0.1`, `10.0.0.0/8`, `192.168.0.0/16`, AWS metadata `169.254.169.254`).
 
 #### Stage 4: Semantic Analysis & Collaborative Caching (`MenuAnalyzer`)
-1. The extracted clean text or PDF/image is sent to **Gemini Flash-Lite** with vegan classification rules.
+1. The clean text, PDF or image is read in three steps (`step-menu-analyzer.ts`): **DeepSeek**, through OpenRouter, copies the dishes as printed; **Gemini Decision 2** judges each one with the original in front of it; **GPT-6 Luna**, also through OpenRouter, translates them. Gemini Flash-Lite copies PDFs, small photos and what DeepSeek cannot. The pages of a PDF that repeat the menu in another language are taken out first, without AI (`pdf-pages.ts`). Without `OPENROUTER_API_KEY`, or if a step fails, Gemini Flash-Lite does everything in one call (`menu-analyzer.ts`).
 2. Dishes are categorized into `VEGAN`, `VEGETARIAN`, `NOT_VEGAN`, or `ADAPTABLE` (suggested plant-based modifications to request from restaurant staff, not a commercial guarantee).
 3. Results are saved to **Supabase** / shared cache so subsequent users receive instant results. A saved menu goes through the current dish rules again each time it is served (`shared-menu.ts`), which can only lower a dish.
 
@@ -127,13 +127,14 @@ Photos, links, product and brand searches, labels and menus share one fallback p
 
 ## ⚙️ 4. Environment Variables Reference
 
-The Gemini models are not configured here: they are chosen in `apps/api/src/gemini-models.ts`. Compare a candidate with `npm run eval:models -- <model>`.
+The Gemini models are not configured here: they are chosen in `apps/api/src/gemini-models.ts`. Compare a candidate with `npm run eval:models -- <model>`. The models that review dishes are compared with `npm run eval:reviewers`. The `triar-model` skill says what a new model must pass.
 
 | Variable | Purpose | Example |
 | :--- | :--- | :--- |
 | `GEOAPIFY_API_KEY` | Primary restaurant search and place details | `a1b2c3d4e5f6...` |
 | `GEMINI_API_KEY` | Google GenAI API key for OCR, search grounding, and dish classification | `AIzaSy...` |
-| `GEMINI_DAILY_BUDGET_USD` | Most that Gemini may cost per UTC day; then recognition stops until the next day (`gemini-budget.ts`). Empty = no limit. Set it wherever the key belongs to a project with billing | `0.05` |
+| `OPENROUTER_API_KEY` | DeepSeek, which copies menus, and GPT-6 Luna, which translates them. Empty = Gemini reads them alone, for about ten times the price | `sk-or-...` |
+| `GEMINI_DAILY_BUDGET_USD` | Most that Gemini and OpenRouter may cost per UTC day; then recognition stops until the next day (`gemini-budget.ts`). Empty = no limit. Set it wherever the key belongs to a project with billing | `0.05` |
 | `DEFAULT_RESTAURANT_NEAR` | Default city bias when searching without location | `Barcelona` |
 | `WEB_ORIGIN` | Allowed CORS origins for API requests | `https://vegantools.org,http://localhost:5173` |
 | `VITE_API_URL` | API base URL for the frontend bundle | `https://api.vegantools.org` |
@@ -218,6 +219,13 @@ When evaluating product packages, barcode registries, and restaurant menus, sour
 
 > [!IMPORTANT]
 > Lower layers may suggest candidates and highlight potential contradictions, but they can **never** silently promote themselves above higher assurance tiers.
+
+### When the information is missing
+The best possible answer is `PROBABLY_VEGAN`, never `VEGAN`, and only in these cases (`product-resolver.ts`):
+- **A brand that is all vegan**: a page of its own website says, without exceptions, that all its products are. The API downloads the page and checks it; a "100% vegan" on its own is not enough.
+- **An object with nothing plausibly animal** (a video game, a light bulb): the AI has no concern about it. With any concern (glue, animal skin, beeswax) the answer is `UNKNOWN`, also in photos and links. Clothes, food and cosmetics are never judged by their name.
+
+A dish that only says "Paella" or "Brou" is `UNKNOWN`, and one that usually has dairy, egg or stock ("croquetes de bolets") is at most `PROBABLY_VEGAN`, unless the menu says that it is vegan. Not in places that are 100 % vegan or listed as such (`doubtVagueDishes`).
 
 ### Ingredient Classification Rules (`@vegan-tools/domain`)
 - **Slaughter & Meat Derivatives**: Any ingredient derived from slaughtered animals (e.g. gelatin, carmine/E120, shellac/E904, rennet, animal lard) immediately yields `NOT_VEGAN` and `NON_VEGETARIAN`.

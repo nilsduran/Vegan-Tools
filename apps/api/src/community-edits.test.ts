@@ -301,7 +301,7 @@ describe("correcting a dish for everyone", () => {
     const url = `/v1/restaurants/${bar.id}/menu`;
     const lower = { verdict: "vegetarian", rawNote: "Porten llet", targetModification: "vegan", restaurantId: bar.id };
     expect((await post(undefined, dishUrl, lower)).statusCode).toBe(401);
-    expect(verdictOf(await get(url))).toBe("vegan");
+    expect(verdictOf(await get(url))).toBe("probably_vegan"); // Croquettes, and the menu does not say that they are vegan.
 
     const saved = await post("ana", dishUrl, lower);
     expect(saved.json()).toMatchObject({ shared: true, updatedDish: { verdict: "vegetarian", modifiableTo: "vegan" } });

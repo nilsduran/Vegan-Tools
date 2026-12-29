@@ -77,6 +77,13 @@ function readableError(error: unknown): MenuDiscoveryError {
   return new MenuDiscoveryError(NOT_OPENED, { cause: error });
 }
 
+/** A small server that was busy or slow often answers the second time; a refusal or a wrong address does not change. */
+const RETRY_MS = 300;
+function isPassing(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return /website returned 5\d\d/.test(error.message) || /fetch failed|terminated/.test(error.message) || error.name === "TimeoutError";
+}
+
 /** The page that some hosts show to programs while they decide whether to let them in. */
 const CHECKPOINT = /request is being verified|checking your browser|verify(?:ing)? (?:that )?you are (?:a )?human|enable javascript and cookies to continue/i;
 
@@ -90,7 +97,7 @@ const SEARCH_MS = 6_000;
 const FRONT_PAGE_PATH = /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?(?:\/|$))?(?:home|index|inici|inicio|accueil)?(?:\.\w+)?\/?$/i;
 const MENU_PATH = /\b(?:menu\w*|carta|cartes?|speisekarte|plats|platos)\b/i;
 /**
- * A menu for a day, a group or children, or only of drinks: it is not what the place serves every day.
+ * A menu for a day, a group or children, the set lunch, or only of drinks: it is not what the place serves every day.
  * "Especialitats" are the dishes of the house, and "food and drinks" has them too.
  */
 const SPECIAL_MENU = new RegExp(`(?<![\\p{L}\\p{N}])(?:${[
@@ -100,6 +107,9 @@ const SPECIAL_MENU = new RegExp(`(?<![\\p{L}\\p{N}])(?:${[
   "bodas?", "casaments?", "weddings?", "celebraci\\p{L}*", "catering", "empresas", "empreses",
   "kids?", "children", "infantil\\p{L}*", "ni[ñn]os", "nens", "gift", "regal(?:s|a|os?)?", "degustaci[oó]n?", "tasting",
 ].join("|")})(?![\\p{L}\\p{N}])`, "iu");
+/** The set lunch, but not a menu of lunch and dinner. */
+const SET_LUNCH = /(?<![\p{L}\p{N}])(?:migdia|mediod[ií]a|del d[ií]a|diari|diario|lunch)(?![\p{L}\p{N}])/iu;
+const OTHER_MEALS = /(?<![\p{L}\p{N}])(?:nit|sopars?|noche|cenas?|dinner|evening|supper|brunch|breakfast|desayunos?|esmorzars?|all day)(?![\p{L}\p{N}])/iu;
 const ONLY_DRINKS = /(?<![a-z])(?:vins?|vinos?|wines?|wine ?list|drinks?|bebidas?|begud[ae]s?|cocktails?|c[oò]cteles?|c[oò]ctels?)(?![a-z])/i;
 const FOOD = /(?<![a-z])(?:foods?|comidas?|menjars?|plats|platos|eat|dishes)(?![a-z])/i;
 
@@ -116,12 +126,15 @@ export function isSpecialMenu(url: URL, label = ""): boolean {
     // An address that is not well written is read as it is.
   }
   const words = `${path} ${isPdfPath(url) ? label : ""}`.replace(/[-_+./]+/g, " ");
-  return SPECIAL_MENU.test(words) || (ONLY_DRINKS.test(words) && !FOOD.test(words));
+  return SPECIAL_MENU.test(words) || (SET_LUNCH.test(words) && !OTHER_MEALS.test(words)) || (ONLY_DRINKS.test(words) && !FOOD.test(words));
 }
 
 /** What a picture of a menu adds to a page without prices. A page with prices is still preferred. */
 const MENU_IMAGE_SCORE = 40;
 const MAX_MENU_IMAGES = 4;
+/** A menu given as numbered pages needs all of them, and three in a row are not there by chance. */
+const MAX_NUMBERED_PAGES = 10;
+const MIN_NUMBERED_PAGES = 3;
 /** Smaller pictures are icons and thumbnails, where nothing can be read. */
 const MIN_IMAGE_BYTES = 30_000;
 /** Gemini takes 20 MB in one question, and files grow by a third on the way. */
@@ -132,9 +145,16 @@ export class WebsiteMenuDiscoverer implements MenuDiscoverer {
     // OpenStreetMap separates several websites with ";".
     const first = websiteUrl.trim().split(/;\s*(?=https?:)/i)[0]!;
     const raw = !/^https?:\/\//i.test(first) ? `https://${first}` : first;
-    const homepage = await downloadPublicUrl(new URL(raw)).then(inCatalan, (error: unknown) => {
-      throw readableError(error);
-    });
+    const address = new URL(raw);
+    const homepage = await inCatalan(await downloadPublicUrl(address)
+      .catch(async (error: unknown) => {
+        if (!isPassing(error)) throw error;
+        await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+        return downloadPublicUrl(address);
+      })
+      .catch((error: unknown) => {
+        throw readableError(error);
+      }));
     if (homepage.mimetype === "application/pdf") {
       return pdfUpload(homepage.url, homepage.buffer);
     }
@@ -387,9 +407,14 @@ function fileName(url: URL): string {
 
 /** "Cafeteria-menu.png" or "menu-en.jpg", and not the icon that opens the site's own menu. */
 const MENU_IMAGE_NAME = /(?:^|[^a-zà-ÿ])(?:men[uú]s?|cartas?|cartes?|speisekarte|menukort)(?![a-zà-ÿ])/i;
+/** "1.-Starter.png" or "2-tapas.jpg", and not "2024-terrassa.jpg" nor "3.jpg". */
+const NUMBERED_PAGE = /^(\d{1,2})[ .)-]+[a-zà-ÿ]{3}/i;
 const PAGE_FURNITURE = /icon|logo|close|open|button|toggle|hamburger|background|banner|header/i;
 
-/** The pictures of a page whose file name says that they are the menu, the largest version of each. */
+/**
+ * The pictures of a page whose file name says that they are the menu, the largest version of each.
+ * On a menu page, a numbered series goes first: it is the menu page by page, named after what each one has.
+ */
 export function menuImageUrls(page: Pick<DownloadedPage, "url" | "buffer">): URL[] {
   const html = page.buffer.toString("utf8");
   const sources: string[] = [];
@@ -407,21 +432,30 @@ export function menuImageUrls(page: Pick<DownloadedPage, "url" | "buffer">): URL
     if (href) sources.push(href);
   }
   const found = new Map<string, URL>();
+  const numbered = new Map<string, { url: URL; number: number }>();
   for (const source of sources) {
     try {
       const url = new URL(decodeEntities(source), page.url);
       const name = fileName(url);
       if (!/^https?:$/.test(url.protocol) || !/\.(?:jpe?g|png|webp)$/i.test(name)) continue;
-      if (!MENU_IMAGE_NAME.test(name) || PAGE_FURNITURE.test(name)) continue;
+      const number = Number(name.match(NUMBERED_PAGE)?.[1] ?? Number.NaN);
+      const isMenu = MENU_IMAGE_NAME.test(name);
+      if ((!isMenu && Number.isNaN(number)) || PAGE_FURNITURE.test(name)) continue;
       // WordPress writes the size of a reduced copy in its name.
       const [, width, height] = name.match(/-(\d+)x(\d+)\.\w+$/) ?? [];
       if (width && Math.min(Number(width), Number(height)) < 600) continue;
       // The same picture for phones and computers, or in another size.
       const key = name.toLowerCase().replace(/\.\w+$|-\d+x\d+|-scaled|mobile|desktop/g, "");
-      if (!found.has(key)) found.set(key, url);
+      if (isMenu && !found.has(key)) found.set(key, url);
+      if (!Number.isNaN(number) && !numbered.has(key)) numbered.set(key, { url, number });
     } catch {
       // Ignore malformed addresses.
     }
+  }
+  const pages = [...numbered.values()].sort((a, b) => a.number - b.number);
+  const inARow = pages.every(({ number }, index) => index === 0 || number === pages[index - 1]!.number + 1);
+  if (pages.length >= MIN_NUMBERED_PAGES && inARow && MENU_PATH.test(page.url.pathname)) {
+    return pages.slice(0, MAX_NUMBERED_PAGES).map(({ url }) => url);
   }
   return [...found.values()].slice(0, MAX_MENU_IMAGES);
 }
@@ -591,7 +625,7 @@ function extractMenuLinks(html: string, baseUrl: URL): MenuLink[] {
       if (!["http:", "https:"].includes(url.protocol)) return;
       const haystack = `${url.pathname} ${url.search} ${label}`.toLowerCase();
       const keywordMatches = haystack.match(
-        /\b(menu|menus|carta|cartas|cartes|carte|speisekarte|food|eat|lunch|dinner|migdia|sopar|gastronom\w*|platos|plats|dishes|menjar|proposta|tapes|tapas|burger|burgers|pizza|pizzas|postres|desserts|drinks|bebidas|begudes|takeaway|delivery|order|pedir|demanar|comida|kitchen|cuina|cocina|brunch|breakfast|entrants|starters|mains)\b/g,
+        /\b(menu|menus|carta|cartas|cartes|carte|speisekarte|food|eat|lunch|dinner|migdia|sopar|gastronom\w*|platos|plats|dishes|menjar|proposta|tapes|tapas|burger|burgers|pizza|pizzas|postres|desserts|drinks|bebidas|begudes|takeaway|delivery|order|pedir|pedidos?|demanar|comand[ae]s?|comida|kitchen|cuina|cocina|brunch|breakfast|entrants|starters|mains)\b/g,
       )?.length ?? 0;
       const isPdf = url.pathname.toLowerCase().endsWith(".pdf");
       const isExternalPlatform =
@@ -658,6 +692,8 @@ export function extractVisibleText(html: string) {
   const scriptChunks: string[] = [];
   for (const { content } of htmlElements(html, ["script"])) {
     if (!content || content.length < 50) continue;
+    const products = productLines(content, strippedText);
+    scriptChunks.push(...products);
     if (
       /(?:menu|carta|plat|food|dish|primer|segund|postre|arroc|paella|tapas|starters|mains|desserts|handlebarOptions|__NEXT_DATA__|__NUXT__|schema\.org)/i.test(
         content,
@@ -670,6 +706,8 @@ export function extractVisibleText(html: string) {
         if (!sm[2] && !sm[4]) continue;
         let str = sm[1] ?? sm[3] ?? "";
         if (str.length < 5) continue;
+        // With the products already written whole, their prices alone say nothing.
+        if (products.length > 0 && isOnlyPrice(str)) continue;
         if (str.startsWith("http://") || str.startsWith("https://") || str.startsWith("data:")) {
           continue;
         }
@@ -706,17 +744,73 @@ export function extractVisibleText(html: string) {
     .slice(0, 120_000);
 }
 
+const isOnlyPrice = (text: string) => /^[€£$\s]*\d{1,3}(?:[.,]\d{1,2})?(?:\s|\\u20ac|&euro;|[€£$]|eur)*$/i.test(text);
+
+/** A text, or the first one of a list or of an object with one for each language. */
+function firstText(value: unknown): string {
+  if (typeof value === "string") return stripTags(value);
+  if (value && typeof value === "object") return stripTags(Object.values(value).find((item) => typeof item === "string") ?? "");
+  return "";
+}
+
+/**
+ * The dishes that a page keeps as data for its own scripts to draw: name, price and description
+ * together, because apart nobody can tell which price is whose. Only when there are enough for a menu,
+ * and not those that the page already shows: read twice, they would be there twice.
+ */
+function productLines(content: string, shown: string): string[] {
+  if (!/^\s*[[{]/.test(content)) return [];
+  const lines = new Set<string>();
+  let products = 0;
+  const plain = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
+  const shownText = plain(shown);
+  // The name alone is not enough: "Hummus" is also in "Hummus with bread", at another price.
+  const isShown = (label: string, amount: string) => {
+    const [, whole, cents = ""] = amount.match(/(\d+)(?:[.,](\d+))?/) ?? [];
+    const price = new RegExp(`(?<![\\d.,])${whole}${/[1-9]/.test(cents) ? `[.,]${cents.replace(/0$/, "")}0?` : "(?:[.,]00?)?"}(?![\\d]|[.,]\\d)`);
+    const name = plain(label);
+    for (let at = shownText.indexOf(name); at >= 0; at = shownText.indexOf(name, at + name.length)) {
+      if (price.test(shownText.slice(Math.max(0, at - 30), at + name.length + 250))) return true;
+    }
+    return false;
+  };
+  const visit = (value: unknown, depth: number) => {
+    if (!value || typeof value !== "object" || depth > 40) return;
+    const { name, title, price, offers, description } = value as Record<string, unknown>;
+    const cost = price ?? (offers as { price?: unknown } | undefined)?.price;
+    const label = firstText(name) || firstText(title);
+    // A bigger number is an amount in cents, or not a dish.
+    const amount = typeof cost === "number" ? (cost > 0 && cost <= 200 ? `${cost.toFixed(2)} €` : "") : firstText(cost);
+    if (label && isOnlyPrice(amount)) {
+      const details = firstText(description);
+      products += 1;
+      if (!isShown(label, amount)) lines.add(`${label} ${amount}${details ? `\n${details}` : ""}`);
+      return;
+    }
+    for (const child of Object.values(value)) visit(child, depth + 1);
+  };
+  try {
+    visit(JSON.parse(content), 0);
+  } catch {
+    return [];
+  }
+  return products >= MENU_PRICES ? [...lines] : [];
+}
+
 /** Links and version numbers ("^1.49.3") that scripts carry next to the texts people read. */
 function isMachineText(text: string) {
   return /^\s*(?:(?:https?:)?\/\/\S+|[\^~v]?\d+(?:\.\d+){2,}\S*)\s*$/i.test(text);
 }
 
+/** "11.00 - 03.00", which without a currency is a time and not two prices. */
+const OPENING_TIMES = /(?<![\d.,])(?:[01]?\d|2[0-4])\.(?:00|15|30|45)\s?h?\s*(?:[-–—]|a|to)\s*(?:[01]?\d|2[0-4])\.(?:00|15|30|45)(?![\d.,]|\s?(?:€|£|\$|eur\b))/gi;
+
 /**
- * Amounts next to a currency, or with decimals. Not versions (1.49.3), dates, percentages
+ * Amounts next to a currency, or with decimals. Not versions (1.49.3), times, dates, percentages
  * or numbers inside a link or a name.
  */
 export function countPrices(text: string) {
-  return text.match(
+  return text.replace(OPENING_TIMES, " ").match(
     /(?<![\w.,/])\d{1,3}(?:[.,]\d{1,2})?\s?(?:€|£|\$|eur\b)|[€£$]\s?\d{1,3}(?:[.,]\d{1,2})?(?!\d)|(?<![\w.,/^~:-])\d{1,3}[.,]\d{1,2}(?![\w/:-]|[.,]\d|\s?%)/gi,
   )?.length ?? 0;
 }

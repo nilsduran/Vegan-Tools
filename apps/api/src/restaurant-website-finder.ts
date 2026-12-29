@@ -7,7 +7,8 @@
 import { GoogleGenAI } from "@google/genai";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 import { generateOnce } from "./gemini.js";
-import { SEARCH_MODELS } from "./gemini-models.js";
+import { WEBSITE_MODELS } from "./gemini-models.js";
+import { downloadPublicUrl } from "./menu-discovery.js";
 
 export interface RestaurantWebsiteFinder {
   find(
@@ -60,6 +61,50 @@ export function isPlausibleOfficialWebsite(value: string) {
   }
 }
 
+/** Words that say what a place is, not which one. */
+const GENERIC_WORDS = new Set("bar cafe caffe coffee restaurant restaurante ristorante pizzeria burger vegan vegana vegano vegetarian vegetaria vegetariano food kitchen cuina cocina the and les los las del".split(" "));
+
+const plain = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const wordsOf = (value: string) => plain(value).match(/[\p{L}\p{N}]{3,}/gu)?.filter((word) => !GENERIC_WORDS.has(word)) ?? [];
+const hostOf = (url: string) => new URL(url).hostname.toLowerCase();
+
+/**
+ * The address the model gives, which has read the results. The pages it consulted are mostly directories
+ * (a map, a city guide): one is only used when the model gives no address and its domain has the place's name.
+ */
+export function chooseWebsite(name: string, answer: string | undefined, sources: string[]): string | undefined {
+  for (const [match] of answer?.matchAll(/https?:\/\/[^\s<>"')\]*]+/gi) ?? []) {
+    const url = match.replace(/[.,;:]+$/, "");
+    if (isPlausibleOfficialWebsite(url)) return new URL(url).toString();
+  }
+  const words = wordsOf(name);
+  return sources.find((url) => isPlausibleOfficialWebsite(url) && words.length > 0 && words.every((word) => hostOf(url).includes(word)));
+}
+
+/** Whether a page that opened is about this place: an expired domain may now be a betting site. */
+export function mentionsPlace(place: Pick<RestaurantCandidate, "name" | "address">, finalUrl: string, html: string): boolean {
+  const words = wordsOf(place.name);
+  if (words.length === 0) return true;
+  const host = hostOf(finalUrl);
+  const page = plain(html);
+  const street = wordsOf(place.address.split(",")[0] ?? "").filter((word) => word.length > 4 && !/^(carrer|calle|avinguda|avenida|street|avenue|placa|plaza|passeig|paseo|rambla)$/.test(word));
+  return words.some((word) => host.includes(word) || page.includes(word)) || street.some((word) => page.includes(word));
+}
+
+/** A page that does not open says nothing: many sites refuse servers, and the address may still be right. A page or a domain that does not exist does. */
+async function belongsTo(place: RestaurantCandidate, url: string): Promise<boolean> {
+  try {
+    // Somebody is waiting for the menu: a slow site counts as one that does not open.
+    const page = await Promise.race([
+      downloadPublicUrl(new URL(url)),
+      new Promise<never>((_, reject) => setTimeout(reject, 4_000, new Error("Too slow to check.")).unref()),
+    ]);
+    return !page.mimetype.includes("html") || mentionsPlace(place, page.url.toString(), page.buffer.toString("utf8"));
+  } catch (error) {
+    return !/returned (404|410)|could not be reached/.test(String(error));
+  }
+}
+
 export class GoogleSearchRestaurantWebsiteFinder
   implements RestaurantWebsiteFinder
 {
@@ -95,7 +140,7 @@ Return the official website URL if found, or NONE if no official website exists.
     let responseText: string | undefined;
     let groundedUris: string[] = [];
 
-    for (const model of SEARCH_MODELS) {
+    for (const model of WEBSITE_MODELS) {
       try {
         const response = await generateOnce(ai, "website", {
           model,
@@ -117,34 +162,9 @@ Return the official website URL if found, or NONE if no official website exists.
       }
     }
 
-    let websiteUrl: string | undefined;
-
-    // 1. Check real Google Search grounded chunks first
-    if (groundedUris.length > 0) {
-      // Resolved all at once, chosen in the order Google gave them.
-      const resolving = groundedUris.slice(0, 8).map((uri) => resolveGroundedWebsite(uri));
-      for (const candidate of resolving) {
-        const resolved = await candidate;
-        if (resolved && isPlausibleOfficialWebsite(resolved)) {
-          websiteUrl = resolved;
-          break;
-        }
-      }
-    }
-
-    // 2. Fall back to URL matched in the model response text
-    if (!websiteUrl) {
-      const match = responseText?.match(/https?:\/\/[^\s<>"')\]]+/i)?.[0]
-        ?.replace(/[.,;:]+$/, "");
-
-      if (match && isPlausibleOfficialWebsite(match)) {
-        try {
-          websiteUrl = new URL(match).toString();
-        } catch {
-          websiteUrl = undefined;
-        }
-      }
-    }
+    const resolved = await Promise.all(groundedUris.slice(0, 8).map((uri) => resolveGroundedWebsite(uri)));
+    const chosen = chooseWebsite(restaurant.name, responseText, resolved.filter((url) => url !== undefined));
+    const websiteUrl = chosen && (await belongsTo(restaurant, chosen)) ? chosen : undefined;
 
     this.cache.set(cacheKey, {
       expiresAt: Date.now() + (websiteUrl ? 7 * 24 * 60 * 60_000 : 10 * 60_000),

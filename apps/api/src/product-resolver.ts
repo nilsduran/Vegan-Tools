@@ -18,6 +18,7 @@ import {
   CLASSIFIER_VERSION,
   type Evidence,
   type ProductResult,
+  type UniversalScanResult,
 } from "@vegan-tools/domain";
 import type { ProductResearch } from "./universal-analyzer.js";
 
@@ -188,7 +189,9 @@ export function applyResearch(gtin: string, base: ProductResult | undefined, res
     };
   }
 
-  if (research.found && webSource) {
+  // A database says that it is not vegan: what the web says about it in general does not settle that.
+  const isKnownAnimal = SEVERITY[product.verdict] > SEVERITY.unknown;
+  if (research.found && webSource && !isKnownAnimal) {
     evidence.push({
       id: `web-${gtin}`,
       sourceType: "automated_extraction",
@@ -206,6 +209,23 @@ export function applyResearch(gtin: string, base: ProductResult | undefined, res
         assurance: "unverified",
       };
     }
+    if (research.veganBrandPage) {
+      evidence.push({
+        id: `brand-${gtin}`,
+        sourceType: "automated_extraction",
+        sourceName: sourceLabel(research.veganBrandPage),
+        sourceUrl: research.veganBrandPage.url,
+        capturedAt: new Date().toISOString(),
+        market: "ES",
+        traces: [],
+      });
+      return {
+        ...product,
+        verdict: "probably_vegan",
+        reason: "The brand says that all its products are vegan, but the ingredient list of this one could not be checked.",
+        assurance: "unverified",
+      };
+    }
     // Products without ingredient lists (clothing, household goods): automatic judgement of materials.
     const verdict = capAutomatedVerdict(research.verdict ?? "unknown");
     if (verdict !== "unknown") {
@@ -213,6 +233,26 @@ export function applyResearch(gtin: string, base: ProductResult | undefined, res
     }
   }
   return product;
+}
+
+/** An object of which only the name is known. Food and cosmetics are never judged by their name. */
+export function isUnjudgedObject(product: ProductResult | undefined): product is ProductResult & { productName: string } {
+  return product?.category === "other" && product.verdict === "unknown" && Boolean(product.productName?.trim()) && !hasIngredientData(product);
+}
+
+/**
+ * A video game or a cable has nothing that could be animal. `judged` is what the scanner says of its name:
+ * only that is taken from it, because a name does not tell what a pair of shoes is made of.
+ */
+export function applyNothingAnimal(product: ProductResult, judged: UniversalScanResult): ProductResult {
+  // Clothes may always have wool or leather. The model files a few objects there too, and those stay unknown.
+  if (judged.subject !== "other" || judged.concerns.length > 0 || SEVERITY[judged.verdict] > SEVERITY.probably_vegan) return product;
+  return {
+    ...product,
+    verdict: "probably_vegan",
+    reason: "This kind of product does not usually have anything of animal origin, but its materials could not be checked.",
+    assurance: "unverified",
+  };
 }
 
 /**

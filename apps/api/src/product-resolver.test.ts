@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CLASSIFIER_VERSION, type ProductResult } from "@vegan-tools/domain";
-import { applyResearch, firstRecords, isDoubtfulOnly, needsResearch, pickPrimaryRecord } from "./product-resolver.js";
-import { finalizeProductResearch, listAppearsInText, productCategoryOf } from "./universal-analyzer.js";
+import { applyNothingAnimal, applyResearch, firstRecords, isDoubtfulOnly, isUnjudgedObject, needsResearch, pickPrimaryRecord } from "./product-resolver.js";
+import { finalizeProductResearch, finalizeScanAnswer, isBrandSite, listAppearsInText, productCategoryOf, saysWholeRangeIsVegan } from "./universal-analyzer.js";
 
 function record(overrides: Partial<ProductResult>): ProductResult {
   return {
@@ -97,6 +97,90 @@ describe("applyResearch", () => {
       sources,
     ));
     expect(result?.verdict).toBe("probably_vegan");
+  });
+});
+
+describe("a product without ingredients of a brand that is all vegan", () => {
+  const sources = [{ url: "https://shop.example/p" }];
+  const page = { url: "https://violifefoods.com/about", title: "violifefoods.com" };
+  const found = { ...finalizeProductResearch({ found: true, productName: "Block", category: "food" }, sources), veganBrandPage: page };
+
+  it("is probably vegan, never vegan, and shows the page of the brand", () => {
+    const result = applyResearch("1", emptyFoodRecord, found);
+    expect(result).toMatchObject({ verdict: "probably_vegan", definitive: false, assurance: "unverified" });
+    expect(result?.evidence.at(-1)?.sourceUrl).toBe(page.url);
+    expect(applyResearch("1", emptyFoodRecord, { ...found, veganBrandPage: undefined })?.verdict).toBe("unknown");
+  });
+
+  it("does not outrank an ingredient list, nor a database that says that it is not vegan", () => {
+    expect(applyResearch("1", emptyFoodRecord, { ...found, ingredientsText: "water, milk, salt" })?.verdict).toBe("vegetarian");
+    expect(applyResearch("1", { ...emptyFoodRecord, verdict: "probably_vegetarian" }, found)?.verdict).toBe("probably_vegetarian");
+    const claimed = { ...found, manufacturerVeganClaim: true };
+    expect(applyResearch("1", { ...emptyFoodRecord, verdict: "non_vegetarian" }, claimed)?.verdict).toBe("non_vegetarian");
+  });
+
+  it("only believes the brand's own website", () => {
+    expect(isBrandSite("https://www.violifefoods.com/faq", "Violife")).toBe(true);
+    expect(isBrandSite("https://www.dr-martens.com/x", "Dr. Martens")).toBe(true);
+    expect(isBrandSite("https://shop.example/violife", "Violife")).toBe(false);
+    expect(isBrandSite("https://www.bio.com", "Bio")).toBe(false);
+    expect(isBrandSite("no és una adreça", "Violife")).toBe(false);
+  });
+
+  it("only believes that everything is vegan when the page says it, without exceptions", () => {
+    for (const text of [
+      "All of our products are 100% vegan and always will be.",
+      "FAQ. Are they vegan? Yes, all our products are certified vegan!",
+      "Tots els nostres productes són 100 % vegans.",
+      "Todos nuestros productos son totalmente veganos.",
+    ]) expect(saysWholeRangeIsVegan(text), text).toBe(true);
+    for (const text of [
+      "Not all of our products are vegan.",
+      "Almost all our products are vegan.",
+      "No todos nuestros productos son veganos.",
+      "All our products are vegetarian and many vegan.",
+      "All our products are vegan except the honey biscuits.",
+      "All our products are vegan friendly.",
+      "All our products are vegan or vegetarian.",
+      "All our vegan products are made in Greece.",
+      "All products are 100% natural. Try our 100% vegan burger.",
+      "We are a 100% vegan brand.",
+    ]) expect(saysWholeRangeIsVegan(text), text).toBe(false);
+  });
+});
+
+describe("an object known only by its name", () => {
+  const game = record({ productName: "Zelda, Nintendo Switch", category: "other" });
+  const judged = (subject: string, verdict: string, concerns: string[] = []) => finalizeScanAnswer({ subject, title: "", verdict, reason: "", concerns });
+
+  it("is probably vegan when nothing in it could be animal", () => {
+    expect(isUnjudgedObject(game)).toBe(true);
+    expect(applyNothingAnimal(game, judged("other", "vegan"))).toMatchObject({ verdict: "probably_vegan", definitive: false });
+  });
+
+  it("stays unknown when there is any doubt", () => {
+    for (const answer of [
+      judged("other", "unknown"),
+      judged("clothing", "non_vegetarian"),
+      judged("clothing", "probably_vegan"),
+      judged("other", "probably_vegan", ["glue"]),
+      judged("cosmetic", "probably_vegan"),
+      judged("food", "probably_vegan"),
+    ]) expect(applyNothingAnimal(game, answer)).toBe(game);
+  });
+
+  it("does not call probably vegan, in a photo or a link either, a thing that the model itself doubts", () => {
+    expect(judged("other", "probably_vegan", ["Animal skin for the drum head"]).verdict).toBe("unknown");
+    expect(judged("cosmetic", "vegan", ["Beeswax"]).verdict).toBe("unknown");
+    expect(judged("clothing", "non_vegetarian", ["Leather"]).verdict).toBe("non_vegetarian");
+    expect(judged("activity", "probably_vegan", ["Wild birds nearby"]).verdict).toBe("probably_vegan");
+  });
+
+  it("does not judge food, cosmetics or what already has an answer by the name", () => {
+    expect(isUnjudgedObject({ ...game, category: "food" })).toBe(false);
+    expect(isUnjudgedObject({ ...game, category: "beauty" })).toBe(false);
+    expect(isUnjudgedObject({ ...game, verdict: "non_vegetarian" })).toBe(false);
+    expect(isUnjudgedObject(undefined)).toBe(false);
   });
 });
 

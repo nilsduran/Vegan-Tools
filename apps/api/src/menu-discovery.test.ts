@@ -92,6 +92,22 @@ describe("website menu discovery", () => {
     expect(result.sourceUrl).toBe("https://elnoidalcoi.com/la-carta");
   });
 
+  it("reads the dishes that a page keeps as data, each with its own price", async () => {
+    const { extractVisibleText } = await import("./menu-discovery.js");
+    const products = Object.fromEntries(Array.from({ length: 10 }, (_, index) =>
+      [`wc:${index}`, { name: [`MOCHI ${index}`], price: `${index + 1},50 \u20ac`, description: index ? "" : "Amb coco" }]));
+    const page = (data: unknown) => `<p>Nuestra carta</p><script type="application/json">${JSON.stringify(data)}</script>`;
+    const text = extractVisibleText(page({ products }));
+    expect(text).toContain("MOCHI 0 1,50 €\nAmb coco\nMOCHI 1 2,50 €");
+    expect(text.match(/2,50 €/g)).toHaveLength(1);
+    const shown = extractVisibleText(`<p>Mochi 0</p><p>1,5 €</p><p>Mochi 1 gran 4 €</p>${page({ products })}`);
+    expect(shown).not.toContain("MOCHI 0 1,50 €");
+    expect(shown).toContain("MOCHI 1 2,50 €");
+    // A few products are a shop window, and a number in cents is not a price in euros.
+    expect(extractVisibleText(page([{ name: "Samarreta", price: 15 }]))).not.toContain("Samarreta");
+    expect(extractVisibleText(page(Array.from({ length: 9 }, (_, index) => ({ name: `Plat ${index}`, price: 1250 }))))).not.toContain("1250");
+  });
+
   it("discovers links embedded in script tags from the homepage to menu pages", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = new URL(String(input));
@@ -211,7 +227,7 @@ describe("choosing the menu page", () => {
         "/ca/menus-especials": special, "/uploads/1794.pdf": isPdf, "/ca/menjar": dishes(30),
       });
       expect(await sourceOf("https://example.com/")).toBe("https://example.com/ca/menjar");
-      for (const other of ["Carta-Cap-dany-2027", "Menu_San_Valentín", "Soho-NYE-2026", "menu-grupos", "kids-menu", "winelist_web", "carta-vinos", "AVIS_LEGAL"]) {
+      for (const other of ["Carta-Cap-dany-2027", "Menu_San_Valentín", "Soho-NYE-2026", "menu-grupos", "kids-menu", "winelist_web", "carta-vinos", "AVIS_LEGAL", "MENU-MIGDIA-CAT", "menú-del-día", "lunch-menu"]) {
         siteWithPdfs({ "/": `<a href="/${other}.pdf">Menu carta</a><a href="/carta">Carta</a>`, [`/${other}.pdf`]: isPdf, "/carta": dishes(30) });
         expect(await sourceOf("https://example.com/")).toBe("https://example.com/carta");
       }
@@ -223,7 +239,7 @@ describe("choosing the menu page", () => {
     });
 
     it("does not take other menus for one of those", async () => {
-      for (const usual of ["especialitats-carta", "Grand-menu_foods_drink", "menu-nadalia", "carta-regaliz"]) {
+      for (const usual of ["especialitats-carta", "Grand-menu_foods_drink", "menu-nadalia", "carta-regaliz", "lunch-and-dinner", "carta-migdia-nit"]) {
         siteWithPdfs({ "/": `<a href="/menu/${usual}.pdf">Menu</a><a href="/other/x.pdf">x</a>`, [`/menu/${usual}.pdf`]: isPdf, "/other/x.pdf": isPdf });
         expect(await sourceOf("https://example.com/")).toBe(`https://example.com/menu/${usual}.pdf`);
       }
@@ -235,6 +251,11 @@ describe("choosing the menu page", () => {
       siteWithPdfs({ "/menus-especials": `${special}<a href="/menjar">Menjar</a>`, "/uploads/1794.pdf": isPdf, "/menjar": dishes(30) });
       expect(await sourceOf("https://example.com/menus-especials")).toBe("https://example.com/uploads/1794.pdf");
     });
+  });
+
+  it("follows the page for ordering online, where the dishes are", async () => {
+    site({ "/": '<p>Benvinguts</p><a href="/product">Pedido online</a><a href="/our_service">Servicios</a>', "/product": dishes(12) });
+    expect(await sourceOf("https://example.com/")).toBe("https://example.com/product");
   });
 
   it("does not leave the restaurant's website for an article", async () => {
@@ -255,6 +276,12 @@ describe("countPrices", () => {
   it("counts prices as menus write them", async () => {
     const { countPrices } = await import("./menu-discovery.js");
     expect(countPrices("Croquetes 8,8\nHummus 6,50 €\nPizza €12\nRamen 14€\nSoup £7.50\nTacos $9")).toBe(6);
+  });
+
+  it("ignores opening hours, and not a range of prices", async () => {
+    const { countPrices } = await import("./menu-discovery.js");
+    expect(countPrices("Lunes 11.00 - 03.00\nMartes 13.30h a 16.00h")).toBe(0);
+    expect(countPrices("Paella 12.00 - 15.00 €\nVi 4,50 - 9,00")).toBe(4);
   });
 
   it("ignores versions, links, percentages and dates", async () => {
@@ -309,6 +336,17 @@ describe("menus that are pictures", () => {
     expect(priced.images).toBeUndefined();
   });
 
+  it("takes the numbered pages of a menu, in order, and only on a menu page", async () => {
+    const pages = '<a href="/u/2.-PLATOS.png"><img src="/u/2.-PLATOS.png"></a><a href="/u/1.-Starter.png">1</a><img src="/u/3-postres.png"><img src="/u/terrassa.png">';
+    site({ "/": '<a href="/menu/">Menú</a>', "/menu/": `<p>Menú</p>${pages}` });
+    const { sourceUrl, images } = await discover("https://example.com/");
+    expect(sourceUrl).toBe("https://example.com/menu/");
+    expect(images?.map(({ filename }) => filename)).toEqual(["1.-Starter.png", "2.-PLATOS.png", "3-postres.png"]);
+    const found = (address: string, html: string) => menuImageUrls({ url: new URL(address), buffer: Buffer.from(html) });
+    expect(found("https://example.com/galeria", pages)).toEqual([]);
+    expect(found("https://example.com/menu", '<img src="/1-sala.png"><img src="/7-cuina.png"><img src="/2024-bar.png">')).toEqual([]);
+  });
+
   it("leaves out pictures too small to read", async () => {
     site({ "/carta": `${words}<img src="/menu.png">` }, 2_000);
     expect((await discover("https://example.com/carta")).images).toBeUndefined();
@@ -328,6 +366,24 @@ describe("menus that are pictures", () => {
 describe("a website that cannot be read", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["was busy", 503, 2],
+    ["refuses", 403, 1],
+  ])("tries once more when it %s, or not", async (_, status, times) => {
+    const fetchMock = vi.fn(async () => new Response("no", { status }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(new WebsiteMenuDiscoverer().discover("https://example.com/carta")).rejects.toThrow(MenuDiscoveryError);
+    expect(fetchMock).toHaveBeenCalledTimes(times);
+  });
+
+  it("reads it if it answers the second time", async () => {
+    const menu = Array.from({ length: 12 }, (_, index) => `<p>Plat ${index} ${index + 5},50 €</p>`).join("");
+    vi.stubGlobal("fetch", vi.fn()
+      .mockRejectedValueOnce(new TypeError("fetch failed"))
+      .mockImplementation(async () => new Response(menu, { headers: { "Content-Type": "text/html" } })));
+    expect((await new WebsiteMenuDiscoverer().discover("https://example.com/carta")).sourceUrl).toBe("https://example.com/carta");
   });
 
   it.each([

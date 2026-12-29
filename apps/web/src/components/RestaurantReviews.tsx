@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type {
   RestaurantCandidate,
   RestaurantReview,
@@ -9,8 +9,10 @@ import { Bookmark, Heart, Leaf, LoaderCircle } from "lucide-react";
 import { deleteRestaurantReview, getRestaurantReviews } from "../api";
 import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
+import { takeAfterSignIn, type PlaceAction } from "../utils/afterSignIn";
 import { formatDay, formatShortDate } from "../utils/date";
 import { deleteVisitLog, getLogsForRestaurant, syncUserDiaryFromCloud, useDiaryLogs, type RestaurantVisitLog } from "../utils/diary";
+import { useOnboardingPending } from "../utils/onboarding";
 import { formatRating } from "../utils/rating";
 import { useSavedPlace } from "../utils/savedPlace";
 import { AuthDialog } from "./AuthDialog";
@@ -33,7 +35,7 @@ interface RestaurantReviewsProps {
 
 /** What people say they are. The colour of their initial is the one of the same diet on the map. */
 
-/** What opening one's visits waits for what was written on other devices. */
+/** What opening one's visits waits for the reviews, and for what was written on other devices. */
 const DIARY_WAIT_MS = 2_000;
 
 /**
@@ -55,13 +57,16 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
     distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
   });
   const [loading, setLoading] = useState(true);
-  /** What to do once signed in. */
-  const [pendingAction, setPendingAction] = useState<"visit" | "liked" | "wantToGo">();
+  const reviewsRequest = useRef<Promise<RestaurantReview[]>>(undefined);
+  /** What the person has to sign in for. */
+  const [pendingAction, setPendingAction] = useState<PlaceAction>();
+  /** The same, once they have signed in. */
+  const [actionToResume, setActionToResume] = useState<PlaceAction>();
+  const isWelcomePending = useOnboardingPending(user?.id);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editedVisit, setEditedVisit] = useState<RestaurantVisitLog>();
   /** To correct a review whose visit is not known, without making up a day for it. */
   const [isUndated, setIsUndated] = useState(false);
-  const [hasJustSignedIn, setHasJustSignedIn] = useState(false);
   const [isVisitsOpen, setIsVisitsOpen] = useState(false);
   const [isFindingVisits, setIsFindingVisits] = useState(false);
   const saved = useSavedPlace(restaurant.id, Boolean(user));
@@ -70,18 +75,21 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
     .filter((log) => log.restaurantId === restaurant.id)
     .sort((a, b) => (b.visitDate ?? b.createdAt).localeCompare(a.visitDate ?? a.createdAt));
 
-  const fetchReviews = async () => {
+  const loadReviews = async (): Promise<RestaurantReview[]> => {
     try {
       setLoading(true);
       const res = await getRestaurantReviews(restaurant.id);
       setReviews(res.reviews);
       setStats(res.stats);
+      return res.reviews;
     } catch {
       // Offline / error fallback
+      return [];
     } finally {
       setLoading(false);
     }
   };
+  const fetchReviews = () => (reviewsRequest.current = loadReviews());
 
   useEffect(() => {
     void fetchReviews();
@@ -106,28 +114,46 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
     setIsFormOpen(true);
   };
 
-  /** First what was written on other devices, so that no correction starts from an old copy. */
+  /**
+   * First what was written on other devices, so that no correction starts from an old copy. Coming back
+   * from signing in, the reviews may also be on their way.
+   */
   const openVisits = async () => {
     if (!user || isFindingVisits) return;
     const hadUnsentReview = Boolean(unsentReview);
     setIsFindingVisits(true);
+    let hasReview = Boolean(myReview);
     await Promise.race([
-      syncUserDiaryFromCloud(user.id, token),
+      Promise.all([
+        syncUserDiaryFromCloud(user.id, token),
+        reviewsRequest.current?.then((loaded) => {
+          hasReview ||= loaded.some((review) => review.userId === user.id);
+        }),
+      ]),
       new Promise((resolve) => setTimeout(resolve, DIARY_WAIT_MS)),
     ]);
     setIsFindingVisits(false);
     if (hadUnsentReview) void fetchReviews();
-    if (myReview || getLogsForRestaurant(restaurant.id, user.id).length > 0) setIsVisitsOpen(true);
+    if (hasReview || getLogsForRestaurant(restaurant.id, user.id).length > 0) setIsVisitsOpen(true);
     else openForm();
   };
 
   useEffect(() => {
-    if (!hasJustSignedIn || !user || !token) return;
-    setHasJustSignedIn(false);
-    void openVisits();
-  }, [hasJustSignedIn, user, token]);
+    if (!user || !token) return;
+    const action = takeAfterSignIn(restaurant.id);
+    if (action) setActionToResume(action);
+  }, [user, token]);
 
-  const run = (action: "visit" | "liked" | "wantToGo") => {
+  useEffect(() => {
+    if (!actionToResume || !user || !token) return;
+    // A new account sees the welcome first, and not two dialogs at once.
+    if (actionToResume === "visit" && isWelcomePending) return;
+    setActionToResume(undefined);
+    if (actionToResume === "visit") void openVisits();
+    else saved.add(actionToResume);
+  }, [actionToResume, user, token, isWelcomePending]);
+
+  const run = (action: PlaceAction) => {
     if (!user || (action === "visit" && !token)) setPendingAction(action);
     else if (action === "liked") saved.toggleLiked();
     else if (action === "wantToGo") saved.toggleWantToGo();
@@ -296,10 +322,10 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
           isOpen
           title={pendingAction === "visit" ? tx("Sign in to rate") : tx("Sign in to save this place")}
           subtitle={pendingAction === "visit" ? undefined : tx("Keep your places in lists and find them again.")}
+          afterReturn={{ placeId: restaurant.id, action: pendingAction }}
           onClose={() => setPendingAction(undefined)}
           onSuccess={() => {
-            if (pendingAction === "visit") setHasJustSignedIn(true);
-            else saved.add(pendingAction);
+            setActionToResume(pendingAction);
             setPendingAction(undefined);
           }}
         />
