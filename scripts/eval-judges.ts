@@ -73,7 +73,7 @@ const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   const response = await realFetch(input, init);
-  if (!url.includes("generativelanguage.googleapis.com") || !response.ok) return response;
+  if (new URL(url).hostname !== "generativelanguage.googleapis.com" || !response.ok) return response;
   const body = await response.clone().json().catch(() => undefined);
   const model = /models\/([^:/]+)/.exec(url)?.[1] ?? MENU_JUDGE_MODEL;
   meter.calls += 1;
