@@ -4,6 +4,7 @@
  * Provides instant zero-latency map markers, saves external API quota, and guarantees 100% vegan compliance.
  */
 import { FEATURED_RESTAURANTS, type RestaurantCandidate } from "@vegan-tools/domain";
+import { CONFIRMED_VEGAN_VENUES } from "./confirmed-vegan.js";
 export const CURATED_RESTAURANTS: RestaurantCandidate[] = FEATURED_RESTAURANTS;
 
 export function normalizeVenueName(name: string): string {
@@ -53,6 +54,14 @@ export function findCuratedVenue(
   return CURATED_RESTAURANTS.find((venue) => isSamePlace(venue, { name, ...coordinates }));
 }
 
+/** A place that is not in the catalog, but says itself that it is 100% vegan. */
+export function confirmedVenueOf(
+  restaurant: Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude">,
+): RestaurantCandidate | undefined {
+  if (!CONFIRMED_VEGAN_VENUES.some((venue) => isSamePlace(venue, restaurant))) return undefined;
+  return { address: "", mapUrl: "", provider: "openstreetmap", ...restaurant, isVegan: true, isVegetarian: true };
+}
+
 /** The curated venue that a record is, whatever provider it comes from. */
 export function curatedVenueOf(
   restaurant: Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude">,
@@ -65,14 +74,14 @@ export function curatedVenueOf(
 /**
  * The diet a menu analysis may assume for a restaurant. A 100 % vegan or vegetarian context makes
  * the analyzer mark every dish as such and skips the dish review, and the result is cached for
- * everyone, so it comes only from the curated catalog, never from what a client sends. `asShown`
- * applies people's corrections: they can say that a curated place is no longer vegan.
+ * everyone, so it comes only from the curated catalog and the places confirmed one by one, never from
+ * what a client sends. `asShown` applies people's corrections: they can say that a place is no longer vegan.
  */
 export function trustedRestaurantDiet(
   restaurant: Pick<RestaurantCandidate, "id" | "name" | "latitude" | "longitude"> | undefined,
   asShown: (venue: RestaurantCandidate) => RestaurantCandidate = (venue) => venue,
 ): { isVegan?: boolean; isVegetarian?: boolean } {
-  const curated = restaurant && curatedVenueOf(restaurant);
+  const curated = restaurant && (curatedVenueOf(restaurant) ?? confirmedVenueOf(restaurant));
   if (!curated) return {};
   const { isVegan, isVegetarian } = asShown(curated);
   return { isVegan: isVegan || undefined, isVegetarian: isVegetarian || undefined };

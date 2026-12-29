@@ -10,6 +10,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — OpenStreetMap sol no fa cap local 100 % vegà
+
+- **Miquetes Màgiques té `diet:vegan=only` i serveix peix.** Un local és 100 % vegà si és al catàleg, si ho diu ell mateix (`confirmed-vegan.ts`) o si ho corregeix algú amb compte. L'etiqueta d'OpenStreetMap sola vol dir «amb opcions veganes». **(Nils)**
+- **Primer se sap què és el local i després es llegeixen els plats**: la carta sola pot confondre. Per això les cartes dels confirmats es llegeixen com les d'un local vegà. **(Nils)**
+- La confirmació es fa a mà; la carta no confirma res automàticament. A Barcelona n'hi ha cinc de confirmats fora del catàleg, i la resta d'etiquetats a OpenStreetMap queden pendents de mirar. **(deduït)**
+- Substitueix la part de la decisió del 28-12-2026 que no aplicava dubtes als locals que només consten a OpenStreetMap.
+
+---
+
 ## 2026-12-29 — Segona poda d'issues, abans de la beta
 
 - **Sis issues tancades.** El tema fosc (#48) i el mapa accessible (#50) s'ajunten a la #49. Els escenaris exploratoris (#55) es fan quan es toca la zona. Els locals desats al mapa (#61), el glossari (#64) i el resultat sense repeticions (#73) passen a «Idees sense issue». **(proposat per l'agent, acceptat per en Nils)**
