@@ -10,6 +10,15 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 ---
 
+## 2026-12-29 — Qui jutja un producte: regles, el LLM o Decision 2
+
+- **En Nils vol saber si Decision 2 sola basta, si ajuda sumar-la al LLM, què costa i què aporten les regles.** **(Nils)** Es mesura amb `scripts/eval-judges.ts`.
+- **Text (137 casos, 91 animals):** falsos «vegà»: regles soles 9, LLM sol, LLM + regles i Decision 2 sola 0. Decision 2 dubta més (4 vegetals de 41; l'app, cap) i costa set vegades menys (0,023 contra 0,158 $ per 1.000; 0,2 contra 1,0 s). **(mesurat)**
+- **Fotos (29 casos, 14 animals):** cap fals «vegà» amb cap sistema. Decision 2 sobre la foto: 0,13 $ per 1.000 i 1,4 s; l'app, 0,85 i 2,3. Són pocs casos. **(mesurat)**
+- **LLM + Decision 2 no millora el LLM + regles** en text ni en fotos: més dubtes, cost i temps. Les regles sumen poc al LLM: 2 vegetals de 41 en text i res en fotos. **(mesurat)**
+- **Codis de barres (97 en altres idiomes, 76 animals):** l'app en dona 2 per «vegà» (dues mels, en polonès i txec) i en deixa 20 en dubte. Decision 2 sola, cap de cada. Els animals es van triar per categoria. **(mesurat)**
+- **Proposta, pendent d'en Nils:** en un codi de barres que l'app no dona per «no», preguntar a Decision 2 i quedar-se la resposta més estricta. Sobre les mateixes respostes: els 76 animals surten «no», i dels 21 vegetals 17 «vegà», 3 dubte i 1 «no». La resta es queda com està. **(deduït)**
+
 ## 2026-12-29 — S'esborren les cartes curades: eren inventades
 
 - **Les 16 cartes escrites al codi s'esborren, amb tot el que les servia.** Els plats d'un local destacat surten, com els de qualsevol altre, de la carta que s'ha llegit d'ell i que és a la memòria compartida; si no n'hi ha, es llegeix del seu web en obrir-la. **(Nils, 29-12-2026)** Substitueix les dues entrades sobre cartes curades (la data i «només del local que té el seu `id`»).
@@ -23,7 +32,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 - **S'afegeix la llista de locals d'Overture Maps de Catalunya i Andorra** (49.819, 2,9 MB al repositori): gratuïta, llicència CDLA-Permissive-2.0, sense clau ni migració. Les altres ciutats destacades queden per a més endavant. **(deduït)**
 - **No substitueix Geoapify**: de 50 locals de Barcelona que Geoapify té, la llista sola en troba 29. Es barregen. **(mesurat)**
 - **El que fallava a part de les dades:** «Restaurant X» enviava la paraula «restaurant» als proveïdors, i la cerca per nom a Geoapify només es feia si l'autocompletat no tornava res, que gairebé mai passa. Ara es fan les dues alhora, i cada cerca amb ubicació gasta dues peticions de quota. **(comprovat al codi)**
-- **Després de desplegar-ho, moltes cerques trigaven uns 3,7 s** (sense ubicació, 1 s): la cerca per nom de Geoapify sol esgotar el temps. Si la llista ja té un local amb aquell nom, ja no es demana. **(mesurat; la causa, deduïda)**
+- **Després de desplegar-ho, moltes cerques trigaven uns 3,7 s** (sense ubicació, 1 s): la cerca per nom de Geoapify sol esgotar el temps. Si la llista ja té un local amb aquell nom, s'espera com a molt 1,5 s. No es pot saltar: amb «sushi» (hi ha un local que se'n diu) desapareixien els resultats de Geoapify. Amb paraules comunes (la llista en torna 15) s'espera els 3,5 s sencers. **(mesurat; la causa, deduïda)**
 - **La llista no es fa servir en «cerca en aquesta zona»**, només en cercar per nom. **(deduït)**
 ## 2026-12-29 — La carta es torna a mirar al web només quan algú toca el botó
 
