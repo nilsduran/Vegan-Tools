@@ -14,6 +14,7 @@ Memòria del projecte entre sessions: **què es va decidir, per què i què es v
 
 - **Es desen a `dish_reports` i no cal compte** (#146). **(Nils)** L'agent recomanava un correu a `support@vegantools.org`, com amb les ressenyes; es descarta. Es llegeixen a Supabase ([`dish-reports.md`](./dish-reports.md)): cap tauler ni notificació.
 - **Un avís no canvia la carta.** Corregir un plat per a tothom continua demanant compte; l'avís és per a qui no en té o no sap la resposta. **(deduït)**
+- **Corregir i avisar surten al mig de la pantalla, també al mòbil**, com la benvinguda. **(Nils)** Els altres diàlegs continuen a baix. **(deduït)**
 - **No es desa res de qui avisa**, ni tan sols si ha iniciat sessió. A canvi, no se li pot respondre. **(deduït)**
 - **El local i el plat surten de la carta que té el servidor**, no del que envia el navegador. Límits: 20 avisos per hora i connexió, i 200 al dia entre tothom, perquè ningú no ompli la base de dades. **(deduït)**
 

@@ -43,8 +43,8 @@ export function DishReportDialog({
   };
 
   return (
-    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="dish-report-title">
-      <div className="sheet">
+    <div ref={dialogRef} tabIndex={-1} className="sheet-backdrop dish-backdrop" role="dialog" aria-modal="true" aria-labelledby="dish-report-title">
+      <div className="sheet dish-report">
         <div className="sheet-head">
           <div>
             <h2 id="dish-report-title">{tx("Report a mistake")}</h2>
@@ -56,7 +56,11 @@ export function DishReportDialog({
         </div>
 
         <form onSubmit={(event) => void handleSubmit(event)} className="sheet-form">
-          {state !== "sent" && (
+          {state === "sent" ? (
+            <div className="sheet-body dish-report-sent">
+              <p role="status">{tx("Report sent. Thank you: we will review it.")}</p>
+            </div>
+          ) : (
             <div className="sheet-body dish-correction">
               <p>{tx("We show this dish as")} <strong>{verdictLabel}</strong>.</p>
               <label className="field">
@@ -75,10 +79,7 @@ export function DishReportDialog({
           <div className="sheet-actions">
             {error && <p className="sheet-alert" role="alert">{error}</p>}
             {state === "sent" ? (
-              <>
-                <p className="sheet-notice" role="status">{tx("Report sent. Thank you: we will review it.")}</p>
-                <button type="button" className="primary-button is-wide" onClick={onClose}>{tx("Close")}</button>
-              </>
+              <button type="button" className="primary-button" onClick={onClose}>{tx("Close")}</button>
             ) : (
               <>
                 <p className="sheet-notice">{tx("No account needed, and we do not keep who sends it. We will review it before changing the menu.")}</p>
