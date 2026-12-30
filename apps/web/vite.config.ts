@@ -1,7 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,45 +37,6 @@ function contentSecurityPolicy(mode: string): Plugin {
     transformIndexHtml: () => [
       { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: policy }, injectTo: "head-prepend" },
     ],
-  };
-}
-
-/**
- * The map's files are only asked for once the app has started, after the 200 kB main file. A few lines in the page ask
- * for them at the same time when the address is the map's: about 0.3 s less on a slow phone, and nothing on other pages.
- * The page only runs this script and its own files: the script's hash goes into the Content Security Policy.
- */
-function preloadMapFiles(): Plugin {
-  return {
-    name: "preload-map-files",
-    apply: "build",
-    enforce: "post",
-    generateBundle(_options, bundle) {
-      const index = bundle["index.html"];
-      if (index?.type !== "asset") return this.error("index.html is not in the build");
-      const chunks = Object.values(bundle).filter((file) => file.type === "chunk");
-      /** A file and everything it imports directly (not what it loads later). */
-      const closure = (start: string, found = new Set<string>()) => {
-        if (!found.has(start)) {
-          found.add(start);
-          for (const next of chunks.find((chunk) => chunk.fileName === start)?.imports ?? []) closure(next, found);
-        }
-        return found;
-      };
-      const map = chunks.find((chunk) => chunk.moduleIds.some((id) => id.endsWith("/pages/MenuReaderPage.tsx")));
-      const entry = chunks.find((chunk) => chunk.isEntry);
-      if (!map || !entry) return this.error("the files of the map are not in the build");
-      const already = closure(entry.fileName);
-      const files = [...closure(map.fileName)].filter((file) => !already.has(file)).map((file) => `/${file}`);
-      const script = `if(/^\\/(map|menus)\\/?$/.test(location.pathname))for(const h of ${JSON.stringify(files)}){const l=document.createElement("link");l.rel="modulepreload";l.href=h;document.head.appendChild(l)}`;
-      const hash = createHash("sha256").update(script).digest("base64");
-      const page = String(index.source);
-      const allowed = "script-src &#39;self&#39;";
-      if (!page.includes(allowed) || !page.includes("</head>")) return this.error("the security policy is not where expected");
-      index.source = page
-        .replace(allowed, () => `${allowed} &#39;sha256-${hash}&#39;`)
-        .replace("</head>", () => `<script>${script}</script></head>`);
-    },
   };
 }
 
@@ -148,7 +108,6 @@ export default defineConfig(({ mode }) => ({
   envDir: "../../",
   plugins: [
     contentSecurityPolicy(mode),
-    preloadMapFiles(),
     privacyHtml(),
     cityPages(),
     react(),

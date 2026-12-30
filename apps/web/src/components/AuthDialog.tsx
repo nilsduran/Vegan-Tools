@@ -2,7 +2,7 @@
 import { createPortal } from "react-dom";
 import { useEffect, useState, type FormEvent } from "react";
 import { Leaf, LoaderCircle, X } from "lucide-react";
-import { prefetchSupabase, useAuth } from "../auth";
+import { useAuth } from "../auth";
 import { tx, useLanguage } from "../i18n";
 import { rememberAfterSignIn } from "../utils/afterSignIn";
 import { useAnnouncement } from "../utils/announce";
@@ -64,10 +64,6 @@ export function AuthDialog({ isOpen, onClose, onSuccess, title, subtitle, afterR
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const dialogRef = useDialog(isOpen, onClose);
-
-  useEffect(() => {
-    if (isOpen) prefetchSupabase();
-  }, [isOpen]);
 
   // What was pressed can go away with the form: the focus must not be lost.
   useEffect(() => {
