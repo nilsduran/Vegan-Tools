@@ -165,7 +165,15 @@ export const OLD_FILTER_IDS: Record<string, CuisineGroup["id"]> = {
   mediterranean: "tapas",
 };
 
-export function hasCuisine(place: CuisineSubject, id: CuisineGroup["id"]): boolean {
+/** The words of a group on a place, with the narrower groups its filter also finds. */
+export function getGroupWords(place: CuisineSubject, id: CuisineGroup["id"]): CatalanPhraseKey[] {
   const ids: GlyphName[] = [id, ...(CUISINE_GROUPS.find((group) => group.id === id)?.includes ?? [])];
-  return getCuisineTags(place).some((tag) => ids.includes(tag.icon));
+  return [...new Set(getCuisineTags(place).filter((tag) => ids.includes(tag.icon)).map((tag) => tag.label))];
+}
+
+/** A word's filter id: its group, then the word. */
+export const wordFilterId = (id: CuisineGroup["id"], word: CatalanPhraseKey) => `${id}:${word}`;
+
+export function hasCuisine(place: CuisineSubject, id: CuisineGroup["id"]): boolean {
+  return getGroupWords(place, id).length > 0;
 }

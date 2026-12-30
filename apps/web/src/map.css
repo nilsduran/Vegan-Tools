@@ -30,7 +30,14 @@
 .filter-pill.active .rating-mark { color: var(--lime); }
 .filter-pill.expand-pill { justify-content: center; width: 44px; padding: 0; }
 .filter-pill.expand-pill.expanded, .filter-pill.expand-pill.has-active { border: 2px solid var(--green); }
-.filter-pills-extra { display: flex; flex-wrap: wrap; gap: 7px; max-height: 236px; padding: 10px; overflow-y: auto; border-radius: var(--R); background: var(--bg-subtle); }
+.filter-pills-extra { display: flex; flex-wrap: wrap; gap: 7px; max-height: min(56vh, 520px); padding: 10px; overflow-y: auto; border-radius: var(--R); background: var(--bg-subtle); }
+.filter-section { display: grid; gap: 8px; width: 100%; }
+.filter-section > p { font-size: 14px; font-weight: 700; }
+.filter-list { display: flex; flex-wrap: wrap; gap: 7px; width: 100%; }
+.filter-words { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--green); border-radius: var(--R); background: var(--bg-card); }
+.filter-word { height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text-primary); background: var(--bg-card); font-weight: 600; }
+.filter-word.active { border-color: var(--green); color: #fff; background: var(--green); }
+.pill-count { font-size: 12px; opacity: .65; }
 .filter-pill.reset-filter-btn { border-color: transparent; color: var(--green); background: none; }
 
 /* The list of places */

@@ -121,6 +121,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 - **Tot diàleg nou fa servir `useDialog`**; el mapa i els diàlegs tenen accessibilitat per teclat. **(deduït, 22-12)** Pendent: `EditRestaurantModal`.
 - **Una sola llista de cuines** (`apps/web/src/utils/cuisine.ts`) per al pin, les targetes, la fitxa i els filtres: 15 grups amb dibuix propi i coberts quan no se sap. Les paraules concretes (tailandès, indi, falàfel) porten el dibuix del seu grup; el thai no en té cap de propi i el sushi sí. Japonès també surt al filtre d'Asiàtic. Amanides i poke van als coberts. **(Nils, 30-12)**
 - **Dibuixos de cuina**: realistes i amb colors propis, títols d'una sola cosa (sense «i»). **(Nils, 30-12)**
+- **Filtres de cuina en dos nivells**: només els grups que hi ha a la zona (la cerca, o els destacats a menys de 20 km), se'n poden marcar uns quants, i les paraules concretes dels marcats surten a dalt. Sense cap paraula marcada, compta el grup sencer. **(proposat per l'agent, pendent que en Nils ho vegi, 30-12)**
 - **Els colors dels pins**: daurat per a destacats, tres colors per a vegà, vegetarià i la resta. **(Nils, 22-12)**
 - **Recursos**: una sola pàgina, amb imatges servides des de `public/images/resources`. **(Nils, 22-12)**
 - **Els errors els veu qui fa servir l'app**: una pàgina que falla no tomba l'app (`PageErrorBoundary`). **(Nils, 23-12)**

@@ -86,6 +86,9 @@ function usePhoneLayout(): boolean {
 const FEATURED_LIST_LENGTH = 20;
 
 /** The closest places first. Without a position they keep their order. */
+/** How far around the search the filters look for cuisines. */
+const ZONE_KM = 20;
+
 function nearestPlaces(
   places: RestaurantCandidate[],
   origin: { latitude: number; longitude: number } | undefined,
@@ -792,6 +795,19 @@ export function MenuReaderPage() {
     curatedPins.filter((r) => r.isFeatured && !isPermanentlyClosedVenue(r)),
     activeFilters,
   );
+  // The zone, for the cuisines the filters offer: what was searched, or the featured places around.
+  const openFeatured = curatedPins.filter((r) => r.isFeatured && !isPermanentlyClosedVenue(r));
+  const nearby = searchOrigin
+    ? openFeatured.filter(
+        (r) => calculateDistanceKm({ lat: searchOrigin.latitude, lng: searchOrigin.longitude }, { lat: r.latitude, lng: r.longitude }) <= ZONE_KM,
+      )
+    : [];
+  const zonePlaces =
+    restaurantResults.length > 0
+      ? restaurantResults.filter((r) => !isPermanentlyClosedVenue(r))
+      : nearby.length > 0
+        ? nearby
+        : openFeatured;
   const baseDisplayedRestaurants =
     restaurantResults.length > 0
       ? [
@@ -860,6 +876,7 @@ export function MenuReaderPage() {
 
               <FilterPills
                 activeFilters={activeFilters}
+                places={zonePlaces}
                 onToggleFilter={(filterId) => {
                   if (filteredResults.length > 0) {
                     setSheetSnapPoint((prev) => (prev === "collapsed" ? "half" : prev));

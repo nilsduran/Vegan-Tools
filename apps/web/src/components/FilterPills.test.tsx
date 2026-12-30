@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ALL_FILTERS, CATEGORY_FILTERS, filterRestaurants } from "./FilterPills";
+import { ALL_FILTERS, CATEGORY_FILTERS, CUISINE_FILTERS, FilterPills, filterRestaurants } from "./FilterPills";
 import { CUISINE_GROUPS } from "../utils/cuisine";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 
@@ -13,12 +14,12 @@ describe("FilterPills consolidation and matching logic", () => {
   });
 
   it("has one filter for each cuisine group, with its drawing", () => {
-    const ids = CATEGORY_FILTERS.map((f) => f.id);
+    const ids = CUISINE_FILTERS.map((f) => f.id);
     for (const group of CUISINE_GROUPS) expect(ids).toContain(group.id);
   });
 
   it("finds bakeries and pastry shops with one filter", () => {
-    const bakeryPastry = CATEGORY_FILTERS.find((f) => f.id === "bakery");
+    const bakeryPastry = CUISINE_FILTERS.find((f) => f.id === "bakery");
     expect(bakeryPastry).toBeDefined();
     expect(bakeryPastry?.labelKey).toBe("Bakery");
 
@@ -104,5 +105,31 @@ describe("FilterPills consolidation and matching logic", () => {
     const candidates = [ramenShop, udonShop, generalAsian];
     const filtered = filterRestaurants(candidates, ["asian"]);
     expect(filtered).toHaveLength(3);
+  });
+});
+
+describe("FilterPills in two levels", () => {
+  const base = { address: "", latitude: 41.4, longitude: 2.1, mapUrl: "https://example.com", provider: "openstreetmap" } as const;
+  const places: RestaurantCandidate[] = [
+    { ...base, id: "pizza", name: "A", cuisine: "pizza" },
+    { ...base, id: "pasta", name: "B", cuisine: "pasta" },
+    { ...base, id: "sushi", name: "C", cuisine: "sushi" },
+    { ...base, id: "thai", name: "D", cuisine: "thai" },
+  ];
+  const ids = (...filters: string[]) => filterRestaurants(places, filters).map((r) => r.id);
+
+  it("finds the places of any chosen group, each narrowed by its own words", () => {
+    expect(ids("italian", "japanese")).toEqual(["pizza", "pasta", "sushi"]);
+    expect(ids("italian", "japanese", "italian:Pizza")).toEqual(["pizza", "sushi"]);
+  });
+
+  it("offers only the cuisines of the zone, and the words of the chosen groups", () => {
+    const toggled: string[] = [];
+    render(<FilterPills activeFilters={["italian"]} places={places} onToggleFilter={(id) => toggled.push(id)} onClearFilters={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /filtres|filters/i }));
+    expect(screen.queryByRole("button", { name: /kebab/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Pasta" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /^pizz/i }));
+    expect(toggled).toEqual(["italian:Pizza"]);
   });
 });
