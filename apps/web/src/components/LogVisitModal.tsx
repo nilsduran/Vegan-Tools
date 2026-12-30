@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { CalendarDays, Check, ChevronDown, Heart, Plus, Trash2, X } from "lucide-react";
 import { deleteVisitLog, getLogsForRestaurant, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
-import { fetchUserDishHearts, setDishHeartApi } from "../dish-hearts";
+import { fetchRestaurantDishHearts, fetchUserDishHearts, setDishHeartApi } from "../dish-hearts";
 import { tx } from "../i18n";
 import { useDialog } from "../utils/dialog";
 import { LeafRating } from "./LeafRating";
@@ -70,6 +70,19 @@ export function LogVisitModal({
   /** Dishes of this saved visit that the person has given a heart. */
   const [hearts, setHearts] = useState<Set<string>>(new Set());
   const [heartNote, setHeartNote] = useState<string>("");
+  /** Hearts per dish of the restaurant: the most liked are offered first. */
+  const [restaurantHearts, setRestaurantHearts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (!isOpen || !restaurant.id) return;
+    let active = true;
+    void fetchRestaurantDishHearts(restaurant.id).then((counts) => {
+      if (active) setRestaurantHearts(counts);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, restaurant.id]);
 
   // The hearts of this visit only exist once it is saved: load them when it is opened.
   useEffect(() => {
@@ -243,7 +256,12 @@ export function LogVisitModal({
     }
   };
 
-  const suggestedDishes = [...new Set(menuDishes)].slice(0, SUGGESTED_DISHES);
+  // The most liked vegan dishes first (the menu's order between equals), at most SUGGESTED_DISHES.
+  const suggestedDishes = [...new Set(menuDishes)]
+    .map((dish, index) => ({ dish, index }))
+    .sort((a, b) => (restaurantHearts[b.dish] ?? 0) - (restaurantHearts[a.dish] ?? 0) || a.index - b.index)
+    .map(({ dish }) => dish)
+    .slice(0, SUGGESTED_DISHES);
   const dishes = [...suggestedDishes, ...dishesList.filter((dish) => !suggestedDishes.includes(dish))];
 
   // Out of the map's panel: its blur filter would trap a fixed dialog inside it, under the header.
