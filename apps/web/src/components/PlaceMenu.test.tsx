@@ -34,6 +34,11 @@ describe("PlaceMenu", () => {
     expect(screen.getByText("1 vegan dish out of 2")).toBeDefined();
   });
 
+  it("says when the menu was read", () => {
+    show({ ...menuOf([dish("Hummus", "vegan")]), sourceCapturedAt: "2026-03-01T12:00:00Z" } as MenuDraft);
+    expect(screen.getByText(/Menu read on 1 March 2026/)).toBeTruthy();
+  });
+
   it("offers to find the menu when nobody has read it", () => {
     show(null);
     expect(screen.getByText("Its menu has not been read yet.")).toBeDefined();

@@ -4,6 +4,7 @@ import { Utensils } from "lucide-react";
 import { menuDisplayText, type MenuDraft, type MenuItem } from "@vegan-tools/domain";
 import { useDishHearts } from "../dish-hearts";
 import { tx, useLanguage } from "../i18n";
+import { menuFreshness } from "../utils/freshness";
 import { displayItemDescription, displayItemName } from "../utils/menuText";
 import { DishHeartButton } from "./DishHeartButton";
 
@@ -41,6 +42,8 @@ export function PlaceMenu({ restaurantId, menu }: { restaurantId: string; menu: 
   const veganCount = items.filter((item) => item.verdict === "vegan").length;
   const hearts = useDishHearts(restaurantId);
   const dishes = menu ? pickDishes(menu, hearts.order) : [];
+  const shownDate = menu?.sourceCheckedAt || menu?.sourceCapturedAt;
+  const freshness = menuFreshness(shownDate, language);
 
   const summary =
     menu === undefined
@@ -59,6 +62,13 @@ export function PlaceMenu({ restaurantId, menu }: { restaurantId: string; menu: 
         <div>
           <h2 id="place-menu-title">{tx("What you can eat")}</h2>
           {summary && <p>{summary}</p>}
+          {freshness && (
+            <p>
+              <time dateTime={shownDate}>
+                {menu?.sourceCheckedAt ? tx("Menu checked on") : tx("Menu read on")} {freshness.absolute} ({freshness.relative})
+              </time>
+            </p>
+          )}
         </div>
         <Link to={`/restaurant/${restaurantId}/menu`} className="primary-button">
           <Utensils size={20} aria-hidden="true" />
