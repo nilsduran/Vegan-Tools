@@ -84,4 +84,15 @@ describe("dish hearts (/v1/users/:userId/visits/:visitId/dishes/:dish/heart, /v1
     expect((await app.inject({ method: "GET", url: "/v1/dish-hearts?restaurantId=roots" })).json()).toEqual({ hearts: {} });
     await app.close();
   });
+
+  it("lets the user read their own hearts, and nobody else's", async () => {
+    const { app, visit, heart } = await setup();
+    const visitId = await visit("ana", "2026-12-01", ["Canelons"]);
+    await heart("ana", visitId, "Canelons");
+    const mine = await app.inject({ method: "GET", url: "/v1/users/ana/dish-hearts", headers: { authorization: makeAuthToken("ana") } });
+    expect(mine.json()).toEqual({ hearts: [{ visitId, dish: "Canelons" }] });
+    const theirs = await app.inject({ method: "GET", url: "/v1/users/ana/dish-hearts", headers: { authorization: makeAuthToken("biel") } });
+    expect(theirs.statusCode).toBe(403);
+    await app.close();
+  });
 });
