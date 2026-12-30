@@ -207,6 +207,18 @@ describe("Supabase stores on the real schema", () => {
     expect(await store.getRestaurantDishHearts("node-123")).toEqual({});
   });
 
+  it("keeps a heart written by the previous API when its visit is deleted", async () => {
+    const store = new SupabaseRestaurantVisitStore(client);
+    await store.saveVisit(visit());
+    const inserted = await client.from("dish_hearts").insert({ visit_id: visit().id, user_id: "user-1", restaurant_id: "node-123", dish: "Flam" });
+    expect(inserted.error).toBeNull();
+
+    const deleted = await client.from("restaurant_visits").delete().eq("id", visit().id);
+    expect(deleted.error).toBeNull();
+
+    expect(await store.getRestaurantDishHearts("node-123")).toEqual({ Flam: 1 });
+  });
+
   it("updates the entry when the same place and day is logged from another device", async () => {
     const store = new SupabaseRestaurantVisitStore(client);
     await store.saveVisit(visit());

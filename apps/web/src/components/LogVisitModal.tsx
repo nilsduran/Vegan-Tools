@@ -221,7 +221,8 @@ export function LogVisitModal({
     .sort((a, b) => (hearts.order[b.dish] ?? 0) - (hearts.order[a.dish] ?? 0) || a.index - b.index)
     .map(({ dish }) => dish)
     .slice(0, SUGGESTED_DISHES);
-  const dishes = [...suggestedDishes, ...dishesList.filter((dish) => !suggestedDishes.includes(dish))];
+  // A dish with a heart stays listed, for it to be taken off.
+  const dishes = [...new Set([...suggestedDishes, ...dishesList, ...hearts.mine])];
 
   // Out of the map's panel: its blur filter would trap a fixed dialog inside it, under the header.
   return createPortal(
@@ -311,7 +312,8 @@ export function LogVisitModal({
                           <span>{dish}</span>
                           {menuDishMarks?.[dish] && <small className="dish-mark">{menuDishMarks[dish].text}</small>}
                         </button>
-                        {isChosen && (
+                        {/* Not on a dish that has to be changed to be vegan: the review would list it bare. */}
+                        {(hearts.mine.has(dish) || (isChosen && !menuDishMarks?.[dish])) && (
                           <button
                             type="button"
                             className={`filter-pill dish-heart ${hearts.mine.has(dish) ? "active" : ""}`}
@@ -327,7 +329,7 @@ export function LogVisitModal({
                     })}
                   </div>
                 )}
-                {dishesList.length > 0 && <p className="dish-heart-note">{tx("Hearts are public: the restaurant's page counts them, and your review lists them.")}</p>}
+                {(dishesList.length > 0 || hearts.mine.size > 0) && <p className="dish-heart-note">{tx("Hearts are public: the restaurant's page counts them, and your review lists them.")}</p>}
                 {hearts.failed && <p className="dish-heart-note" role="status">{tx("The heart could not be saved. Try again.")}</p>}
                 <div className="visit-other-dish">
                   <label className="field">

@@ -78,9 +78,10 @@ function PlaceReviews({ restaurant, menuDishes, menuDishMarks, onRating, childre
     .filter((log) => log.restaurantId === restaurant.id)
     .sort((a, b) => (b.visitDate ?? b.createdAt).localeCompare(a.visitDate ?? a.createdAt));
 
-  const loadReviews = async (): Promise<RestaurantReview[]> => {
+  // Quietly: the list on screen stays while it is read again.
+  const loadReviews = async (quietly = false): Promise<RestaurantReview[]> => {
     try {
-      setLoading(true);
+      if (!quietly) setLoading(true);
       const res = await getRestaurantReviews(restaurant.id);
       setReviews(res.reviews);
       setStats(res.stats);
@@ -92,10 +93,10 @@ function PlaceReviews({ restaurant, menuDishes, menuDishMarks, onRating, childre
       setLoading(false);
     }
   };
-  const fetchReviews = () => (reviewsRequest.current = loadReviews());
+  const fetchReviews = (quietly = false) => (reviewsRequest.current = loadReviews(quietly));
 
   // A review lists the dishes its writer liked.
-  useEffect(() => onDishHeartsChanged(restaurant.id, () => void fetchReviews()), [restaurant.id]);
+  useEffect(() => onDishHeartsChanged(restaurant.id, () => void fetchReviews(true)), [restaurant.id]);
 
   useEffect(() => {
     void fetchReviews();

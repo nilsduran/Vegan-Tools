@@ -560,11 +560,6 @@ export function MenuView({
         </p>
       )}
 
-      {restaurantId && allItems.some((item) => item.verdict === "vegan") && (
-        <p className="dish-heart-note">{tx("Give a heart to what you really liked. Others see how many there are.")}</p>
-      )}
-      {hearts.failed && <p className="dish-heart-note" role="status">{tx("The heart could not be saved. Try again.")}</p>}
-
       {sections.length === 0 && !reading && (
         <div className="empty-state">{tx("Select a diet to show matching dishes.")}</div>
       )}
@@ -716,6 +711,12 @@ export function MenuView({
           <div className="menu-dish menu-dish-placeholder" aria-hidden="true"><i /><i /></div>
         )}
       </div>
+
+      {/* Below the list: it appears with the first vegan dish, and nothing may move then. */}
+      {restaurantId && allItems.some((item) => item.verdict === "vegan") && (
+        <p className="dish-heart-note">{tx("Give a heart to what you really liked. Others see how many there are.")}</p>
+      )}
+      {hearts.failed && <p className="dish-heart-note" role="status">{tx("The heart could not be saved. Try again.")}</p>}
 
       {editingItem && (
         <DishCorrectionDialog
