@@ -34,6 +34,19 @@ describe("judgeDishes", () => {
     expect(await judgeDishes(PHOTO, [dish("Falafel")], "")).toEqual([{ verdict: "vegan", onRequest: false, marked: true }]);
   });
 
+  it("does not let cross-contamination notes change the diet of a dish", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+      const { questions } = JSON.parse(String(init.body)) as { questions: Record<string, { instructions: string }> };
+      for (const { instructions } of Object.values(questions)) asked.push(instructions);
+      const answers = Object.fromEntries(Object.keys(questions).map((id) => [id, { probabilities: { probably_vegetarian: 1 } }]));
+      return new Response(JSON.stringify({ answers }));
+    }));
+    await judgeDishes(PHOTO, [dish("Patata fregida")], "");
+    expect(asked.find((text) => text.startsWith("On this menu"))).toMatch(/cross-contamination/);
+    expect(asked.find((text) => text.startsWith("On this menu"))).toMatch(/Only the ingredients of the dish decide/);
+  });
+
   it("does not call a dish vegan when its icons could not be checked", async () => {
     judgeAnswers({ Falafel: "vegan" }, () => undefined);
     expect((await judgeDishes(PHOTO, [dish("Falafel")], ""))[0]!.verdict).toBe("probably_vegan");

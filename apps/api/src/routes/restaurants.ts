@@ -2034,6 +2034,14 @@ export async function restaurantRoutes(
   }
 
   // Restaurant by ID lookup endpoint: GET /v1/restaurants/:id
+  // A QR code on a table can link to the restaurant's own website: say which known restaurant that is, if one is.
+  app.get<{ Querystring: { url?: string } }>("/v1/restaurants/by-website", async (request, reply) => {
+    const url = request.query.url?.trim().slice(0, 500) ?? "";
+    const id = url ? knownRestaurants.findByWebsite(url) : undefined;
+    if (!id) return reply.code(404).send({ code: "NOT_FOUND", message: "No known restaurant has this website." });
+    return { id };
+  });
+
   app.get<{ Params: { id: string } }>("/v1/restaurants/:id", async (request, reply) => {
     const { id } = request.params;
     if (!id || !id.trim()) {

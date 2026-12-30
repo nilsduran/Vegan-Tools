@@ -1,4 +1,4 @@
-import { classifyIngredients } from "@vegan-tools/domain";
+import { classifyIngredients, correctProduct } from "@vegan-tools/domain";
 import { describe, expect, it } from "vitest";
 import { CLASSIFIER_VERSION, type ProductResult } from "@vegan-tools/domain";
 import { applyNothingAnimal, applyResearch as apply, researchedList, firstRecords, isDoubtfulOnly, isUnjudgedObject, needsResearch, pickPrimaryRecord } from "./product-resolver.js";
@@ -104,6 +104,16 @@ describe("applyResearch", () => {
       sources,
     ));
     expect(result?.verdict).toBe("probably_vegan");
+  });
+
+  it("keeps the reason about the materials in both languages, and a correction replaces both", () => {
+    const result = applyResearch("1", undefined, finalizeProductResearch(
+      { found: true, productName: "Boots", category: "clothing", verdict: "non_vegetarian", reason: "The upper is leather.", reasonCa: "La part superior és de cuir." },
+      sources,
+    ))!;
+    expect(result).toMatchObject({ reason: "The upper is leather.", reasonCa: "La part superior és de cuir." });
+    const corrected = correctProduct(result, { verdict: "vegan", reason: "Synthetic version.", correctedAt: "2026-12-30T00:00:00.000Z" });
+    expect(corrected).toMatchObject({ reason: "Synthetic version.", reasonCa: undefined });
   });
 });
 

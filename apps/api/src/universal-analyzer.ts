@@ -72,6 +72,7 @@ export interface ProductResearch {
   /** Only for products without an ingredient list (materials). */
   verdict?: DietVerdict;
   reason?: string;
+  reasonCa?: string;
   sources: ScanSource[];
 }
 
@@ -110,6 +111,7 @@ export function finalizeProductResearch(parsed: Record<string, unknown> | undefi
     manufacturerVeganClaim: parsed?.manufacturerVeganClaim === true,
     verdict,
     reason: text(parsed?.reason),
+    reasonCa: text(parsed?.reasonCa),
     sources: sources.slice(0, 5),
   };
 }
@@ -523,6 +525,7 @@ Answer ONLY with JSON:
  "veganBrandUrl": the address of a page of the brand's own website stating that all its products are vegan, or null,
  "verdict": for products without ingredients (clothing, shoes, objects) one of "vegan", "probably_vegan", "non_vegetarian", "unknown" based on their materials, else "unknown",
  "reason": one short English sentence about the materials, or null,
+ "reasonCa": the same sentence in Catalan, or null,
  "sourceUrl": the address of the page where you read the ingredient list, or null}
 Never guess or reconstruct an ingredient list. If neither the barcode nor the given name can be matched to a specific product, answer {"found": false}.`],
         config: { tools: [{ googleSearch: {} }], temperature: 0 },
