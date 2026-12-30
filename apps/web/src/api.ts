@@ -375,6 +375,16 @@ export async function createCustomRestaurant(data: AddRestaurantRequest): Promis
   return restaurantCandidateSchema.parse(await response.json());
 }
 
+/** The known restaurant whose website this is, or undefined: also when the API cannot be reached, so the link is read instead. */
+export async function restaurantIdByWebsite(websiteUrl: string): Promise<string | undefined> {
+  try {
+    const response = await checkedFetch(`/v1/restaurants/by-website?url=${encodeURIComponent(websiteUrl)}`);
+    return ((await response.json()) as { id?: string }).id;
+  } catch {
+    return undefined;
+  }
+}
+
 /** `restaurant` is whose menu it is, when that is known: without it, the API goes by the link alone. */
 export async function discoverMenuByUrl(
   websiteUrl: string,

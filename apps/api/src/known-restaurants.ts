@@ -67,4 +67,21 @@ export class KnownRestaurants {
     const known = host(this.byId.get(id)?.websiteUrl);
     return known !== undefined && known === host(url);
   }
+
+  /**
+   * The one known restaurant whose website has this host, or undefined. Shared hosts (Instagram, Google, a booking page...)
+   * belong to many places, and a host with two restaurants does not say which one: both give undefined.
+   */
+  findByWebsite(url: string): string | undefined {
+    const wanted = host(url);
+    if (!wanted || SHARED_HOSTS.has(wanted)) return undefined;
+    const matches = [...this.byId.values()].filter((candidate) => host(candidate.websiteUrl) === wanted);
+    return matches.length === 1 ? matches[0]!.id : undefined;
+  }
 }
+
+/** Hosts that many different places use for their page: they cannot identify one restaurant. */
+const SHARED_HOSTS = new Set([
+  "instagram.com", "facebook.com", "linktr.ee", "linktree.com", "google.com", "maps.google.com", "tripadvisor.com", "tripadvisor.es",
+  "thefork.com", "thefork.es", "uber.com", "ubereats.com", "glovoapp.com", "just-eat.es", "justeat.es", "openstreetmap.org", "wa.me",
+]);

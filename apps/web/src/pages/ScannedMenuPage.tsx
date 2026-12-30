@@ -7,9 +7,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, LoaderCircle } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { classifyScannedCode, NOT_A_MENU_ERROR, type MenuDraft } from "@vegan-tools/domain";
-import { analyzeScanUrl, discoverMenuByUrl } from "../api";
+import { analyzeScanUrl, discoverMenuByUrl, restaurantIdByWebsite } from "../api";
 import { MenuView } from "../components/MenuView";
 import { followMenuDraft } from "../menu-polling";
 import { UniversalResult } from "../components/UniversalResult";
@@ -27,6 +27,15 @@ export function ScannedMenuPage() {
   const url = scannedMenuUrl(searchParams.get("url"));
   useDocumentHead({ title: tx("Scanned menu"), path: "/scan/menu", type: "website" });
 
+  // A link to a restaurant we already know: its page, not a new reading of the menu (which costs AI quota).
+  const venue = useQuery({
+    queryKey: ["scanned-venue", url],
+    queryFn: () => restaurantIdByWebsite(url ?? ""),
+    enabled: Boolean(url),
+    staleTime: Infinity,
+    retry: false,
+  });
+
   const [reading, setReading] = useState<MenuDraft>();
   const menu = useQuery({
     queryKey: ["scanned-menu", url],
@@ -34,7 +43,7 @@ export function ScannedMenuPage() {
       setReading(undefined);
       return followMenuDraft(await discoverMenuByUrl(url ?? ""), () => signal.aborted, setReading);
     },
-    enabled: Boolean(url),
+    enabled: Boolean(url) && venue.isFetched && !venue.data,
     staleTime: Infinity,
     retry: false,
   });
@@ -56,6 +65,8 @@ export function ScannedMenuPage() {
   const shown = menu.data ?? (menu.isPending ? reading : undefined);
   const hasDishes = Boolean(shown && shown.sections.length > 0);
   const failed = !linkResult && !checkingLink && (!url || menu.isError || (menu.data && menu.data.sections.length === 0));
+
+  if (venue.data) return <Navigate to={`/restaurant/${encodeURIComponent(venue.data)}`} replace />;
 
   return (
     <div className="page">
