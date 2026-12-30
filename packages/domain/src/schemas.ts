@@ -422,6 +422,8 @@ export const restaurantReviewSchema = z.object({
   comment: z.string().max(500).default(""),
   tags: z.array(z.string()).optional(),
   photos: z.array(z.string()).optional(),
+  /** The dishes this reviewer liked at the place (issue 122). */
+  likedDishes: z.array(z.string()).optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

@@ -325,7 +325,7 @@ export async function buildApp(
   await recipeRoutes(app);
   await productRoutes(app, { repo, ingredientExtractor, verifyToken, universalAnalyzer, communityEdits, dishFeedbackPolisher, ingredientJudge: deps.ingredientJudge });
   await scanRoutes(app, { analyzer: universalAnalyzer });
-  await reviewRoutes(app, { reviewStore, verifyToken });
+  await reviewRoutes(app, { reviewStore, verifyToken, likedDishes: (restaurantId) => visitStore.getRestaurantLikedDishes(restaurantId) });
   await restaurantRoutes(app, { restaurantWebsiteFinder, restaurantMenuCache, verifyToken, knownRestaurants, communityEdits, placesIndex: deps.placesIndex });
   await menuRoutes(app, {
     repo,

@@ -34,6 +34,8 @@ import { t, tx, useLanguage } from "../i18n";
 import { useAnnouncement } from "../utils/announce";
 import type { Language } from "../i18n";
 import { localizeGeneratedText } from "../generated-i18n";
+import { useDishHearts } from "../dish-hearts";
+import { DishHeartButton } from "./DishHeartButton";
 import { reanalyzeMenuDraft, resolveApiUrl, sourcePdfPageUrl } from "../api";
 import { isPresentableMenuSource } from "../menu-source";
 import { menuFreshness } from "../utils/freshness";
@@ -177,6 +179,8 @@ export function MenuView({
   showTitle?: boolean;
 }) {
   const language = useLanguage();
+  // Only the menu of a known restaurant: a scanned one belongs to nobody.
+  const hearts = useDishHearts(restaurantId);
   const shownDate = menu.sourceCheckedAt || menu.sourceCapturedAt;
   const freshness = menuFreshness(shownDate, language);
   const dateLabel = menu.sourceCheckedAt ? tx("Menu checked on") : tx("Menu read on");
@@ -650,6 +654,9 @@ export function MenuView({
                         )
                       )}
                       <span className="menu-dish-tools">
+                        {restaurantId && item.verdict === "vegan" && (
+                          <DishHeartButton hearts={hearts} dish={item.name} label={displayItemName(item, displayText.name, language)} />
+                        )}
                         <button
                           type="button"
                           className="icon-button"
@@ -704,6 +711,12 @@ export function MenuView({
           <div className="menu-dish menu-dish-placeholder" aria-hidden="true"><i /><i /></div>
         )}
       </div>
+
+      {/* Below the list: it appears with the first vegan dish, and nothing may move then. */}
+      {restaurantId && allItems.some((item) => item.verdict === "vegan") && (
+        <p className="dish-heart-note">{tx("Give a heart to what you really liked. Others see how many there are.")}</p>
+      )}
+      {hearts.failed && <p className="dish-heart-note" role="status">{tx("The heart could not be saved. Try again.")}</p>}
 
       {editingItem && (
         <DishCorrectionDialog

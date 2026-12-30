@@ -16,6 +16,8 @@ import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "..
 export interface ReviewRoutesOptions {
   reviewStore: RestaurantReviewStore;
   verifyToken?: TokenVerifier;
+  /** The dishes each person liked at a restaurant, shown with their review. */
+  likedDishes?: (restaurantId: string) => Promise<Record<string, string[]>>;
 }
 
 export async function reviewRoutes(app: FastifyInstance, options: ReviewRoutesOptions) {
@@ -35,7 +37,13 @@ export async function reviewRoutes(app: FastifyInstance, options: ReviewRoutesOp
       }
       try {
         const result = await reviewStore.getReviews(restaurantId);
-        return result;
+        if (!options.likedDishes) return result;
+        // The dishes a reviewer liked are part of their review; the counts elsewhere stay anonymous.
+        const liked = await options.likedDishes(restaurantId).catch(() => ({}) as Record<string, string[]>);
+        return {
+          ...result,
+          reviews: result.reviews.map((review) => ({ ...review, likedDishes: liked[review.userId] ?? [] })),
+        };
       } catch (error) {
         request.log.error({ error, restaurantId }, "Failed to fetch restaurant reviews");
         return reply.code(500).send({

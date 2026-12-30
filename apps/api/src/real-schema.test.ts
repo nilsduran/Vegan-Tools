@@ -193,19 +193,30 @@ describe("Supabase stores on the real schema", () => {
     expect(visits).toMatchObject([{ id: visit().id, rating: 4.5, notes: "Molt bo", dishesTried: ["Canelons vegans"] }]);
   });
 
-  it("keeps a heart on a dish once per person and restaurant, and loses it with the visit", async () => {
+  it("keeps a heart on a dish once per person and restaurant, visit or not, until the account goes", async () => {
+    const store = new SupabaseRestaurantVisitStore(client);
+
+    await store.setDishHeart("user-1", "node-123", "Canelons vegans", true);
+    await store.setDishHeart("user-1", "node-123", "Canelons vegans", true);
+    await store.setDishHeart("user-2", "node-123", "Canelons vegans", true);
+    expect(await store.getRestaurantDishHearts("node-123")).toEqual({ "Canelons vegans": 2 });
+    expect(await store.getUserDishHearts("user-1")).toEqual([{ restaurantId: "node-123", dish: "Canelons vegans" }]);
+
+    await store.setDishHeart("user-2", "node-123", "Canelons vegans", false);
+    await store.deleteUserData("user-1");
+    expect(await store.getRestaurantDishHearts("node-123")).toEqual({});
+  });
+
+  it("keeps a heart written by the previous API when its visit is deleted", async () => {
     const store = new SupabaseRestaurantVisitStore(client);
     await store.saveVisit(visit());
-    const other = await store.saveVisit(visit({ id: "33333333-3333-4333-8333-333333333333", visitDate: "2026-12-30" }));
+    const inserted = await client.from("dish_hearts").insert({ visit_id: visit().id, user_id: "user-1", restaurant_id: "node-123", dish: "Flam" });
+    expect(inserted.error).toBeNull();
 
-    expect(await store.setDishHeart("user-1", visit().id, "Canelons vegans", true)).toBe("ok");
-    expect(await store.setDishHeart("user-1", visit().id, "Canelons vegans", true)).toBe("ok");
-    expect(await store.setDishHeart("user-1", other.id, "Canelons vegans", true)).toBe("liked_on_another_visit");
-    expect(await store.setDishHeart("user-1", visit().id, "Paella", true)).toBe("dish_not_in_visit");
-    expect(await store.getRestaurantDishHearts("node-123")).toEqual({ "Canelons vegans": 1 });
+    const deleted = await client.from("restaurant_visits").delete().eq("id", visit().id);
+    expect(deleted.error).toBeNull();
 
-    await store.deleteVisit(visit().id, "user-1");
-    expect(await store.getRestaurantDishHearts("node-123")).toEqual({});
+    expect(await store.getRestaurantDishHearts("node-123")).toEqual({ Flam: 1 });
   });
 
   it("updates the entry when the same place and day is logged from another device", async () => {
