@@ -3,9 +3,11 @@
  * @description Curated collection of strictly 100% verified vegan restaurants in Catalonia and worldwide hubs.
  * Provides instant zero-latency map markers, saves external API quota, and guarantees 100% vegan compliance.
  */
-import { FEATURED_RESTAURANTS, type RestaurantCandidate } from "@vegan-tools/domain";
+import { CATALOGUE_RESTAURANTS, FEATURED_RESTAURANTS, type RestaurantCandidate } from "@vegan-tools/domain";
 import { CONFIRMED_VEGAN_VENUES } from "./confirmed-vegan.js";
 export const CURATED_RESTAURANTS: RestaurantCandidate[] = FEATURED_RESTAURANTS;
+/** What search can answer with: the 100 % vegan catalogue and the places that are not. */
+export const SEARCHABLE_RESTAURANTS: RestaurantCandidate[] = [...CURATED_RESTAURANTS, ...CATALOGUE_RESTAURANTS];
 
 export function normalizeVenueName(name: string): string {
   return name

@@ -1,3 +1,4 @@
+import { CATALOGUE_RESTAURANTS } from "@vegan-tools/domain";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "./app.js";
 import { MemoryRepository } from "./store.js";
@@ -477,7 +478,8 @@ describe("Searching a dish or a chain from a known location", () => {
         ],
       },
     });
-    const results = await search("pizza");
+    // The catalogue's own pizzerias answer too: the villages are what must not.
+    const results = (await search("pizza")).filter((r) => !CATALOGUE_RESTAURANTS.some((place) => place.name === r.name));
     expect(results.map((r) => r.name)).toEqual(["Can Pizza"]);
     expect(results[0]!.address).toBe("Ronda de la Universitat, 20, Barcelona");
     // diet:vegan=yes means it has vegan options, not that the place is vegan.
