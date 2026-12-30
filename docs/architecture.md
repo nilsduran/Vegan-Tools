@@ -92,7 +92,7 @@ flowchart TD
 
 #### Stage 4: Semantic Analysis & Collaborative Caching (`MenuAnalyzer`)
 1. The clean text, PDF or image is read in three steps (`step-menu-analyzer.ts`): **DeepSeek**, through OpenRouter, copies the dishes as printed; **Gemini Decision 2** judges each one with the original in front of it; **GPT-6 Luna**, also through OpenRouter, translates them. Gemini Flash-Lite copies PDFs, small photos and what DeepSeek cannot. The pages of a PDF that repeat the menu in another language are taken out first, without AI (`pdf-pages.ts`). A dish that the judge calls vegan becomes unknown when the PDF draws the menu's vegan mark next to others and not next to it, also without AI (`pdf-marks.ts`). In a photo, or a PDF where that cannot be looked for, a dish that often has something animal (croquettes, som tam) is unknown unless the menu says "vegan" in words. Without `OPENROUTER_API_KEY`, or if a step fails, Gemini Flash-Lite does everything in one call (`menu-analyzer.ts`).
-2. Dishes are categorized into `VEGAN`, `VEGETARIAN`, `NOT_VEGAN`, or `ADAPTABLE` (suggested plant-based modifications to request from restaurant staff, not a commercial guarantee).
+2. Each dish gets a verdict (`vegan`, `probably_vegan`, `vegetarian`, `probably_vegetarian`, `non_vegetarian` or `unknown`). A change that would make a dish vegan or vegetarian is kept apart, in `modifications`: said by the menu, or suggested by the app and marked as such, to ask the restaurant.
 3. Results are saved to **Supabase** / shared cache so subsequent users receive instant results. A saved menu goes through the current dish rules again each time it is served (`shared-menu.ts`), which can only lower a dish.
 
 #### Fallback: Physical Menu / Blackboard OCR
