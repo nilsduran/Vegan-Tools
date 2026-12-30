@@ -53,6 +53,9 @@ const ALLERGEN_OPTIONS = {
   no: "None of these is printed next to it.",
 };
 
+/** Cross-contamination is not an ingredient: only what goes into the dish decides its diet (allergen icons are asked on their own). */
+const NOT_CONTAMINATION = "Only the ingredients of the dish decide this. Shared fryers, shared equipment or cross-contamination notes, such as \"possible cross-contamination\" or \"may share oil\", do not make a dish non-vegan or non-vegetarian.";
+
 /** Called vegan only with this much certainty. */
 const SURE = 0.7;
 
@@ -142,7 +145,7 @@ export async function judgeDishes(upload: Upload, dishes: CopiedDish[], legend: 
   const input = menuInput(upload, dishes, legend);
   const answers = await decideAll(input, dishes.map((dish) => ({
     type: "choice",
-    instructions: `On this menu, is the dish ${placeOf(dish)} vegan, vegetarian or neither?${sectionOf(dish)}`,
+    instructions: `On this menu, is the dish ${placeOf(dish)} vegan, vegetarian or neither?${sectionOf(dish)} ${NOT_CONTAMINATION}`,
     criteria: DIET_OPTIONS,
   })));
   const judged = answers.map((answer): Judgement => ({ ...dietOf(answer), marked: false }));
