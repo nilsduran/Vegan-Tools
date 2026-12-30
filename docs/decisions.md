@@ -21,7 +21,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 - **Les pàgines d'una carta amb una secció per pàgina es llegeixen totes** (fins a 12). **(comprovat, 29-12)**
 - **Només es comparteix la carta llegida d'un web que el servidor coneix** d'aquell local. Una carta curada només és del local que té el seu `id`. **(deduït, 22-12 i 25-12)**
 - **El web d'un local curat no fa vegà un altre local** (27-12). **(deduït)**
-- **Les cartes d'una marca comparteixen carta** si tenen el mateix nom i el mateix web (`brand-menu.ts`). **(deduït, 27-12)**
+- **Les cartes d'una marca comparteixen carta** si tenen la mateixa pàgina web, encara que el nom només afegeixi la ubicació («Ribs» i «Ribs Lleida»). Amb la pàgina pròpia d'un local, no. Un local amb carta pròpia la conserva. La clau de marca no porta el nom; `sameBrandName` el comprova en llegir la carta (`brand-menu.ts`). **(Nils, 30-12; l'efecte «Verd i Bo Express» és deduït)** Historial: 27-12 «Franquícies: una carta per marca».
 - **Les regles de paraules s'apliquen cada vegada que es serveix una carta desada**, sense Gemini, i només poden baixar un plat. **(deduït, 26-12)**
 - **La carta es torna a mirar al web només quan algú toca «Actualitza la carta».** Si el web dona els mateixos fitxers, no es paga cap IA. **(Nils, 29-12)**
 - **Les cartes curades**: les 16 escrites al codi s'han esborrat; els plats surten de la carta llegida i desada. **(Nils, 29-12)**

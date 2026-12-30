@@ -20,15 +20,26 @@ function samePage(websiteUrl: string): string | undefined {
 }
 
 /**
+ * Whether two names are one brand's, when they share a website page: one is the other with words added at
+ * the end, which is how a branch says where it is ("Ribs" and "Ribs Lleida"; "SandwiChez" and "SandwiChez Gràcia").
+ */
+export function sameBrandName(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((name) => normalizeVenueName(name).split(" ").filter(Boolean));
+  if (!x!.length || !y!.length) return false;
+  const [short, long] = x!.length <= y!.length ? [x!, y!] : [y!, x!];
+  return short.every((word, i) => long[i] === word);
+}
+
+/**
  * `diet` is what the menu was read believing about the place: a menu read as the one of a 100% vegan
- * place says that every dish is vegan, and only another place like that may have it.
+ * place says that every dish is vegan, and only another place like that may have it. The name is not in
+ * the key, because branches add their location to it: `sameBrandName` checks it where the menu is taken.
  */
 export function brandMenuKey(
   { name, websiteUrl }: Pick<RestaurantCandidate, "name" | "websiteUrl">,
   diet: { isVegan?: boolean; isVegetarian?: boolean } = {},
 ): string | undefined {
   const page = websiteUrl && samePage(websiteUrl);
-  const brand = normalizeVenueName(name);
-  if (!page || !brand) return undefined;
-  return [brand, page, diet.isVegan ? "vegan" : diet.isVegetarian ? "vegetarian" : ""].join("|");
+  if (!page || !normalizeVenueName(name)) return undefined;
+  return [page, diet.isVegan ? "vegan" : diet.isVegetarian ? "vegetarian" : ""].join("|");
 }
