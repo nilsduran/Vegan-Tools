@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCuisineIcon, getCuisineTags } from "./cuisine";
+import { addCuisine, findCuisines, getCuisineIcon, getCuisineTags } from "./cuisine";
 
 const place = (name: string, tags: string[] = [], cuisine?: string) => ({ name, tags, cuisine });
 const labels = (name: string, tags?: string[], cuisine?: string) => getCuisineTags(place(name, tags, cuisine)).map((tag) => tag.label);
@@ -11,6 +11,12 @@ describe("cuisine of a place", () => {
     expect(getCuisineIcon(place("Spice", [], "indian"))).toBe("asian");
     expect(getCuisineIcon(place("Sushi Green"))).toBe("japanese");
     expect(labels("Vöner", ["falafel"])).toEqual(["Falafel"]);
+  });
+
+  it("puts kebab inside Middle Eastern food", () => {
+    expect(getCuisineIcon(place("Sabors", [], "oriental"))).toBe("kebab");
+    expect(labels("Sabors", [], "oriental")).toEqual(["Middle Eastern"]);
+    expect(labels("Istanbul Döner Kebab")).toEqual(["Kebab"]);
   });
 
   it("does not draw a café or a bar as bread", () => {
@@ -42,5 +48,26 @@ describe("cuisine of a place", () => {
   it("does not take «Desoriente» for oriental food, nor a name with «local» for local food", () => {
     expect(labels("Desoriente", ["ramen"], "asian")).toEqual(["Ramen"]);
     expect(getCuisineIcon(place("The Local"))).toBe("cutlery");
+  });
+});
+
+describe("searching for a cuisine", () => {
+  const ca = { Thai: "Tailandès", Indian: "Indi", Asian: "Asiàtic", Kebab: "Kebab" } as Record<string, string>;
+  const find = (text: string) => findCuisines(text, (label) => ca[label] ?? label).map((m) => [m.group, m.word ?? "-"]);
+
+  it("finds a concrete cuisine without a drawing of its own, in Catalan or English", () => {
+    expect(find("tailan")).toEqual([["asian", "Thai"]]);
+    expect(find("thai")).toEqual([["asian", "Thai"]]);
+    expect(find("indi")).toEqual([["asian", "Indian"]]);
+    expect(find("asiat")).toEqual([["asian", "-"]]);
+  });
+
+  it("asking for a whole group forgets the word chosen in it", () => {
+    expect(addCuisine(["asian", "asian:Thai", "vegan"], { group: "asian", label: "Asian" })).toEqual(["asian", "vegan"]);
+  });
+
+  it("says nothing for a name that is not a cuisine", () => {
+    expect(find("Desoriente")).toEqual([]);
+    expect(find("th")).toEqual([]);
   });
 });

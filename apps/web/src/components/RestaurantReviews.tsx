@@ -19,7 +19,7 @@ import { formatRating } from "../utils/rating";
 import { useSavedPlace } from "../utils/savedPlace";
 import { AuthDialog } from "./AuthDialog";
 import { LogVisitModal } from "./LogVisitModal";
-import { CATEGORY_FILTERS } from "./FilterPills";
+import { ALL_FILTERS } from "./FilterPills";
 import { PhotoStrip } from "./PhotoStrip";
 import { Rating } from "./Rating";
 import { YourVisits } from "./YourVisits";
@@ -259,7 +259,7 @@ function PlaceReviews({ restaurant, menuDishes, menuDishMarks, onRating, childre
             <ul>
               {otherReviews.map((rev) => {
                 const tags = (rev.tags ?? []).map((id) => {
-                  const known = CATEGORY_FILTERS.find((filter) => filter.id === id);
+                  const known = ALL_FILTERS.find((filter) => filter.id === id);
                   return known ? tx(known.labelKey) : id;
                 });
 

@@ -2,8 +2,9 @@ import { useState, type ReactNode } from "react";
 import { Filter, RotateCcw } from "lucide-react";
 import { tx, useLanguage, type CatalanPhraseKey } from "../i18n";
 import { getRestaurantDiet, type RestaurantCandidate } from "@vegan-tools/domain";
-import { CUISINE_GROUPS, hasCuisine } from "../utils/cuisine";
+import { CUISINE_GROUPS, addCuisine, getGroupWords, hasCuisine, wordFilterId, type CuisineGroup } from "../utils/cuisine";
 import { CuisineGlyph } from "./CuisineGlyph";
+import { CuisineSuggestions } from "./CuisineSuggestions";
 import { RatingLeafMark } from "./Rating";
 import { GlutenFreeIcon } from "./GlutenFreeIcon";
 import { VeganBadgeIcon, VegetarianBadgeIcon, VeganOptionsBadgeIcon, RestaurantBadgeIcon } from "./DietIcons";
@@ -160,16 +161,26 @@ export const CATEGORY_FILTERS: FilterDefinition[] = [
     icon: "حلال",
     match: (c) => Boolean(c.tags?.includes("halal") || c.name.toLowerCase().includes("halal")),
   },
-  ...CUISINE_GROUPS.map((group) => ({
-    id: group.id,
-    labelKey: group.label,
-    icon: <CuisineGlyph name={group.id} size={20} />,
-    match: (c: RestaurantCandidate) => hasCuisine(c, group.id),
-  })),
 ];
 
+export const CUISINE_FILTERS: FilterDefinition[] = CUISINE_GROUPS.map((group) => ({
+  id: group.id,
+  labelKey: group.label,
+  icon: <CuisineGlyph name={group.id} size={20} />,
+  match: (c: RestaurantCandidate) => hasCuisine(c, group.id),
+}));
+
 export const EXTRA_FILTERS = CATEGORY_FILTERS;
-export const ALL_FILTERS = [...PRIMARY_FILTERS, ...CATEGORY_FILTERS];
+export const ALL_FILTERS = [...PRIMARY_FILTERS, ...CATEGORY_FILTERS, ...CUISINE_FILTERS];
+
+/** A chosen group matches by its chosen words; with none chosen, by the whole group. */
+function matchesCuisine(place: RestaurantCandidate, def: FilterDefinition, activeFilterIds: string[]): boolean {
+  const group = CUISINE_GROUPS.find((g) => g.id === def.id);
+  if (!group) return def.match(place);
+  const chosen = activeFilterIds.filter((id) => id.startsWith(`${group.id}:`));
+  if (chosen.length === 0) return def.match(place);
+  return getGroupWords(place, group.id).some((word) => chosen.includes(wordFilterId(group.id, word)));
+}
 
 /**
  * Filter restaurants according to user-selected filter pills across 4 dimensions:
@@ -217,7 +228,7 @@ export function filterRestaurants(
 
     // 4. Cuisine constraint: If any cuisine filter is active, at least one must match (OR)
     if (activeCuisines.length > 0) {
-      const matchesAnyCuisine = activeCuisines.some((catDef) => catDef.match(restaurant));
+      const matchesAnyCuisine = activeCuisines.some((catDef) => matchesCuisine(restaurant, catDef, activeFilterIds));
       if (!matchesAnyCuisine) return false;
     }
 
@@ -230,6 +241,8 @@ interface FilterPillsProps {
   onToggleFilter: (filterId: string) => void;
   onClearFilters: () => void;
   onExpandChange?: (expanded: boolean) => void;
+  /** The places in the zone, to offer only the cuisines it has. */
+  places?: RestaurantCandidate[];
 }
 
 export function FilterPills({
@@ -237,10 +250,33 @@ export function FilterPills({
   onToggleFilter,
   onClearFilters,
   onExpandChange,
+  places,
 }: FilterPillsProps) {
   const language = useLanguage();
   const [expanded, setExpanded] = useState(false);
+  const [cuisineQuery, setCuisineQuery] = useState("");
   const hasActiveFilters = activeFilters.length > 0;
+
+  // Only the cuisines of the zone, the commonest first; a chosen one never disappears.
+  const count = (id: CuisineGroup["id"]) => places?.filter((place) => hasCuisine(place, id)).length ?? 0;
+  const groups = CUISINE_GROUPS.map((group) => ({ group, places: count(group.id) }))
+    .filter((g) => !places || g.places > 0 || activeFilters.includes(g.group.id))
+    .sort((a, b) => b.places - a.places);
+  const chosenWords = CUISINE_GROUPS.filter((group) => activeFilters.includes(group.id)).flatMap((group) => {
+    const words = new Set((places ?? []).flatMap((place) => getGroupWords(place, group.id)));
+    for (const id of activeFilters) if (id.startsWith(`${group.id}:`)) words.add(id.slice(group.id.length + 1) as CatalanPhraseKey);
+    const chosen = activeFilters.some((id) => id.startsWith(`${group.id}:`));
+    // The name of a group is not one of its words.
+    const names = [group.id, ...(group.includes ?? [])].map((id) => CUISINE_GROUPS.find((g) => g.id === id)?.label);
+    const concrete = [...words].filter((word) => !names.includes(word));
+    return concrete.length > 0 && (words.size > 1 || chosen) ? [{ group, words: concrete }] : [];
+  });
+
+  /** Leaving a group forgets its words. */
+  const toggleGroup = (id: CuisineGroup["id"]) => {
+    if (activeFilters.includes(id)) activeFilters.filter((f) => f.startsWith(`${id}:`)).forEach(onToggleFilter);
+    onToggleFilter(id);
+  };
 
   return (
     <div className="filter-pills-container" role="group" aria-label={tx("Filter by cuisine or feature")}>
@@ -313,6 +349,53 @@ export function FilterPills({
             <RotateCcw size={14} aria-hidden="true" />
             <span>{tx("Reset filters")}</span>
           </button>
+            <div className="filter-section" role="group" aria-label={tx("Cuisine")}>
+              <p>{tx("Cuisine")}</p>
+              <input
+                type="text"
+                className="filter-search"
+                value={cuisineQuery}
+                onChange={(event) => setCuisineQuery(event.target.value)}
+                placeholder={tx("Thai, Indian, falafel…")}
+                aria-label={tx("Search for a cuisine")}
+                autoComplete="off"
+              />
+              <CuisineSuggestions
+                query={cuisineQuery}
+                onChoose={(match) => {
+                  const next = addCuisine(activeFilters, match);
+                  [...activeFilters.filter((id) => !next.includes(id)), ...next.filter((id) => !activeFilters.includes(id))].forEach(onToggleFilter);
+                  setCuisineQuery("");
+                }}
+              />
+              {chosenWords.map(({ group, words }) => (
+                <div key={group.id} className="filter-words" role="group" aria-label={tx(group.label)}>
+                  <CuisineGlyph name={group.id} size={24} />
+                  {words.map((word) => {
+                    const id = wordFilterId(group.id, word);
+                    const isActive = activeFilters.includes(id);
+                    return (
+                      <button key={id} type="button" className={`filter-word ${isActive ? "active" : ""}`} aria-pressed={isActive} onClick={() => onToggleFilter(id)}>
+                        {tx(word)}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+              <div className="filter-list">
+                {groups.map(({ group, places: found }) => {
+                  const isActive = activeFilters.includes(group.id);
+                  return (
+                    <button key={group.id} type="button" className={`filter-pill ${isActive ? "active" : ""}`} aria-pressed={isActive} onClick={() => toggleGroup(group.id)}>
+                      <span className="pill-icon" aria-hidden="true"><CuisineGlyph name={group.id} size={20} /></span>
+                      <span className="pill-label">{tx(group.label)}</span>
+                      {places && <span className="pill-count" aria-hidden="true">{found}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          <div className="filter-list">
           {CATEGORY_FILTERS.map((f) => {
             const isActive = activeFilters.includes(f.id);
             return (
@@ -330,6 +413,7 @@ export function FilterPills({
               </button>
             );
           })}
+          </div>
         </div>
       )}
     </div>

@@ -46,17 +46,17 @@ export const CUISINE_GROUPS: CuisineGroup[] = [
   { id: "burger", label: "Burgers", side: [[/\b(sandwich\w*|entrepa\w*|bocateria)\b/, "Sandwiches"]], also: /(burger|\bhamburg|\bjunk food\b|\bfries\b)/ },
   {
     id: "kebab",
-    label: "Kebab",
+    label: "Middle Eastern",
     words: [
+      [/(kebab|shawarma|\bdoner\b)/, "Kebab"],
       [/\bfalafel\b/, "Falafel"],
       [/\b(lebanese|libanes\w*)\b/, "Lebanese"],
       [/\b(turkish|turc|turco)\b/, "Turkish"],
       [/\b(moroccan|marroqui\w*)\b/, "Moroccan"],
       [/\b(ethiopian|etiop\w*)\b/, "Ethiopian"],
       [/\b(african|africa\w*)\b/, "African"],
-      [/\b(middle eastern|oriental|orient mitja|syrian|siria\w*|hummus|pita)\b/, "Middle Eastern"],
     ],
-    also: /(kebab|shawarma|\bdoner\b)/,
+    also: /\b(middle eastern|oriental|orient mitja|syrian|siria\w*|hummus|pita)\b/,
   },
   {
     id: "latin",
@@ -146,6 +146,44 @@ export function getCuisineTags(place: CuisineSubject): CuisineTag[] {
   return tags;
 }
 
+export interface CuisineMatch {
+  group: CuisineGroup["id"];
+  /** Absent when the whole group was asked for. */
+  word?: CatalanPhraseKey;
+  label: CatalanPhraseKey;
+}
+
+/**
+ * The cuisines a typed text may mean: the start of a name, in either language, or a word the
+ * places themselves use ("tailandès", "sushi"). `translate` gives the name on screen.
+ */
+export function findCuisines(text: string, translate: (label: CatalanPhraseKey) => string): CuisineMatch[] {
+  const query = plain(text);
+  if (query.length < 3) return [];
+  const all = CUISINE_GROUPS.flatMap((group) => [
+    { group: group.id, label: group.label, pattern: group.also, word: undefined as CatalanPhraseKey | undefined },
+    ...[...(group.words ?? []), ...(group.side ?? [])].map(([pattern, word]) => ({ group: group.id, label: word, pattern, word })),
+  ]);
+  const starts = (name: string) => ` ${plain(name)}`.includes(` ${query}`);
+  const seen = new Set<string>();
+  return all
+    .filter((c) => starts(translate(c.label)) || starts(c.label) || (c.pattern?.exec(query)?.[0] === query))
+    .filter((c) => !seen.has(translate(c.label)) && seen.add(translate(c.label)))
+    .slice(0, 5)
+    .map(({ group, word, label }) => ({ group, word, label }));
+}
+
+/** The filters that show one cuisine. */
+export function cuisineFilterIds({ group, word }: CuisineMatch): string[] {
+  return word ? [group, wordFilterId(group, word)] : [group];
+}
+
+/** The filters with one more cuisine. Asking for a whole group forgets the words chosen in it. */
+export function addCuisine(filters: string[], match: CuisineMatch): string[] {
+  const kept = match.word ? filters : filters.filter((id) => !id.startsWith(`${match.group}:`));
+  return [...kept, ...cuisineFilterIds(match).filter((id) => !kept.includes(id))];
+}
+
 /** The drawing of a place: its most telling group, or the cutlery. */
 export function getCuisineIcon(place: CuisineSubject): GlyphName {
   return getCuisineTags(place)[0]?.icon ?? "cutlery";
@@ -165,7 +203,15 @@ export const OLD_FILTER_IDS: Record<string, CuisineGroup["id"]> = {
   mediterranean: "tapas",
 };
 
-export function hasCuisine(place: CuisineSubject, id: CuisineGroup["id"]): boolean {
+/** The words of a group on a place, with the narrower groups its filter also finds. */
+export function getGroupWords(place: CuisineSubject, id: CuisineGroup["id"]): CatalanPhraseKey[] {
   const ids: GlyphName[] = [id, ...(CUISINE_GROUPS.find((group) => group.id === id)?.includes ?? [])];
-  return getCuisineTags(place).some((tag) => ids.includes(tag.icon));
+  return [...new Set(getCuisineTags(place).filter((tag) => ids.includes(tag.icon)).map((tag) => tag.label))];
+}
+
+/** A word's filter id: its group, then the word. */
+export const wordFilterId = (id: CuisineGroup["id"], word: CatalanPhraseKey) => `${id}:${word}`;
+
+export function hasCuisine(place: CuisineSubject, id: CuisineGroup["id"]): boolean {
+  return getGroupWords(place, id).length > 0;
 }
