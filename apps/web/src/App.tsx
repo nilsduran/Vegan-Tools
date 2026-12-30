@@ -19,6 +19,7 @@ import { RECIPES_ENABLED } from "./features";
 import { Announcer, useAnnouncement } from "./utils/announce";
 import { lazyPage } from "./utils/lazyPage";
 import { finishOnboarding, isOnboardingPending } from "./utils/onboarding";
+import cityPages from "./city-pages.json";
 
 const HomePage = lazyPage(() => import("./pages/HomePage").then((m) => m.HomePage));
 const MenuReaderPage = lazyPage(() => import("./pages/MenuReaderPage").then((m) => m.MenuReaderPage));
@@ -172,6 +173,8 @@ export function App() {
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="/condicions" element={<TermsPage />} />
                 <Route path="/m/:slug" element={<PublicMenuPage />} />
+                {/* The city pages are static HTML (vite.config.ts): in the app they go to the map, not to "not found". */}
+                {cityPages.map(({ slug }) => <Route key={slug} path={`/${slug}`} element={<Navigate to="/map" replace />} />)}
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
