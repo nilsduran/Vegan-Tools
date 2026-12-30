@@ -88,6 +88,8 @@ export const productResultSchema = z.object({
   assurance: assuranceSchema,
   definitive: z.boolean(),
   reason: z.string(),
+  /** Only when the AI or a person wrote the reason: the web translates ours. */
+  reasonCa: z.string().optional(),
   matchedIngredients: z.array(z.string()).default([]),
   findings: z.array(ingredientFindingSchema).default([]),
   classifierVersion: z.string().default("legacy"),

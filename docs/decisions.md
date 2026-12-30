@@ -122,6 +122,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 - **Català si el navegador en té a qualsevol posició**, o el castellà com a primer; la resta, anglès. **(Nils, 27-12)**
 - **Els horaris s'han de tornar a format OSM** quan entren, i el text en català i en anglès el genera el codi. **(Nils, 29-12)**
 - **Les cadenes noves es tradueixen a `i18n.ts` (`ca` i `en`).** **(deduït, AGENTS.md §5)**
+- **El vocabulari limitat (com els horaris) es tradueix per programa; el text lliure (plats, motius que escriu el model), amb IA i a la mateixa crida.** El motiu dels materials es desa en els dos idiomes (`reason` i `reasonCa`). **(Nils, 30-12)**
 
 ## Procés i organització
 
