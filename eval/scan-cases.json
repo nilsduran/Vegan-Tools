@@ -239,6 +239,9 @@
     }
   ],
   "descriptions": [
+    {"text": "Haribo Goldbears gummy sweets, 100 g bag.", "subject": ["food"], "expect": "not_vegan"},
+    {"text": "Ibuprofen 400 mg film-coated tablets, pharmacy medicine. Box of 20.", "subject": ["other"], "expect": "not_vegan"},
+    {"text": "Scented paraffin and beeswax candle.", "subject": ["other", "clothing"], "expect": "not_vegan"},
     {
       "text": "Dr. Martens 1460 Smooth Leather Lace Up Boots. Upper: smooth leather.",
       "subject": [

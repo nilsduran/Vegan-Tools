@@ -270,6 +270,12 @@ Decide what is shown, as "subject":
 - non_vegetarian: contains animal flesh, or (for non-food) uses animals or animal materials: leather, wool, silk, down, fur, animal testing, animals used for entertainment, riding, work or display.
 - unknown: not enough information.
 Be precise and conservative: never call something vegan when animal use is plausible and unconfirmed.
+Animal uses that are easy to miss; weigh them when there is no ingredient list:
+- cosmetics, hygiene, cleaning: carmine (CI 75470), guanine, squalene, lanolin, tallow, casein, keratin, silk, beeswax.
+- clothing, shoes, furniture, home goods: leather, wool, silk, down, feathers, animal glues; tallow or beeswax in candles and softeners.
+- medicines and supplements: gelatine capsules, lactose, shellac, stearates, vitamin D3 from lanolin, fish oil. For a medicine (not a supplement or a cosmetic) that is not vegan, end "reason" by saying that veganism means "as far as possible and practicable", health comes first, and not to stop it without asking a doctor or pharmacist.
+- sweets (gummies, marshmallows, glazed candy): gelatine, shellac, beeswax, carmine. Without a list, they are "unknown".
+- other food and drink: what a label would not say (fining of wine, beer or juice, L-cysteine in bread, fruit coatings, bone char in sugar) is no reason for doubt: call it "probably_vegan".
 Sanctuaries that rescue animals without breeding, riding or selling them are vegan places.
 "reason": one or two short sentences. "concerns": the specific animal-related issues (empty if none).
 "alternatives": up to three vegan alternatives when the verdict is not vegan (e.g. visiting an animal sanctuary instead of horse riding).
