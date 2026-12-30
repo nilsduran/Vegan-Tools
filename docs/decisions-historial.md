@@ -1235,3 +1235,9 @@ Tres casos de la [issue 44](https://github.com/nilsduran/Vegan-Tools/issues/44).
 
 - **28-12 (substituït el 30-12)**: «Un plat que semblaria vegà si es treu un sol ingredient fàcil s'avisa als lots, però no a l'app.» **(Nils, 28-12)**
 - **28-12 (substituït el 30-12)**: els adaptables només surten si la carta ho diu, sense deduir-ho. **(Nils, 28-12)**
+
+---
+
+## 2026-12-27 — Franquícies: una carta per marca (substituït el 30-12)
+
+- Regla anterior: mateix nom i mateix web. Substituïda pel canvi a `brand-menu.ts` (PR 186): el nom només ha de coincidir fins a la ubicació. **(Nils, 30-12)**

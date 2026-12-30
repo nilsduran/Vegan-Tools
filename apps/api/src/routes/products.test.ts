@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../app.js";
 import { MemoryRepository } from "../store.js";
+import { rulesJudge } from "../rules-judge.test-helper.js";
 
 const GTIN = "3017620422003";
 
@@ -61,6 +62,19 @@ describe("GET /v1/products/:gtin across the Open Facts databases", () => {
     stubDatabases({ food: { product_name: "Biscuits" } });
     expect((await app.inject({ method: "GET", url: `/v1/products/${GTIN}` })).json()).toMatchObject({ verdict: "unknown" });
     expect(analyzeText).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("answers a second query for the same barcode from the database, without asking the Open Facts databases again", async () => {
+    stubDatabases({ food: { product_name: "Oat drink", ingredients_text: "water, oats", labels_tags: ["en:vegan"] } });
+    const repo = new MemoryRepository();
+    const app = await buildApp({ repo, ingredientJudge: rulesJudge });
+    const first = await app.inject({ method: "GET", url: `/v1/products/${GTIN}` });
+    expect(first.json().verdict).not.toBe("unknown");
+    const calls = vi.mocked(globalThis.fetch).mock.calls.length;
+    const second = await app.inject({ method: "GET", url: `/v1/products/${GTIN}` });
+    expect(second.json()).toEqual(first.json());
+    expect(vi.mocked(globalThis.fetch).mock.calls.length).toBe(calls);
     await app.close();
   });
 
