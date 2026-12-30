@@ -6,7 +6,9 @@
  */
 
 import { classifyDecision, hasIngredientList, ingredientParts, type Assurance, type Classification } from "@vegan-tools/domain";
+import { DailyLimitError } from "./gemini-budget.js";
 import { decide, type Question } from "./menu-judge.js";
+import { usageCounters } from "./usage-counters.js";
 
 export interface JudgeOptions {
   assurance?: Assurance;
@@ -46,9 +48,17 @@ export const judgeIngredients: IngredientJudge = async (text, options = {}) => {
     instructions: `In this ingredient list, where does the ingredient "${name}" come from?`,
     criteria: PART_OPTIONS,
   }))];
-  const [whole, ...parts] = await decide(input, questions, "ingredient_judge", false);
-  // No answer about the list is no judgement: nothing may make it vegan or keep it for next time.
-  if (Object.keys(whole ?? {}).length === 0) throw new Error("Decision 2 did not answer.");
+  // Lists left without a verdict are counted, to know whether a fallback is worth it (issue 175).
+  let answers;
+  try {
+    answers = await decide(input, questions, "ingredient_judge", false);
+    // No answer about the list is no judgement: nothing may make it vegan or keep it for next time.
+    if (Object.keys(answers[0] ?? {}).length === 0) throw new Error("Decision 2 did not answer.");
+  } catch (error) {
+    usageCounters.increment(error instanceof DailyLimitError ? "scanner.judge.over_limit" : "scanner.judge.failed");
+    throw error;
+  }
+  const [whole, ...parts] = answers;
   // An answer that is missing is a doubt, never a vegan product: classifyDecision needs it to be sure.
   return classifyDecision(text, { whole: whole!, parts: names.map((name, index) => ({ name, p: parts[index]! })) }, options);
 };

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { judgeIngredients } from "./ingredient-judge.js";
+import { usageCounters } from "./usage-counters.js";
 
 describe("judgeIngredients", () => {
   afterEach(() => {
@@ -11,5 +12,6 @@ describe("judgeIngredients", () => {
     vi.stubEnv("GEMINI_API_KEY", "test");
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ answers: {} }))));
     await expect(judgeIngredients("sugar, salt", { assurance: "label_based", verifiedVeganClaim: true })).rejects.toThrow();
+    expect(Object.keys(usageCounters.peek()).some((key) => key.endsWith("|scanner.judge.failed"))).toBe(true);
   });
 });
