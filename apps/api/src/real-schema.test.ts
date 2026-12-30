@@ -193,6 +193,21 @@ describe("Supabase stores on the real schema", () => {
     expect(visits).toMatchObject([{ id: visit().id, rating: 4.5, notes: "Molt bo", dishesTried: ["Canelons vegans"] }]);
   });
 
+  it("keeps a heart on a dish once per person and restaurant, and loses it with the visit", async () => {
+    const store = new SupabaseRestaurantVisitStore(client);
+    await store.saveVisit(visit());
+    const other = await store.saveVisit(visit({ id: "33333333-3333-4333-8333-333333333333", visitDate: "2026-12-30" }));
+
+    expect(await store.setDishHeart("user-1", visit().id, "Canelons vegans", true)).toBe("ok");
+    expect(await store.setDishHeart("user-1", visit().id, "Canelons vegans", true)).toBe("ok");
+    expect(await store.setDishHeart("user-1", other.id, "Canelons vegans", true)).toBe("liked_on_another_visit");
+    expect(await store.setDishHeart("user-1", visit().id, "Paella", true)).toBe("dish_not_in_visit");
+    expect(await store.getRestaurantDishHearts("node-123")).toEqual({ "Canelons vegans": 1 });
+
+    await store.deleteVisit(visit().id, "user-1");
+    expect(await store.getRestaurantDishHearts("node-123")).toEqual({});
+  });
+
   it("updates the entry when the same place and day is logged from another device", async () => {
     const store = new SupabaseRestaurantVisitStore(client);
     await store.saveVisit(visit());
