@@ -57,6 +57,10 @@ test("explains how to enable a denied camera and still allows typing ingredients
     navigator.mediaDevices.getUserMedia = () =>
       Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
   });
+  await mockJson(page, /\/v1\/ingredients\/classify$/, {
+    verdict: "non_vegetarian", reason: "Contains Cod.", matchedIngredients: ["Cod"], findings: [], traces: [],
+    classifierVersion: "test", definitive: true, assurance: "label_based",
+  });
   await page.goto("/scanner");
   await expect(page.getByText(/Camera access is unavailable/)).toBeVisible();
   await expect(page.getByRole("button", { name: /How to enable camera/ })).toBeVisible();

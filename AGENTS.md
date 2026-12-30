@@ -14,8 +14,9 @@ Per evitar la dispersió en múltiples fitxers obsolets o secundaris, el reposit
    - Diagrames de flux, resolució de dominis amb IA, jerarquia d'evidències i principi de màxima precaució, seguretat SSRF i referència de l'API.
 3. 💚 **Manifest Ètic i Carta de Valors**: [`docs/values.md`](./docs/values.md)
    - Principis morals antiespecistes, política estricta d'espai segur (tolerància zero amb imatges d'explotació animal) i privacitat zero-tracking.
-4. 🧠 **Registre de Decisions**: [`docs/decisions.md`](./docs/decisions.md)
-   - Memòria entre sessions: què es va decidir, per què i què es va descartar. **Llegeix-lo abans de proposar canvis d'abast o de reobrir un tema.**
+4. 🧠 **Decisions vigents**: [`docs/decisions.md`](./docs/decisions.md)
+   - Com és el projecte ara, per àrees, amb l'origen de cada regla (**Nils** o **deduït**). **Llegeix-lo abans de proposar canvis d'abast o de reobrir un tema.**
+   - L'historial (què es va decidir, per què i què es va descartar, des de novembre de 2026) és a [`docs/decisions-historial.md`](./docs/decisions-historial.md). Només es consulta quan hi ha un dubte sobre el passat.
 
 *(Tots els documents secundaris anteriors com `bugs.md`, `reliability.md`, `osm-audit-results.md` i `market-research.md` s'han integrat i eliminat per mantenir la documentació neta i sense duplicitats).*
 
@@ -107,8 +108,8 @@ Qualsevol tasca, millora o correcció s'ha de classificar i abordar seguint aque
    - Usar la terminologia normalitzada: `Carta` (no "Menú"), `No vegà` (no "Carnista"), `Indicacions` (no "Com arribar").
 
 6. **Conservar el context entre sessions**:
-   - Abans de tancar una sessió on s'hagi pres una decisió no òbvia (què es fa, què es descarta, per què), afegir una entrada breu a `docs/decisions.md` indicant si ho ha dit l'usuari o si és una deducció.
-   - Quan una tasca es completa, la PR en tanca la issue. El que quedi pendent va a una issue, no només a `docs/decisions.md`; els motius que calgui recordar, al registre de decisions. `docs/roadmap.md` només es toca si canvien els objectius o les fases, o per enllaçar una issue nova a la seva fase.
+   - Abans de tancar una sessió on s'hagi pres una decisió no òbvia, actualitzar la regla afectada a `docs/decisions.md` (només l'estat vigent) indicant si ho ha dit l'usuari o si és una deducció. Si la regla anterior canvia, la seva versió passa a `docs/decisions-historial.md` amb la data del canvi.
+   - Quan una tasca es completa, la PR en tanca la issue. El que quedi pendent va a una issue, no només a `docs/decisions.md`; els motius que calgui recordar, a la regla corresponent de `docs/decisions.md`. `docs/roadmap.md` només es toca si canvien els objectius o les fases, o per enllaçar una issue nova a la seva fase.
    - Si un document contradiu el codi, corregir el document a la mateixa sessió.
 
 7. **Evitar Optimitzacions Prematures (Pushback Proactiu)**:

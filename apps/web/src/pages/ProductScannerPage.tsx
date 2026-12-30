@@ -745,7 +745,7 @@ export function ProductScannerPage() {
         </form>
 
         {ingredientAnalysis.error && (
-          <div className="error-banner" role="alert">{ingredientAnalysis.error.message}</div>
+          <div className="error-banner" role="alert">{localizeGeneratedText(ingredientAnalysis.error.message, language)}</div>
         )}
         {ingredientAnalysis.data && (
           <article className="ingredient-result">

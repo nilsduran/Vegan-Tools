@@ -48,6 +48,17 @@ function isAnimalHere(folded: string, start: number, end: number): boolean {
   return classifyIngredients(folded.slice(from, to)).findings.some(isAnimal);
 }
 
+/** Between two of these there is one ingredient judged by Decision 2 (`ingredientParts`). */
+const PART_EDGE = /[,;:()[\]{}•·、，（）*_"\n]|\. |\.$| [-–] /;
+
+/** An ingredient that the model judged: marked where it stands as a whole ingredient. */
+function isWholePart(folded: string, start: number, end: number): boolean {
+  const percentage = /\d+(?:[.,]\d+)?\s*%/g;
+  const before = folded.slice(0, start).replace(percentage, "").trimEnd();
+  const after = folded.slice(end).replace(percentage, "").trimStart();
+  return (!before || PART_EDGE.test(before.slice(-2))) && (!after || PART_EDGE.test(after.slice(0, 2)));
+}
+
 /**
  * Splits the ingredient list around the words that were recognised as animal. Unmarked words
  * read as fine, so when one of the animal ingredients cannot be located, nothing is marked.
@@ -60,7 +71,8 @@ export function markIngredients(original: string, findings: IngredientFinding[])
   for (const finding of findings.filter(isAnimal)) {
     const pattern = toPattern(finding.matchedAlias);
     const places = pattern ? [...folded.matchAll(pattern)].map((match) => [match.index, match.index + match[0].length] as const) : [];
-    const animal = places.filter(([start, end]) => isAnimalHere(folded, start, end));
+    const here = finding.id.startsWith("part:") ? isWholePart : isAnimalHere;
+    const animal = places.filter(([start, end]) => here(folded, start, end));
     if (animal.length === 0) return plain;
     for (const [start, end] of animal) {
       for (let i = origin[start]!; i < (origin[end] ?? text.length); i++) marks.add(i);

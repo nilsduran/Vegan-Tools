@@ -37,3 +37,16 @@ describe("markIngredients", () => {
     expect(markIngredients("a, llet, b", [finding("llet")]).map((part) => part.text).join("")).toBe("a, llet, b");
   });
 });
+
+describe("markIngredients with what the model judged", () => {
+  const part = (alias: string) => ({ id: `part:${alias}`, name: alias, matchedAlias: alias, status: "vegetarian" as const, reason: "", substitutions: [] });
+  const marked = (text: string, alias: string) => markIngredients(text, [part(alias)]).filter((piece) => piece.marked).map((piece) => piece.text);
+
+  it("marks an ingredient in a language the rules do not know", () => {
+    expect(marked("cukier, miód 12 %, sól", "miód")).toEqual(["miód"]);
+  });
+
+  it("marks only the whole ingredient", () => {
+    expect(marked("llet de coco, llet", "llet")).toEqual(["llet"]);
+  });
+});

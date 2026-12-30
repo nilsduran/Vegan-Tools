@@ -1,7 +1,14 @@
+import { classifyIngredients } from "@vegan-tools/domain";
 import { describe, expect, it } from "vitest";
 import { CLASSIFIER_VERSION, type ProductResult } from "@vegan-tools/domain";
-import { applyNothingAnimal, applyResearch, firstRecords, isDoubtfulOnly, isUnjudgedObject, needsResearch, pickPrimaryRecord } from "./product-resolver.js";
+import { applyNothingAnimal, applyResearch as apply, researchedList, firstRecords, isDoubtfulOnly, isUnjudgedObject, needsResearch, pickPrimaryRecord } from "./product-resolver.js";
 import { finalizeProductResearch, finalizeScanAnswer, isBrandSite, listAppearsInText, productCategoryOf, saysWholeRangeIsVegan } from "./universal-analyzer.js";
+
+/** The list found on the web, judged by the rules in the place of Decision 2. */
+function applyResearch(gtin: string, base: ProductResult | undefined, research: ReturnType<typeof finalizeProductResearch>) {
+  const list = researchedList(research);
+  return apply(gtin, base, research, list ? classifyIngredients(list, { assurance: "unverified" }) : undefined);
+}
 
 function record(overrides: Partial<ProductResult>): ProductResult {
   return {
