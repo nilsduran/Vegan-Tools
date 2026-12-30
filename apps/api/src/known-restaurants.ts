@@ -10,13 +10,16 @@ import { CURATED_RESTAURANTS } from "./curated-restaurants.js";
 
 const MAX_LEARNED = 20_000;
 
-function host(url: string | undefined): string | undefined {
-  if (!url) return undefined;
+function parsed(url: string): URL | undefined {
   try {
-    return new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).hostname.toLowerCase().replace(/^www\./, "");
+    return new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
   } catch {
     return undefined;
   }
+}
+
+function host(url: string | undefined): string | undefined {
+  return url ? parsed(url)?.hostname.toLowerCase().replace(/^www\./, "") : undefined;
 }
 
 /** A home page, maybe in one language: "/" or "/ca". */
@@ -69,13 +72,24 @@ export class KnownRestaurants {
   }
 
   /**
-   * The one known restaurant whose website has this host, or undefined. Shared hosts (Instagram, Google, a booking page...)
-   * belong to many places, and a host with two restaurants does not say which one: both give undefined.
+   * The one known restaurant whose website this link belongs to, or undefined. A wrong answer shows someone another
+   * place's menu, maybe a vegan one, so it must be sure: a shared host (Instagram, Google, a booking page...) says
+   * nothing, a website that is one page of a site (a market stall, a branch) only covers that page and what hangs from
+   * it, and two matches say nothing about which one.
    */
   findByWebsite(url: string): string | undefined {
-    const wanted = host(url);
-    if (!wanted || SHARED_HOSTS.has(wanted)) return undefined;
-    const matches = [...this.byId.values()].filter((candidate) => host(candidate.websiteUrl) === wanted);
+    const wanted = parsed(url);
+    const wantedHost = host(url);
+    if (!wanted || !wantedHost || SHARED_HOSTS.has(wantedHost)) return undefined;
+    const matches = [...this.byId.values()].filter(({ websiteUrl }) => {
+      const known = host(websiteUrl) === wantedHost ? parsed(websiteUrl!) : undefined;
+      if (!known) return false;
+      // A query names one place among many (?id=12): it has to be the same one.
+      if (known.search) return known.pathname === wanted.pathname && known.search === wanted.search;
+      if (HOME_PATH.test(known.pathname)) return true;
+      const page = known.pathname.replace(/\/$/, "");
+      return wanted.pathname === page || wanted.pathname.startsWith(`${page}/`);
+    });
     return matches.length === 1 ? matches[0]!.id : undefined;
   }
 }
