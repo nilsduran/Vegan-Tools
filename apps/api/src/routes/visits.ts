@@ -173,6 +173,19 @@ export async function visitRoutes(app: FastifyInstance, options: VisitRoutesOpti
     );
   }
 
+  // 3d. The hearts of this user, to show them on their visits: GET /v1/users/:userId/dish-hearts
+  app.get<{ Params: { userId: string } }>("/v1/users/:userId/dish-hearts", async (request, reply) => {
+    const { userId } = request.params;
+    const user = await authenticateRequest(request, verifyToken);
+    if (!user) {
+      return reply.code(401).send({ code: "UNAUTHORIZED", message: "You must be authenticated to read your hearts." });
+    }
+    if (user.id !== userId) {
+      return reply.code(403).send({ code: "FORBIDDEN", message: "You cannot read the hearts of another user." });
+    }
+    return reply.send({ hearts: await visitStore.getUserDishHearts(userId) });
+  });
+
   // 3c. Hearts per dish of a restaurant, without who put them: GET /v1/dish-hearts?restaurantId=...
   app.get<{ Querystring: { restaurantId?: string } }>("/v1/dish-hearts", async (request, reply) => {
     const restaurantId = typeof request.query.restaurantId === "string" ? request.query.restaurantId.trim() : "";

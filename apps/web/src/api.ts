@@ -88,7 +88,7 @@ export function setAuthToken(token: string | null) {
   authToken = token;
 }
 
-async function checkedFetch(input: string, init?: RequestInit): Promise<Response> {
+export async function checkedFetch(input: string, init?: RequestInit): Promise<Response> {
   // Only on writes: on a GET it would add a preflight round trip for nothing.
   if (authToken && init?.method && init.method !== "GET") {
     init = { ...init, headers: { Authorization: `Bearer ${authToken}`, ...(init?.headers as Record<string, string> | undefined) } };
@@ -772,3 +772,4 @@ export async function submitRestaurantEdit(
   const saved = (await response.json()) as { closed: boolean; restaurant: unknown };
   return { closed: saved.closed, restaurant: restaurantCandidateSchema.parse(saved.restaurant) };
 }
+
