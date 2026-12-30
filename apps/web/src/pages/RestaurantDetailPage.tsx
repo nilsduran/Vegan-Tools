@@ -327,7 +327,8 @@ export function RestaurantDetailPage() {
 
         <RestaurantReviews
           restaurant={restaurant}
-          menuDishes={menu?.sections.flatMap((section) => section.items.map((item) => item.name))}
+          // Only the vegan dishes: the diary offers the first ones, so the others would push them out.
+          menuDishes={menu?.sections.flatMap((section) => section.items.filter((item) => item.verdict === "vegan").map((item) => item.name))}
           onRating={(value) => setRatingHere({ id: restaurant.id, value })}
         >
           {!isClosedPlace && <PlaceMenu restaurantId={restaurant.id} menu={menu} />}
