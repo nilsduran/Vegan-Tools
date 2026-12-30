@@ -11,6 +11,7 @@ import { CalendarDays, Check, ChevronDown, Heart, Plus, Trash2, X } from "lucide
 import { deleteVisitLog, getLogsForRestaurant, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
 import { fetchRestaurantDishHearts, fetchUserDishHearts, setDishHeartApi } from "../dish-hearts";
+import type { DishMark } from "../utils/diaryDishes";
 import { tx } from "../i18n";
 import { useDialog } from "../utils/dialog";
 import { LeafRating } from "./LeafRating";
@@ -44,6 +45,8 @@ interface LogVisitModalProps {
   onSaved?: (log: RestaurantVisitLog) => void;
   onDeleted?: (logId: string) => void;
   menuDishes?: string[];
+  /** The dishes that have to be asked for to be vegan. */
+  menuDishMarks?: Record<string, DishMark>;
 }
 
 export function LogVisitModal({
@@ -57,6 +60,7 @@ export function LogVisitModal({
   onSaved,
   onDeleted,
   menuDishes,
+  menuDishMarks,
 }: LogVisitModalProps) {
   const { user, token } = useAuth();
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -347,9 +351,10 @@ export function LogVisitModal({
                       const isChosen = dishesList.includes(dish);
                       return (
                         <Fragment key={dish}>
-                        <button type="button" className={`filter-pill ${isChosen ? "active" : ""}`} aria-pressed={isChosen} onClick={() => toggleDish(dish)}>
+                        <button type="button" className={`filter-pill ${isChosen ? "active" : ""}${menuDishMarks?.[dish]?.suggested ? " dish-suggested" : ""}`} aria-pressed={isChosen} onClick={() => toggleDish(dish)}>
                           {isChosen ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
                           <span>{dish}</span>
+                          {menuDishMarks?.[dish] && <small className="dish-mark">{menuDishMarks[dish].text}</small>}
                         </button>
                         {isChosen && initialLog?.id && (initialLog.dishesTried ?? []).includes(dish) && (
                           <button
