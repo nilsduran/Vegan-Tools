@@ -25,6 +25,28 @@ describe("Featured / Curated Top Picks Quality & Ethics Guarantee", () => {
     }
   });
 
+  // Known repeats, per city, as of 30-12-2026 (#45). The list may only shrink: a new repeat fails the test.
+  const KNOWN_REPEATED_PHOTO_IDS = new Set([
+    "velada-bcn", "laperraverde-bcn", "bubita-bcn", "morgentau-bcn", "vegancorner-bcn",
+    "cph-thunbergs", "cph-sloppy-jos", "cph-pontes", "cph-bistro-verde", "cph-one-bowl", "cph-pow", "cph-coccoline",
+    "cph-vital-foods", "cph-la-chica-mala", "la-montys", "la-doomies",
+    "par-charlotte", "par-jah-jah", "par-land-monkeys", "par-vg-patisserie", "par-faubourg-daimant", "par-sol-semilla",
+    "tok-saido", "tok-ts-tantan", "tok-uzu-ramen", "tok-ain-soph", "tok-ain-soph-journey",
+  ]);
+
+  it("does not repeat a photo within a city (known repeats may only go down)", () => {
+    const byCity = new Map<string, Map<string, string[]>>();
+    for (const restaurant of FEATURED_RESTAURANTS) {
+      if (!restaurant.imageUrl) continue;
+      const city = restaurant.address.split(",").pop()?.trim() ?? "";
+      const photos = byCity.get(city) ?? new Map<string, string[]>();
+      photos.set(restaurant.imageUrl, [...(photos.get(restaurant.imageUrl) ?? []), restaurant.id]);
+      byCity.set(city, photos);
+    }
+    const repeated = [...byCity.values()].flatMap((photos) => [...photos.values()].filter((ids) => ids.length > 1).flat());
+    expect(repeated.filter((id) => !KNOWN_REPEATED_PHOTO_IDS.has(id))).toEqual([]);
+  });
+
   it("gives every featured place a photo", () => {
     const featured = FEATURED_RESTAURANTS.filter((r) => r.isFeatured);
     expect(featured.length).toBeGreaterThanOrEqual(10);
