@@ -1,0 +1,4 @@
+.dish-heart-button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 5px; min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--text-primary); font: inherit; font-size: 0.9em; font-weight: 600; cursor: pointer; }
+.dish-heart-button:hover { border-color: currentColor; }
+.dish-heart-button[aria-pressed="true"] { border-color: currentColor; }
+.dish-heart-note { margin: 8px 0 0; font-size: 0.85em; opacity: 0.8; }

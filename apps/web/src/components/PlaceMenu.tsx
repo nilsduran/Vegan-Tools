@@ -1,11 +1,11 @@
 /** What a vegan can eat at a place: some dishes of its menu, on the page of the place. */
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Heart, Utensils } from "lucide-react";
+import { Utensils } from "lucide-react";
 import { menuDisplayText, type MenuDraft, type MenuItem } from "@vegan-tools/domain";
-import { fetchRestaurantDishHearts } from "../dish-hearts";
+import { useDishHearts } from "../dish-hearts";
 import { tx, useLanguage } from "../i18n";
 import { displayItemDescription, displayItemName } from "../utils/menuText";
+import { DishHeartButton } from "./DishHeartButton";
 
 const SHOWN_DISHES = 6;
 
@@ -18,15 +18,20 @@ function withoutRepeats(items: MenuItem[]): MenuItem[] {
   });
 }
 
-/** One of each section in turn, for them not to be all starters. Those that say what they have, first. */
-export function pickDishes(menu: MenuDraft): MenuItem[] {
+/**
+ * The most liked first. Between equals, one of each section in turn, for them not to be all
+ * starters, and those that say what they have before the rest.
+ */
+export function pickDishes(menu: MenuDraft, hearts: Record<string, number> = {}): MenuItem[] {
   const sections = menu.sections.map((section) => section.items.filter((item) => item.verdict === "vegan"));
   const inTurns: MenuItem[] = [];
   for (let turn = 0; sections.some((items) => turn < items.length); turn++) {
     for (const items of sections) if (items[turn]) inTurns.push(items[turn]!);
   }
   const isDescribed = (item: MenuItem) => Boolean(menuDisplayText(item).description);
-  return withoutRepeats([...inTurns.filter(isDescribed), ...inTurns.filter((item) => !isDescribed(item))]).slice(0, SHOWN_DISHES);
+  return withoutRepeats([...inTurns.filter(isDescribed), ...inTurns.filter((item) => !isDescribed(item))])
+    .sort((a, b) => (hearts[b.name] ?? 0) - (hearts[a.name] ?? 0))
+    .slice(0, SHOWN_DISHES);
 }
 
 /** `menu` is undefined while it loads, and null when nobody has read it yet. */
@@ -34,18 +39,8 @@ export function PlaceMenu({ restaurantId, menu }: { restaurantId: string; menu: 
   const language = useLanguage();
   const items = withoutRepeats(menu?.sections.flatMap((section) => section.items) ?? []);
   const veganCount = items.filter((item) => item.verdict === "vegan").length;
-  const [hearts, setHearts] = useState<Record<string, number>>({});
-  // Dishes with more hearts first; the rest keep their order.
-  useEffect(() => {
-    let active = true;
-    void fetchRestaurantDishHearts(restaurantId).then((counts) => {
-      if (active) setHearts(counts);
-    });
-    return () => {
-      active = false;
-    };
-  }, [restaurantId]);
-  const dishes = menu ? [...pickDishes(menu)].sort((a, b) => (hearts[b.name] ?? 0) - (hearts[a.name] ?? 0)) : [];
+  const hearts = useDishHearts(restaurantId);
+  const dishes = menu ? pickDishes(menu, hearts.order) : [];
 
   const summary =
     menu === undefined
@@ -76,21 +71,17 @@ export function PlaceMenu({ restaurantId, menu }: { restaurantId: string; menu: 
             const { name, description } = menuDisplayText(item);
             return (
               <li key={item.id}>
-                <h3>
-                  {displayItemName(item, name, language)}
-                  {(hearts[item.name] ?? 0) > 0 && (
-                    <span className="place-dish-hearts" title={tx("Really liked it")}>
-                      <Heart size={14} aria-hidden="true" /> {hearts[item.name]}
-                    </span>
-                  )}
-                </h3>
+                <h3>{displayItemName(item, name, language)}</h3>
                 {item.price.trim() && <strong>{item.price}</strong>}
                 {description && <p>{displayItemDescription(item, description, language)}</p>}
+                <DishHeartButton hearts={hearts} dish={item.name} label={displayItemName(item, name, language)} />
               </li>
             );
           })}
         </ul>
       )}
+      {dishes.length > 0 && <p className="dish-heart-note">{tx("Give a heart to what you really liked. Others see how many there are.")}</p>}
+      {hearts.failed && <p className="dish-heart-note" role="status">{tx("The heart could not be saved. Try again.")}</p>}
     </section>
   );
 }

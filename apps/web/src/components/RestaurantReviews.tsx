@@ -8,6 +8,7 @@ import { blendRatings, externalRatingWeight, isProvisionalRating } from "@vegan-
 import { Bookmark, Heart, Leaf, LoaderCircle } from "lucide-react";
 import { deleteRestaurantReview, getRestaurantReviews } from "../api";
 import { useAuth } from "../auth";
+import { onDishHeartsChanged } from "../dish-hearts";
 import type { DishMark } from "../utils/diaryDishes";
 import { tx, useLanguage } from "../i18n";
 import { takeAfterSignIn, type PlaceAction } from "../utils/afterSignIn";
@@ -92,6 +93,9 @@ function PlaceReviews({ restaurant, menuDishes, menuDishMarks, onRating, childre
     }
   };
   const fetchReviews = () => (reviewsRequest.current = loadReviews());
+
+  // A review lists the dishes its writer liked.
+  useEffect(() => onDishHeartsChanged(restaurant.id, () => void fetchReviews()), [restaurant.id]);
 
   useEffect(() => {
     void fetchReviews();

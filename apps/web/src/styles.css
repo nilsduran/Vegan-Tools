@@ -1306,7 +1306,5 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .scanned-text { overflow-wrap: anywhere; }
 
 
-/* Hearts on a dish of the restaurant page: how many people really liked it. */
-.place-dish-hearts { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 0.85em; font-weight: 600; opacity: 0.8; }
 .filter-pill.dish-suggested { border: 2px dashed var(--green); }
 .dish-mark { opacity: .8; font-size: .85em; font-weight: 500; }
