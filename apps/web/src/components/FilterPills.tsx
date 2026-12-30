@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Filter, RotateCcw } from "lucide-react";
 import { tx, useLanguage, type CatalanPhraseKey } from "../i18n";
 import { getRestaurantDiet, type RestaurantCandidate } from "@vegan-tools/domain";
-import { CUISINE_GROUPS, cuisineFilterIds, getGroupWords, hasCuisine, wordFilterId, type CuisineGroup } from "../utils/cuisine";
+import { CUISINE_GROUPS, addCuisine, getGroupWords, hasCuisine, wordFilterId, type CuisineGroup } from "../utils/cuisine";
 import { CuisineGlyph } from "./CuisineGlyph";
 import { CuisineSuggestions } from "./CuisineSuggestions";
 import { RatingLeafMark } from "./Rating";
@@ -266,7 +266,10 @@ export function FilterPills({
     const words = new Set((places ?? []).flatMap((place) => getGroupWords(place, group.id)));
     for (const id of activeFilters) if (id.startsWith(`${group.id}:`)) words.add(id.slice(group.id.length + 1) as CatalanPhraseKey);
     const chosen = activeFilters.some((id) => id.startsWith(`${group.id}:`));
-    return words.size > 1 || chosen ? [{ group, words: [...words] }] : [];
+    // The name of a group is not one of its words.
+    const names = [group.id, ...(group.includes ?? [])].map((id) => CUISINE_GROUPS.find((g) => g.id === id)?.label);
+    const concrete = [...words].filter((word) => !names.includes(word));
+    return concrete.length > 0 && (words.size > 1 || chosen) ? [{ group, words: concrete }] : [];
   });
 
   /** Leaving a group forgets its words. */
@@ -346,7 +349,6 @@ export function FilterPills({
             <RotateCcw size={14} aria-hidden="true" />
             <span>{tx("Reset filters")}</span>
           </button>
-          {groups.length > 0 && (
             <div className="filter-section" role="group" aria-label={tx("Cuisine")}>
               <p>{tx("Cuisine")}</p>
               <input
@@ -361,7 +363,8 @@ export function FilterPills({
               <CuisineSuggestions
                 query={cuisineQuery}
                 onChoose={(match) => {
-                  cuisineFilterIds(match).filter((id) => !activeFilters.includes(id)).forEach(onToggleFilter);
+                  const next = addCuisine(activeFilters, match);
+                  [...activeFilters.filter((id) => !next.includes(id)), ...next.filter((id) => !activeFilters.includes(id))].forEach(onToggleFilter);
                   setCuisineQuery("");
                 }}
               />
@@ -392,7 +395,6 @@ export function FilterPills({
                 })}
               </div>
             </div>
-          )}
           <div className="filter-list">
           {CATEGORY_FILTERS.map((f) => {
             const isActive = activeFilters.includes(f.id);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findCuisines, getCuisineIcon, getCuisineTags } from "./cuisine";
+import { addCuisine, findCuisines, getCuisineIcon, getCuisineTags } from "./cuisine";
 
 const place = (name: string, tags: string[] = [], cuisine?: string) => ({ name, tags, cuisine });
 const labels = (name: string, tags?: string[], cuisine?: string) => getCuisineTags(place(name, tags, cuisine)).map((tag) => tag.label);
@@ -60,6 +60,10 @@ describe("searching for a cuisine", () => {
     expect(find("thai")).toEqual([["asian", "Thai"]]);
     expect(find("indi")).toEqual([["asian", "Indian"]]);
     expect(find("asiat")).toEqual([["asian", "-"]]);
+  });
+
+  it("asking for a whole group forgets the word chosen in it", () => {
+    expect(addCuisine(["asian", "asian:Thai", "vegan"], { group: "asian", label: "Asian" })).toEqual(["asian", "vegan"]);
   });
 
   it("says nothing for a name that is not a cuisine", () => {

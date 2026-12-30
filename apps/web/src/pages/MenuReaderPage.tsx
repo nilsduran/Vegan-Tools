@@ -46,7 +46,7 @@ import { DietTag } from "../components/DietTag";
 import { Rating } from "../components/Rating";
 import { getRestaurantDiet } from "@vegan-tools/domain";
 import { RestaurantDetailPane } from "../components/RestaurantDetailPane";
-import { getCuisineTags, OLD_FILTER_IDS, cuisineFilterIds, type CuisineMatch } from "../utils/cuisine";
+import { getCuisineTags, OLD_FILTER_IDS, addCuisine, cuisineFilterIds, type CuisineMatch } from "../utils/cuisine";
 import { RestaurantMap, getCuisineIcon } from "../components/RestaurantMap";
 import { SearchTypeahead } from "../components/SearchTypeahead";
 import { FilterPills, filterRestaurants } from "../components/FilterPills";
@@ -499,6 +499,7 @@ export function MenuReaderPage() {
       return;
     }
     const controller = new AbortController();
+    searchTurn.current++;
     const timeout = window.setTimeout(async () => {
       setSearchingRestaurants(true);
       try {
@@ -556,9 +557,13 @@ export function MenuReaderPage() {
     searchSubmitted,
   ]);
 
+  // Only the latest of the searches started by hand may show what it finds.
+  const searchTurn = useRef(0);
+
   const executeSearch = async (forcedQuery?: string) => {
     const query = (forcedQuery ?? restaurantQuery).trim();
     if (query.length < 2) return;
+    const turn = ++searchTurn.current;
     setSearchingRestaurants(true);
     setSearchSubmitted(true);
     try {
@@ -570,6 +575,7 @@ export function MenuReaderPage() {
         c.name.toLowerCase().includes(query.toLowerCase()) ||
         (c.address && c.address.toLowerCase().includes(query.toLowerCase())),
       );
+      if (turn !== searchTurn.current) return;
       const safe = Array.isArray(results) ? results : [];
       const merged = [...customMatches.filter((cm) => !safe.some((s) => s.id === cm.id)), ...safe];
       setRestaurantResults(merged);
@@ -581,6 +587,7 @@ export function MenuReaderPage() {
         setSheetSnapPoint("half");
       }
     } catch {
+      if (turn !== searchTurn.current) return;
       const customMatches = getCustomRestaurants().filter((c) =>
         c.name.toLowerCase().includes(query.toLowerCase()) ||
         (c.address && c.address.toLowerCase().includes(query.toLowerCase())),
@@ -593,7 +600,7 @@ export function MenuReaderPage() {
       }
       setSheetSnapPoint("half");
     } finally {
-      setSearchingRestaurants(false);
+      if (turn === searchTurn.current) setSearchingRestaurants(false);
       setAnsweredQuery(query);
     }
   };
@@ -607,11 +614,13 @@ export function MenuReaderPage() {
           (r) => calculateDistanceKm({ lat: searchOrigin.latitude, lng: searchOrigin.longitude }, { lat: r.latitude, lng: r.longitude }) * 1000 <= CUISINE_RADIUS_M,
         )
       : filterRestaurants(known, ids).length > 0;
+    searchTurn.current++;
+    setSearchingRestaurants(false);
     setRestaurantQuery("");
     setRestaurantResults([]);
     setSearchSubmitted(false);
     setRestaurantError("");
-    setActiveFilters((current) => [...current, ...ids.filter((id) => !current.includes(id))]);
+    setActiveFilters((current) => addCuisine(current, match));
     setSheetSnapPoint("half");
     if (!inZone && searchOrigin) {
       void handleSearchArea({ lat: searchOrigin.latitude, lng: searchOrigin.longitude }, CUISINE_RADIUS_M);
@@ -623,6 +632,7 @@ export function MenuReaderPage() {
     radius: number,
     bbox?: [number, number, number, number],
   ) => {
+    const turn = ++searchTurn.current;
     setSearchingRestaurants(true);
     setSearchSubmitted(true);
     try {
@@ -632,6 +642,7 @@ export function MenuReaderPage() {
         radius,
         bbox,
       });
+      if (turn !== searchTurn.current) return;
       const safe = Array.isArray(results) ? results : [];
       const customMatches = getCustomRestaurants().filter((c) => {
         if (typeof c.latitude !== "number" || typeof c.longitude !== "number") return false;
@@ -655,6 +666,7 @@ export function MenuReaderPage() {
         setRestaurantError("");
       }
     } catch {
+      if (turn !== searchTurn.current) return;
       const customMatches = getCustomRestaurants().filter((c) => {
         if (typeof c.latitude !== "number" || typeof c.longitude !== "number") return false;
         if (bbox) {
@@ -676,7 +688,7 @@ export function MenuReaderPage() {
       }
       setSheetSnapPoint("half");
     } finally {
-      setSearchingRestaurants(false);
+      if (turn === searchTurn.current) setSearchingRestaurants(false);
     }
   };
 
@@ -828,7 +840,7 @@ export function MenuReaderPage() {
   const zonePlaces =
     restaurantResults.length > 0
       ? restaurantResults.filter((r) => !isPermanentlyClosedVenue(r))
-      : nearby.length > 0
+      : searchOrigin
         ? nearby
         : openFeatured;
   const baseDisplayedRestaurants =

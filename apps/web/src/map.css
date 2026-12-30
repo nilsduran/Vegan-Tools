@@ -36,7 +36,7 @@
 .filter-list { display: flex; flex-wrap: wrap; gap: 7px; width: 100%; }
 .filter-words { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--green); border-radius: var(--R); background: var(--bg-card); }
 .filter-word { height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text-primary); background: var(--bg-card); font-weight: 600; }
-.filter-word.active { border-color: var(--green); color: #fff; background: var(--green); }
+.filter-word.active { border-color: var(--green-fill); color: var(--on-green); background: var(--green-fill); }
 .filter-search { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--text-primary); background: var(--bg-card); }
 .pill-count { font-size: 12px; opacity: .65; }
 .filter-pill.reset-filter-btn { border-color: transparent; color: var(--green); background: none; }
@@ -140,6 +140,8 @@
   .filter-pills-scroll { margin: 0 -12px; padding: 0 12px 4px; }
   .filter-pill { box-shadow: 0 1px 3px rgb(25 30 10 / 25%); }
   .filter-pill.reset-filter-btn { box-shadow: none; }
+  /* The panel lies over the map: leave the results of a filter in sight. */
+  .filter-pills-extra { max-height: 34dvh; }
 
   .bottom-sheet-container { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--R) var(--R) 0 0; background: var(--bg-page); box-shadow: 0 -1px 6px rgb(25 30 10 / 30%); transition: height .28s cubic-bezier(.2, .9, .3, 1); }
   .bottom-sheet-container.is-empty { display: none; }

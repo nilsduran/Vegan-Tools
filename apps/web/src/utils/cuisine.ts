@@ -178,6 +178,12 @@ export function cuisineFilterIds({ group, word }: CuisineMatch): string[] {
   return word ? [group, wordFilterId(group, word)] : [group];
 }
 
+/** The filters with one more cuisine. Asking for a whole group forgets the words chosen in it. */
+export function addCuisine(filters: string[], match: CuisineMatch): string[] {
+  const kept = match.word ? filters : filters.filter((id) => !id.startsWith(`${match.group}:`));
+  return [...kept, ...cuisineFilterIds(match).filter((id) => !kept.includes(id))];
+}
+
 /** The drawing of a place: its most telling group, or the cutlery. */
 export function getCuisineIcon(place: CuisineSubject): GlyphName {
   return getCuisineTags(place)[0]?.icon ?? "cutlery";
