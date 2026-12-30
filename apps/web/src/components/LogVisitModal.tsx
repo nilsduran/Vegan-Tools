@@ -5,11 +5,12 @@
  * the form stays short.
  */
 
-import { useState, useRef, useEffect, type FormEvent } from "react";
+import { Fragment, useState, useRef, useEffect, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { CalendarDays, Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, Heart, Plus, Trash2, X } from "lucide-react";
 import { deleteVisitLog, getLogsForRestaurant, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
+import { fetchUserDishHearts, setDishHeartApi } from "../api";
 import { tx } from "../i18n";
 import { useDialog } from "../utils/dialog";
 import { LeafRating } from "./LeafRating";
@@ -66,6 +67,40 @@ export function LogVisitModal({
   const [notes, setNotes] = useState<string>(initialLog ? initialLog.notes || "" : initialNotes);
   const [dishesList, setDishesList] = useState<string[]>(initialLog?.dishesTried || []);
   const [customDishInput, setCustomDishInput] = useState<string>("");
+  /** Dishes of this saved visit that the person has given a heart. */
+  const [hearts, setHearts] = useState<Set<string>>(new Set());
+  const [heartNote, setHeartNote] = useState<string>("");
+
+  // The hearts of this visit only exist once it is saved: load them when it is opened.
+  useEffect(() => {
+    if (!isOpen || !initialLog?.id || !user || !token) return;
+    let active = true;
+    void fetchUserDishHearts(user.id, token).then((list) => {
+      if (active) setHearts(new Set(list.filter((h) => h.visitId === initialLog.id).map((h) => h.dish)));
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, initialLog?.id, user, token]);
+
+  const toggleHeart = async (dish: string) => {
+    if (!initialLog?.id || !user || !token) return;
+    const liked = !hearts.has(dish);
+    setHeartNote("");
+    const result = await setDishHeartApi(user.id, initialLog.id, dish, liked, token);
+    if (result === "ok") {
+      setHearts((prev) => {
+        const next = new Set(prev);
+        if (liked) next.add(dish);
+        else next.delete(dish);
+        return next;
+      });
+    } else if (result === "liked_elsewhere") {
+      setHeartNote(tx("You already liked this dish on another visit of this restaurant."));
+    } else {
+      setHeartNote(tx("The heart could not be saved. Try again."));
+    }
+  };
   const [validationError, setValidationError] = useState<string | null>(null);
   const [status, setStatus] = useState<"editing" | "sending" | "saved" | "pending">("editing");
   const [savedLog, setSavedLog] = useState<RestaurantVisitLog | null>(null);
@@ -293,14 +328,28 @@ export function LogVisitModal({
                     {dishes.map((dish) => {
                       const isChosen = dishesList.includes(dish);
                       return (
-                        <button key={dish} type="button" className={`filter-pill ${isChosen ? "active" : ""}`} aria-pressed={isChosen} onClick={() => toggleDish(dish)}>
+                        <Fragment key={dish}>
+                        <button type="button" className={`filter-pill ${isChosen ? "active" : ""}`} aria-pressed={isChosen} onClick={() => toggleDish(dish)}>
                           {isChosen ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
                           <span>{dish}</span>
                         </button>
+                        {isChosen && initialLog?.id && (initialLog.dishesTried ?? []).includes(dish) && (
+                          <button
+                            type="button"
+                            className={`filter-pill dish-heart ${hearts.has(dish) ? "active" : ""}`}
+                            aria-pressed={hearts.has(dish)}
+                            aria-label={tx("Really liked it")}
+                            onClick={() => void toggleHeart(dish)}
+                          >
+                            <Heart size={15} aria-hidden="true" fill={hearts.has(dish) ? "currentColor" : "none"} />
+                          </button>
+                        )}
+                        </Fragment>
                       );
                     })}
                   </div>
                 )}
+                {heartNote && <p className="visit-heart-note" role="status">{heartNote}</p>}
                 <div className="visit-other-dish">
                   <label className="field">
                     <span>{tx("Another dish")}</span>

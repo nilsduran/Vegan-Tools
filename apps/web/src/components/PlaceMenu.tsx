@@ -1,7 +1,9 @@
 /** What a vegan can eat at a place: some dishes of its menu, on the page of the place. */
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Utensils } from "lucide-react";
+import { Heart, Utensils } from "lucide-react";
 import { menuDisplayText, type MenuDraft, type MenuItem } from "@vegan-tools/domain";
+import { fetchRestaurantDishHearts } from "../api";
 import { tx, useLanguage } from "../i18n";
 import { displayItemDescription, displayItemName } from "../utils/menuText";
 
@@ -32,7 +34,18 @@ export function PlaceMenu({ restaurantId, menu }: { restaurantId: string; menu: 
   const language = useLanguage();
   const items = withoutRepeats(menu?.sections.flatMap((section) => section.items) ?? []);
   const veganCount = items.filter((item) => item.verdict === "vegan").length;
-  const dishes = menu ? pickDishes(menu) : [];
+  const [hearts, setHearts] = useState<Record<string, number>>({});
+  // Dishes with more hearts first; the rest keep their order.
+  useEffect(() => {
+    let active = true;
+    void fetchRestaurantDishHearts(restaurantId).then((counts) => {
+      if (active) setHearts(counts);
+    });
+    return () => {
+      active = false;
+    };
+  }, [restaurantId]);
+  const dishes = menu ? [...pickDishes(menu)].sort((a, b) => (hearts[b.name] ?? 0) - (hearts[a.name] ?? 0)) : [];
 
   const summary =
     menu === undefined
@@ -63,7 +76,14 @@ export function PlaceMenu({ restaurantId, menu }: { restaurantId: string; menu: 
             const { name, description } = menuDisplayText(item);
             return (
               <li key={item.id}>
-                <h3>{displayItemName(item, name, language)}</h3>
+                <h3>
+                  {displayItemName(item, name, language)}
+                  {(hearts[item.name] ?? 0) > 0 && (
+                    <span className="place-dish-hearts" title={tx("Really liked it")}>
+                      <Heart size={14} aria-hidden="true" /> {hearts[item.name]}
+                    </span>
+                  )}
+                </h3>
                 {item.price.trim() && <strong>{item.price}</strong>}
                 {description && <p>{displayItemDescription(item, description, language)}</p>}
               </li>
