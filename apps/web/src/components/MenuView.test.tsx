@@ -234,12 +234,12 @@ describe("suggested adaptations", () => {
           name: "Margherita",
           description: "",
           price: "9 €",
-          verdict: "non_vegetarian",
+          verdict: "vegetarian",
           reason: "Mozzarella cheese",
           modifications: [{
             target: "vegan",
-            note: "Maybe it can be made without the cheese: ask",
-            noteCa: "Potser es pot fer sense formatge: pregunta-ho",
+            note: "Without the cheese",
+            noteCa: "Sense formatge",
             suggested: true,
           }],
         }],
@@ -247,9 +247,10 @@ describe("suggested adaptations", () => {
     } as unknown as MenuDraft;
 
     const { container } = render(<MenuView menu={sample} />);
-    const label = container.querySelector(".menu-adaptable-suggested");
-    expect(label?.textContent).toMatch(/Potser adaptable: pregunta-ho|Maybe adaptable: ask/);
+    const label = container.querySelector(".menu-suggestion-pill");
+    expect(label?.textContent).toMatch(/Vegà sense formatge\?|Vegan without the cheese\?/);
+    expect(container.querySelector(".menu-suggestion-legend")).toBeTruthy();
     expect(container.querySelector(".menu-adaptable-vegan")).toBeNull();
-    expect(container.querySelector(".modification-note-suggested")).toBeTruthy();
+    expect(container.querySelector(".modification-note")).toBeNull();
   });
 });

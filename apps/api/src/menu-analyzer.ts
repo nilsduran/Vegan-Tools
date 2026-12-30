@@ -120,7 +120,7 @@ Never guess that a dish is vegan. Use "unknown" whenever ingredients are incompl
 When one menu line contains selectable variants with different dietary implications, split them into separate items. For example, separate dairy ice-cream flavours from lemon or mandarin sorbets; sorbet is only probably vegan or unknown unless its ingredients or vegan marking rule out milk, egg, honey and gelatin.
 Allowed verdicts: vegan, probably_vegan, vegetarian, probably_vegetarian, non_vegetarian, unknown.
 For dishes that are vegetarian, probably_vegetarian, or non_vegetarian: ONLY if the printed menu explicitly states that the dish can be adapted to vegan (for example: "opció vegana disponible", "vegan option available", "ask without cheese", "demanar sense formatge", "canvi de llet per civada o soja", "tofu option"), set "modifiableTo" to "vegan" and put the explicit printed instruction in "modificationNote" (in English) and "modificationNoteCa" (in Catalan).
-If the menu does not say it, you MAY suggest it, but ONLY when the single animal ingredient can clearly be removed without changing the dish: a cheese sprinkled on top, a butter or cream sauce that can be left out, an egg or honey glaze. Then set "modifiableTo" to "vegan", set "modificationIsSuggestion" to true, and write in "modificationNote" and "modificationNoteCa" a short suggestion to ask the restaurant (for example "Potser es pot fer sense formatge: pregunta-ho" / "Maybe it can be made without the cheese: ask"). Never suggest a change when the animal ingredient is part of the dish's identity (a meat, fish, or a dish built on cheese or egg), and never suggest it when it would need a new recipe.
+If the menu does not say it, you MAY suggest it, but ONLY when the single animal ingredient can clearly be removed without changing the dish: a cheese sprinkled on top, a butter or cream sauce that can be left out, an egg or honey glaze (never for dishes with meat or fish). Then set "modifiableTo" to "vegan", set "modificationIsSuggestion" to true, and write in "modificationNote" and "modificationNoteCa" only what to leave out, as a few words (for example "Without the cheese" / "Sense formatge"). Never suggest a change when the animal ingredient is part of the dish's identity (a meat, fish, or a dish built on cheese or egg), and never suggest it when it would need a new recipe.
 For explicit printed adaptations set "modificationIsSuggestion" to false.
 NEVER guess or invent cooking modifications beyond those two cases.
 ${options?.sectionNotes ? `When something is printed under the title of a section, for all its dishes (what they come with, what can be chosen, "all of them can be made vegan"), put it in the section's "note" (in English) and "noteCa" (in Catalan). When it changes the diet of its dishes or says that they can be adapted, apply it to each of them too.\n` : ""}For PDFs, include the 1-based PDF page number where each dish appears as sourcePage.
@@ -397,7 +397,7 @@ function readSections(
           : undefined;
       // A suggestion (the menu does not say it) must pass the same practical check as an explicit adaptation.
       const isSuggestion = item.modificationIsSuggestion === true;
-      const suggestionAccepted = isSuggestion && Boolean(modificationNote) &&
+      const suggestionAccepted = isSuggestion && Boolean(modificationNote) && canSuggest(verdict) &&
         isPracticalAdaptation(modificationNote ?? "", name, description, modifiableTo);
       const dropModification = isSuggestion && !suggestionAccepted;
       const explicitMods: MenuItemModification[] =
@@ -486,6 +486,9 @@ function withoutUnreviewedVegan(sections: MenuSection[]): MenuSection[] {
         : item),
   }));
 }
+
+/** A suggestion is only made for dishes without meat or fish. */
+export const canSuggest = (verdict: DietVerdict) => verdict === "vegetarian" || verdict === "probably_vegetarian";
 
 export function isPracticalAdaptation(
   note: string,

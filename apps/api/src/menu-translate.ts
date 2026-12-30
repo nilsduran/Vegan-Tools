@@ -11,6 +11,9 @@ export interface Translation {
   nameCa: string;
   description: string;
   descriptionCa: string;
+  /** What could be left out to make the dish vegan ("Without the cheese"); only some dishes have it. */
+  without?: string;
+  withoutCa?: string;
 }
 
 const DISHES_PER_REQUEST = 40;
@@ -26,7 +29,7 @@ async function translateBatch(texts: Array<{ name: string; text: string }>): Pro
     json: true,
     maxTokens: 9_000,
     timeoutMs: 50_000,
-    content: `Translate these restaurant dishes into English and Catalan. Keep proper nouns and dish names that are customary in the language. Do not add, explain or drop ingredients. Leave out prices and dietary marks. Answer only with JSON: {"dishes":[{"n":1,"en":"name in English","ca":"name in Catalan","den":"description in English","dca":"description in Catalan"}]}. One object per dish, in the same order; "" when there is no description.\n\n${list}`,
+    content: `Translate these restaurant dishes into English and Catalan. Keep proper nouns and dish names that are customary in the language. Do not add, explain or drop ingredients. Leave out prices and dietary marks. Answer only with JSON: {"dishes":[{"n":1,"en":"name in English","ca":"name in Catalan","den":"description in English","dca":"description in Catalan"}]}. One object per dish, in the same order; "" when there is no description. Only when a dish has no meat or fish and its one ingredient of animal origin is an extra that the kitchen can simply leave out (cheese on top, a sauce such as aioli, a glaze), add "wen": "Without the ..." and "wca": "Sense ...". Never when the dish is built on that ingredient, when there are several, or when you are not sure.\n\n${list}`,
   });
   const translated: Array<Translation | undefined> = texts.map(() => undefined);
   const parsed = JSON.parse(answer.replace(/^\s*```(?:json)?|```\s*$/g, "")) as { dishes?: Array<Record<string, unknown>> };
@@ -35,7 +38,12 @@ async function translateBatch(texts: Array<{ name: string; text: string }>): Pro
     const name = textOf(dish.en);
     const nameCa = textOf(dish.ca);
     if (!texts[index] || !name || !nameCa) continue;
-    translated[index] = { name, nameCa, description: textOf(dish.den), descriptionCa: textOf(dish.dca) };
+    const without = textOf(dish.wen);
+    const withoutCa = textOf(dish.wca);
+    translated[index] = {
+      name, nameCa, description: textOf(dish.den), descriptionCa: textOf(dish.dca),
+      ...(without && withoutCa && { without, withoutCa }),
+    };
   }
   return translated;
 }

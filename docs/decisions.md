@@ -35,7 +35,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 - **Lectures de carta a mitges**: després de llegir, es torna a mirar la carta i es demanen només els plats que falten. Si la comprovació falla, la carta es queda com estava. **(deduït, 27-12)**
 - **Una «V» sense llegenda no vol dir vegà.** **(deduït, 28-12)**
 - **En un local 100 % vegà tots els plats són vegans** i no cal classificar-los; el que ho fa vegà és el local. **(Nils, 28-12)**
-- **Un plat que es pot fer vegà treient un sol ingredient fàcil** (un formatge per sobre, una salsa) es mostra com a suggerència a l'app, amb una etiqueta diferent («Potser adaptable: pregunta-ho») i sense canviar el veredicte. El filtre és el mateix que el dels adaptables. Només quan l'ingredient animal és clarament treballable; si és la identitat del plat, no. **(Nils, 30-12)** Substitueix la regla del 28-12, que demanava que la carta ho digués. Historial a `docs/decisions-historial.md`.
+- **Un plat que es pot fer vegà treient un sol ingredient fàcil** (un formatge per sobre, una salsa) se suggereix a l'app encara que la carta no ho digui, amb una etiqueta discontínua «Vegà sense formatge?» i una sola llegenda dalt de la carta. Mateix filtre que els adaptables; amb un filtre actiu, els suggerits surten al final de cada secció. No canvia el veredicte. **(Nils, 30-12)** Només en plats sense carn ni peix, i els proposa el pas de traducció del lector (o el lector de reserva). **(deduït, 30-12)** Substitueix la regla del 28-12; historial a `docs/decisions-historial.md`.
 
 ## Locals vegans i destacats
 

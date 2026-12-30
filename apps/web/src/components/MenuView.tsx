@@ -23,7 +23,6 @@ import {
   Info,
   Leaf,
   LoaderCircle,
-  Lightbulb,
   MessageSquareWarning,
   Pencil,
   RefreshCw,
@@ -73,7 +72,10 @@ function verdictLabel(verdict: DietVerdict) {
 }
 
 function itemModifications(item: MenuItem): Modification[] {
-  const modifications = (item.modifications || []).filter((entry) => entry.note.trim());
+  // A suggestion only holds while the dish has no meat or fish, whatever changed its verdict later.
+  const modifications = (item.modifications || []).filter(
+    (entry) => entry.note.trim() && (!entry.suggested || verdictGroup(item.verdict) === "vegetarian"),
+  );
   if (
     item.modificationNote?.trim() &&
     item.modifiableTo &&
@@ -135,6 +137,18 @@ function matchesSelection(
   if (selectedDiets.has(verdictGroup(item.verdict) as DietFilter)) return true;
   if (!showAdaptable) return false;
   return itemModifications(item).some((entry) => selectedDiets.has(entry.target));
+}
+
+/** "Sense mozzarella" -> "Vegà sense mozzarella?" */
+function suggestionText(mod: Modification, language: Language) {
+  const change = displayModificationNote(mod, language);
+  return `${tx("Vegan")} ${change.charAt(0).toLocaleLowerCase()}${change.slice(1)}?`;
+}
+
+/** 0: as listed, 1: the menu says that it can be adapted, 2: our suggestion. */
+function adaptationRank(item: MenuItem, selectedDiets: Set<DietFilter>) {
+  if (selectedDiets.has(verdictGroup(item.verdict) as DietFilter)) return 0;
+  return itemModifications(item).every((entry) => entry.suggested) ? 2 : 1;
 }
 
 export function MenuView({
@@ -535,6 +549,13 @@ export function MenuView({
         {language === "ca" ? "plats" : "dishes"}
       </p>}
 
+      {showAdaptable && !reading && sections.some((section) => section.items.some((item) => itemModifications(item).some((entry) => entry.suggested && (allSelected || selectedDiets.has(entry.target))))) && (
+        <p className="menu-suggestion-legend">
+          <CircleHelp aria-hidden="true" />
+          {tx("With “?”: the menu doesn't say it. Ask the restaurant.")}
+        </p>
+      )}
+
       {sections.length === 0 && !reading && (
         <div className="empty-state">{tx("Select a diet to show matching dishes.")}</div>
       )}
@@ -545,7 +566,7 @@ export function MenuView({
             <h2>{displaySectionName(section, language)}</h2>
             {displaySectionNote(section, language) && <p className="menu-section-note">{displaySectionNote(section, language)}</p>}
             <div className="menu-dish-list">
-              {section.items.map((item) => {
+              {(allSelected ? section.items : [...section.items].sort((a, b) => adaptationRank(a, selectedDiets) - adaptationRank(b, selectedDiets))).map((item) => {
                 const group = verdictGroup(item.verdict);
                 const GroupIcon = GROUP_TAG[group].Icon;
                 const reasonOpen = openReasons.has(item.id);
@@ -590,12 +611,8 @@ export function MenuView({
                       </span>
                       {showAdaptable && modifications.map((entry) => (
                         entry.suggested ? (
-                          <span
-                            key={entry.target}
-                            className="menu-adaptable-label menu-adaptable-suggested"
-                            title={tx("Not stated on the menu")}
-                          >
-                            <Lightbulb />{tx("Maybe adaptable: ask")}
+                          <span key={entry.target} className="menu-suggestion-pill" title={tx("Not stated on the menu")}>
+                            <CircleHelp aria-hidden="true" />{suggestionText(entry, language)}
                           </span>
                         ) : (
                           <span
@@ -664,10 +681,10 @@ export function MenuView({
                       </span>
                     </div>
 
-                    {showAdaptable && modifications.map((entry) => (
+                    {showAdaptable && modifications.filter((entry) => !entry.suggested).map((entry) => (
                       <p
                         key={entry.target}
-                        className={`modification-note modification-note-${entry.target}${entry.suggested ? " modification-note-suggested" : ""}`}
+                        className={`modification-note modification-note-${entry.target}`}
                       >
                         {displayModificationNote(entry, language)}
                       </p>
