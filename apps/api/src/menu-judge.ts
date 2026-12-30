@@ -54,7 +54,7 @@ const ALLERGEN_OPTIONS = {
 };
 
 /** Cross-contamination is not an ingredient: only what goes into the dish decides its diet (allergen icons are asked on their own). */
-const NOT_CONTAMINATION = "Only the ingredients of the dish decide this. Shared fryers, shared equipment or cross-contamination notes, such as \"possible cross-contamination\" or \"may share oil\", do not make a dish non-vegan or non-vegetarian.";
+const NOT_CONTAMINATION = "Only the ingredients of the dish decide this. Shared fryers, shared equipment or cross-contamination notes, such as \"possible cross-contamination\" or \"may share oil\", do not make a dish non-vegan or non-vegetarian. A dish with only plant ingredients, such as fried potatoes, is vegan unless one of its own ingredients is of animal origin.";
 
 /** Called vegan only with this much certainty. */
 const SURE = 0.7;
