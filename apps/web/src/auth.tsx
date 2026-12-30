@@ -74,36 +74,7 @@ export const isCloudAuthEnabled = hasSupabase;
 
 // The Supabase SDK is large, so it is loaded on demand in its own chunk.
 let supabasePromise: Promise<SupabaseClient> | null = null;
-let supabaseWanted: () => void = () => {};
-const supabaseAsked = new Promise<void>((resolve) => { supabaseWanted = resolve; });
-/** How long after the page has loaded a visitor without an account downloads the SDK. */
-const IDLE_SDK_DELAY_MS = 3_000;
-
-/**
- * Whether someone may be signed in, or is coming back from a sign-in or an email link: then the SDK cannot wait.
- * For everyone else it would only compete with the page's own files (the map draws later), so it waits.
- */
-function mayHaveSession(): boolean {
-  if (/[#&](access_token|error|type)=/.test(window.location.hash) || /[?&](code|error)=/.test(window.location.search)) return true;
-  try {
-    return getStoredLocalSession() !== null || Object.keys(localStorage).some((key) => /^sb-.+-auth-token/.test(key));
-  } catch {
-    return true;
-  }
-}
-
-/** Resolves a moment after the page has loaded, or as soon as something needs the SDK. */
-function whenSupabaseCanStart(): Promise<void> {
-  const settled = new Promise<void>((resolve) => {
-    const wait = () => setTimeout(resolve, IDLE_SDK_DELAY_MS);
-    if (document.readyState === "complete") wait();
-    else window.addEventListener("load", wait, { once: true });
-  });
-  return Promise.race([supabaseAsked, settled]);
-}
-
 function loadSupabase(): Promise<SupabaseClient> {
-  supabaseWanted();
   supabasePromise ??= import("@supabase/supabase-js")
     .then(({ createClient }) => createClient(supabaseUrl, supabaseKey!))
     .catch((error: unknown) => {
@@ -111,11 +82,6 @@ function loadSupabase(): Promise<SupabaseClient> {
       throw error;
     });
   return supabasePromise;
-}
-
-/** Starts the SDK download before it is needed, as when the sign-in dialog opens. */
-export function prefetchSupabase(): void {
-  if (hasSupabase) void loadSupabase().catch(() => {});
 }
 
 function userFromSupabaseUser(user: User): AuthUser {
@@ -235,11 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
 
-    // Nobody to restore: the page is signed out already, and the SDK comes later.
-    const now = mayHaveSession();
-    if (!now) setLoading(false);
-
-    void (now ? loadSupabase() : whenSupabaseCanStart().then(loadSupabase)).then((supabase) => {
+    void loadSupabase().then((supabase) => {
       if (cancelled) return;
 
       void supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
