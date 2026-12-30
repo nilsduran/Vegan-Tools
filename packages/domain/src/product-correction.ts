@@ -19,6 +19,7 @@ export function correctProduct(product: ProductResult, correction: ProductCorrec
     ...product,
     verdict: correction.verdict,
     reason: correction.reason,
+    reasonCa: correction.reasonCa,
     definitive: false,
     findings: product.findings.filter(({ status }) => !contradicted.includes(status)),
     correction,

@@ -19,7 +19,7 @@ import { classifyIngredients, splitTraces, type Classification } from "./classif
 import { isUncoveredLanguage } from "./label-language.js";
 import type { Assurance, IngredientFinding, IngredientStatus, LabelReading, ScanSubject } from "./schemas.js";
 
-const READING_REASONS: Partial<Record<IngredientStatus, string>> = {
+export const READING_REASONS: Partial<Record<IngredientStatus, string>> = {
   non_vegetarian: "This is meat, fish, seafood or another product from a slaughtered animal.",
   vegetarian: "This is, or is made with, a dairy, egg or bee product.",
   ambiguous: "It can be of animal or plant origin, and the label does not say which.",

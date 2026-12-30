@@ -39,6 +39,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
         heading: "3. Photos, menus and products",
         items: [
           "The photo of a product or a label is sent to Google Gemini to be read. We do not keep it.",
+          "The ingredients that you type, and the ingredient list of a scanned product, are sent to Google Gemini to be judged.",
           "The photo, PDF or link of a menu is read by Gemini and by DeepSeek, an open model, and its dishes are translated by GPT-6 Luna, from OpenAI. We use these last two through OpenRouter, and only with companies that do not keep what we send. We keep the file and the result, because the menu is useful to other people. Do not upload images in which people can be seen.",
           "If you report a wrongly classified dish, we keep the restaurant, the dish, what we said about it and what you write, but not who you are. Do not write personal details in it.",
           "Barcodes and product names are looked up in Open Food Facts, Open Beauty Facts and Open Products Facts.",
@@ -116,6 +117,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
         heading: "3. Fotos, cartes i productes",
         items: [
           "La foto d'un producte o d'una etiqueta s'envia a Google Gemini perquè la llegeixi. No la desem.",
+          "Els ingredients que escrius, i la llista d'ingredients d'un producte escanejat, s'envien a Google Gemini perquè els jutgi.",
           "La foto, el PDF o l'enllaç d'una carta els llegeixen Gemini i DeepSeek, un model obert, i els plats els tradueix GPT-6 Luna, d'OpenAI. Aquests dos els fem servir a través d'OpenRouter, i només amb empreses que no guarden el que els enviem. Desem el fitxer i el resultat, perquè la carta serveix a altres persones. No hi pugis imatges on es vegi gent.",
           "Si avises que un plat està mal classificat, desem el restaurant, el plat, què en dèiem i el que hi escriguis, però no qui ets. No hi posis dades personals.",
           "Els codis de barres i els noms de productes es busquen a Open Food Facts, Open Beauty Facts i Open Products Facts.",

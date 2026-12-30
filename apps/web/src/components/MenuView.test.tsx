@@ -212,3 +212,45 @@ describe("MenuView and DishCorrectionDialog Form UI", () => {
     );
   });
 });
+
+describe("suggested adaptations", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("shows a suggestion to ask, never as a stated adaptation", () => {
+    const sample: MenuDraft = {
+      id: "menu-suggestion-1",
+      editToken: "token-suggestion-1",
+      status: "ready",
+      restaurantName: "Pizzeria Test",
+      sourceFiles: [],
+      sections: [{
+        id: "s1",
+        name: "Pizzes",
+        items: [{
+          id: "i1",
+          originalName: "Margherita",
+          name: "Margherita",
+          description: "",
+          price: "9 €",
+          verdict: "vegetarian",
+          reason: "Mozzarella cheese",
+          modifications: [{
+            target: "vegan",
+            note: "Without the cheese",
+            noteCa: "Sense formatge",
+            suggested: true,
+          }],
+        }],
+      }],
+    } as unknown as MenuDraft;
+
+    const { container } = render(<MenuView menu={sample} />);
+    const label = container.querySelector(".menu-suggestion-pill");
+    expect(label?.textContent).toMatch(/Vegà sense formatge\?|Vegan without the cheese\?/);
+    expect(container.querySelector(".menu-suggestion-legend")).toBeTruthy();
+    expect(container.querySelector(".menu-adaptable-vegan")).toBeNull();
+    expect(container.querySelector(".modification-note")).toBeNull();
+  });
+});

@@ -109,7 +109,7 @@ const SPECIAL_MENU = new RegExp(`(?<![\\p{L}\\p{N}])(?:${[
   "nadal", "navidad", "navide[ñn]\\p{L}*", "nochebuena", "nochevieja", "christmas", "xmas", "festive", "nye", "new years?",
   "cap d\\W?any", "fin de a[ñn]o", "a[ñn]o nuevo", "sant esteve", "san(?:t)? valent[ií]n?", "valentine\\p{L}*",
   "specials?", "especials?", "especiales", "grups", "grupos", "groups?", "events?", "eventos?", "esdeveniments?",
-  "bodas?", "casaments?", "weddings?", "celebraci\\p{L}*", "catering", "empresas", "empreses",
+  "bodas?", "casaments?", "weddings?", "celebraci\\p{L}*", "c[aá]t[eè]r\\p{L}*", "empres(?:a|es?|as)", "corporat\\p{L}*", "oficinas?",
   "kids?", "children", "infantil\\p{L}*", "ni[ñn]os", "nens", "gift", "regal(?:s|a|os?)?", "degustaci[oó]n?", "tasting",
 ].join("|")})(?![\\p{L}\\p{N}])`, "iu");
 /** The set lunch, but not a menu of lunch and dinner. */
@@ -136,7 +136,8 @@ export function isSpecialMenu(url: URL, label = ""): boolean {
   } catch {
     // An address that is not well written is read as it is.
   }
-  const words = `${path} ${isPdfPath(url) ? label : ""}`.replace(/[-_+./]+/g, " ");
+  // A link says it too: «Catering» or «Dinars d'empresa» can lead to a page whose address says nothing.
+  const words = `${path} ${label}`.replace(/[-_+./]+/g, " ");
   return SPECIAL_MENU.test(words) || (SET_LUNCH.test(words) && !OTHER_MEALS.test(words)) || (ONLY_DRINKS.test(words) && !FOOD.test(words));
 }
 

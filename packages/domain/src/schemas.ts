@@ -88,6 +88,8 @@ export const productResultSchema = z.object({
   assurance: assuranceSchema,
   definitive: z.boolean(),
   reason: z.string(),
+  /** Only when the AI or a person wrote the reason: the web translates ours. */
+  reasonCa: z.string().optional(),
   matchedIngredients: z.array(z.string()).default([]),
   findings: z.array(ingredientFindingSchema).default([]),
   classifierVersion: z.string().default("legacy"),
@@ -225,6 +227,8 @@ export const menuItemModificationSchema = z.object({
   target: z.enum(["vegan", "vegetarian"]),
   note: z.string(),
   noteCa: z.string().optional(),
+  /** A suggestion the menu does not state: the dish may be adaptable, ask at the restaurant. */
+  suggested: z.boolean().optional(),
 });
 export type MenuItemModification = z.infer<typeof menuItemModificationSchema>;
 

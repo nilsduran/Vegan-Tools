@@ -38,6 +38,7 @@ import { getCuisineTags } from "../utils/cuisine-tags";
 import { CuisineGlyph } from "../components/CuisineGlyph";
 import { DietTag } from "../components/DietTag";
 import { PlaceMenu } from "../components/PlaceMenu";
+import { diaryDishes } from "../utils/diaryDishes";
 import { Rating } from "../components/Rating";
 import { getDirectionsUrl } from "../utils/navigation";
 import { getCachedRestaurant, saveCachedRestaurant } from "../utils/restaurantCache";
@@ -65,6 +66,7 @@ export function RestaurantDetailPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   /** Undefined while it loads, and null when nobody has read it yet. */
   const [menu, setMenu] = useState<MenuDraft | null>();
+  const offered = diaryDishes(menu, language);
   const [copiedShare, setCopiedShare] = useState(false);
   const [ratingHere, setRatingHere] = useState<{ id: string; value: number }>();
   const [brokenPhoto, setBrokenPhoto] = useState<string>();
@@ -327,7 +329,9 @@ export function RestaurantDetailPage() {
 
         <RestaurantReviews
           restaurant={restaurant}
-          menuDishes={menu?.sections.flatMap((section) => section.items.map((item) => item.name))}
+          // The vegan dishes and those that can be made vegan: the diary offers the first ones.
+          menuDishes={offered.names}
+          menuDishMarks={offered.marks}
           onRating={(value) => setRatingHere({ id: restaurant.id, value })}
         >
           {!isClosedPlace && <PlaceMenu restaurantId={restaurant.id} menu={menu} />}

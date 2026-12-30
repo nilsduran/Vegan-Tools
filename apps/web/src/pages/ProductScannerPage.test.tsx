@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { ProductScannerPage } from "./ProductScannerPage.js";
 import * as api from "../api.js";
+import { setLanguage } from "../i18n.js";
 import type { ProductResult } from "@vegan-tools/domain";
 
 vi.mock("../api.js", () => ({
@@ -91,6 +92,20 @@ describe("ProductScannerPage Form UI", () => {
     await waitFor(() => expect(api.analyzeScanUrl).toHaveBeenCalledWith("https://www.amazon.es/dp/B07PGL2ZSL", expect.anything()));
     expect(api.analyzeScanUrl).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole("heading", { name: "Multivitamin" })).toBeDefined();
+  });
+
+  it("shows the reason about the materials in the language of the app", async () => {
+    vi.mocked(api.getProduct).mockResolvedValue({
+      gtin: "3017620422003", productName: "Boots", verdict: "non_vegetarian", assurance: "unverified", definitive: false,
+      reason: "The upper is leather.", reasonCa: "La part superior és de cuir.", matchedIngredients: [], findings: [],
+      classifierVersion: "x", traces: [], revision: 1, evidence: [], category: "other",
+    });
+    setLanguage("ca");
+    renderScanner("/product/3017620422003");
+    expect(await screen.findByText("La part superior és de cuir.")).toBeDefined();
+    act(() => setLanguage("en"));
+    expect(await screen.findByText("The upper is leather.")).toBeDefined();
+    expect(screen.queryByText("La part superior és de cuir.")).toBeNull();
   });
 
   it("allows entering a barcode manually and searching for it", async () => {

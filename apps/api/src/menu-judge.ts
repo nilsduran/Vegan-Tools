@@ -25,7 +25,7 @@ export interface Judgement {
   confirmed?: boolean;
 }
 
-type Question = { type: "choice"; instructions: string; criteria: Record<string, string> };
+export type Question = { type: "choice"; instructions: string; criteria: Record<string, string> };
 type Probabilities = Record<string, number>;
 
 /** Each menu gives its marks its own meaning, so its legend decides. */
@@ -52,6 +52,9 @@ const ALLERGEN_OPTIONS = {
   yes: "An icon, number or letter for milk, egg, fish, crustaceans or molluscs is printed next to it.",
   no: "None of these is printed next to it.",
 };
+
+/** Cross-contamination is not an ingredient: only what goes into the dish decides its diet (allergen icons are asked on their own). */
+const NOT_CONTAMINATION = "Only the ingredients of the dish decide this. Shared fryers, shared equipment or cross-contamination notes, such as \"possible cross-contamination\" or \"may share oil\", do not make a dish non-vegan or non-vegetarian.";
 
 /** Called vegan only with this much certainty. */
 const SURE = 0.7;
@@ -88,8 +91,14 @@ function menuInput(upload: Upload, dishes: CopiedDish[], legend: string): unknow
   ];
 }
 
-async function decide(input: unknown[], questions: Question[]): Promise<Probabilities[]> {
-  const reservation = await geminiBudget.reserve(MENU_JUDGE_MODEL, true);
+export async function decide(
+  input: unknown[],
+  questions: Question[],
+  feature = "menu_judge",
+  /** A menu is judged even over the limit: copying it is already paid. */
+  evenOverLimit = true,
+): Promise<Probabilities[]> {
+  const reservation = await geminiBudget.reserve(MENU_JUDGE_MODEL, evenOverLimit);
   try {
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/decisions", {
       method: "POST",
@@ -108,7 +117,7 @@ async function decide(input: unknown[], questions: Question[]): Promise<Probabil
     };
     const tokens = body.usage?.total_input_tokens;
     reservation.settle(tokens === undefined ? undefined : { promptTokenCount: tokens });
-    recordGeminiCall("menu_judge", { usageMetadata: { totalTokenCount: tokens } });
+    recordGeminiCall(feature, { usageMetadata: { totalTokenCount: tokens } });
     // An answer that is missing is a doubt, never a vegan dish.
     return questions.map((_, index) => body.answers?.[`d${index}`]?.probabilities ?? {});
   } catch (error) {
@@ -136,7 +145,7 @@ export async function judgeDishes(upload: Upload, dishes: CopiedDish[], legend: 
   const input = menuInput(upload, dishes, legend);
   const answers = await decideAll(input, dishes.map((dish) => ({
     type: "choice",
-    instructions: `On this menu, is the dish ${placeOf(dish)} vegan, vegetarian or neither?${sectionOf(dish)}`,
+    instructions: `On this menu, is the dish ${placeOf(dish)} vegan, vegetarian or neither?${sectionOf(dish)} ${NOT_CONTAMINATION}`,
     criteria: DIET_OPTIONS,
   })));
   const judged = answers.map((answer): Judgement => ({ ...dietOf(answer), marked: false }));

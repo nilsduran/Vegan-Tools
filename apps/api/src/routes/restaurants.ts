@@ -38,7 +38,7 @@ import {
   type PlaceDiet,
 } from "../community-edits.js";
 import { findSharedMenu } from "../shared-menu.js";
-import { PlacesIndex } from "../places-index.js";
+import { MAX_LISTED, PlacesIndex } from "../places-index.js";
 import { coreName, searchText } from "../search-text.js";
 import { authenticateRequest, createTokenVerifier, type TokenVerifier } from "../auth.js";
 import { usageCounters } from "../usage-counters.js";
@@ -1216,11 +1216,13 @@ export async function restaurantRoutes(
         placesByNameUrl.searchParams.set("bias", `proximity:${longitude},${latitude}`);
         placesByNameUrl.searchParams.set("limit", request.query.autocomplete === "true" ? "8" : "20");
         placesByNameUrl.searchParams.set("apiKey", geoapifyKey);
-        // The second request often takes as long as its time limit. A place that the bundled list
-        // already has under that name does not need it.
-        const listedByName = listedMatches.some((r) => compactCoreName(r.name) === compactCoreName(geoapifyQuery));
+        // The second request often takes as long as its time limit. When the bundled list has a place
+        // under that name, and not a whole page of them ("sushi", "pizza"), it gets less time.
+        const listedByName =
+          listedMatches.length < MAX_LISTED &&
+          listedMatches.some((r) => compactCoreName(r.name) === compactCoreName(geoapifyQuery));
         const requests = [url];
-        if (!isSpatialSearch && hasLocation && !hasExplicitCity && !listedByName) requests.push(placesByNameUrl);
+        if (!isSpatialSearch && hasLocation && !hasExplicitCity) requests.push(placesByNameUrl);
 
         try {
           type GeoapifyPayload = {
@@ -1276,7 +1278,7 @@ export async function restaurantRoutes(
                 headers: {
                   Accept: "application/json",
                 },
-                signal: AbortSignal.timeout(3_500),
+                signal: AbortSignal.timeout(listedByName && requestUrl === placesByNameUrl ? 1_500 : 3_500),
               });
               if (response.status === 429 || response.status === 401 || response.status === 403) {
                 geoapifyDisabledUntil = Date.now() + 60 * 60_000;
@@ -2032,6 +2034,14 @@ export async function restaurantRoutes(
   }
 
   // Restaurant by ID lookup endpoint: GET /v1/restaurants/:id
+  // A QR code on a table can link to the restaurant's own website: say which known restaurant that is, if one is.
+  app.get<{ Querystring: { url?: string } }>("/v1/restaurants/by-website", async (request, reply) => {
+    const url = request.query.url?.trim().slice(0, 500) ?? "";
+    const id = url ? knownRestaurants.findByWebsite(url) : undefined;
+    if (!id) return reply.code(404).send({ code: "NOT_FOUND", message: "No known restaurant has this website." });
+    return { id };
+  });
+
   app.get<{ Params: { id: string } }>("/v1/restaurants/:id", async (request, reply) => {
     const { id } = request.params;
     if (!id || !id.trim()) {

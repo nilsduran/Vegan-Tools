@@ -8,6 +8,7 @@ import { blendRatings, externalRatingWeight, isProvisionalRating } from "@vegan-
 import { Bookmark, Heart, Leaf, LoaderCircle } from "lucide-react";
 import { deleteRestaurantReview, getRestaurantReviews } from "../api";
 import { useAuth } from "../auth";
+import type { DishMark } from "../utils/diaryDishes";
 import { tx, useLanguage } from "../i18n";
 import { takeAfterSignIn, type PlaceAction } from "../utils/afterSignIn";
 import { formatDay, formatShortDate } from "../utils/date";
@@ -27,6 +28,7 @@ interface RestaurantReviewsProps {
   restaurant: RestaurantCandidate;
   /** Dishes of its menu, to suggest them in the visit. */
   menuDishes?: string[];
+  menuDishMarks?: Record<string, DishMark>;
   /** The rating of the place with its reviews in it (0: none). It is shown once, next to the name. */
   onRating?: (rating: number) => void;
   /** What goes above what others say. */
@@ -46,7 +48,7 @@ export function RestaurantReviews(props: RestaurantReviewsProps) {
   return <PlaceReviews key={props.restaurant.id} {...props} />;
 }
 
-function PlaceReviews({ restaurant, menuDishes, onRating, children }: RestaurantReviewsProps) {
+function PlaceReviews({ restaurant, menuDishes, menuDishMarks, onRating, children }: RestaurantReviewsProps) {
   const language = useLanguage();
   const { user, token } = useAuth();
 
@@ -308,6 +310,7 @@ function PlaceReviews({ restaurant, menuDishes, onRating, children }: Restaurant
           initialNotes={!editedVisit || isEditingLast ? currentReview?.comment : undefined}
           isUndated={isUndated}
           menuDishes={menuDishes}
+          menuDishMarks={menuDishMarks}
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}
           onSaved={() => {

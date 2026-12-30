@@ -187,8 +187,8 @@ export function ProductScannerPage() {
   const correction = lookup.data?.correction;
   const productReason = !lookup.data
     ? ""
-    : language === "ca" && correction?.reasonCa
-      ? reasonUnderBand(correction.reasonCa, "en") // already in Catalan: nothing to translate
+    : language === "ca" && lookup.data.reasonCa
+      ? reasonUnderBand(lookup.data.reasonCa, "en") // already in Catalan: nothing to translate
       : reasonUnderBand(lookup.data.reason, language);
   // Cosmetics: the verdict waits for the brand check, so it is given once.
   const cosmeticBrand = lookup.data && productCategory(lookup.data) === "beauty" ? lookup.data.brand : undefined;
@@ -745,7 +745,7 @@ export function ProductScannerPage() {
         </form>
 
         {ingredientAnalysis.error && (
-          <div className="error-banner" role="alert">{ingredientAnalysis.error.message}</div>
+          <div className="error-banner" role="alert">{localizeGeneratedText(ingredientAnalysis.error.message, language)}</div>
         )}
         {ingredientAnalysis.data && (
           <article className="ingredient-result">

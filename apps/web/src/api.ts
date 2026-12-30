@@ -88,7 +88,7 @@ export function setAuthToken(token: string | null) {
   authToken = token;
 }
 
-async function checkedFetch(input: string, init?: RequestInit): Promise<Response> {
+export async function checkedFetch(input: string, init?: RequestInit): Promise<Response> {
   // Only on writes: on a GET it would add a preflight round trip for nothing.
   if (authToken && init?.method && init.method !== "GET") {
     init = { ...init, headers: { Authorization: `Bearer ${authToken}`, ...(init?.headers as Record<string, string> | undefined) } };
@@ -140,7 +140,14 @@ export async function classifyIngredientList({ text, reading }: {
   /** What was understood of the photo the text comes from, if any. */
   reading?: LabelReading;
 }): Promise<IngredientAnalysis> {
-  return ingredientAnalysisSchema.parse(classifyLabel(text, reading));
+  // A list read from a photo already says what is animal. A typed one is judged by the server.
+  if (reading) return ingredientAnalysisSchema.parse(classifyLabel(text, reading));
+  const response = await checkedFetch("/v1/ingredients/classify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ingredientsText: text }),
+  });
+  return ingredientAnalysisSchema.parse(await response.json());
 }
 
 export async function veganizeRecipe(
@@ -366,6 +373,16 @@ export async function createCustomRestaurant(data: AddRestaurantRequest): Promis
   });
   forgetCachedRestaurants();
   return restaurantCandidateSchema.parse(await response.json());
+}
+
+/** The known restaurant whose website this is, or undefined: also when the API cannot be reached, so the link is read instead. */
+export async function restaurantIdByWebsite(websiteUrl: string): Promise<string | undefined> {
+  try {
+    const response = await checkedFetch(`/v1/restaurants/by-website?url=${encodeURIComponent(websiteUrl)}`);
+    return ((await response.json()) as { id?: string }).id;
+  } catch {
+    return undefined;
+  }
 }
 
 /** `restaurant` is whose menu it is, when that is known: without it, the API goes by the link alone. */
@@ -755,3 +772,4 @@ export async function submitRestaurantEdit(
   const saved = (await response.json()) as { closed: boolean; restaurant: unknown };
   return { closed: saved.closed, restaurant: restaurantCandidateSchema.parse(saved.restaurant) };
 }
+

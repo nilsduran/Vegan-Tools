@@ -91,9 +91,9 @@ describe("Restaurant search with the bundled list", () => {
     return { asked, results: response.json() as Array<{ name: string; websiteUrl?: string }>, app };
   }
 
-  it("does not wait for the search by name when the list has the place", async () => {
+  it("still asks Geoapify by name when the list has a place with that very name", async () => {
     const { asked, results } = await search("Restaurant La Peça", [venue("Restaurant El Galliner", 41.49, 2.13)]);
-    expect(asked.map((url) => url.pathname)).toEqual(["/v1/geocode/autocomplete"]);
+    expect(asked.map((url) => url.pathname).sort()).toEqual(["/v1/geocode/autocomplete", "/v2/places"]);
     expect(results[0]?.name).toContain("La Peça");
   });
 

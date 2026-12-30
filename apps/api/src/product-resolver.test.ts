@@ -1,7 +1,14 @@
+import { classifyIngredients, correctProduct } from "@vegan-tools/domain";
 import { describe, expect, it } from "vitest";
 import { CLASSIFIER_VERSION, type ProductResult } from "@vegan-tools/domain";
-import { applyNothingAnimal, applyResearch, firstRecords, isDoubtfulOnly, isUnjudgedObject, needsResearch, pickPrimaryRecord } from "./product-resolver.js";
+import { applyNothingAnimal, applyResearch as apply, researchedList, firstRecords, isDoubtfulOnly, isUnjudgedObject, needsResearch, pickPrimaryRecord } from "./product-resolver.js";
 import { finalizeProductResearch, finalizeScanAnswer, isBrandSite, listAppearsInText, productCategoryOf, saysWholeRangeIsVegan } from "./universal-analyzer.js";
+
+/** The list found on the web, judged by the rules in the place of Decision 2. */
+function applyResearch(gtin: string, base: ProductResult | undefined, research: ReturnType<typeof finalizeProductResearch>) {
+  const list = researchedList(research);
+  return apply(gtin, base, research, list ? classifyIngredients(list, { assurance: "unverified" }) : undefined);
+}
 
 function record(overrides: Partial<ProductResult>): ProductResult {
   return {
@@ -97,6 +104,16 @@ describe("applyResearch", () => {
       sources,
     ));
     expect(result?.verdict).toBe("probably_vegan");
+  });
+
+  it("keeps the reason about the materials in both languages, and a correction replaces both", () => {
+    const result = applyResearch("1", undefined, finalizeProductResearch(
+      { found: true, productName: "Boots", category: "clothing", verdict: "non_vegetarian", reason: "The upper is leather.", reasonCa: "La part superior és de cuir." },
+      sources,
+    ))!;
+    expect(result).toMatchObject({ reason: "The upper is leather.", reasonCa: "La part superior és de cuir." });
+    const corrected = correctProduct(result, { verdict: "vegan", reason: "Synthetic version.", correctedAt: "2026-12-30T00:00:00.000Z" });
+    expect(corrected).toMatchObject({ reason: "Synthetic version.", reasonCa: undefined });
   });
 });
 

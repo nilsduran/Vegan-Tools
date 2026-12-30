@@ -45,6 +45,16 @@ describe("verifyVeganDishes", () => {
     expect(verdicts(result)).toEqual({ a: "vegan", b: "vegan", c: "vegan", d: "probably_vegan" });
   });
 
+  it("does not lower a vegan dish for a plant butter or a vegan feta, but still lowers the real animal word", async () => {
+    const result = await verifyVeganDishes(menuWith([
+      dish("a", "Tostada amb almond butter", "vegan"),
+      dish("b", "Amanida amb vegan coconut feta cheese", "vegan"),
+      dish("c", "Tostada amb mantega", "vegan"),
+      dish("d", "Amanida amb formatge", "vegan"),
+    ]));
+    expect(verdicts(result)).toEqual({ a: "vegan", b: "vegan", c: "vegetarian", d: "vegetarian" });
+  });
+
   it("still lowers a name with an animal word when the description does not explain it, or has another one", async () => {
     const result = await verifyVeganDishes(menuWith([
       dish("a", "Butter toast", "vegan", "Dark chocolate, cocoa butter"),

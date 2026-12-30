@@ -11,7 +11,7 @@ import { randomUUID } from "node:crypto";
 import { menuDraftSchema, NOT_A_MENU_ERROR, type DietVerdict, type MenuDraft, type MenuItem, type MenuSection } from "@vegan-tools/domain";
 import { dishKey } from "./community-edits.js";
 import { DailyLimitError } from "./gemini-budget.js";
-import { GeminiMenuAnalyzer, tidySections, type MenuAnalysisOptions, type MenuAnalyzer, type Upload } from "./menu-analyzer.js";
+import { canSuggest, GeminiMenuAnalyzer, isPracticalAdaptation, tidySections, type MenuAnalysisOptions, type MenuAnalyzer, type Upload } from "./menu-analyzer.js";
 import { copyMenu, type CopiedDish, type MenuCopy } from "./menu-copy.js";
 import { judgeDishes, type Judgement } from "./menu-judge.js";
 import { translateDishes, type Translation } from "./menu-translate.js";
@@ -214,12 +214,16 @@ const asPrinted = (dish: ReadDish): MenuItem => ({
 });
 
 function finished(dish: ReadDish, judgement: Judgement | undefined, translation: Translation, options: MenuAnalysisOptions): MenuItem {
-  const item = { ...asPrinted(dish), ...translation, checking: undefined };
+  const { without, withoutCa, ...names } = translation;
+  const item = { ...asPrinted(dish), ...names, checking: undefined };
   if (options.isVegan) return { ...item, verdict: "vegan", ...VEGAN_PLACE };
   const verdict = judgement?.verdict ?? "unknown";
   if (options.isVegetarian && verdict === "non_vegetarian") return { ...item, verdict: "vegetarian", ...VEGETARIAN_PLACE };
   const judged = { ...item, verdict, ...REASONS[judgement?.animalAllergen ? "animalAllergen" : judgement?.unmarked ? "unmarked" : judgement?.marked ? "marked" : verdict] };
-  if (!judgement?.onRequest) return judged;
+  if (!judgement?.onRequest) {
+    if (!without || !canSuggest(verdict) || !isPracticalAdaptation(without, item.name, item.description, "vegan")) return judged;
+    return { ...judged, modifications: [{ target: "vegan", note: without, noteCa: withoutCa, suggested: true }] };
+  }
   const modificationNote = "The menu says that it can be made vegan: ask for it.";
   const modificationNoteCa = "La carta diu que es pot fer vegà: demana-ho.";
   return {
