@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Heart, Utensils } from "lucide-react";
 import { menuDisplayText, type MenuDraft, type MenuItem } from "@vegan-tools/domain";
-import { fetchRestaurantDishHearts } from "../api";
+import { fetchRestaurantDishHearts } from "../dish-hearts";
 import { tx, useLanguage } from "../i18n";
 import { displayItemDescription, displayItemName } from "../utils/menuText";
 

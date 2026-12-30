@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { CalendarDays, Check, ChevronDown, Heart, Plus, Trash2, X } from "lucide-react";
 import { deleteVisitLog, getLogsForRestaurant, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
-import { fetchUserDishHearts, setDishHeartApi } from "../api";
+import { fetchUserDishHearts, setDishHeartApi } from "../dish-hearts";
 import { tx } from "../i18n";
 import { useDialog } from "../utils/dialog";
 import { LeafRating } from "./LeafRating";
