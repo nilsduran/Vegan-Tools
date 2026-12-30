@@ -271,6 +271,11 @@ function PlaceReviews({ restaurant, menuDishes, menuDishMarks, onRating, childre
                       <Rating value={rev.leavesScore} />
                     </header>
                     {rev.comment && <p>{rev.comment}</p>}
+                    {rev.likedDishes && rev.likedDishes.length > 0 && (
+                      <p className="review-liked-dishes">
+                        <Heart size={14} aria-hidden="true" /> <span>{tx("Really liked:")}</span> {rev.likedDishes.join(" · ")}
+                      </p>
+                    )}
                     {rev.photos && rev.photos.length > 0 && <PhotoStrip photos={rev.photos} />}
                     {tags.length > 0 && <p className="review-tags">{tags.join(" · ")}</p>}
                     <a className="review-report" href={`mailto:support@vegantools.org?subject=${encodeURIComponent(`${tx("Report a review")}: ${restaurant.name} (${rev.id})`)}`}>

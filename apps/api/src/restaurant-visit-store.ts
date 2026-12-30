@@ -26,6 +26,8 @@ export interface RestaurantVisitStore {
   getRestaurantDishHearts(restaurantId: string): Promise<Record<string, number>>;
   /** The hearts this user has put, for the visits they are on. */
   getUserDishHearts(userId: string): Promise<Array<{ visitId: string; dish: string }>>;
+  /** The dishes each person liked at this restaurant, for the reviews they wrote (public with the review). */
+  getRestaurantLikedDishes(restaurantId: string): Promise<Record<string, string[]>>;
 }
 
 export type DishHeartResult = "ok" | "visit_not_found" | "dish_not_in_visit" | "liked_on_another_visit";
@@ -83,6 +85,10 @@ export class MemoryRestaurantVisitStore implements RestaurantVisitStore {
     }
 
     this.visits.set(visit.userId, list);
+    // A dish taken off the visit takes its heart with it.
+    for (const heart of [...this.hearts.values()]) {
+      if (heart.visitId === toSave.id && !toSave.dishesTried.includes(heart.dish)) this.hearts.delete(heartKey(heart));
+    }
     return toSave;
   }
 
@@ -124,6 +130,15 @@ export class MemoryRestaurantVisitStore implements RestaurantVisitStore {
       if (heart.restaurantId === restaurantId) counts[heart.dish] = (counts[heart.dish] ?? 0) + 1;
     }
     return counts;
+  }
+
+  async getRestaurantLikedDishes(restaurantId: string): Promise<Record<string, string[]>> {
+    const byUser: Record<string, string[]> = {};
+    for (const heart of this.hearts.values()) {
+      if (heart.restaurantId !== restaurantId) continue;
+      (byUser[heart.userId] ??= []).push(heart.dish);
+    }
+    return byUser;
   }
 
   async getUserDishHearts(userId: string): Promise<Array<{ visitId: string; dish: string }>> {
@@ -246,7 +261,20 @@ export class SupabaseRestaurantVisitStore implements RestaurantVisitStore {
       .single();
     if (error?.code === UNIQUE_VIOLATION && visit.visitDate) return this.joinVisit(payload, visit.visitDate);
     if (error) throw new Error(`Failed to save visit: ${error.message}`);
-    return this.rowToVisit(data as SupabaseVisitRow);
+    const saved = this.rowToVisit(data as SupabaseVisitRow);
+    await this.dropHeartsOfRemovedDishes(saved.id, saved.dishesTried);
+    return saved;
+  }
+
+  /** A dish taken off the visit takes its heart with it. */
+  private async dropHeartsOfRemovedDishes(visitId: string, dishesTried: string[]): Promise<void> {
+    const { data, error } = await this.client.from("dish_hearts").select("dish").eq("visit_id", visitId);
+    if (error) throw new Error(`Failed to read hearts: ${error.message}`);
+    const removed = ((data ?? []) as Array<{ dish: string }>).map((row) => row.dish).filter((dish) => !dishesTried.includes(dish));
+    for (const dish of removed) {
+      const { error: deleteError } = await this.client.from("dish_hearts").delete().eq("visit_id", visitId).eq("dish", dish);
+      if (deleteError) throw new Error(`Failed to remove heart: ${deleteError.message}`);
+    }
   }
 
   /** One entry per place and day: the same visit logged from another device updates the first one. */
@@ -263,7 +291,9 @@ export class SupabaseRestaurantVisitStore implements RestaurantVisitStore {
     if (error) throw new Error(`Failed to save visit: ${error.message}`);
     // An entry moved to that day now lives in the other one.
     await this.deleteVisit(id!, payload.user_id!);
-    return this.rowToVisit(data as SupabaseVisitRow);
+    const joined = this.rowToVisit(data as SupabaseVisitRow);
+    await this.dropHeartsOfRemovedDishes(joined.id, joined.dishesTried);
+    return joined;
   }
 
   async deleteVisit(visitId: string, userId: string): Promise<boolean> {
@@ -346,6 +376,19 @@ export class SupabaseRestaurantVisitStore implements RestaurantVisitStore {
     const counts: Record<string, number> = {};
     for (const row of (data ?? []) as Array<{ dish: string }>) counts[row.dish] = (counts[row.dish] ?? 0) + 1;
     return counts;
+  }
+
+  async getRestaurantLikedDishes(restaurantId: string): Promise<Record<string, string[]>> {
+    const { data, error } = await this.client
+      .from("dish_hearts")
+      .select("user_id, dish")
+      .eq("restaurant_id", restaurantId);
+    if (error) throw new Error(`Failed to read dish hearts: ${error.message}`);
+    const byUser: Record<string, string[]> = {};
+    for (const row of (data ?? []) as Array<{ user_id: string; dish: string }>) {
+      (byUser[row.user_id] ??= []).push(row.dish);
+    }
+    return byUser;
   }
 
   async getUserDishHearts(userId: string): Promise<Array<{ visitId: string; dish: string }>> {

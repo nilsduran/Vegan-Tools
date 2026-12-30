@@ -588,6 +588,7 @@ export const caPhrases = {
   "It stays on this device. You can change it whenever you want.": "Es queda en aquest dispositiu. Ho pots canviar quan vulguis.",
   "Skip it": "Salta-ho",
   "Really liked it": "M'ha agradat molt",
+  "Really liked:": "M'han agradat molt:",
   "You already liked this dish on another visit of this restaurant.": "Ja li has posat un cor en una altra visita d'aquest restaurant.",
   "The heart could not be saved. Try again.": "No s'ha pogut desar el cor. Torna-ho a provar.",
   "Your profile could not be saved. Please try again.": "No s'ha pogut desar el teu perfil. Torna-ho a provar.",

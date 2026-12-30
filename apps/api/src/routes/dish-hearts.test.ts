@@ -96,3 +96,21 @@ describe("dish hearts (/v1/users/:userId/visits/:visitId/dishes/:dish/heart, /v1
     await app.close();
   });
 });
+
+describe("a dish taken off a visit", () => {
+  it("takes its heart with it", async () => {
+    const app = await buildApp({ repo: new MemoryRepository(), visitStore: new MemoryRestaurantVisitStore() });
+    const save = (dishes: string[]) =>
+      app.inject({
+        method: "POST",
+        url: "/v1/users/ana/visits",
+        headers: { authorization: makeAuthToken("ana") },
+        payload: { id: "11111111-1111-4111-8111-111111111111", restaurantId: "roots", restaurantName: "Roots", visitDate: "2026-12-01", rating: 4, dishesTried: dishes },
+      });
+    const visitId = (await save(["Canelons", "Paella"])).json().visit.id as string;
+    await app.inject({ method: "PUT", url: `/v1/users/ana/visits/${visitId}/dishes/Canelons/heart`, headers: { authorization: makeAuthToken("ana") } });
+    await save(["Paella"]);
+    expect((await app.inject({ method: "GET", url: "/v1/dish-hearts?restaurantId=roots" })).json()).toEqual({ hearts: {} });
+    await app.close();
+  });
+});
