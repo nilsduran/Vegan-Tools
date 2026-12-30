@@ -28,6 +28,7 @@ import tokyoData from "./data/featured/tokyo.json" with { type: "json" };
 import torontoData from "./data/featured/toronto.json" with { type: "json" };
 import beijingData from "./data/featured/beijing.json" with { type: "json" };
 import copenhagenData from "./data/featured/copenhagen.json" with { type: "json" };
+import barcelonaCatalogueData from "./data/catalogue/barcelona.json" with { type: "json" };
 
 /** External ratings of the curated venues, by id: written by scripts/build-curated-ratings.mjs. */
 const CURATED_RATINGS = curatedRatings as Record<string, ExternalRating>;
@@ -87,6 +88,13 @@ export const FEATURED_RESTAURANTS: RestaurantCandidate[] = [
   ...FEATURED_RESTAURANTS_BEIJING,
   ...FEATURED_RESTAURANTS_COPENHAGEN,
 ];
+
+/**
+ * Useful places that are not 100 % vegan (vegetarian, or with vegan options): search and filters
+ * show them with their own label. Kept apart from FEATURED_RESTAURANTS on purpose: everything there
+ * is taken as 100 % vegan, down to every dish of its menu.
+ */
+export const CATALOGUE_RESTAURANTS = barcelonaCatalogueData as RestaurantCandidate[];
 
 export interface FeaturedCityHub {
   id: string;

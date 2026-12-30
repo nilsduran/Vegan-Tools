@@ -1,0 +1,302 @@
+[
+  {
+    "id": "cat-bcn-biocenter",
+    "name": "Biocenter",
+    "address": "Carrer del Pintor Fortuny, 25, 08001 Barcelona",
+    "latitude": 41.382576,
+    "longitude": 2.169436,
+    "websiteUrl": "https://restaurantebiocenter.es",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.382576&mlon=2.169436#map=17/41.382576/2.169436",
+    "provider": "openstreetmap",
+    "tags": [
+      "vegetarian"
+    ],
+    "isVegan": false,
+    "isVegetarian": true,
+    "isFeatured": false,
+    "openingHours": "Mo-Th 10:00-23:00; Fr 10:00-23:30; Sa 13:00-23:30; Su 13:00-16:00"
+  },
+  {
+    "id": "cat-bcn-teresa-carles",
+    "name": "Teresa Carles",
+    "address": "Carrer de Jovellanos, 2, 08001 Barcelona",
+    "latitude": 41.385144,
+    "longitude": 2.168035,
+    "websiteUrl": "https://teresacarles.com",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.385144&mlon=2.168035#map=17/41.385144/2.168035",
+    "provider": "openstreetmap",
+    "tags": [
+      "vegetarian"
+    ],
+    "isVegan": false,
+    "isVegetarian": true,
+    "isFeatured": false,
+    "openingHours": "Mo-Su 12:00-17:00,19:00-23:00"
+  },
+  {
+    "id": "cat-bcn-govinda",
+    "name": "Govinda",
+    "address": "Plaça de la Vila de Madrid, 4, Barcelona",
+    "latitude": 41.384138,
+    "longitude": 2.172409,
+    "websiteUrl": "https://www.govinda.es/",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.384138&mlon=2.172409#map=17/41.384138/2.172409",
+    "provider": "openstreetmap",
+    "cuisine": "indian",
+    "tags": [
+      "vegetarian"
+    ],
+    "isVegan": false,
+    "isVegetarian": true,
+    "isFeatured": false,
+    "openingHours": "Tu-Sa 13:00-16:00, 20:00-23:30; Mo, Su 13:00-16:00"
+  },
+  {
+    "id": "cat-bcn-green-spot",
+    "name": "The Green Spot",
+    "address": "Pas de Sota Muralla, 11, Barcelona",
+    "latitude": 41.381748,
+    "longitude": 2.183948,
+    "websiteUrl": "https://www.encompaniadelobos.com/the-green-spot/",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.381748&mlon=2.183948#map=17/41.381748/2.183948",
+    "provider": "openstreetmap",
+    "tags": [
+      "vegetarian"
+    ],
+    "isVegan": false,
+    "isVegetarian": true,
+    "isFeatured": false,
+    "openingHours": "00:00-01:00, 13:00-17:00, 19:30-00:00"
+  },
+  {
+    "id": "cat-bcn-encant-vegetaria",
+    "name": "L'encant vegetarià",
+    "address": "Carrer dels Castillejos, 210, 08013 Barcelona",
+    "latitude": 41.403919,
+    "longitude": 2.181926,
+    "websiteUrl": "https://restaurante-lencant-vegetaria.eatbu.com/",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.403919&mlon=2.181926#map=17/41.403919/2.181926",
+    "provider": "openstreetmap",
+    "tags": [
+      "vegetarian"
+    ],
+    "isVegan": false,
+    "isVegetarian": true,
+    "isFeatured": false,
+    "openingHours": "Mo-Fr 07:30-16:00; Sa-Su 11:00-16:00"
+  },
+  {
+    "id": "cat-bcn-fat-veggies",
+    "name": "Fat Veggies",
+    "address": "Carrer de Bailèn, 83, 08009 Barcelona",
+    "latitude": 41.396253,
+    "longitude": 2.171289,
+    "websiteUrl": "https://www.fatveggies.com/",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.396253&mlon=2.171289#map=17/41.396253/2.171289",
+    "provider": "openstreetmap",
+    "cuisine": "grill",
+    "tags": [
+      "vegetarian"
+    ],
+    "isVegan": false,
+    "isVegetarian": true,
+    "isFeatured": false,
+    "openingHours": "Mo-Su 13:00-17:00, 19:00-00:00"
+  },
+  {
+    "id": "cat-bcn-nabucco",
+    "name": "Nabucco Obrador Vegetarià",
+    "address": "Carrer de la Fraternitat, 31, 08012 Barcelona",
+    "latitude": 41.400736,
+    "longitude": 2.160226,
+    "websiteUrl": "http://nabuccotiramisu.com/",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.400736&mlon=2.160226#map=17/41.400736/2.160226",
+    "provider": "openstreetmap",
+    "cuisine": "coffee_shop",
+    "tags": [
+      "vegan_options"
+    ],
+    "isVegan": false,
+    "isVegetarian": false,
+    "isFeatured": false,
+    "openingHours": "Mo-Fr 08:15-21:15; Sa-Su 08:45-21:15"
+  },
+  {
+    "id": "cat-bcn-flax-kale",
+    "name": "Flax&Kale",
+    "address": "Carrer dels Tallers, 74, Barcelona",
+    "latitude": 41.385154,
+    "longitude": 2.16553,
+    "websiteUrl": "https://www.flaxandkale.com/",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.385154&mlon=2.16553#map=17/41.385154/2.16553",
+    "provider": "openstreetmap",
+    "cuisine": "mediterranean",
+    "tags": [
+      "vegan_options"
+    ],
+    "isVegan": false,
+    "isVegetarian": false,
+    "isFeatured": false,
+    "openingHours": "Mo-Su 10:00-23:30"
+  },
+  {
+    "id": "cat-bcn-tierra-sendler",
+    "name": "Tierra Burrito Bar",
+    "address": "Carrer d'Irena Sendler, 14, 08018 Barcelona",
+    "latitude": 41.401944,
+    "longitude": 2.188607,
+    "websiteUrl": "https://www.tierraburritos.com/",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.401944&mlon=2.188607#map=17/41.401944/2.188607",
+    "provider": "openstreetmap",
+    "cuisine": "burrito",
+    "tags": [
+      "vegan_options"
+    ],
+    "isVegan": false,
+    "isVegetarian": false,
+    "isFeatured": false,
+    "openingHours": "Fr-Sa 11:30-00:00; Mo-Th,Su 11:30-23:30"
+  },
+  {
+    "id": "cat-bcn-la-piadina",
+    "name": "La Piadina",
+    "address": "Carrer de la Santa Creu, 1, Barcelona",
+    "latitude": 41.405154,
+    "longitude": 2.156673,
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.405154&mlon=2.156673#map=17/41.405154/2.156673",
+    "provider": "openstreetmap",
+    "cuisine": "italian",
+    "tags": [
+      "vegan_options"
+    ],
+    "isVegan": false,
+    "isVegetarian": false,
+    "isFeatured": false,
+    "openingHours": "12:00-23:00"
+  },
+  {
+    "id": "cat-bcn-interior-de-te",
+    "name": "Interior de Té",
+    "address": "Carrer de Milton, 1, Barcelona",
+    "latitude": 41.39939,
+    "longitude": 2.15344,
+    "websiteUrl": "https://interiordete.com",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.39939&mlon=2.15344#map=17/41.39939/2.15344",
+    "provider": "openstreetmap",
+    "cuisine": "teahouse",
+    "tags": [
+      "vegan_options"
+    ],
+    "isVegan": false,
+    "isVegetarian": false,
+    "isFeatured": false,
+    "openingHours": "Mo-Su 10:30-20:30"
+  },
+  {
+    "id": "cat-bcn-faire",
+    "name": "Faire",
+    "address": "Carrer de Girona, 81, 08009 Barcelona",
+    "latitude": 41.395186,
+    "longitude": 2.170311,
+    "websiteUrl": "https://www.fairebrunch.com/",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.395186&mlon=2.170311#map=17/41.395186/2.170311",
+    "provider": "openstreetmap",
+    "cuisine": "breakfast",
+    "tags": [
+      "vegan_options"
+    ],
+    "isVegan": false,
+    "isVegetarian": false,
+    "isFeatured": false,
+    "openingHours": "Mo-Su 08:30-16:30"
+  },
+  {
+    "id": "cat-bcn-pizza-born-born",
+    "name": "La Pizza del Born",
+    "address": "Passeig del Born, 22, Barcelona",
+    "latitude": 41.384566,
+    "longitude": 2.182874,
+    "websiteUrl": "https://lapizzadelborn.com/",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.384566&mlon=2.182874#map=17/41.384566/2.182874",
+    "provider": "openstreetmap",
+    "cuisine": "pizza",
+    "tags": [
+      "vegan_options"
+    ],
+    "isVegan": false,
+    "isVegetarian": false,
+    "isFeatured": false,
+    "openingHours": "Mo-We 12:00-01:00; Th 12:00-02:00; Fr-Sa 12:00-03:00; Su 12:00-01:00"
+  },
+  {
+    "id": "cat-bcn-pizza-born-ferran",
+    "name": "La Pizza del Born",
+    "address": "Carrer de Ferran, 41, 08002 Barcelona",
+    "latitude": 41.381847,
+    "longitude": 2.175956,
+    "websiteUrl": "https://lapizzadelborn.com/",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.381847&mlon=2.175956#map=17/41.381847/2.175956",
+    "provider": "openstreetmap",
+    "cuisine": "pizza",
+    "tags": [
+      "vegan_options"
+    ],
+    "isVegan": false,
+    "isVegetarian": false,
+    "isFeatured": false,
+    "openingHours": "Su-Tu 12:00-01:00; We 12:00-02:00; Th 12:00-02:30; Fr-Sa 12:00-03:00"
+  },
+  {
+    "id": "cat-bcn-cruskella",
+    "name": "La Cruskel-la",
+    "address": "Carrer de Josep Sangenís, 15, 08035 Barcelona",
+    "latitude": 41.423911,
+    "longitude": 2.14866,
+    "websiteUrl": "https://lacruskella.org",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.423911&mlon=2.14866#map=17/41.423911/2.14866",
+    "provider": "openstreetmap",
+    "cuisine": "pizza",
+    "tags": [
+      "vegan_options"
+    ],
+    "isVegan": false,
+    "isVegetarian": false,
+    "isFeatured": false,
+    "openingHours": "We-Th 18:00-22:30; Fr-Sa 18:00-23:00; Su 18:00-22:30; PH off"
+  },
+  {
+    "id": "cat-bcn-la-pizza-gracia",
+    "name": "La Pizza",
+    "address": "Carrer del Penedès, 7, 08012 Barcelona",
+    "latitude": 41.400907,
+    "longitude": 2.15809,
+    "websiteUrl": "https://www.lapizzagracia.com/",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.400907&mlon=2.15809#map=17/41.400907/2.15809",
+    "provider": "openstreetmap",
+    "cuisine": "pizza",
+    "tags": [
+      "vegan_options"
+    ],
+    "isVegan": false,
+    "isVegetarian": false,
+    "isFeatured": false,
+    "openingHours": "Mo-Th,Su 12:00-23:00; Fr-Sa 12:00-23:30"
+  },
+  {
+    "id": "cat-bcn-suis-bowls",
+    "name": "Suís & Bowls",
+    "address": "Travessera de Gràcia, Barcelona",
+    "latitude": 41.400913,
+    "longitude": 2.15706,
+    "websiteUrl": "https://www.elsuis.com",
+    "mapUrl": "https://www.openstreetmap.org/?mlat=41.400913&mlon=2.15706#map=17/41.400913/2.15706",
+    "provider": "openstreetmap",
+    "cuisine": "coffee_shop",
+    "tags": [
+      "vegan_options"
+    ],
+    "isVegan": false,
+    "isVegetarian": false,
+    "isFeatured": false
+  }
+]

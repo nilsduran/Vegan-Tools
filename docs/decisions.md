@@ -39,6 +39,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 
 ## Locals vegans i destacats
 
+- **30-12-2026 · Els locals que no són 100 % vegans van a un catàleg a part** (`data/catalogue`, `CATALOGUE_RESTAURANTS`), no als curats: allà tots els plats es donen per vegans. Surten a la cerca i als filtres com a vegetarians o amb opcions veganes, i mai destacats. Els primers 17 (16 noms de Barcelona) són d'OpenStreetMap, consultat el 30-12-2026, sense comprovar web ni carta. **(Nils va triar quins; l'estructura és deduïda)**
 - **Un local és 100 % vegà si és al catàleg, si ell mateix ho diu (`confirmed-vegan.ts`) o si ho corregeix algú amb compte.** L'etiqueta d'OpenStreetMap sola vol dir «amb opcions veganes». **(Nils, 29-12)** Ho substitueix part de la decisió del 27-12 que es basava només en OSM.
 - **En un local vegà fora del catàleg, un plat que sembla de carn, llet o ou surt «Desconegut»**, no «No vegà». **(Nils, 27-12)** Sense ser una còpia d'OpenStreetMap.
 - **El nom d'un local no fa dir mai «100 % vegà»**: «vegà» al nom vol dir, com a molt, «Carta mixta». **(deduït, 24-12)**

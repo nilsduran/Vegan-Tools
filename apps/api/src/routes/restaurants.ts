@@ -22,7 +22,7 @@ import {
 import { withExternalRating } from "@vegan-tools/domain/external-rating-sources";
 import { getVenueStore } from "../venue-store.js";
 import { KnownRestaurants } from "../known-restaurants.js";
-import { CURATED_RESTAURANTS, confirmedVenueOf, findCuratedVenue, isSamePlace, normalizeVenueName } from "../curated-restaurants.js";
+import { CURATED_RESTAURANTS, SEARCHABLE_RESTAURANTS, confirmedVenueOf, findCuratedVenue, isSamePlace, normalizeVenueName } from "../curated-restaurants.js";
 import {
   type RestaurantWebsiteFinder,
   isPlausibleOfficialWebsite,
@@ -1120,7 +1120,7 @@ export async function restaurantRoutes(
       const searchHead = normalizeText(queryParts[0] ?? query);
 
       // 1. Check curated catalog for instant high-confidence matches and local proximity
-      const allCuratedMatches = CURATED_RESTAURANTS.filter((r) => {
+      const allCuratedMatches = SEARCHABLE_RESTAURANTS.filter((r) => {
         const rName = normalizeText(r.name);
         const rAddr = normalizeText(r.address);
 
@@ -1471,7 +1471,7 @@ export async function restaurantRoutes(
                 }
                 const basePool = isSpatialSearch
                   ? [
-                      ...CURATED_RESTAURANTS.filter((r) => isWithinLocation(r.latitude, r.longitude)).map((r) => ({
+                      ...SEARCHABLE_RESTAURANTS.filter((r) => isWithinLocation(r.latitude, r.longitude)).map((r) => ({
                         ...r,
                         isOpenNow: evaluateOpeningHours(r.openingHours),
                       })),
@@ -1857,7 +1857,7 @@ export async function restaurantRoutes(
     if (added) return added;
 
     // 1. Check curated restaurants first
-    const curated = CURATED_RESTAURANTS.find(
+    const curated = SEARCHABLE_RESTAURANTS.find(
       (r) =>
         r.id === cleanId ||
         r.name.toLowerCase() === cleanId.toLowerCase(),

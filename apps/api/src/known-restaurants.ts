@@ -6,7 +6,7 @@
  */
 
 import { FEATURED_RESTAURANTS, type RestaurantCandidate } from "@vegan-tools/domain";
-import { CURATED_RESTAURANTS } from "./curated-restaurants.js";
+import { CURATED_RESTAURANTS, SEARCHABLE_RESTAURANTS } from "./curated-restaurants.js";
 
 const MAX_LEARNED = 20_000;
 
@@ -44,7 +44,7 @@ export class KnownRestaurants {
   private readonly byId = new Map<string, RestaurantCandidate>();
 
   constructor() {
-    this.learn([...FEATURED_RESTAURANTS, ...CURATED_RESTAURANTS]);
+    this.learn([...FEATURED_RESTAURANTS, ...SEARCHABLE_RESTAURANTS]);
   }
 
   /** Records restaurants from a provider or our own data, never from a request body. */
