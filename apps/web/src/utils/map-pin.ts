@@ -1,6 +1,6 @@
 /** The drawing of a place on the map. Kept apart from Leaflet so it can be tested. */
 import type { RestaurantDiet } from "@vegan-tools/domain";
-import { glyphForEmoji, glyphSvg } from "./cuisine-glyph";
+import { glyphSvg, isGlyphName } from "./cuisine-glyph";
 
 export const DIET_COLOURS: Record<RestaurantDiet | "unknown", string> = {
   all_vegan: "var(--diet-vegan)",
@@ -15,7 +15,7 @@ const RATING_SIZE = 12.5;
 
 export interface PinOptions {
   diet: RestaurantDiet | "unknown";
-  /** Emoji of the cuisine (utils/cuisine-icon.ts). */
+  /** Drawing of the cuisine (utils/cuisine.ts). */
   cuisine: string;
   featured: boolean;
   selected: boolean;
@@ -47,6 +47,6 @@ export function pinHtml({ diet, cuisine, featured, selected, hovered, rating }: 
     `<svg class="map-pin-shape" width="${width}" height="${height}" viewBox="0 0 50 66" aria-hidden="true">${edge}` +
     `<path d="${DROP}" style="fill:${colour}" stroke="${featured ? "url(#map-pin-gold)" : "#fff"}" stroke-width="${featured ? 6 : 4}" paint-order="stroke"/>` +
     `<circle cx="25" cy="22.400" r="16" fill="#fff"/>${pill}</svg>` +
-    `<span class="map-pin-face">${glyphSvg(glyphForEmoji(cuisine) ?? "fork", selected ? 30 : 21)}</span></div>`
+    `<span class="map-pin-face">${glyphSvg(isGlyphName(cuisine) ? cuisine : "cutlery", selected ? 30 : 21)}</span></div>`
   );
 }

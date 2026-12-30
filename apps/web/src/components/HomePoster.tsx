@@ -165,16 +165,16 @@ export function HomePoster({ mapLink }: { mapLink: string }) {
         <Art box="0 0 173 100" className="poster-phone">
           <g transform="rotate(4 86 60)"><Streets x={10} y={8} width={156} height={120} /></g>
           <PosterPin glyph="burger" x={44} y={66} scale={0.7} featured />
-          <PosterPin glyph="taco" x={106} y={82} scale={0.9} featured />
+          <PosterPin glyph="latin" x={106} y={82} scale={0.9} featured />
         </Art>
         <Art box="0 0 520 176" className="poster-desktop">
           <g transform="rotate(2 260 110)"><Streets x={28} y={10} width={466} height={200} /></g>
-          <PosterPin glyph="noodles" x={78} y={78} scale={0.7} />
+          <PosterPin glyph="asian" x={78} y={78} scale={0.7} />
           <PosterPin glyph="burger" x={150} y={142} scale={0.95} featured />
-          <PosterPin glyph="taco" x={262} y={136} scale={1.4} featured />
-          <PosterPin glyph="bread" x={350} y={160} scale={0.7} />
-          <PosterPin glyph="onigiri" x={400} y={96} scale={0.95} featured />
-          <PosterPin glyph="toast" x={462} y={150} scale={0.7} />
+          <PosterPin glyph="latin" x={262} y={136} scale={1.4} featured />
+          <PosterPin glyph="bakery" x={350} y={160} scale={0.7} />
+          <PosterPin glyph="japanese" x={400} y={96} scale={0.95} featured />
+          <PosterPin glyph="coffee" x={462} y={150} scale={0.7} />
         </Art>
       </Link>
     </nav>

@@ -3,8 +3,8 @@ import { useMemo, useState } from "react";
 import type { RestaurantReview } from "@vegan-tools/domain";
 import { Filter, Search } from "lucide-react";
 import { useAuth } from "../auth";
-import { tx, useLanguage } from "../i18n";
-import { getCuisineTags } from "../utils/cuisine-tags";
+import { tx, useLanguage, type CatalanPhraseKey } from "../i18n";
+import { getCuisineTags } from "../utils/cuisine";
 import { deleteVisitLog, type RestaurantVisitLog } from "../utils/diary";
 import { formatRating, RATING_STEPS, toRange, toRatingStep, type RatingRange } from "../utils/rating";
 import { LogVisitModal } from "./LogVisitModal";
@@ -35,7 +35,7 @@ export function VisitDiary({ logs, reviews, range, onRangeChange, onDeleted }: V
   const [search, setSearch] = useState("");
   const [isFiltering, setIsFiltering] = useState(false);
   const [year, setYear] = useState<string>();
-  const [cuisine, setCuisine] = useState<string>();
+  const [cuisine, setCuisine] = useState<CatalanPhraseKey>();
   const [edited, setEdited] = useState<RestaurantVisitLog>();
 
   const activeCount = [year, cuisine, range].filter(Boolean).length;

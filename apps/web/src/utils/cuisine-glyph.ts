@@ -1,75 +1,37 @@
 /**
- * Our own cuisine drawings (24 x 24), for the pins and the filters. Each one has a main
- * colour (.c, .s), an accent (.a) and strokes in the colour behind it (.k*, see pieces.css).
- * They are looked up by the emoji of utils/cuisine-icon.ts, which decides the cuisine.
+ * Our own cuisine drawings (48 x 48), one for each group of utils/cuisine.ts, for the pins,
+ * the cards and the filters. They carry their own colours; only the cutlery takes the colour of the text.
  */
-const bowl = '<path class="c kk" d="M2.5 12h19c0 3.900-2.200 7-5.300 8.500v1H7.800v-1C4.700 19 2.500 15.900 2.500 12Z"/>';
-
 const GLYPHS = {
-  noodles: `<path class="s" d="M6.500 11V6.500M9.700 11V5M12.900 11V6.500M15.500 11l5-8.500M18.800 11l3-6"/>${bowl}`,
-  burger: '<path class="c" d="M3 10.300C3 6.300 7 3.800 12 3.800s9 2.500 9 6.500Z"/><rect class="a" x="2" y="11.900" width="20" height="3" rx="1.500"/><path class="c" d="M3 16.500h18v.8a3.200 3.200 0 0 1-3.200 3.200H6.200A3.200 3.200 0 0 1 3 17.300Z"/><path class="k" d="M8 7.300h.01M12 6.300h.01M16 7.300h.01"/>',
-  tapas: '<path class="s" d="M21.500 2.500l-19 19"/><ellipse class="a kk" cx="15.300" cy="8.700" rx="5" ry="4" transform="rotate(-45 15.300 8.700)"/><ellipse class="a kk" cx="8.500" cy="15.500" rx="5" ry="4" transform="rotate(-45 8.500 15.500)"/><path class="k" d="M16.500 7.500h.01M9.700 14.300h.01"/>',
-  bread: '<g transform="rotate(-45 12 12)"><rect class="c" x="0" y="7.300" width="24" height="9.400" rx="4.700"/><path class="k2" d="M7.500 8.800l-2 4M12.500 8.800l-2 4M17.500 8.800l-2 4"/></g>',
-  toast: '<path class="c" d="M6.500 21.500a2 2 0 0 1-2-2v-8.300A4.300 4.300 0 0 1 6.300 3h11.400a4.300 4.300 0 0 1 1.800 8.200v8.300a2 2 0 0 1-2 2Z"/><path class="a kk" d="M12 6.200c1.500 0 2 1.800 2.600 3.600.6 1.700 1.500 2.700 1.500 4.500a4.100 4.100 0 0 1-8.200 0c0-1.800.9-2.800 1.500-4.500.6-1.800 1.100-3.600 2.600-3.600Z"/><path class="k3" d="M12 14.300h.01"/>',
-  onigiri: '<path class="c" d="M12 2.800c1.600 0 2.800.8 3.700 2.300l5.500 9.300c1.700 3 .1 6.600-3.500 6.600H6.300c-3.600 0-5.200-3.600-3.500-6.600l5.500-9.300C9.200 3.600 10.400 2.800 12 2.800Z"/><path class="a kk" d="M8.300 13.500h7.400V22H8.300Z"/>',
-  fork: '<path class="s" d="M8.300 21.500V12M4.800 2.500V8a3.500 3.500 0 0 0 7 0V2.500M8.300 2.500V9"/><path class="c" d="M19.500 2.200v19.300a1.200 1.200 0 0 1-2.400 0V15h-2.300V8c0-3 1.700-5.400 4.700-5.800Z"/>',
-  pizza: '<path class="c" d="M12 22 2.700 6.800C5.300 4.300 8.500 3 12 3s6.700 1.300 9.300 3.800Z"/><path class="k2" d="M4.700 9.300C9 5.900 15 5.900 19.300 9.300"/><path class="k3" d="M9.500 11.800h.01M14.300 12.300h.01M12 16.300h.01"/>',
-  taco: '<circle class="a" cx="6.500" cy="9.800" r="3"/><circle class="a" cx="12" cy="7" r="3.300"/><circle class="a" cx="17.500" cy="9.800" r="3"/><path class="c kk" d="M1.800 18.500C1.800 12.800 6.400 9 12 9s10.200 3.800 10.200 9.500c0 .9-.6 1.500-1.500 1.500H3.300c-.9 0-1.500-.6-1.500-1.500Z"/>',
-  salad: `<circle class="a" cx="7" cy="9.300" r="3.700"/><circle class="a" cx="16.800" cy="9.300" r="3.700"/><circle class="a kk" cx="12" cy="7" r="4.300"/>${bowl}`,
-  icecream: '<path class="c" d="M6 11.500h12L12 23Z"/><path class="a kk" d="M4.800 9.300a7.200 7.200 0 0 1 14.400 0c0 1.500-.9 2.500-2.200 2.500-1.100 0-1.500-.7-2.400-.7-1 0-1.200 2-2.600 2s-1.600-2-2.600-2c-.9 0-1.300.7-2.400.7-1.300 0-2.200-1-2.200-2.500Z"/>',
-  wrap: '<g transform="rotate(38 12 12)"><rect class="c" x="6.800" y=".8" width="10.400" height="22.400" rx="5"/><ellipse class="a kk" cx="12" cy="4.600" rx="4" ry="2.800"/><path class="k2" d="M6.500 14l2.750-2.500L12 14l2.750-2.500L17.500 14"/></g>',
-  pasta: `<path class="a" d="M4.500 11.500C4.500 7 7.600 4 12 4s7.500 3 7.500 7.500Z"/><path class="k2" d="M8 11.500c0-2.500 1.600-4 4-4s4 1.500 4 4"/>${bowl}`,
-  pan: '<rect class="c" x=".5" y="10.500" width="23" height="4" rx="2"/><circle class="c kk" cx="12" cy="12.500" r="8.700"/><circle class="a kk" cx="12" cy="12.500" r="5.800"/><path class="k3" d="M10 11h.01M14.200 11.800h.01M11.300 15h.01"/>',
-  curry: `<path class="s" d="M8.200 9.300c-1.800-2.300 1.800-3.700 0-6M12.200 9.300c-1.800-2.300 1.800-3.700 0-6M16.200 9.300c-1.800-2.300 1.800-3.700 0-6"/>${bowl}`,
-  beer: '<path class="s" d="M15.500 11.500h2.300a2.200 2.200 0 0 1 2.200 2.200v2.600a2.200 2.200 0 0 1-2.200 2.200h-2.300"/><path class="c" d="M4 9.500h11.800v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path class="a kk" d="M5 10.500a3 3 0 0 1 .3-5.900 4.600 4.600 0 0 1 8.300-.6 3.300 3.300 0 0 1 1.300 6.500Z"/><path class="k2" d="M8.200 13.800v4.200M11.700 13.800v4.200"/>',
-  cup: '<path class="s" d="M17 9.500h1.500a3.200 3.200 0 0 1 0 6.400H17M7.500 5.500V3M11.500 5.500V3"/><path class="c" d="M2.500 8h15v7a5.500 5.500 0 0 1-5.500 5.500H8A5.500 5.500 0 0 1 2.500 15Z"/>',
-  glass: '<path class="s" d="M12 13v8M7.500 21.500h9"/><path class="c" d="M2.500 3.500h19L12 14.500Z"/><path class="k2" d="M7.300 7h9.400"/><circle class="a kk" cx="17" cy="4.800" r="2.600"/>',
-  cake: '<path class="c" d="M4.500 13h15l-1.700 7.200a1.800 1.800 0 0 1-1.800 1.300H8a1.800 1.800 0 0 1-1.800-1.300Z"/><path class="k2" d="M9.500 15.500l.6 3.800M14.500 15.500l-.6 3.800"/><path class="a kk" d="M3 11.800C3 9.700 4.600 8.300 6.500 8.300 6.700 5.200 9 3 12 3s5.300 2.200 5.500 5.300c1.900 0 3.500 1.400 3.500 3.500 0 1.200-.8 2-2 2H5c-1.200 0-2-.8-2-2Z"/>',
+  coffee: '<path d="M34 20h3a6.5 6.5 0 0 1 0 13h-3" fill="none" stroke="#8a5a36" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 11c-3-3 3-5 0-8M25 11c-3-3 3-5 0-8" fill="none" stroke="#b08a6a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 16h30v14c0 6-5 11-11 11h-8c-6 0-11-5-11-11Z" fill="#8a5a36" /><ellipse cx="20" cy="16.5" rx="15" ry="2.6" fill="#5a3620" />',
+  bar: '<path d="M31 23h5a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-5" fill="none" stroke="#d9931f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="8" y="17" width="24" height="26" rx="4" fill="#e9a92b" /><path d="M15 25v12M24 25v12" fill="none" stroke="#fbe3a2" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 20c-6-1-6-11 2-11 1-7 12-8 15-2 7-2 11 8 4 11-3 3-7 0-10 2-3 2-8 2-11 0Z" fill="#fff6dc" stroke="#cdbb8a" stroke-width="1.4"/>',
+  bakery: '<path d="M3 34c0-7 3-13 8-16l6 14c-3 4-8 5-12 5-1 0-2-1-2-3ZM45 34c0-7-3-13-8-16l-6 14c3 4 8 5 12 5 1 0 2-1 2-3Z" fill="#b9772f" /><path d="M10 19c2-3 5-5 8-6l4 20c-2 0-4 0-5 1ZM38 19c-2-3-5-5-8-6l-4 20c2 0 4 0 5 1Z" fill="#cf8f3e" /><path d="M17 13c4-2 10-2 14 0l-4 21c-2-1-4-1-6 0Z" fill="#e0a54e" /><path d="M20 17c3-1 5-1 8 0" fill="none" stroke="#f3cd83" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  icecream: '<path d="M13 24h22L24 47Z" fill="#d9a054" /><path d="M17 28l11 9M30 28l-11 9" fill="none" stroke="#a86f2e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 20c0-8 6-15 14-15s14 7 14 15c0 3-2 5-4 5-2 0-3-2-5-2s-2 4-5 4-3-4-5-4-3 2-5 2c-2 0-4-2-4-5Z" fill="#ea8fa6" /><ellipse cx="18" cy="13" rx="3" ry="2" fill="#f6c3cf" />',
+  burger: '<path d="M5 19C5 9 13 4 24 4s19 5 19 15c0 2-2 3-4 3H9c-2 0-4-1-4-3Z" fill="#b56a25" /><path d="M15 11h.1M24 9h.1M33 11h.1M20 15h.1M30 15h.1" fill="none" stroke="#f6dfae" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 24.500c3-1.600 6 0 9-1s6 .8 9-.4 6 1 9 0 6 .8 9-.2 4 .6 4.500 1.800c-1.500 1.600-3.500.6-5.500 2s-5-.4-8 .8-6-.6-9 0-6-1-9 0-5-.8-6.500 0c-1-.8-2-1.600-2.500-3Z" fill="#6fae3c" /><rect x="5" y="28" width="38" height="9" rx="4.5" fill="#5b2f17" /><path d="M6 38h36v2c0 3-3 5-6 5H12c-3 0-6-2-6-5Z" fill="#b56a25" />',
+  italian: '<path d="M24 46 5 13c11-7 27-7 38 0Z" fill="#f2c65a" /><path d="M3 12C15 3 33 3 45 12l-3 5C31 10 17 10 6 17Z" fill="#a9692a" /><ellipse cx="17" cy="20" rx="4.6" ry="4.6" fill="#c23a24" /><ellipse cx="30" cy="21" rx="4.6" ry="4.6" fill="#c23a24" /><ellipse cx="23" cy="32" rx="4.2" ry="4.2" fill="#c23a24" /><path d="M21 22c3-4 7-3 7-3s0 5-5 6c-2 0-2-2-2-3ZM27 30c4-1 5 1 5 1s-2 4-5 3Z" fill="#3f7f2f" />',
+  catalan: '<g transform="rotate(-22 24 25)"><path d="M2 26c0-7 4-12 11-13 2-3 6-3 8-1 3-2 7-2 9 0 9 0 16 5 16 13s-7 13-22 13S2 33 2 26Z" fill="#9c5a22" /><path d="M2 23c0-7 4-12 11-13 2-3 6-3 8-1 3-2 7-2 9 0 9 0 16 5 16 13s-7 12-22 12S2 30 2 23Z" fill="#c07d35" /><path d="M5 23c0-6 4-9 10-10 2-2 5-2 7 0 3-2 6-2 8 0 8 0 13 4 13 10s-6 9-19 9S5 29 5 23Z" fill="#f0d29a" /><ellipse cx="9" cy="21" rx="1.4" ry="1.1" fill="#c99a5c" /><ellipse cx="39" cy="25" rx="1.6" ry="1.2" fill="#c99a5c" /><ellipse cx="36" cy="18" rx="1.2" ry="1" fill="#c99a5c" /><ellipse cx="13" cy="29" rx="1.3" ry="1" fill="#c99a5c" /><path d="M7 24c0-6 5-9 11-8s6-4 13-2 11 4 10 9-5 4-9 7-10 4-15 3-10-3-10-9Z" fill="#e4553a" /><ellipse cx="19" cy="24" rx="4" ry="1.8" fill="#efb02c" /><ellipse cx="29" cy="21" rx="3.5" ry="1.6" fill="#efb02c" /><path d="M14 23c3-2 5-1 8-2M24 27c3 0 6-1 8-3" fill="none" stroke="#f58a68" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 27h.1M25 20h.1M32 22h.1M13 26h.1M23 25h.1" fill="none" stroke="#f8da7a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>',
+  tapas: '<g transform="rotate(38 24 24)"><path d="M24 1v46" fill="none" stroke="#a57a45" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="24" cy="11" rx="7" ry="6.5" fill="#6d7f22" /><ellipse cx="26" cy="9" rx="2" ry="2.2" fill="#c23a24" /><ellipse cx="24" cy="23.5" rx="7.5" ry="7" fill="#d23b22" /><ellipse cx="21.5" cy="21" rx="2" ry="1.6" fill="#f58a68" /><ellipse cx="24" cy="36" rx="7" ry="6.5" fill="#6d7f22" /><ellipse cx="26" cy="34" rx="2" ry="2.2" fill="#c23a24" /></g>',
+  local: '<path d="M15 13c-3-3 3-5 0-8M24 13c-3-3 3-5 0-8M33 13c-3-3 3-5 0-8" fill="none" stroke="#b8a48c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="1" y="20" width="9" height="6" rx="3" fill="#9b4a28" /><rect x="38" y="20" width="9" height="6" rx="3" fill="#9b4a28" /><path d="M6 21h36c0 13-6 21-18 21S6 34 6 21Z" fill="#b65a30" /><ellipse cx="24" cy="21" rx="18" ry="6.5" fill="#8f3f20" /><ellipse cx="24" cy="21" rx="15" ry="4.6" fill="#d98a2b" /><ellipse cx="18" cy="20" rx="3.4" ry="2.4" fill="#f3e2b0" /><ellipse cx="27" cy="22" rx="3.4" ry="2.4" fill="#f3e2b0" /><ellipse cx="31" cy="19" rx="2.6" ry="2" fill="#5f9a35" /><ellipse cx="23" cy="18.5" rx="2.4" ry="1.8" fill="#c23a24" />',
+  grill: '<path d="M16 31 11 45M32 31l5 14M24 34v9" fill="none" stroke="#4a4f4c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 23h36c0 8-8 13-18 13S6 31 6 23Z" fill="#3b403d" /><path d="M11 22c-2-5 1-8 3-10 0 3 1 4 3 4-1-6 3-10 7-14 0 6 8 8 7 15 2 0 3-2 3-4 3 3 4 6 3 9Z" fill="#d8452a" /><path d="M18 22c-1-4 4-5 5-10 2 4 8 6 7 10Z" fill="#f2a82c" /><path d="M4 23h40" fill="none" stroke="#6b716e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  asian: '<path d="M27 8 45 2M29 13 47 8" fill="none" stroke="#8a5523" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 27c1-8 8-11 17-11s16 3 17 11Z" fill="#f1cf6e" /><path d="M12 26c1-6 6-4 8-8M18 26c0-5 7-3 9-8M26 26c-1-5 6-3 8-6M33 26c0-3 3-3 4-4" fill="none" stroke="#d9a83a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 18c2-4 0-6 4-9M29 19c2-4 0-5 4-8M22 18c2-4 1-7 4-10" fill="none" stroke="#f1cf6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="13" cy="23" rx="4" ry="3" fill="#4f8f2c" /><ellipse cx="36" cy="23" rx="3.6" ry="2.8" fill="#e8743b" /><path d="M4 26h40c0 9-7 15-13 17v3H17v-3C11 41 4 35 4 26Z" fill="#2f4f7f" /><path d="M8 32c10 4 22 4 32 0" fill="none" stroke="#f4efdf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  japanese: '<rect x="4" y="37" width="40" height="5" rx="2" fill="#a86f2e" /><path d="M8 37c-2-6 0-13 8-14h17c8 1 9 8 7 14Z" fill="#fbf8ee" stroke="#cfc6ac" stroke-width="1.4"/><path d="M13 33h.1M18 30h.1M36 33h.1M32 30h.1M15 35h.1M34 35h.1" fill="none" stroke="#d8cfb4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 28c-1-9 11-15 23-15 10 0 19 4 18 10 0 4-4 4-7 2-6-3-17-3-25 3-4 3-9 3-9 0Z" fill="#8fbf45" stroke="#3f6a26" stroke-width="2"/><path d="M13 22c3-3 7-4 11-4M21 22c4-3 8-3 12-2M32 21c3 0 6 1 7 2" fill="none" stroke="#d6ea8f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 14h9l1 23h-10Z" fill="#1f3027" />',
+  kebab: '<g transform="rotate(32 24 24)"><path d="M13 20c-1-7 2-13 6-14 2-4 8-4 11-1 4 0 7 6 5 15Z" fill="#5f9a35" /><ellipse cx="19" cy="13" rx="4.5" ry="4" fill="#8a5a24" /><ellipse cx="28" cy="12" rx="4" ry="4" fill="#d23b22" /><path d="M10 19c1-7 4-10 6-10-1 6 2 12 8 12s9-6 8-12c3 1 5 4 6 10l-2 8H12Z" fill="#e0ae62" stroke="#a9701f" stroke-width="1.2"/><path d="M11 23l5 2 5-3 6 3 5-2 5 1-4 19c-1 4-4 5-9 5s-8-1-9-5Z" fill="#c9cfd2" stroke="#8d9491" stroke-width="1.4"/><path d="M16 27l5 7-4 8M31 27l-4 6 3 8" fill="none" stroke="#f6f8f9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 26l3 9-2 9" fill="none" stroke="#9aa2a5" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g>',
+  latin: '<g transform="translate(16 -5) rotate(12 16 30) scale(.98)"><path d="M2 36c0-10 6-17 14-17s14 7 14 17Z" fill="#c58a2c" /><path d="M4 26c0-4 3-5 5-4 1-4 6-5 8-2 3-3 8-1 7 3 3 0 5 3 3 6Z" fill="#5f9a35" /><ellipse cx="10" cy="23" rx="2.8" ry="2.4" fill="#d23b22" /><ellipse cx="20" cy="22" rx="2.8" ry="2.4" fill="#d23b22" /><path d="M15 23h.1M24 27h.1M8 28h.1" fill="none" stroke="#f6cf45" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 38c0-9 6-13 14-13s14 4 14 13c0 2-1 2-2 2H4c-1 0-2 0-2-2Z" fill="#e8b047" stroke="#a9701f" stroke-width="1.4"/><path d="M8 35h.1M14 31h.1M22 36h.1" fill="none" stroke="#b9801f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(0 6) rotate(-8 16 30)"><path d="M2 36c0-10 6-17 14-17s14 7 14 17Z" fill="#c58a2c" /><path d="M4 26c0-4 3-5 5-4 1-4 6-5 8-2 3-3 8-1 7 3 3 0 5 3 3 6Z" fill="#5f9a35" /><ellipse cx="10" cy="23" rx="2.8" ry="2.4" fill="#d23b22" /><ellipse cx="20" cy="22" rx="2.8" ry="2.4" fill="#d23b22" /><path d="M15 23h.1M24 27h.1M8 28h.1" fill="none" stroke="#f6cf45" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 38c0-9 6-13 14-13s14 4 14 13c0 2-1 2-2 2H4c-1 0-2 0-2-2Z" fill="#e8b047" stroke="#a9701f" stroke-width="1.4"/><path d="M8 35h.1M14 31h.1M22 36h.1" fill="none" stroke="#b9801f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>',
+  creative: '<ellipse cx="24" cy="24" rx="21" ry="21" fill="#3f8f86" /><ellipse cx="24" cy="24" rx="14" ry="14" fill="#f4efdf" /><path d="M15 32c0-11 6-16 18-16 0 11-7 17-18 16Z" fill="#4f9e3a" /><path d="M15 32l10-10" fill="none" stroke="#f4efdf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  cutlery: '<rect x="9" y="6" width="3" height="15" rx="1.5" fill="currentColor" /><rect x="14.5" y="6" width="3" height="15" rx="1.5" fill="currentColor" /><rect x="20" y="6" width="3" height="15" rx="1.5" fill="currentColor" /><path d="M9 17h14c0 6-2 8-5 9l1 14c0 4-6 4-6 0l1-14c-3-1-5-3-5-9Z" fill="currentColor" /><path d="M39 6c1 0 2 1 2 2v32c0 4-6 4-6 0l.5-12c-2 0-3.500-1-3.500-3 0-9 2-16 7-19Z" fill="currentColor" />',
 } as const;
 
 export type GlyphName = keyof typeof GLYPHS;
 
-/** Main colour and accent. The fork takes the colour of the text. */
-const COLOURS: Record<GlyphName, [main: string, accent: string]> = {
-  noodles: ["#c8452f", "#c8452f"],
-  burger: ["#c77a35", "#4f9e3a"],
-  tapas: ["#6b4a2b", "#7da332"],
-  bread: ["#c98544", "#c98544"],
-  toast: ["#c98544", "#5fa83c"],
-  onigiri: ["#b9ab8c", "#24352b"],
-  fork: ["currentColor", "currentColor"],
-  pizza: ["#e5a52e", "#c8452f"],
-  taco: ["#e5a52e", "#4f9e3a"],
-  salad: ["#8a5a36", "#4f9e3a"],
-  icecream: ["#c98544", "#e58aa0"],
-  wrap: ["#c98544", "#4f9e3a"],
-  pasta: ["#8a5a36", "#e8b93e"],
-  pan: ["#5d6b63", "#e8b93e"],
-  curry: ["#c77a35", "#c77a35"],
-  beer: ["#e5a52e", "#cfc7ae"],
-  cup: ["#8a5a36", "#8a5a36"],
-  glass: ["#3f8f86", "#7da332"],
-  cake: ["#c98544", "#e58aa0"],
-};
-
-const BY_EMOJI: Record<string, GlyphName> = {
-  "🌮": "taco", "🍕": "pizza", "🍔": "burger", "🍣": "onigiri", "🍙": "onigiri", "🍜": "noodles",
-  "🥟": "noodles", "🥙": "wrap", "🧆": "wrap", "🥪": "toast", "🥖": "bread", "🥐": "cake", "🍦": "icecream",
-  "☕": "cup", "🥘": "pan", "🍛": "curry", "🍝": "pasta", "🫒": "tapas", "🍢": "tapas", "🔥": "fork", "🥗": "salad",
-  "🍺": "beer", "🍸": "glass", "🍴": "fork",
-};
-
-export function glyphForEmoji(emoji: string): GlyphName | undefined {
-  return BY_EMOJI[emoji];
+export function isGlyphName(name: string): name is GlyphName {
+  return Object.hasOwn(GLYPHS, name);
 }
 
-export function glyphParts(name: GlyphName) {
-  const [color, accent] = COLOURS[name];
-  return { markup: GLYPHS[name], color, accent };
+export function glyphMarkup(name: GlyphName): string {
+  return GLYPHS[name];
 }
 
 /** For the pins, which Leaflet takes as HTML. */
 export function glyphSvg(name: GlyphName, size: number): string {
-  const { markup, color, accent } = glyphParts(name);
-  return `<svg class="glyph" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" style="color:${color};--glyph-accent:${accent}">${markup}</svg>`;
+  return `<svg class="glyph" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${GLYPHS[name]}</svg>`;
 }

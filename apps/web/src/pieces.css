@@ -18,12 +18,7 @@
 }
 
 /* Cuisine drawings: see utils/cuisine-glyph.ts. */
-.glyph { display: block; flex: none; overflow: visible; --k: var(--glyph-behind, #fff); }
-.glyph .c { fill: currentColor; }
-.glyph .a { fill: var(--glyph-accent, currentColor); }
-.glyph .s { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
-.glyph .kk { stroke: var(--k); stroke-width: 1.5; paint-order: stroke; }
-.glyph .k, .glyph .k2, .glyph .k3 { fill: none; stroke: var(--k); stroke-linecap: round; }
+.glyph { display: block; flex: none; overflow: visible; }
 .glyph .k { stroke-width: 1.7; }
 .glyph .k2 { stroke-width: 1.5; }
 .glyph .k3 { stroke-width: 2.5; }
@@ -60,8 +55,7 @@
 .filter-pill.active { border-color: var(--green-fill); color: var(--on-green); background: var(--green-fill); }
 .filter-pill.active svg:not(.glyph):not(.rating-mark) { color: var(--lime); }
 .filter-pill.active .glyph { padding: 2px; border-radius: 50%; background: #fff; }
-.filter-pill .glyph { --glyph-behind: var(--bg-card); }
-.filter-pill.active .glyph { --glyph-behind: #fff; color: #16241c; }
+.filter-pill.active .glyph { color: #16241c; }
 
 /* The way back, at the top of a page. */
 .back-to-search-btn, .detail-back-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; color: var(--green); background: none; font-weight: 600; text-decoration: none; }

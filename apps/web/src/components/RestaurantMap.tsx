@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getCuisineIcon } from "../utils/cuisine-icon";
+import { getCuisineIcon } from "../utils/cuisine";
 import { attachBasemap, supportsWebGL, type BasemapHandle } from "../utils/basemap";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -33,7 +33,7 @@ function distanceInMeters(left: L.LatLng, right: L.LatLng): number {
 
 import { getRestaurantDiet } from "@vegan-tools/domain";
 
-export { getCuisineIcon, getCuisineIcons } from "../utils/cuisine-icon";
+export { getCuisineIcon } from "../utils/cuisine";
 
 /** The pin of a place, anchored at its tip. */
 function createRestaurantIcon(

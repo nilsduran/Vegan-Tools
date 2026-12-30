@@ -114,6 +114,8 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 - **El perfil té el diari i les ressenyes en dues pestanyes.** **(Nils, 27-12)**
 - **La portada es diu «El dia a dia vegà, més fàcil».** **(deduït, 22-12)**
 - **Tot diàleg nou fa servir `useDialog`**; el mapa i els diàlegs tenen accessibilitat per teclat. **(deduït, 22-12)** Pendent: `EditRestaurantModal`.
+- **Una sola llista de cuines** (`apps/web/src/utils/cuisine.ts`) per al pin, les targetes, la fitxa i els filtres: 15 grups amb dibuix propi i coberts quan no se sap. Les paraules concretes (tailandès, indi, falàfel) porten el dibuix del seu grup; el thai no en té cap de propi i el sushi sí. Japonès també surt al filtre d'Asiàtic. Amanides i poke van als coberts. **(Nils, 30-12)**
+- **Dibuixos de cuina**: realistes i amb colors propis, títols d'una sola cosa (sense «i»). **(Nils, 30-12)**
 - **Els colors dels pins**: daurat per a destacats, tres colors per a vegà, vegetarià i la resta. **(Nils, 22-12)**
 - **Recursos**: una sola pàgina, amb imatges servides des de `public/images/resources`. **(Nils, 22-12)**
 - **Els errors els veu qui fa servir l'app**: una pàgina que falla no tomba l'app (`PageErrorBoundary`). **(Nils, 23-12)**

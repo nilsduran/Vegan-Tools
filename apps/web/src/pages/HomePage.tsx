@@ -9,8 +9,7 @@ import { ArrowRight, ChevronDown, Search } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { tx, useLanguage } from "../i18n";
 import { useDocumentHead } from "../utils/seo";
-import { getCuisineIcon } from "../utils/cuisine-icon";
-import { getCuisineTags } from "../utils/cuisine-tags";
+import { getCuisineIcon, getCuisineTags } from "../utils/cuisine";
 import { CityPickerModal, type SelectedCity } from "../components/CityPickerModal";
 import { CuisineGlyph } from "../components/CuisineGlyph";
 import { HomePoster } from "../components/HomePoster";
@@ -236,7 +235,7 @@ export function HomePage() {
                 {place.imageUrl ? (
                   <img src={place.imageUrl} alt="" loading="lazy" />
                 ) : (
-                  <span className="home-place-drawing"><CuisineGlyph emoji={getCuisineIcon(place)} size={64} /></span>
+                  <span className="home-place-drawing"><CuisineGlyph name={getCuisineIcon(place)} size={64} /></span>
                 )}
                 <span className="home-place-name">
                   <h3>{place.name}</h3>
