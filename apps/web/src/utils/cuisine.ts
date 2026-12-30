@@ -29,19 +29,21 @@ export interface CuisineGroup {
   also?: RegExp;
   /** Words too common in a name to be read there; only in the cuisine and the tags. */
   data?: RegExp;
+  /** A side of the place (it also sells sandwiches): draws it only if nothing else does. */
+  side?: Word[];
 }
 
 /** In order: the first one that matches draws the place, so the more telling ones go first. */
 export const CUISINE_GROUPS: CuisineGroup[] = [
   { id: "icecream", label: "Ice cream", also: /\b(ice cream|gelat|gelats|gelateria|helado|helados|heladeria|gelato)\b/ },
-  { id: "japanese", label: "Japanese", words: [[/\b(sushi|maki|nigiri)\b/, "Sushi"]], also: /\b(japan\w*|japon\w*|udon|soba)\b/ },
+  { id: "japanese", label: "Japanese", words: [[/\b(sushi\w*|maki|nigiri)\b/, "Sushi"]], also: /\b(japo|japan\w*|japon\w*|udon|soba)\b/ },
   {
     id: "italian",
     label: "Italian",
     words: [[/\b(pizz\w*|focaccia|calzone)\b/, "Pizza"], [/\b(pasta|lasagn\w*|spaghetti|ravioli|gnocchi)\b/, "Pasta"]],
-    also: /\b(itali\w*|trattoria)\b/,
+    also: /\b(itali\w*|trattoria|tagliatella)\b/,
   },
-  { id: "burger", label: "Burgers", words: [[/\b(sandwich\w*|entrepa\w*|bocateria)\b/, "Sandwiches"]], also: /(burger|\bhamburg|\bjunk food\b|\bfries\b)/ },
+  { id: "burger", label: "Burgers", side: [[/\b(sandwich\w*|entrepa\w*|bocateria)\b/, "Sandwiches"]], also: /(burger|\bhamburg|\bjunk food\b|\bfries\b)/ },
   {
     id: "kebab",
     label: "Kebab",
@@ -79,7 +81,7 @@ export const CUISINE_GROUPS: CuisineGroup[] = [
       [/\b(viet\w*|pho)\b/, "Vietnamese"],
       [/\b(korean|corea\w*)\b/, "Korean"],
       [/\b(india|indian|indi|hindu|nepal\w*|curry|masala|tandoori)\b/, "Indian"],
-      [/\bramen\b/, "Ramen"],
+      [/\bramen\w*/, "Ramen"],
     ],
     also: /\b(asian|asia|asiat\w*|noodle\w*|wok)\b/,
   },
@@ -90,7 +92,7 @@ export const CUISINE_GROUPS: CuisineGroup[] = [
     id: "tapas",
     label: "Tapas",
     words: [[/\b(paella|arros|arroz|arrosseria|rice)\b/, "Paella"], [/\bmediterran\w*\b/, "Mediterranean"]],
-    also: /\b(tapa|tapas|tapes|pincho\w*|pintxo\w*|platets|spanish|bistro|bistrot)\b/,
+    also: /\b(tapa|tapas|tapes|pincho\w*|pintxo\w*|platets|spanish|bistrot)\b/,
   },
   { id: "creative", label: "Creative", data: /\b(creative|creativa|fusion|haute cuisine|signature)\b/ },
   {
@@ -112,34 +114,35 @@ export const CUISINE_GROUPS: CuisineGroup[] = [
   {
     id: "bar",
     label: "Bar",
-    words: [[/\b(beer|cervesa|cerveza|cerveceria|cerveseria|brew\w*)\b/, "Craft Beer"], [/\b(cocktail\w*|coctel\w*|copas|wine bar)\b/, "Cocktails"]],
+    words: [[/\b(beer|cervesa|cerveza|cerveceria|cerveseria|brew\w*)\b/, "Craft Beer"], [/\b(cocktail\w*|coctel\w*|copas)\b/, "Cocktails"]],
     also: /^bar\b/,
-    data: /\b(bar|pub)\b/,
+    data: /(?<!\b(wine|juice|salad|snack) )\bbar\b|\bpub\b/,
   },
 ];
 
 /** Food without a drawing of its own: the cutlery, with its word. */
-const PLAIN_WORDS: Word[] = [[/\b(poke|salad\w*|amanida\w*|ensalada\w*|healthy)\b/, "Poke & Salads"]];
+const PLAIN_WORDS: Word[] = [[/\b(poke|bowls|salad\w*|amanida\w*|ensalada\w*|healthy)\b/, "Poke & Salads"]];
 
 function plain(text: string): string {
   return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[_;,/\-]+/g, " ").trim();
 }
 
-function groupTags(group: CuisineGroup, name: string, data: string): CuisineTag[] {
-  const found = (pattern: RegExp) => pattern.test(name) || pattern.test(data);
-  const words = (group.words ?? []).filter(([pattern]) => found(pattern));
-  if (words.length > 0) return words.map(([, label]) => ({ icon: group.id, label }));
-  const matches = (group.also && found(group.also)) || group.data?.test(data);
-  return matches ? [{ icon: group.id, label: group.label }] : [];
+function wordTags(id: CuisineGroup["id"], words: Word[] | undefined, found: (pattern: RegExp) => boolean): CuisineTag[] {
+  return (words ?? []).filter(([pattern]) => found(pattern)).map(([, label]) => ({ icon: id, label }));
 }
 
 export function getCuisineTags(place: CuisineSubject): CuisineTag[] {
   const name = plain(place.name || "");
   const data = plain([place.cuisine ?? "", ...(place.tags ?? [])].join(" , "));
-  const tags = CUISINE_GROUPS.flatMap((group) => groupTags(group, name, data));
-  for (const [pattern, label] of PLAIN_WORDS) {
-    if (pattern.test(name) || pattern.test(data)) tags.push({ icon: "cutlery", label });
-  }
+  const found = (pattern: RegExp) => pattern.test(name) || pattern.test(data);
+  const tags = CUISINE_GROUPS.flatMap((group): CuisineTag[] => {
+    const words = wordTags(group.id, group.words, found);
+    if (words.length > 0) return words;
+    const matches = (group.also && found(group.also)) || group.data?.test(data);
+    return matches ? [{ icon: group.id, label: group.label }] : [];
+  });
+  for (const group of CUISINE_GROUPS) tags.push(...wordTags(group.id, group.side, found));
+  tags.push(...PLAIN_WORDS.filter(([pattern]) => found(pattern)).map(([, label]): CuisineTag => ({ icon: "cutlery", label })));
   return tags;
 }
 
@@ -147,6 +150,20 @@ export function getCuisineTags(place: CuisineSubject): CuisineTag[] {
 export function getCuisineIcon(place: CuisineSubject): GlyphName {
   return getCuisineTags(place)[0]?.icon ?? "cutlery";
 }
+
+/** Filter ids that links shared before the groups may still carry. */
+export const OLD_FILTER_IDS: Record<string, CuisineGroup["id"]> = {
+  cafe: "coffee",
+  brunch: "coffee",
+  bakery_pastry: "bakery",
+  ice_cream: "icecream",
+  sushi: "japanese",
+  mexican: "latin",
+  indian: "asian",
+  falafel: "kebab",
+  paella: "tapas",
+  mediterranean: "tapas",
+};
 
 export function hasCuisine(place: CuisineSubject, id: CuisineGroup["id"]): boolean {
   const ids: GlyphName[] = [id, ...(CUISINE_GROUPS.find((group) => group.id === id)?.includes ?? [])];

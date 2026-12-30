@@ -25,6 +25,16 @@ describe("cuisine of a place", () => {
     expect(labels("Green Poke Bowl", [], "salad")).toEqual(["Poke & Salads"]);
   });
 
+  it("lets a side such as sandwiches draw a place only when nothing else does", () => {
+    expect(getCuisineIcon(place("Obrador", ["sandwiches"], "bakery"))).toBe("bakery");
+    expect(getCuisineIcon(place("Deli", ["sandwiches"]))).toBe("burger");
+  });
+
+  it("does not take a salad or juice bar for a bar", () => {
+    expect(getCuisineIcon(place("Green", [], "salad_bar"))).toBe("cutlery");
+    expect(getCuisineIcon(place("Green", ["juice_bar"]))).toBe("cutlery");
+  });
+
   it("keeps bakery and pastry as two words of one group", () => {
     expect(labels("Forn i Pastisseria")).toEqual(["Bakery", "Pastry shop"]);
   });
