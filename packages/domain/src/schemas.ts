@@ -227,6 +227,8 @@ export const menuItemModificationSchema = z.object({
   target: z.enum(["vegan", "vegetarian"]),
   note: z.string(),
   noteCa: z.string().optional(),
+  /** A suggestion the menu does not state: the dish may be adaptable, ask at the restaurant. */
+  suggested: z.boolean().optional(),
 });
 export type MenuItemModification = z.infer<typeof menuItemModificationSchema>;
 

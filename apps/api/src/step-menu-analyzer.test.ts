@@ -22,7 +22,7 @@ const copyOf = (dishes: CopiedDish[], more: Partial<MenuCopy> = {}): MenuCopy =>
   ({ isMenu: true, restaurantName: "Can Prova", legend: "", dishes, ...more });
 const is = (verdict: Judgement["verdict"], more: Partial<Judgement> = {}): Judgement => ({ verdict, onRequest: false, marked: false, ...more });
 
-function setup(copies: Array<MenuCopy | Error>, judgements: Record<string, Judgement> | Error = {}) {
+function setup(copies: Array<MenuCopy | Error>, judgements: Record<string, Judgement> | Error = {}, leftOut: { without?: string; withoutCa?: string } = {}) {
   const before = { analyze: vi.fn(async () => ({ ...DRAFT, restaurantName: "before" })) };
   let next = 0;
   const copy = vi.fn(async () => {
@@ -35,7 +35,7 @@ function setup(copies: Array<MenuCopy | Error>, judgements: Record<string, Judge
     return dishes.map(({ name }) => judgements[name] ?? is("unknown"));
   });
   const translate = vi.fn(async (texts: Array<{ name: string; text: string }>) =>
-    texts.map(({ name, text }) => ({ name: `en ${name}`, nameCa: `ca ${name}`, description: text && `en ${text}`, descriptionCa: text && `ca ${text}` })));
+    texts.map(({ name, text }) => ({ name: `en ${name}`, nameCa: `ca ${name}`, description: text && `en ${text}`, descriptionCa: text && `ca ${text}`, ...leftOut })));
   return { analyzer: new StepMenuAnalyzer(before, { copy, judge, translate }), before, judge };
 }
 
@@ -117,6 +117,20 @@ describe("StepMenuAnalyzer", () => {
   it("keeps the vegan version that the menu offers", async () => {
     const { analyzer } = setup([copyOf([dish("Pizza", "opció vegana")])], { Pizza: is("probably_vegetarian", { onRequest: true }) });
     expect((await analyzer.analyze(DRAFT, [TEXT])).sections[0]!.items[0]).toMatchObject({ verdict: "probably_vegetarian", modifiableTo: "vegan" });
+  });
+
+  it("suggests leaving out what the translator points at, only in dishes without meat or fish", async () => {
+    const { analyzer } = setup(
+      [copyOf([dish("Margherita"), dish("Amanida amb pernil"), dish("Marinara")])],
+      { Margherita: is("vegetarian"), "Amanida amb pernil": is("non_vegetarian"), Marinara: is("vegan") },
+      { without: "Without the cheese", withoutCa: "Sense formatge" },
+    );
+    const items = (await analyzer.analyze(DRAFT, [TEXT])).sections[0]!.items;
+    expect(items[0]!.modifications).toEqual([{ target: "vegan", note: "Without the cheese", noteCa: "Sense formatge", suggested: true }]);
+    expect(items[0]!.modifiableTo).toBeUndefined();
+    expect(items[1]!.modifications).toEqual([]);
+    expect(items[2]!.modifications).toEqual([]);
+    expect(items[0]).not.toHaveProperty("without");
   });
 
   it("does not ask the judge about a 100% vegan place", async () => {
