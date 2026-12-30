@@ -225,7 +225,7 @@ export function applyResearch(
     // Products without ingredient lists (clothing, household goods): automatic judgement of materials.
     const verdict = capAutomatedVerdict(research.verdict ?? "unknown");
     if (verdict !== "unknown") {
-      return { ...product, verdict, reason: research.reason || product.reason, assurance: "unverified" };
+      return { ...product, verdict, reason: research.reason || product.reason, reasonCa: research.reason && research.reasonCa, assurance: "unverified" };
     }
   }
   return product;
