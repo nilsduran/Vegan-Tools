@@ -163,7 +163,7 @@ test("a visit starts empty, with its dishes folded", async ({ page }) => {
   await dialog.getByText("What did you eat?").click();
   await anotherDish.fill("Hummus");
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(dialog.getByRole("button", { name: "Hummus" })).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByRole("button", { name: "Hummus", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("correcting a review edits its visit, and does not log another one", async ({ page }) => {

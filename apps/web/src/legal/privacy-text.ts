@@ -16,7 +16,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
   en: {
     title: "Privacy Policy",
     lead: "Vegan Tools (vegantools.org) helps you find vegan food: restaurants on a map, menus read dish by dish and a product scanner. You can use it without an account. We do not track you, show ads or sell data.",
-    updated: "Last updated: 29 December 2026",
+    updated: "Last updated: 30 December 2026",
     sections: [
       {
         heading: "1. If you sign in with Google",
@@ -31,6 +31,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
         items: [
           "Your email address, username, name and photo. If you use a password, only an encrypted version of it.",
           "Your visits, with their date, rating, dishes and notes. Only you can see them.",
+          "The dishes you give a heart to. The restaurant's page shows how many people liked each dish, without names, and your review of the place lists the ones you liked.",
           "Your reviews and your Top 4. They are public: anyone can see them, and reviews show your username and photo.",
           "Your corrections to restaurants, menus and dishes, and your reports that a place has closed. The result is public; who made them is not.",
         ],
@@ -83,7 +84,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
       {
         heading: "8. Your rights",
         paragraphs: [
-          "In Settings you can download your data and delete your account. Deleting it removes your profile, visits, reviews and Top 4. Your corrections to restaurants and menus stay, without your name.",
+          "In Settings you can download your data and delete your account. Deleting it removes your profile, visits, reviews, dish hearts and Top 4. Your corrections to restaurants and menus stay, without your name.",
           "Under the GDPR you can also ask to see, correct, limit or object to the use of your data, and complain to your data protection authority (in Spain, the AEPD). We use your data to give you the service you ask for and, for the location, with your permission.",
           "You must be 16 or older to create an account.",
           "Vegan Tools is a non-profit project by Nils Duran, who is responsible for the data. For anything about your data, write to support@vegantools.org.",
@@ -94,7 +95,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
   ca: {
     title: "Política de privacitat",
     lead: "Vegan Tools (vegantools.org) t'ajuda a trobar menjar vegà: restaurants en un mapa, cartes llegides plat per plat i un escàner de productes. El pots fer servir sense compte. No et rastregem, no hi ha anuncis i no venem dades.",
-    updated: "Darrera actualització: 29 de desembre de 2026",
+    updated: "Darrera actualització: 30 de desembre de 2026",
     sections: [
       {
         heading: "1. Si entres amb Google",
@@ -109,6 +110,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
         items: [
           "El correu, el nom d'usuari, el nom i la foto. Si entres amb contrasenya, només una versió xifrada.",
           "Les visites, amb la data, la valoració, els plats i les notes. Només les veus tu.",
+          "Els plats a què poses un cor. La fitxa del restaurant diu a quanta gent ha agradat cada plat, sense noms, i la teva ressenya del local diu els que t'han agradat.",
           "Les ressenyes i el Top 4. Són públics: els pot veure tothom, i a les ressenyes hi surten el teu nom d'usuari i la foto.",
           "Les correccions de restaurants, cartes i plats, i els avisos que un local ha tancat. El resultat és públic; qui els ha fet, no.",
         ],
@@ -161,7 +163,7 @@ export const PRIVACY: Record<"ca" | "en", LegalText> = {
       {
         heading: "8. Els teus drets",
         paragraphs: [
-          "A Configuració pots baixar les teves dades i esborrar el compte. En esborrar-lo desapareixen el perfil, les visites, les ressenyes i el Top 4. Les correccions de restaurants i cartes es queden, sense el teu nom.",
+          "A Configuració pots baixar les teves dades i esborrar el compte. En esborrar-lo desapareixen el perfil, les visites, les ressenyes, els cors als plats i el Top 4. Les correccions de restaurants i cartes es queden, sense el teu nom.",
           "Segons el RGPD també pots demanar veure, corregir o limitar l'ús de les teves dades, oposar-t'hi, i reclamar a l'autoritat de protecció de dades (l'AEPD a Espanya, o l'APDCAT en el seu àmbit). Fem servir les dades per donar-te el servei que demanes i, la ubicació, amb el teu permís.",
           "Per crear un compte has de tenir 16 anys o més.",
           "Vegan Tools és un projecte sense ànim de lucre de Nils Duran, que és el responsable de les dades. Per a qualsevol cosa sobre les teves dades, escriu a support@vegantools.org.",

@@ -48,7 +48,7 @@ import { useAuth } from "../auth";
 import { DietTag } from "./DietTag";
 import { Rating } from "./Rating";
 import { getRestaurantDiet } from "@vegan-tools/domain";
-import { getCuisineTags } from "../utils/cuisine-tags";
+import { getCuisineTags } from "../utils/cuisine";
 
 export function RestaurantDetailPane({
   restaurant,

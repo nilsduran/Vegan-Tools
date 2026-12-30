@@ -33,8 +33,7 @@ import {
   getRestaurantMenu,
   searchRestaurants,
 } from "../api";
-import { getCuisineIcon } from "../utils/cuisine-icon";
-import { getCuisineTags } from "../utils/cuisine-tags";
+import { getCuisineIcon, getCuisineTags } from "../utils/cuisine";
 import { CuisineGlyph } from "../components/CuisineGlyph";
 import { DietTag } from "../components/DietTag";
 import { PlaceMenu } from "../components/PlaceMenu";
@@ -236,7 +235,7 @@ export function RestaurantDetailPage() {
           {photo ? (
             <img src={photo} alt="" onError={() => setBrokenPhoto(photo)} />
           ) : (
-            <CuisineGlyph emoji={getCuisineIcon(restaurant)} size={72} />
+            <CuisineGlyph name={getCuisineIcon(restaurant)} size={72} />
           )}
           <button type="button" className="place-back" onClick={handleBack} aria-label={tx("Back")} title={tx("Back")}>
             <ArrowLeft size={22} aria-hidden="true" />

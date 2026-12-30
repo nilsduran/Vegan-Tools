@@ -15,8 +15,9 @@ import {
 import { searchRestaurants } from "../api";
 import { useAuth } from "../auth";
 import { tx } from "../i18n";
-import { getCuisineIcon } from "../utils/cuisine-icon";
+import { getCuisineIcon } from "../utils/cuisine";
 import { CuisineGlyph } from "./CuisineGlyph";
+import type { GlyphName } from "../utils/cuisine-glyph";
 
 export function Top4Restaurants() {
   const { user, token } = useAuth();
@@ -136,9 +137,9 @@ export function Top4Restaurants() {
     .slice(0, 10);
 
   // One that this device does not know can still be opened, and taken out.
-  const places: Array<Pick<RestaurantCandidate, "id" | "name" | "imageUrl"> & { emoji?: string }> = top4.map((id) => {
+  const places: Array<Pick<RestaurantCandidate, "id" | "name" | "imageUrl"> & { glyph?: GlyphName }> = top4.map((id) => {
     const place = getPlace(id);
-    return place ? { ...place, emoji: getCuisineIcon(place) } : { id, name: tx("Restaurant") };
+    return place ? { ...place, glyph: getCuisineIcon(place) } : { id, name: tx("Restaurant") };
   });
 
   return (
@@ -160,7 +161,7 @@ export function Top4Restaurants() {
                 {place.imageUrl && !brokenPhotos.includes(place.imageUrl) ? (
                   <img src={place.imageUrl} alt="" loading="lazy" onError={() => setBrokenPhotos((current) => [...current, place.imageUrl!])} />
                 ) : (
-                  <CuisineGlyph emoji={place.emoji} size={40} />
+                  <CuisineGlyph name={place.glyph ?? "cutlery"} size={40} />
                 )}
               </span>
               <b>{place.name}</b>
@@ -204,7 +205,7 @@ export function Top4Restaurants() {
               {filteredCandidates.map((cand) => (
                 <li key={cand.id}>
                   <button type="button" onClick={() => handleAdd(cand)}>
-                    <CuisineGlyph emoji={getCuisineIcon(cand)} size={26} />
+                    <CuisineGlyph name={getCuisineIcon(cand)} size={26} />
                     <span>
                       {cand.name}
                       {cand.address && <small>{shortAddress(cand.address)}</small>}

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Filter, RotateCcw } from "lucide-react";
 import { tx, useLanguage, type CatalanPhraseKey } from "../i18n";
 import { getRestaurantDiet, type RestaurantCandidate } from "@vegan-tools/domain";
-import { glyphForEmoji } from "../utils/cuisine-glyph";
+import { CUISINE_GROUPS, hasCuisine } from "../utils/cuisine";
 import { CuisineGlyph } from "./CuisineGlyph";
 import { RatingLeafMark } from "./Rating";
 import { GlutenFreeIcon } from "./GlutenFreeIcon";
@@ -99,27 +99,6 @@ export const CATEGORY_FILTERS: FilterDefinition[] = [
     },
   },
   {
-    id: "cafe",
-    labelKey: "Cafe",
-    icon: "☕",
-    match: (c) => {
-      const text = `${c.name} ${c.cuisine || ""} ${(c.tags || []).join(" ")}`.toLowerCase();
-      return Boolean(
-        c.tags?.includes("cafe") ||
-          c.tags?.includes("coffee") ||
-          c.tags?.includes("specialty_coffee") ||
-          c.tags?.includes("tea") ||
-          c.cuisine?.toLowerCase().includes("cafe") ||
-          c.cuisine?.toLowerCase().includes("coffee") ||
-          text.includes("cafe") ||
-          text.includes("cafeteria") ||
-          text.includes("coffee") ||
-          text.includes("espresso") ||
-          text.includes("matcha"),
-      );
-    },
-  },
-  {
     id: "price_budget",
     labelKey: "€ Budget",
     icon: null,
@@ -160,102 +139,6 @@ export const CATEGORY_FILTERS: FilterDefinition[] = [
     },
   },
   {
-    id: "italian",
-    labelKey: "Italian",
-    icon: "🍕",
-    match: (c) => {
-      const name = c.name.toLowerCase();
-      return Boolean(
-        c.tags?.includes("italian") ||
-          c.tags?.includes("pizza") ||
-          c.cuisine?.toLowerCase().includes("italian") ||
-          c.cuisine?.toLowerCase().includes("pizza") ||
-          name.includes("pizza") ||
-          name.includes("pizzeria") ||
-          name.includes("pasta") ||
-          name.includes("italian") ||
-          name.includes("trattoria") ||
-          name.includes("tagliatella"),
-      );
-    },
-  },
-  {
-    id: "asian",
-    labelKey: "Asian",
-    icon: "🍜",
-    match: (c) => {
-      const text = `${c.name} ${c.cuisine || ""} ${(c.tags || []).join(" ")}`.toLowerCase();
-      return Boolean(
-        c.tags?.includes("asian") ||
-          c.tags?.includes("ramen") ||
-          c.tags?.includes("japanese") ||
-          c.tags?.includes("chinese") ||
-          c.tags?.includes("thai") ||
-          c.tags?.includes("korean") ||
-          c.tags?.includes("vietnamese") ||
-          c.cuisine?.toLowerCase().includes("asian") ||
-          c.cuisine?.toLowerCase().includes("japanese") ||
-          c.cuisine?.toLowerCase().includes("chinese") ||
-          c.cuisine?.toLowerCase().includes("ramen") ||
-          text.includes("sushi") ||
-          text.includes("ramen") ||
-          text.includes("asian") ||
-          text.includes("asiat") ||
-          text.includes("thai") ||
-          text.includes("chinese") ||
-          text.includes("wok") ||
-          text.includes("noodle") ||
-          text.includes("udon") ||
-          text.includes("soba") ||
-          text.includes("pho") ||
-          text.includes("pad thai") ||
-          text.includes("desoriente") ||
-          text.includes("vietnam") ||
-          text.includes("korean"),
-      );
-    },
-  },
-  {
-    id: "mediterranean",
-    labelKey: "Mediterranean",
-    icon: "🫒",
-    match: (c) => {
-      const name = c.name.toLowerCase();
-      return Boolean(
-        c.tags?.includes("mediterranean") ||
-          c.tags?.includes("tapas") ||
-          c.cuisine?.toLowerCase().includes("mediterranean") ||
-          name.includes("mediterran") ||
-          name.includes("paella") ||
-          name.includes("tapes") ||
-          name.includes("tapas") ||
-          name.includes("teresa carles") ||
-          name.includes("arros") ||
-          name.includes("platets"),
-      );
-    },
-  },
-  {
-    id: "catalan",
-    labelKey: "Catalan cuisine",
-    icon: "🥘",
-    match: (c) => {
-      const name = c.name.toLowerCase();
-      return Boolean(
-        c.tags?.includes("catalan") ||
-          c.cuisine?.toLowerCase().includes("catalan") ||
-          name.includes("catalan") ||
-          name.includes("masia") ||
-          name.includes("calçot") ||
-          name.includes("nyàmera") ||
-          name.includes("hortet") ||
-          name.includes("brasa") ||
-          name.includes("can ") ||
-          name.includes("cal "),
-      );
-    },
-  },
-  {
     id: "gluten_free",
     labelKey: "Gluten-free",
     icon: <GlutenFreeIcon size={16} />,
@@ -272,184 +155,17 @@ export const CATEGORY_FILTERS: FilterDefinition[] = [
     },
   },
   {
-    id: "tapas",
-    labelKey: "Tapas",
-    icon: "🍢",
-    match: (c) => {
-      const name = c.name.toLowerCase();
-      return Boolean(
-        c.tags?.includes("tapas") ||
-          c.cuisine?.toLowerCase().includes("tapas") ||
-          name.includes("tapes") ||
-          name.includes("tapas") ||
-          name.includes("platets") ||
-          name.includes("pinchos") ||
-          name.includes("pintxos"),
-      );
-    },
-  },
-  {
-    id: "sushi",
-    labelKey: "Sushi",
-    icon: "🍣",
-    match: (c) => {
-      const name = c.name.toLowerCase();
-      return Boolean(
-        c.tags?.includes("japanese") ||
-          c.tags?.includes("sushi") ||
-          c.cuisine?.toLowerCase().includes("japanese") ||
-          c.cuisine?.toLowerCase().includes("sushi") ||
-          name.includes("sushi") ||
-          name.includes("ramen") ||
-          name.includes("japo") ||
-          name.includes("japan"),
-      );
-    },
-  },
-  {
-    id: "mexican",
-    labelKey: "Mexican",
-    icon: "🌮",
-    match: (c) => {
-      const name = c.name.toLowerCase();
-      return Boolean(
-        c.tags?.includes("mexican") ||
-          c.cuisine?.toLowerCase().includes("mexican") ||
-          name.includes("mexic") ||
-          name.includes("taco") ||
-          name.includes("burrito") ||
-          name.includes("cantina"),
-      );
-    },
-  },
-  {
-    id: "indian",
-    labelKey: "Indian",
-    icon: "🍛",
-    match: (c) => {
-      const name = c.name.toLowerCase();
-      return Boolean(
-        c.tags?.includes("indian") ||
-          c.cuisine?.toLowerCase().includes("indian") ||
-          name.includes("india") ||
-          name.includes("curry") ||
-          name.includes("tandoori") ||
-          name.includes("masala"),
-      );
-    },
-  },
-  {
-    id: "burger",
-    labelKey: "Burger",
-    icon: "🍔",
-    match: (c) => {
-      const name = c.name.toLowerCase();
-      return Boolean(
-        c.tags?.includes("burger") ||
-          c.cuisine?.toLowerCase().includes("burger") ||
-          name.includes("burger") ||
-          name.includes("hamburgues") ||
-          name.includes("junk food"),
-      );
-    },
-  },
-  {
-    id: "kebab",
-    labelKey: "Kebab",
-    icon: "🥙",
-    match: (c) => {
-      const name = c.name.toLowerCase();
-      return Boolean(
-        c.tags?.includes("kebab") ||
-          c.cuisine?.toLowerCase().includes("kebab") ||
-          c.cuisine?.toLowerCase().includes("turkish") ||
-          name.includes("kebab") ||
-          name.includes("doner") ||
-          name.includes("döner") ||
-          name.includes("shawarma") ||
-          name.includes("falafel"),
-      );
-    },
-  },
-  {
-    id: "ice_cream",
-    labelKey: "Ice cream",
-    icon: "🍦",
-    match: (c) => {
-      const name = c.name.toLowerCase();
-      return Boolean(
-        c.tags?.includes("ice_cream") ||
-          c.cuisine?.toLowerCase().includes("ice_cream") ||
-          name.includes("gelat") ||
-          name.includes("helad") ||
-          name.includes("ice cream") ||
-          name.includes("gelater") ||
-          name.includes("helader"),
-      );
-    },
-  },
-  {
     id: "halal",
     labelKey: "Halal",
     icon: "حلال",
     match: (c) => Boolean(c.tags?.includes("halal") || c.name.toLowerCase().includes("halal")),
   },
-  {
-    id: "brunch",
-    labelKey: "Brunch",
-    icon: "🥪",
-    match: (c) => {
-      const text = `${c.name} ${c.cuisine || ""} ${(c.tags || []).join(" ")}`.toLowerCase();
-      return text.includes("brunch") || text.includes("breakfast") || text.includes("esmorzar");
-    },
-  },
-  {
-    id: "bakery_pastry",
-    labelKey: "Bakery & Pastry",
-    icon: "🥐",
-    match: (c) => {
-      const text = `${c.name} ${c.cuisine || ""} ${(c.tags || []).join(" ")}`.toLowerCase();
-      return (
-        text.includes("bakery") ||
-        text.includes("fleca") ||
-        text.includes("forn") ||
-        text.includes("panader") ||
-        text.includes("boulangerie") ||
-        text.includes("pastiss") ||
-        text.includes("pasteler") ||
-        text.includes("croissant") ||
-        text.includes("cake") ||
-        text.includes("pastry") ||
-        text.includes("dolç") ||
-        text.includes("donut") ||
-        text.includes(" pa ")
-      );
-    },
-  },
-  {
-    id: "falafel",
-    labelKey: "Falafel",
-    icon: "🧆",
-    match: (c) => {
-      const text = `${c.name} ${c.cuisine || ""} ${(c.tags || []).join(" ")}`.toLowerCase();
-      return (
-        text.includes("falafel") ||
-        text.includes("hummus") ||
-        text.includes("orient") ||
-        text.includes("lebanese") ||
-        text.includes("libanes")
-      );
-    },
-  },
-  {
-    id: "paella",
-    labelKey: "Paella",
-    icon: "🥘",
-    match: (c) => {
-      const text = `${c.name} ${c.cuisine || ""} ${(c.tags || []).join(" ")}`.toLowerCase();
-      return text.includes("paella") || text.includes("arros") || text.includes("arroz") || text.includes("rice");
-    },
-  },
+  ...CUISINE_GROUPS.map((group) => ({
+    id: group.id,
+    labelKey: group.label,
+    icon: <CuisineGlyph name={group.id} size={20} />,
+    match: (c: RestaurantCandidate) => hasCuisine(c, group.id),
+  })),
 ];
 
 export const EXTRA_FILTERS = CATEGORY_FILTERS;
@@ -555,7 +271,7 @@ export function FilterPills({
               onClick={() => onToggleFilter(f.id)}
             >
               <span className="pill-icon" aria-hidden="true">
-                  {typeof f.icon === "string" && glyphForEmoji(f.icon) ? <CuisineGlyph emoji={f.icon} size={20} /> : f.icon}
+                  {f.icon}
                 </span>
               <span className="pill-label">{tx(f.labelKey)}</span>
             </button>
@@ -608,7 +324,7 @@ export function FilterPills({
                 onClick={() => onToggleFilter(f.id)}
               >
                 {f.icon && <span className="pill-icon" aria-hidden="true">
-                  {typeof f.icon === "string" && glyphForEmoji(f.icon) ? <CuisineGlyph emoji={f.icon} size={20} /> : f.icon}
+                  {f.icon}
                 </span>}
                 <span className="pill-label">{tx(f.labelKey)}</span>
               </button>

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getCuisineIcon } from "./cuisine-icon";
-import { glyphForEmoji } from "./cuisine-glyph";
+import { getCuisineIcon } from "./cuisine";
+import { isGlyphName } from "./cuisine-glyph";
 import { pinHtml, pinSize } from "./map-pin";
 
-const pin = { diet: "all_vegan", cuisine: "🍔", featured: false, selected: false } as const;
+const pin = { diet: "all_vegan", cuisine: "burger", featured: false, selected: false } as const;
 
 describe("map pins", () => {
   it("only makes the open pin larger, whether it is featured or not", () => {
@@ -26,9 +26,9 @@ describe("map pins", () => {
   });
 
   it("has a drawing for every cuisine the app recognises", () => {
-    for (const cuisine of ["pizza", "sushi", "ramen", "burger", "kebab", "falafel", "bakery", "coffee", "ice_cream", "curry", "tapas", "mexican", "beer", "cocktail", "salad", "pasta", "paella", "dumpling", "brunch", "croissant", ""]) {
-      const emoji = getCuisineIcon({ name: "Local", cuisine, tags: [cuisine] } as never);
-      expect(glyphForEmoji(emoji), `${cuisine}: ${emoji}`).toBeDefined();
+    for (const cuisine of ["pizza", "sushi", "ramen", "burger", "kebab", "bakery", "coffee", "ice_cream", "curry", "tapas", "mexican", "beer", "regional", "bbq", "fusion", "catalan"]) {
+      const glyph = getCuisineIcon({ name: "Local", cuisine, tags: [cuisine] });
+      expect(isGlyphName(glyph) && glyph, cuisine).not.toBe("cutlery");
     }
   });
 });

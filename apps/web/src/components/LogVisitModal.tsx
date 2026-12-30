@@ -10,12 +10,13 @@ import { createPortal } from "react-dom";
 import { CalendarDays, Check, ChevronDown, Heart, Plus, Trash2, X } from "lucide-react";
 import { deleteVisitLog, getLogsForRestaurant, saveVisitLog, sendVisit, type RestaurantVisitLog } from "../utils/diary";
 import { useAuth } from "../auth";
-import { fetchRestaurantDishHearts, fetchUserDishHearts, setDishHeartApi } from "../dish-hearts";
+import { useDishHearts } from "../dish-hearts";
 import type { DishMark } from "../utils/diaryDishes";
 import { tx } from "../i18n";
 import { useDialog } from "../utils/dialog";
 import { LeafRating } from "./LeafRating";
 import "./LogVisitModal.css";
+import "./DishHeartButton.css";
 
 /** Dishes of the menu offered to tap. The rest can be typed. */
 const SUGGESTED_DISHES = 8;
@@ -71,53 +72,7 @@ export function LogVisitModal({
   const [notes, setNotes] = useState<string>(initialLog ? initialLog.notes || "" : initialNotes);
   const [dishesList, setDishesList] = useState<string[]>(initialLog?.dishesTried || []);
   const [customDishInput, setCustomDishInput] = useState<string>("");
-  /** Dishes of this saved visit that the person has given a heart. */
-  const [hearts, setHearts] = useState<Set<string>>(new Set());
-  const [heartNote, setHeartNote] = useState<string>("");
-  /** Hearts per dish of the restaurant: the most liked are offered first. */
-  const [restaurantHearts, setRestaurantHearts] = useState<Record<string, number>>({});
-
-  useEffect(() => {
-    if (!isOpen || !restaurant.id) return;
-    let active = true;
-    void fetchRestaurantDishHearts(restaurant.id).then((counts) => {
-      if (active) setRestaurantHearts(counts);
-    });
-    return () => {
-      active = false;
-    };
-  }, [isOpen, restaurant.id]);
-
-  // The hearts of this visit only exist once it is saved: load them when it is opened.
-  useEffect(() => {
-    if (!isOpen || !initialLog?.id || !user || !token) return;
-    let active = true;
-    void fetchUserDishHearts(user.id, token).then((list) => {
-      if (active) setHearts(new Set(list.filter((h) => h.visitId === initialLog.id).map((h) => h.dish)));
-    });
-    return () => {
-      active = false;
-    };
-  }, [isOpen, initialLog?.id, user, token]);
-
-  const toggleHeart = async (dish: string) => {
-    if (!initialLog?.id || !user || !token) return;
-    const liked = !hearts.has(dish);
-    setHeartNote("");
-    const result = await setDishHeartApi(user.id, initialLog.id, dish, liked, token);
-    if (result === "ok") {
-      setHearts((prev) => {
-        const next = new Set(prev);
-        if (liked) next.add(dish);
-        else next.delete(dish);
-        return next;
-      });
-    } else if (result === "liked_elsewhere") {
-      setHeartNote(tx("You already liked this dish on another visit of this restaurant."));
-    } else {
-      setHeartNote(tx("The heart could not be saved. Try again."));
-    }
-  };
+  const hearts = useDishHearts(isOpen ? restaurant.id : undefined);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [status, setStatus] = useState<"editing" | "sending" | "saved" | "pending">("editing");
   const [savedLog, setSavedLog] = useState<RestaurantVisitLog | null>(null);
@@ -263,10 +218,11 @@ export function LogVisitModal({
   // The most liked vegan dishes first (the menu's order between equals), at most SUGGESTED_DISHES.
   const suggestedDishes = [...new Set(menuDishes)]
     .map((dish, index) => ({ dish, index }))
-    .sort((a, b) => (restaurantHearts[b.dish] ?? 0) - (restaurantHearts[a.dish] ?? 0) || a.index - b.index)
+    .sort((a, b) => (hearts.order[b.dish] ?? 0) - (hearts.order[a.dish] ?? 0) || a.index - b.index)
     .map(({ dish }) => dish)
     .slice(0, SUGGESTED_DISHES);
-  const dishes = [...suggestedDishes, ...dishesList.filter((dish) => !suggestedDishes.includes(dish))];
+  // A dish with a heart stays listed, for it to be taken off.
+  const dishes = [...new Set([...suggestedDishes, ...dishesList, ...hearts.mine])];
 
   // Out of the map's panel: its blur filter would trap a fixed dialog inside it, under the header.
   return createPortal(
@@ -356,15 +312,16 @@ export function LogVisitModal({
                           <span>{dish}</span>
                           {menuDishMarks?.[dish] && <small className="dish-mark">{menuDishMarks[dish].text}</small>}
                         </button>
-                        {isChosen && initialLog?.id && (initialLog.dishesTried ?? []).includes(dish) && (
+                        {/* Not on a dish that has to be changed to be vegan: the review would list it bare. */}
+                        {(hearts.mine.has(dish) || (isChosen && !menuDishMarks?.[dish])) && (
                           <button
                             type="button"
-                            className={`filter-pill dish-heart ${hearts.has(dish) ? "active" : ""}`}
-                            aria-pressed={hearts.has(dish)}
-                            aria-label={tx("Really liked it")}
-                            onClick={() => void toggleHeart(dish)}
+                            className={`filter-pill dish-heart ${hearts.mine.has(dish) ? "active" : ""}`}
+                            aria-pressed={hearts.mine.has(dish)}
+                            aria-label={`${tx("Really liked it")}: ${dish}`}
+                            onClick={() => void hearts.toggle(dish)}
                           >
-                            <Heart size={15} aria-hidden="true" fill={hearts.has(dish) ? "currentColor" : "none"} />
+                            <Heart size={15} aria-hidden="true" fill={hearts.mine.has(dish) ? "currentColor" : "none"} />
                           </button>
                         )}
                         </Fragment>
@@ -372,7 +329,8 @@ export function LogVisitModal({
                     })}
                   </div>
                 )}
-                {heartNote && <p className="visit-heart-note" role="status">{heartNote}</p>}
+                {(dishesList.length > 0 || hearts.mine.size > 0) && <p className="dish-heart-note">{tx("Hearts are public: the restaurant's page counts them, and your review lists them.")}</p>}
+                {hearts.failed && <p className="dish-heart-note" role="status">{tx("The heart could not be saved. Try again.")}</p>}
                 <div className="visit-other-dish">
                   <label className="field">
                     <span>{tx("Another dish")}</span>

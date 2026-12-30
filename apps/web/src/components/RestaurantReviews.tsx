@@ -8,6 +8,7 @@ import { blendRatings, externalRatingWeight, isProvisionalRating } from "@vegan-
 import { Bookmark, Heart, Leaf, LoaderCircle } from "lucide-react";
 import { deleteRestaurantReview, getRestaurantReviews } from "../api";
 import { useAuth } from "../auth";
+import { onDishHeartsChanged } from "../dish-hearts";
 import type { DishMark } from "../utils/diaryDishes";
 import { tx, useLanguage } from "../i18n";
 import { takeAfterSignIn, type PlaceAction } from "../utils/afterSignIn";
@@ -77,9 +78,10 @@ function PlaceReviews({ restaurant, menuDishes, menuDishMarks, onRating, childre
     .filter((log) => log.restaurantId === restaurant.id)
     .sort((a, b) => (b.visitDate ?? b.createdAt).localeCompare(a.visitDate ?? a.createdAt));
 
-  const loadReviews = async (): Promise<RestaurantReview[]> => {
+  // Quietly: the list on screen stays while it is read again.
+  const loadReviews = async (quietly = false): Promise<RestaurantReview[]> => {
     try {
-      setLoading(true);
+      if (!quietly) setLoading(true);
       const res = await getRestaurantReviews(restaurant.id);
       setReviews(res.reviews);
       setStats(res.stats);
@@ -91,7 +93,10 @@ function PlaceReviews({ restaurant, menuDishes, menuDishMarks, onRating, childre
       setLoading(false);
     }
   };
-  const fetchReviews = () => (reviewsRequest.current = loadReviews());
+  const fetchReviews = (quietly = false) => (reviewsRequest.current = loadReviews(quietly));
+
+  // A review lists the dishes its writer liked.
+  useEffect(() => onDishHeartsChanged(restaurant.id, () => void fetchReviews(true)), [restaurant.id]);
 
   useEffect(() => {
     void fetchReviews();
@@ -271,6 +276,11 @@ function PlaceReviews({ restaurant, menuDishes, menuDishMarks, onRating, childre
                       <Rating value={rev.leavesScore} />
                     </header>
                     {rev.comment && <p>{rev.comment}</p>}
+                    {rev.likedDishes && rev.likedDishes.length > 0 && (
+                      <p className="review-liked-dishes">
+                        <Heart size={14} aria-hidden="true" /> <span>{tx("Really liked:")}</span> {rev.likedDishes.join(" · ")}
+                      </p>
+                    )}
                     {rev.photos && rev.photos.length > 0 && <PhotoStrip photos={rev.photos} />}
                     {tags.length > 0 && <p className="review-tags">{tags.join(" · ")}</p>}
                     <a className="review-report" href={`mailto:support@vegantools.org?subject=${encodeURIComponent(`${tx("Report a review")}: ${restaurant.name} (${rev.id})`)}`}>

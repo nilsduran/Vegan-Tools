@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { Bookmark, ChevronRight, Folder, Heart, Plus, X } from "lucide-react";
 import { shortAddress } from "@vegan-tools/domain";
 import { tx } from "../i18n";
-import { getCuisineIcon } from "../utils/cuisine-icon";
+import { getCuisineIcon } from "../utils/cuisine";
 import { useDialog } from "../utils/dialog";
 import { findKnownPlace } from "../utils/known-place";
 import {
@@ -48,7 +48,7 @@ function ListSheet({ list, nameOfPlace, onClose }: { list: UserRestaurantList; n
                 return (
                   <li key={id} className="list-place">
                     <Link to={`/restaurant/${encodeURIComponent(id)}`}>
-                      {place ? <CuisineGlyph emoji={getCuisineIcon(place)} size={26} /> : <CuisineGlyph name="fork" size={26} />}
+                      {place ? <CuisineGlyph name={getCuisineIcon(place)} size={26} /> : <CuisineGlyph name="cutlery" size={26} />}
                       <span>
                         <b>{nameOfPlace(id)}</b>
                         {place?.address && <small>{shortAddress(place.address)}</small>}
