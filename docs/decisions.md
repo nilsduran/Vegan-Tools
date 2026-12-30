@@ -79,6 +79,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 - **Els límits de peticions compten per `CF-Connecting-IP`**, no per `X-Forwarded-For`. **(deduït, 22-12)**
 - **Els originals pujats s'esborren només amb `MENU_SOURCE_RETENTION_DAYS`**, perquè no es pot desfer. **(deduït, 22-12)**
 - **Els comptes**: un compte no es fa servir per modificar res que vegin els altres sense iniciar sessió. Sense compte es continua podent llegir i analitzar cartes. **(deduït, 22-12)**
+- **El cor és del plat, no de la visita** (**Nils**, #122): un per persona, restaurant i plat. Es posa des de la fitxa, la carta o el diari; cal compte, però no cap visita anotada, i treure el plat d'una visita o esborrar-la no el treu. La fitxa els compta sense noms i la ressenya diu els plats que han agradat a qui l'escriu. L'API no comprova que el plat sigui a la carta: només la interfície ho limita (**deduït**).
 
 ## Privacitat, legal i dades
 
