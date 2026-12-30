@@ -120,7 +120,9 @@ Never guess that a dish is vegan. Use "unknown" whenever ingredients are incompl
 When one menu line contains selectable variants with different dietary implications, split them into separate items. For example, separate dairy ice-cream flavours from lemon or mandarin sorbets; sorbet is only probably vegan or unknown unless its ingredients or vegan marking rule out milk, egg, honey and gelatin.
 Allowed verdicts: vegan, probably_vegan, vegetarian, probably_vegetarian, non_vegetarian, unknown.
 For dishes that are vegetarian, probably_vegetarian, or non_vegetarian: ONLY if the printed menu explicitly states that the dish can be adapted to vegan (for example: "opció vegana disponible", "vegan option available", "ask without cheese", "demanar sense formatge", "canvi de llet per civada o soja", "tofu option"), set "modifiableTo" to "vegan" and put the explicit printed instruction in "modificationNote" (in English) and "modificationNoteCa" (in Catalan).
-NEVER guess or invent cooking modifications if the printed menu does not explicitly mention that the dish can be adapted or customized.
+If the menu does not say it, you MAY suggest it, but ONLY when the single animal ingredient can clearly be removed without changing the dish: a cheese sprinkled on top, a butter or cream sauce that can be left out, an egg or honey glaze. Then set "modifiableTo" to "vegan", set "modificationIsSuggestion" to true, and write in "modificationNote" and "modificationNoteCa" a short suggestion to ask the restaurant (for example "Potser es pot fer sense formatge: pregunta-ho" / "Maybe it can be made without the cheese: ask"). Never suggest a change when the animal ingredient is part of the dish's identity (a meat, fish, or a dish built on cheese or egg), and never suggest it when it would need a new recipe.
+For explicit printed adaptations set "modificationIsSuggestion" to false.
+NEVER guess or invent cooking modifications beyond those two cases.
 ${options?.sectionNotes ? `When something is printed under the title of a section, for all its dishes (what they come with, what can be chosen, "all of them can be made vegan"), put it in the section's "note" (in English) and "noteCa" (in Catalan). When it changes the diet of its dishes or says that they can be adapted, apply it to each of them too.\n` : ""}For PDFs, include the 1-based PDF page number where each dish appears as sourcePage.
 For multiple uploaded images, use the 1-based image position as sourcePage.
 Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract with maximum thoroughness. Perform a meticulous, comprehensive scan of all columns, sections, footers, and small print." : ""}`,
@@ -171,6 +173,7 @@ Return JSON matching the supplied schema.${options?.highAccuracy ? "\nExtract wi
                         },
                         modificationNote: { type: Type.STRING },
                         modificationNoteCa: { type: Type.STRING },
+                        modificationIsSuggestion: { type: Type.BOOLEAN },
                         sourcePage: { type: Type.INTEGER },
                       },
                       required: ["originalName", "name", "nameCa", "description", "descriptionCa", "price", "verdict", "reason", "reasonCa"],
@@ -392,9 +395,19 @@ function readSections(
         typeof item.modificationNoteCa === "string" && item.modificationNoteCa.trim()
           ? item.modificationNoteCa.trim()
           : undefined;
+      // A suggestion (the menu does not say it) must pass the same practical check as an explicit adaptation.
+      const isSuggestion = item.modificationIsSuggestion === true;
+      const suggestionAccepted = isSuggestion && Boolean(modificationNote) &&
+        isPracticalAdaptation(modificationNote ?? "", name, description, modifiableTo);
+      const dropModification = isSuggestion && !suggestionAccepted;
       const explicitMods: MenuItemModification[] =
-        modifiableTo && modificationNote
-          ? [{ target: modifiableTo, note: modificationNote, noteCa: modificationNoteCa }]
+        modifiableTo && modificationNote && !dropModification
+          ? [{
+              target: modifiableTo,
+              note: modificationNote,
+              noteCa: modificationNoteCa,
+              ...(suggestionAccepted && { suggested: true }),
+            }]
           : [];
 
       let finalVerdict: DietVerdict = verdict;
@@ -428,9 +441,10 @@ function readSections(
         verdict: finalVerdict,
         reason: finalReason,
         reasonCa: finalReasonCa,
-        modifiableTo,
-        modificationNote,
-        modificationNoteCa,
+        // A suggestion lives only in modifications, so it is never shown as a stated adaptation.
+        modifiableTo: suggestionAccepted || dropModification ? undefined : modifiableTo,
+        modificationNote: suggestionAccepted || dropModification ? undefined : modificationNote,
+        modificationNoteCa: suggestionAccepted || dropModification ? undefined : modificationNoteCa,
         modifications: explicitMods,
         sourcePage: hasPages && Number.isInteger(item.sourcePage) && Number(item.sourcePage) > 0 ? Number(item.sourcePage) : undefined,
       };

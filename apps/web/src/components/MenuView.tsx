@@ -23,6 +23,7 @@ import {
   Info,
   Leaf,
   LoaderCircle,
+  Lightbulb,
   MessageSquareWarning,
   Pencil,
   RefreshCw,
@@ -46,7 +47,7 @@ import { useLifestyle } from "../lifestyle";
 import "../carta.css";
 
 type DietFilter = "vegan" | "vegetarian" | "non_vegan";
-type Modification = { target: "vegan" | "vegetarian"; note: string; noteCa?: string };
+type Modification = { target: "vegan" | "vegetarian"; note: string; noteCa?: string; suggested?: boolean };
 
 function verdictGroup(verdict: DietVerdict): DietFilter | "unknown" {
   if (verdict === "vegan" || verdict === "probably_vegan") return "vegan";
@@ -588,12 +589,22 @@ export function MenuView({
                           : reading ? tx("Being checked") : tx("Not checked")}
                       </span>
                       {showAdaptable && modifications.map((entry) => (
-                        <span
-                          key={entry.target}
-                          className={`menu-adaptable-label menu-adaptable-${entry.target}`}
-                        >
-                          <Wrench />{tx("Adaptable to")} {entry.target === "vegan" ? t("vegan").toLocaleLowerCase() : t("vegetarian").toLocaleLowerCase()}
-                        </span>
+                        entry.suggested ? (
+                          <span
+                            key={entry.target}
+                            className="menu-adaptable-label menu-adaptable-suggested"
+                            title={tx("Not stated on the menu")}
+                          >
+                            <Lightbulb />{tx("Maybe adaptable: ask")}
+                          </span>
+                        ) : (
+                          <span
+                            key={entry.target}
+                            className={`menu-adaptable-label menu-adaptable-${entry.target}`}
+                          >
+                            <Wrench />{tx("Adaptable to")} {entry.target === "vegan" ? t("vegan").toLocaleLowerCase() : t("vegetarian").toLocaleLowerCase()}
+                          </span>
+                        )
                       ))}
                       {item.sourcePage && (
                         onSourceReference ? (
@@ -656,7 +667,7 @@ export function MenuView({
                     {showAdaptable && modifications.map((entry) => (
                       <p
                         key={entry.target}
-                        className={`modification-note modification-note-${entry.target}`}
+                        className={`modification-note modification-note-${entry.target}${entry.suggested ? " modification-note-suggested" : ""}`}
                       >
                         {displayModificationNote(entry, language)}
                       </p>

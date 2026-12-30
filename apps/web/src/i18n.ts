@@ -225,6 +225,8 @@ export const caPhrases = {
   "Matched": "Coincidència",
   "Page": "Pàgina",
   "Adaptable to": "Adaptable a",
+  "Maybe adaptable: ask": "Potser adaptable: pregunta-ho",
+  "Not stated on the menu": "La carta no ho diu; és una suggerència",
   "My location": "La meva ubicació",
   "Explore area": "Explora la zona",
   "Search this area": "Cerca en aquesta zona",

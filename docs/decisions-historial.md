@@ -1232,3 +1232,6 @@ Tres casos de la [issue 44](https://github.com/nilsduran/Vegan-Tools/issues/44).
 - **`modifiableTo` només si la carta ho diu textualment.** El model no pot inferir adaptacions pel seu compte. **(deduït)**
 - **Les etiquetes d'anàlisi d'Open Food Facts no compten com a declaració fiable** (`verifiedVeganClaim: false`): són dades comunitàries. **(deduït del codi)**
 - **Imatges de productes no vegetarians difuminades per defecte** a l'escàner, amb opció de destapar-les per comprovar el codi de barres (Espai Segur). **(deduït)**
+
+- **28-12 (substituït el 30-12)**: «Un plat que semblaria vegà si es treu un sol ingredient fàcil s'avisa als lots, però no a l'app.» **(Nils, 28-12)**
+- **28-12 (substituït el 30-12)**: els adaptables només surten si la carta ho diu, sense deduir-ho. **(Nils, 28-12)**
