@@ -46,17 +46,17 @@ export const CUISINE_GROUPS: CuisineGroup[] = [
   { id: "burger", label: "Burgers", side: [[/\b(sandwich\w*|entrepa\w*|bocateria)\b/, "Sandwiches"]], also: /(burger|\bhamburg|\bjunk food\b|\bfries\b)/ },
   {
     id: "kebab",
-    label: "Kebab",
+    label: "Middle Eastern",
     words: [
+      [/(kebab|shawarma|\bdoner\b)/, "Kebab"],
       [/\bfalafel\b/, "Falafel"],
       [/\b(lebanese|libanes\w*)\b/, "Lebanese"],
       [/\b(turkish|turc|turco)\b/, "Turkish"],
       [/\b(moroccan|marroqui\w*)\b/, "Moroccan"],
       [/\b(ethiopian|etiop\w*)\b/, "Ethiopian"],
       [/\b(african|africa\w*)\b/, "African"],
-      [/\b(middle eastern|oriental|orient mitja|syrian|siria\w*|hummus|pita)\b/, "Middle Eastern"],
     ],
-    also: /(kebab|shawarma|\bdoner\b)/,
+    also: /\b(middle eastern|oriental|orient mitja|syrian|siria\w*|hummus|pita)\b/,
   },
   {
     id: "latin",

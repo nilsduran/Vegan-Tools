@@ -13,6 +13,12 @@ describe("cuisine of a place", () => {
     expect(labels("Vöner", ["falafel"])).toEqual(["Falafel"]);
   });
 
+  it("puts kebab inside Middle Eastern food", () => {
+    expect(getCuisineIcon(place("Sabors", [], "oriental"))).toBe("kebab");
+    expect(labels("Sabors", [], "oriental")).toEqual(["Middle Eastern"]);
+    expect(labels("Istanbul Döner Kebab")).toEqual(["Kebab"]);
+  });
+
   it("does not draw a café or a bar as bread", () => {
     expect(getCuisineIcon(place("Cafè del Forn", ["cafe"]))).toBe("coffee");
     expect(getCuisineIcon(place("Bar Pepe"))).toBe("bar");
