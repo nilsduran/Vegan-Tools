@@ -7,6 +7,7 @@
 
 import { isJudgedByList, type ScanSubject, type UniversalScanResult } from "@vegan-tools/domain";
 import { tx, useLanguage } from "../i18n";
+import { MedicineNote } from "./MedicineNote";
 import { BrandCrueltyFree, BrandVerdictPending, useCosmeticVerdict } from "./BrandCrueltyFree";
 import { EvidenceNote } from "./EvidenceNote";
 import { IngredientFindings } from "./IngredientFindings";
@@ -69,6 +70,7 @@ export function UniversalResult({ result }: { result: UniversalScanResult }) {
             {concerns.map((concern) => <li key={concern}>{concern}</li>)}
           </ul>
         )}
+        <MedicineNote text={result.ingredientsText} verdict={combined.verdict} />
         {result.findings.length > 0 && <IngredientFindings findings={result.findings} compact />}
         {result.traces.length > 0 && (
           <p className="trace-note">{tx("Allergen trace warning")}: {result.traces.join(", ")}</p>
