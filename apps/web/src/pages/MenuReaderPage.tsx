@@ -46,10 +46,11 @@ import { DietTag } from "../components/DietTag";
 import { Rating } from "../components/Rating";
 import { getRestaurantDiet } from "@vegan-tools/domain";
 import { RestaurantDetailPane } from "../components/RestaurantDetailPane";
-import { getCuisineTags, OLD_FILTER_IDS } from "../utils/cuisine";
+import { getCuisineTags, OLD_FILTER_IDS, cuisineFilterIds, type CuisineMatch } from "../utils/cuisine";
 import { RestaurantMap, getCuisineIcon } from "../components/RestaurantMap";
 import { SearchTypeahead } from "../components/SearchTypeahead";
 import { FilterPills, filterRestaurants } from "../components/FilterPills";
+import { CuisineSuggestions } from "../components/CuisineSuggestions";
 import { BottomSheet, type SnapPoint } from "../components/BottomSheet";
 import { t, tx, useLanguage } from "../i18n";
 import { useDocumentHead } from "../utils/seo";
@@ -88,6 +89,8 @@ const FEATURED_LIST_LENGTH = 20;
 /** The closest places first. Without a position they keep their order. */
 /** How far around the search the filters look for cuisines. */
 const ZONE_KM = 20;
+/** Where a chosen cuisine is looked for when the featured places around have none. */
+const CUISINE_RADIUS_M = 5000;
 
 function nearestPlaces(
   places: RestaurantCandidate[],
@@ -595,6 +598,26 @@ export function MenuReaderPage() {
     }
   };
 
+  /** A cuisine picked while typing: filter by it, and look around when the zone has none of it. */
+  const chooseCuisine = (match: CuisineMatch) => {
+    const ids = cuisineFilterIds(match);
+    const known = [...curatedPins.filter((r) => r.isFeatured && !isPermanentlyClosedVenue(r))];
+    const inZone = searchOrigin
+      ? filterRestaurants(known, ids).some(
+          (r) => calculateDistanceKm({ lat: searchOrigin.latitude, lng: searchOrigin.longitude }, { lat: r.latitude, lng: r.longitude }) * 1000 <= CUISINE_RADIUS_M,
+        )
+      : filterRestaurants(known, ids).length > 0;
+    setRestaurantQuery("");
+    setRestaurantResults([]);
+    setSearchSubmitted(false);
+    setRestaurantError("");
+    setActiveFilters((current) => [...current, ...ids.filter((id) => !current.includes(id))]);
+    setSheetSnapPoint("half");
+    if (!inZone && searchOrigin) {
+      void handleSearchArea({ lat: searchOrigin.latitude, lng: searchOrigin.longitude }, CUISINE_RADIUS_M);
+    }
+  };
+
   const handleSearchArea = async (
     center: { lat: number; lng: number },
     radius: number,
@@ -873,6 +896,8 @@ export function MenuReaderPage() {
                   setSheetSnapPoint("collapsed");
                 }}
               />
+
+              <CuisineSuggestions query={restaurantQuery} onChoose={chooseCuisine} />
 
               <FilterPills
                 activeFilters={activeFilters}

@@ -2,8 +2,9 @@ import { useState, type ReactNode } from "react";
 import { Filter, RotateCcw } from "lucide-react";
 import { tx, useLanguage, type CatalanPhraseKey } from "../i18n";
 import { getRestaurantDiet, type RestaurantCandidate } from "@vegan-tools/domain";
-import { CUISINE_GROUPS, getGroupWords, hasCuisine, wordFilterId, type CuisineGroup } from "../utils/cuisine";
+import { CUISINE_GROUPS, cuisineFilterIds, getGroupWords, hasCuisine, wordFilterId, type CuisineGroup } from "../utils/cuisine";
 import { CuisineGlyph } from "./CuisineGlyph";
+import { CuisineSuggestions } from "./CuisineSuggestions";
 import { RatingLeafMark } from "./Rating";
 import { GlutenFreeIcon } from "./GlutenFreeIcon";
 import { VeganBadgeIcon, VegetarianBadgeIcon, VeganOptionsBadgeIcon, RestaurantBadgeIcon } from "./DietIcons";
@@ -253,6 +254,7 @@ export function FilterPills({
 }: FilterPillsProps) {
   const language = useLanguage();
   const [expanded, setExpanded] = useState(false);
+  const [cuisineQuery, setCuisineQuery] = useState("");
   const hasActiveFilters = activeFilters.length > 0;
 
   // Only the cuisines of the zone, the commonest first; a chosen one never disappears.
@@ -347,6 +349,22 @@ export function FilterPills({
           {groups.length > 0 && (
             <div className="filter-section" role="group" aria-label={tx("Cuisine")}>
               <p>{tx("Cuisine")}</p>
+              <input
+                type="text"
+                className="filter-search"
+                value={cuisineQuery}
+                onChange={(event) => setCuisineQuery(event.target.value)}
+                placeholder={tx("Thai, Indian, falafel…")}
+                aria-label={tx("Search for a cuisine")}
+                autoComplete="off"
+              />
+              <CuisineSuggestions
+                query={cuisineQuery}
+                onChoose={(match) => {
+                  cuisineFilterIds(match).filter((id) => !activeFilters.includes(id)).forEach(onToggleFilter);
+                  setCuisineQuery("");
+                }}
+              />
               {chosenWords.map(({ group, words }) => (
                 <div key={group.id} className="filter-words" role="group" aria-label={tx(group.label)}>
                   <CuisineGlyph name={group.id} size={24} />

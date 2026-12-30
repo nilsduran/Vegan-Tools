@@ -559,6 +559,8 @@ export const caPhrases = {
   "Cocktails": "Còctels",
   "Poke & Salads": "Poke i amanides",
   "Pasta": "Pasta",
+  "Thai, Indian, falafel…": "Tailandès, indi, falàfel…",
+  "Search for a cuisine": "Cerca una cuina",
   "Burgers": "Hamburgueses",
   "Pizza": "Pizzeria",
   "Craft Beer": "Cervesa artesana",

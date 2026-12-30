@@ -146,6 +146,38 @@ export function getCuisineTags(place: CuisineSubject): CuisineTag[] {
   return tags;
 }
 
+export interface CuisineMatch {
+  group: CuisineGroup["id"];
+  /** Absent when the whole group was asked for. */
+  word?: CatalanPhraseKey;
+  label: CatalanPhraseKey;
+}
+
+/**
+ * The cuisines a typed text may mean: the start of a name, in either language, or a word the
+ * places themselves use ("tailandès", "sushi"). `translate` gives the name on screen.
+ */
+export function findCuisines(text: string, translate: (label: CatalanPhraseKey) => string): CuisineMatch[] {
+  const query = plain(text);
+  if (query.length < 3) return [];
+  const all = CUISINE_GROUPS.flatMap((group) => [
+    { group: group.id, label: group.label, pattern: group.also, word: undefined as CatalanPhraseKey | undefined },
+    ...[...(group.words ?? []), ...(group.side ?? [])].map(([pattern, word]) => ({ group: group.id, label: word, pattern, word })),
+  ]);
+  const starts = (name: string) => ` ${plain(name)}`.includes(` ${query}`);
+  const seen = new Set<string>();
+  return all
+    .filter((c) => starts(translate(c.label)) || starts(c.label) || (c.pattern?.exec(query)?.[0] === query))
+    .filter((c) => !seen.has(translate(c.label)) && seen.add(translate(c.label)))
+    .slice(0, 5)
+    .map(({ group, word, label }) => ({ group, word, label }));
+}
+
+/** The filters that show one cuisine. */
+export function cuisineFilterIds({ group, word }: CuisineMatch): string[] {
+  return word ? [group, wordFilterId(group, word)] : [group];
+}
+
 /** The drawing of a place: its most telling group, or the cutlery. */
 export function getCuisineIcon(place: CuisineSubject): GlyphName {
   return getCuisineTags(place)[0]?.icon ?? "cutlery";
