@@ -50,10 +50,11 @@ export async function accountRoutes(app: FastifyInstance, options: AccountRoutes
       return reply.code(401).send({ code: "UNAUTHORIZED", message: "Authentication required." });
     }
     try {
-      const [reviews, visits, top4, corrections] = await Promise.all([
+      const [reviews, visits, top4, dishHearts, corrections] = await Promise.all([
         reviewStore.getUserReviews(user.id),
         visitStore.getUserVisits(user.id),
         visitStore.getUserTop4(user.id),
+        visitStore.getUserDishHearts(user.id),
         communityEdits.store.listByUser(user.id),
       ]);
       return {
@@ -62,6 +63,7 @@ export async function accountRoutes(app: FastifyInstance, options: AccountRoutes
         reviews,
         visits,
         top4,
+        dishHearts,
         corrections,
       };
     } catch (error) {
