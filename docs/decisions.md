@@ -283,6 +283,12 @@ Tres casos de la [issue 44](https://github.com/nilsduran/Vegan-Tools/issues/44).
 - **«Sobre» queda en quatre idees curtes** i els enllaços al codi, la privacitat i les condicions. Ja no diu que la ubicació «es queda al dispositiu», perquè la cerca l'envia al servidor. **(maqueta aprovada per en Nils; el segon és comprovat amb la política de privacitat)**
 - **Recursos conserva tot el contingut**, encara que la maqueta només n'ensenyi una part. Vídeos, documentals i llibres es trien amb el selector de sempre, i les donacions ja no van dins d'un requadre verd. **(deduït)**
 
+## 2026-12-30 — Franquícies: el nom pot dir on és el local
+
+- **Una franquícia comparteix la carta si té la mateixa pàgina web, encara que el nom només afegeixi la ubicació** («Ribs» i «Ribs Lleida», «SandwiChez» i «SandwiChez Gràcia»). La clau és la pàgina i la dieta; el nom es comprova en llegir la carta (`sameBrandName`). **(Nils, en resposta a la targeta de decisió)**
+- **Efecte secundari acceptat**: «Verd i Bo Express» també compartiria carta amb «Verd i Bo», perquè una paraula afegida al final compta com a ubicació. **(deduït)**
+- **Les claus de marca desades abans d'aquest canvi incloïen el nom i no coincideixen amb les noves.** Aquelles cartes compartides deixen de servir-se fins que el local es torni a llegir. **(deduït)**
+
 ## 2026-12-27 — Franquícies: una carta per marca
 
 - **Els locals d'una marca comparteixen la carta**, amb l'avís que pot variar segons el local, i el que té carta pròpia fa servir la seva ([issue 42](https://github.com/nilsduran/Vegan-Tools/issues/42)). **(Nils)**

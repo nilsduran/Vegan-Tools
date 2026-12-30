@@ -1,7 +1,7 @@
 import type { DietVerdict, MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "./app.js";
-import { brandMenuKey } from "./brand-menu.js";
+import { brandMenuKey, sameBrandName } from "./brand-menu.js";
 import { CommunityEdits, dishKey, MemoryCommunityEditStore } from "./community-edits.js";
 import { CURATED_RESTAURANTS } from "./curated-restaurants.js";
 import { KnownRestaurants } from "./known-restaurants.js";
@@ -31,16 +31,27 @@ describe("brandMenuKey", () => {
     expect(brandMenuKey(gracia)).toBe(brandMenuKey(born));
   });
 
-  it("tells apart a page of its own, another name, another diet and a place without a website", () => {
+  it("tells apart a page of its own, another diet and a place without a website", () => {
     const others = [
       brandMenuKey({ ...born, websiteUrl: "https://verdibo.example/restaurants/gracia" }),
       brandMenuKey({ ...born, websiteUrl: "https://verdibo.example/?local=2" }),
-      brandMenuKey({ ...born, name: "Verd i Bo Express" }),
       brandMenuKey(born, { isVegan: true }),
     ];
-    expect(new Set([brandMenuKey(born), ...others]).size).toBe(5);
+    expect(new Set([brandMenuKey(born), ...others]).size).toBe(4);
     expect(brandMenuKey({ ...born, websiteUrl: undefined })).toBeUndefined();
     expect(brandMenuKey({ ...born, websiteUrl: "https://" })).toBeUndefined();
+  });
+});
+
+describe("sameBrandName", () => {
+  it("accepts a branch that adds its location, and only that", () => {
+    expect(sameBrandName("Ribs", "Ribs Lleida")).toBe(true);
+    expect(sameBrandName("Ribs Doctor Fleming", "Ribs")).toBe(true);
+    expect(sameBrandName("SandwiChez", "SandwiChez Gràcia")).toBe(true);
+    expect(sameBrandName("Verd i Bo", "Verd i Bo")).toBe(true);
+    expect(sameBrandName("Verd i Bo", "Altre Cosa")).toBe(false);
+    expect(sameBrandName("Bar Ribs", "Ribs")).toBe(false);
+    expect(sameBrandName("", "Ribs")).toBe(false);
   });
 });
 

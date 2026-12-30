@@ -5,7 +5,7 @@
  */
 
 import type { MenuDraft, RestaurantCandidate } from "@vegan-tools/domain";
-import { brandMenuKey } from "./brand-menu.js";
+import { brandMenuKey, sameBrandName } from "./brand-menu.js";
 import type { EditedPlace, EditSnapshot } from "./community-edits.js";
 import { CURATED_RESTAURANTS, confirmedVenueOf, curatedVenueOf, trustedRestaurantDiet } from "./curated-restaurants.js";
 import { applyDishRules, doubtAnimalDishes, doubtVagueDishes } from "./menu-verification.js";
@@ -64,7 +64,7 @@ export async function findBrandMenu(
   const diet = edits.complete ? trustedRestaurantDiet(place, (venue) => edits.place(venue).restaurant) : {};
   const key = brandMenuKey(place, diet);
   const entry = key ? await cache?.getBrand(key) : undefined;
-  if (!entry || !asShared(entry, edits)) return undefined;
+  if (!entry || !sameBrandName(entry.restaurant.name, place.name) || !asShared(entry, edits)) return undefined;
   const menu = withTodaysRules({ ...entry, restaurant: place }, edits, known);
   return {
     place: entry.restaurant,
