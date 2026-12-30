@@ -46,7 +46,7 @@ import { DietTag } from "../components/DietTag";
 import { Rating } from "../components/Rating";
 import { getRestaurantDiet } from "@vegan-tools/domain";
 import { RestaurantDetailPane } from "../components/RestaurantDetailPane";
-import { getCuisineTags } from "../utils/cuisine-tags";
+import { getCuisineTags, OLD_FILTER_IDS } from "../utils/cuisine";
 import { RestaurantMap, getCuisineIcon } from "../components/RestaurantMap";
 import { SearchTypeahead } from "../components/SearchTypeahead";
 import { FilterPills, filterRestaurants } from "../components/FilterPills";
@@ -141,7 +141,7 @@ export function MenuReaderPage() {
   const [restaurantError, setRestaurantError] = useState("");
   const [activeFilters, setActiveFilters] = useState<string[]>(() => {
     const filterParam = searchParams.get("filter");
-    return filterParam ? filterParam.split(",").filter(Boolean) : [];
+    return filterParam ? filterParam.split(",").filter(Boolean).map((id) => OLD_FILTER_IDS[id] ?? id) : [];
   });
   const [, setSearchSessionToken] = useState(newSearchSessionToken);
   const [approximateLocation, setApproximateLocation] = useState<{
@@ -965,7 +965,7 @@ export function MenuReaderPage() {
                               {restaurant.imageUrl ? (
                                 <img src={restaurant.imageUrl} alt="" loading="lazy" />
                               ) : (
-                                <span className="result-drawing"><CuisineGlyph emoji={getCuisineIcon(restaurant)} size={40} /></span>
+                                <span className="result-drawing"><CuisineGlyph name={getCuisineIcon(restaurant)} size={40} /></span>
                               )}
                               <div className="result-text">
                                 <div className="result-name">

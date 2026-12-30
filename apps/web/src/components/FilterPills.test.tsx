@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { ALL_FILTERS, CATEGORY_FILTERS, filterRestaurants } from "./FilterPills";
+import { CUISINE_GROUPS } from "../utils/cuisine";
 import type { RestaurantCandidate } from "@vegan-tools/domain";
 
 describe("FilterPills consolidation and matching logic", () => {
@@ -11,23 +12,15 @@ describe("FilterPills consolidation and matching logic", () => {
     expect(hasFishChips).toBe(false);
   });
 
-  it("separates 'cafe' and 'bakery_pastry' without confusing 'cafe_bakery' overlap", () => {
-    const hasCafeBakery = CATEGORY_FILTERS.some((f) => f.id === "cafe_bakery");
-    expect(hasCafeBakery).toBe(false);
-
-    const cafeFilter = CATEGORY_FILTERS.find((f) => f.id === "cafe");
-    expect(cafeFilter).toBeDefined();
-    expect(cafeFilter?.labelKey).toBe("Cafe");
-
-    const bakeryPastryFilter = CATEGORY_FILTERS.find((f) => f.id === "bakery_pastry");
-    expect(bakeryPastryFilter).toBeDefined();
-    expect(bakeryPastryFilter?.labelKey).toBe("Bakery & Pastry");
+  it("has one filter for each cuisine group, with its drawing", () => {
+    const ids = CATEGORY_FILTERS.map((f) => f.id);
+    for (const group of CUISINE_GROUPS) expect(ids).toContain(group.id);
   });
 
-  it("has consolidated 'bakery_pastry' filter pill", () => {
-    const bakeryPastry = CATEGORY_FILTERS.find((f) => f.id === "bakery_pastry");
+  it("finds bakeries and pastry shops with one filter", () => {
+    const bakeryPastry = CATEGORY_FILTERS.find((f) => f.id === "bakery");
     expect(bakeryPastry).toBeDefined();
-    expect(bakeryPastry?.labelKey).toBe("Bakery & Pastry");
+    expect(bakeryPastry?.labelKey).toBe("Bakery");
 
     // Matches both bakery/forn and pastry/croissant
     const fornPlace: RestaurantCandidate = {

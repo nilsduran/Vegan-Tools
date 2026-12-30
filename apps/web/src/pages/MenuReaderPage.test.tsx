@@ -466,10 +466,10 @@ describe("MenuReaderPage Form UI", () => {
 
     // Category filters should now be visible
     expect(screen.getByRole("button", { name: /^restaurant$/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /mediterrani|mediterranean/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /tapes|tapas/i })).toBeDefined();
     expect(screen.getByRole("button", { name: /gelats|ice cream/i })).toBeDefined();
     expect(screen.getByRole("button", { name: /sense gluten|gluten-free/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /cuina catalana|catalan cuisine/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /catalana|catalan cuisine/i })).toBeDefined();
   });
 
   it("handles PDF menu upload and triggers analysis", async () => {
