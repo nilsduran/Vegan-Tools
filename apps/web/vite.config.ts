@@ -1,6 +1,10 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { cityPageBody, restaurantJsonLd, type City, type CityVenue } from "./src/city-page-html";
 import { legalHtml, PRIVACY } from "./src/legal/privacy-text";
 
 // The barcode reader (ZXing, WebAssembly) is bundled: BarcodeCamera.tsx points
@@ -66,11 +70,46 @@ function privacyHtml(): Plugin {
   };
 }
 
+/**
+ * Writes /barcelona/, /girona/... (apps/web/src/city-pages.json): the curated vegan venues of each city, as plain HTML
+ * with JSON-LD, so a search engine can find them without running JavaScript. Venues come from packages/domain featured
+ * data, and only those marked 100 % vegan are listed. Catalan cities only, as the roadmap says for now.
+ */
+function cityPages(): Plugin {
+  return {
+    name: "city-pages",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      const index = bundle["index.html"];
+      if (index?.type !== "asset") return this.error("index.html is not in the build");
+      const root = '<div id="root"></div>';
+      const page = String(index.source);
+      if (!page.includes(root) || !page.includes("</head>")) return this.error("index.html has no empty root");
+      const featured = fileURLToPath(new URL("../../packages/domain/src/data/featured/", import.meta.url));
+      const cities = JSON.parse(readFileSync(new URL("./src/city-pages.json", import.meta.url), "utf8")) as City[];
+      for (const city of cities) {
+        const venues = (JSON.parse(readFileSync(join(featured, `${city.slug}.json`), "utf8")) as Array<CityVenue & { isVegan: boolean }>)
+          .filter((venue) => venue.isVegan === true);
+        if (venues.length === 0) return this.error(`no vegan venues for ${city.slug}`);
+        const title = `Restaurants vegans a ${city.name} · Vegan Tools`;
+        const source = page
+          .replace('<html lang="en">', '<html lang="ca">')
+          .replace("<title>Vegan Tools</title>", `<title>${title}</title>`)
+          .replace("</head>", `<script type="application/ld+json">${restaurantJsonLd(venues, "https://vegantools.org")}</script></head>`)
+          .replace(root, () => `<div id="root">${cityPageBody(city, venues)}</div>`);
+        this.emitFile({ type: "asset", fileName: `${city.slug}/index.html`, source });
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   envDir: "../../",
   plugins: [
     contentSecurityPolicy(mode),
     privacyHtml(),
+    cityPages(),
     react(),
     VitePWA({
       registerType: "autoUpdate",

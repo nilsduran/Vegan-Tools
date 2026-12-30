@@ -1,0 +1,15 @@
+[
+  { "slug": "barcelona", "name": "Barcelona", "intro": "Locals 100 % vegans de Barcelona, amb la seva adreça. Cada fitxa té la carta i la font." },
+  { "slug": "girona", "name": "Girona", "intro": "Locals 100 % vegans de Girona, amb la seva adreça. Cada fitxa té la carta i la font." },
+  { "slug": "vic", "name": "Vic", "intro": "Locals 100 % vegans de Vic, amb la seva adreça. Cada fitxa té la carta i la font." },
+  { "slug": "tarragona", "name": "Tarragona", "intro": "Locals 100 % vegans de Tarragona, amb la seva adreça. Cada fitxa té la carta i la font." },
+  { "slug": "manresa", "name": "Manresa", "intro": "Locals 100 % vegans de Manresa, amb la seva adreça. Cada fitxa té la carta i la font." },
+  { "slug": "maresme", "name": "Maresme", "intro": "Locals 100 % vegans del Maresme, amb la seva adreça. Cada fitxa té la carta i la font." },
+  { "slug": "garrotxa", "name": "Garrotxa", "intro": "Locals 100 % vegans de la Garrotxa, amb la seva adreça. Cada fitxa té la carta i la font." },
+  { "slug": "baix-emporda", "name": "Baix Empordà", "intro": "Locals 100 % vegans del Baix Empordà, amb la seva adreça. Cada fitxa té la carta i la font." },
+  { "slug": "baix-llobregat", "name": "Baix Llobregat", "intro": "Locals 100 % vegans del Baix Llobregat, amb la seva adreça. Cada fitxa té la carta i la font." },
+  { "slug": "alt-penedes", "name": "Alt Penedès", "intro": "Locals 100 % vegans de l'Alt Penedès, amb la seva adreça. Cada fitxa té la carta i la font." },
+  { "slug": "valles-occidental", "name": "Vallès Occidental", "intro": "Locals 100 % vegans del Vallès Occidental, amb la seva adreça. Cada fitxa té la carta i la font." },
+  { "slug": "valles-oriental", "name": "Vallès Oriental", "intro": "Locals 100 % vegans del Vallès Oriental, amb la seva adreça. Cada fitxa té la carta i la font." },
+  { "slug": "solsones", "name": "Solsonès", "intro": "Locals 100 % vegans del Solsonès, amb la seva adreça. Cada fitxa té la carta i la font." }
+]

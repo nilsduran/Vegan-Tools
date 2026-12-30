@@ -1,7 +1,7 @@
 /**
  * @file generate-sitemap.mjs
  * @description Generates a static sitemap.xml in apps/web/public/ for SEO discovery.
- * Includes canonical routes and all curated restaurant profile URLs.
+ * Includes canonical routes, the city pages and all curated restaurant profile URLs.
  */
 
 import { readdir, readFile, writeFile } from "node:fs/promises";
@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const BASE_URL = "https://vegantools.org";
 const featuredDir = fileURLToPath(new URL("../packages/domain/src/data/featured/", import.meta.url));
+const cityPagesPath = fileURLToPath(new URL("../apps/web/src/city-pages.json", import.meta.url));
 const outputPath = fileURLToPath(new URL("../apps/web/public/sitemap.xml", import.meta.url));
 
 // No <priority> or <changefreq>: Google ignores them. Nor /profile, which is each person's own.
@@ -30,7 +31,9 @@ async function generateSitemap() {
     }
   }
 
-  const entries = [...staticRoutes, ...Array.from(restaurantIds).sort().map((id) => `/restaurant/${id}`)]
+  // The city pages written by apps/web/vite.config.ts, with a final slash as they are served.
+  const cities = JSON.parse(await readFile(cityPagesPath, "utf8")).map(({ slug }) => `/${slug}/`);
+  const entries = [...staticRoutes, ...cities, ...Array.from(restaurantIds).sort().map((id) => `/restaurant/${id}`)]
     .map((path) => `  <url><loc>${BASE_URL}${path}</loc></url>`);
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
