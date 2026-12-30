@@ -12,6 +12,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 
 ## Cartes i lectura de menús
 
+- **Velocitat del mapa (#65): sense treure res ni alentir altres pàgines.** **(Nils, 30-12)** A l'adreça del mapa, la pàgina demana els fitxers del mapa des del principi (`vite.config.ts`), i qui no té sessió baixa el SDK del compte (Supabase) 3 s després de carregar o quan obre el diàleg d'entrada. **(deduït)**
 - **Com es llegeix una carta** (28-12, substituït per 29-12): el lector **copia** nom, preu i text (DeepSeek, o Gemini 3.1 Flash-Lite com a reserva); **Decision 2 jutja** cada plat mirant la foto o el text original; **GPT-6 Luna tradueix** després. Només si `OPENROUTER_API_KEY` és present; si falla un pas, la carta es llegeix com abans. **(Nils)** Historial: 29-12 «El lector en tres passos».
 - **Els PDF que repeteixen la carta en un altre idioma** es treuen abans de llegir-los, per pàgines amb els mateixos preus. **(Nils)** Les cartes en PDF no es copien del text extret del PDF, sinó de la imatge. **(Nils, 29-12)**
 - **La carta es llegeix en català si el web la té**, i en castellà o anglès si no. **(Nils, 28-12)**

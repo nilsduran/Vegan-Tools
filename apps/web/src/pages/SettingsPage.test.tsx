@@ -13,6 +13,7 @@ const carla = { id: "user-123", username: "vegi_chef", name: "vegi_chef" };
 
 vi.mock("../api", () => ({ deleteAccountApi: vi.fn(), exportAccountApi: vi.fn() }));
 vi.mock("../auth", () => ({
+  prefetchSupabase: vi.fn(),
   isCloudAuthEnabled: true,
   useAuth: () => ({
     user: account.user,
