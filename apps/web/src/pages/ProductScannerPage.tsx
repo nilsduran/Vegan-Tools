@@ -28,6 +28,7 @@ import {
 } from "../api";
 import { BrandCrueltyFree, BrandVerdictPending, useCosmeticVerdict } from "../components/BrandCrueltyFree";
 import { UniversalResult } from "../components/UniversalResult";
+import { MedicineNote } from "../components/MedicineNote";
 import { BarcodeCamera, readCodeFromPhoto } from "../components/BarcodeCamera";
 import { IngredientFindings } from "../components/IngredientFindings";
 import { markIngredients } from "../utils/mark-ingredients";
@@ -633,6 +634,10 @@ export function ProductScannerPage() {
                   {productVerdict.testsOnAnimals ? productVerdict.reason : productReason}
                 </VerdictReason>
               )}
+              <MedicineNote
+                text={lookup.data.evidence.find((item) => item.ingredientsText)?.ingredientsText}
+                verdict={productVerdict.verdict}
+              />
               <FlaggedIngredientChips findings={lookup.data.findings} language={language} />
               <ProductIngredients
                 text={lookup.data.evidence.find((item) => item.ingredientsText)?.ingredientsText}
@@ -751,6 +756,7 @@ export function ProductScannerPage() {
           <article className="ingredient-result">
             <VerdictBadge verdict={ingredientAnalysis.data.verdict} />
             <h3>{localizeGeneratedText(ingredientAnalysis.data.reason, language)}</h3>
+            <MedicineNote text={ingredientAnalysis.variables?.text} verdict={ingredientAnalysis.data.verdict} />
             <IngredientFindings findings={ingredientAnalysis.data.findings} compact />
             <EvidenceNote assurance={ingredientAnalysis.data.assurance} />
             {ingredientAnalysis.data.traces.length > 0 && (

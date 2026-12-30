@@ -180,6 +180,8 @@ export const caPhrases = {
   "Take a clear photo of the full ingredient label, then correct the extracted text before checking it.":
     "Fes una foto nítida de tota l'etiqueta d'ingredients i corregeix el text extret abans de comprovar-lo.",
   "Allergen trace warning": "Avís de traces d'al·lèrgens",
+  "If this is a medicine: veganism means “as far as possible and practicable”, and your health comes first. Don't stop taking it without talking to your doctor or pharmacist.":
+    "Si és un medicament: el veganisme és «en la mesura del possible i practicable», i la salut va primer. No el deixis de prendre sense parlar-ho amb el metge o la farmàcia.",
   "Photograph the ingredient label": "Fotografia l'etiqueta d'ingredients",
   "Keep the full list in focus and avoid glare.": "Mantén tota la llista enfocada i evita els reflexos.",
   "Capture label": "Captura l'etiqueta",
