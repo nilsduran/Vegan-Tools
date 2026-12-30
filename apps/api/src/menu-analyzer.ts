@@ -79,7 +79,7 @@ export class GeminiMenuAnalyzer implements MenuAnalyzer {
     const budgetMs = Math.min(options?.budgetMs ?? READING_BUDGET_MS, READING_BUDGET_MS);
     const deadline = Date.now() + budgetMs;
     const drinksInstruction = options?.includeDrinks
-      ? "Extract food items and drinks. For wines, beers and beverages, audit ingredients and clarifiers for animal derivatives (isinglass, gelatin, albumin, carmine E120, honey)."
+      ? "Extract food items and drinks. For wines, beers and beverages, judge by the animal derivatives the menu states (isinglass, gelatin, albumin, carmine E120, honey, cream). A fining agent the menu does not mention is no reason for doubt."
       : "Extract every food item from these menu files. Ignore drinks to save tokens and focus strictly on dining.";
 
     const dietaryContextInstruction = options?.isVegan
