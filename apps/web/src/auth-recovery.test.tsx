@@ -21,6 +21,8 @@ vi.mock("@supabase/supabase-js", () => ({ createClient: () => supabase }));
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  // A browser that has had a session: the SDK starts with the page.
+  localStorage.setItem("sb-test-auth-token", "{}");
   supabase.listeners.length = 0;
   vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "test-key");
   vi.resetModules();

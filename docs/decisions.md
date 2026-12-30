@@ -105,6 +105,7 @@ Aquest document diu **com és el projecte ara**. El roadmap diu què toca fer; l
 
 ## Interfície i experiència
 
+- **Velocitat del mapa (#65): sense treure res ni alentir altres pàgines.** **(Nils, 30-12)** A l'adreça del mapa, la pàgina demana els fitxers del mapa des del principi (`vite.config.ts`), i qui no té sessió baixa el SDK del compte (Supabase) 3 s després de carregar o quan obre el diàleg d'entrada. **(deduït)**
 - **El disseny nou**: tots els colors i lletres a `tokens.css`; cap altre fitxer no en defineix de propis. **(deduït, 24-12)**
 - **Els títols són amb EB Garamond.** **(Nils, 27-12)**
 - **Iniciar sessió, crear un compte i recuperar la contrasenya són el mateix diàleg.** **(Nils, 27-12)**
